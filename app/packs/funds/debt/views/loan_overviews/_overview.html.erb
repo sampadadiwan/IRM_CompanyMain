@@ -3,6 +3,8 @@
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
   <h1 class="h3 mb-0 text-gray-800">Loans<%= loan_tip("Everything this fund has lent: what needs you today, who has paid, and which loans are late") %></h1>
   <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
+    <%# Inside the fund page the header's guide icon opens the fund's guide, not this one %>
+    <% if params[:embedded].present? %><%= loan_guide_link("the-screens", "User guide", class: "btn btn-link btn-sm text-muted", id: "loans_guide") %><% end %>
     <% if f.as_of %><span class="text-muted" id="loans_as_of">Balances as of <%= l(f.as_of) %><%= loan_tip("Principal and accrued interest are worked out every morning, and again whenever a loan changes") %></span><% end %>
     <%# phase9-agents.md H-GE: reading is enough %>
     <% if (review = LoanReviewAgent.latest(@fund)) %><%= link_to loan_agent_report_path(review), class: "btn btn-outline-primary d-inline-flex align-items-center gap-1", id: "latest_review" do %><i class="ti ti-report"></i> Review of <%= l(review.run_at.to_date) %><% end %><% end %>
@@ -14,7 +16,7 @@
   </div>
 </div>
 
-<%# Each card opens the rows that add up to it. A frame of its own, so a card can swap the whole Loans screen when it is
+<%# A card opens the screen that explains it, where there is one. A frame of its own, so a card can swap the whole Loans screen when it is
     inside the fund page %>
 <%= turbo_frame_tag "loan_cards", target: params[:embedded].present? ? "loans_screen_frame" : "_top" do %><div class="row mb-3">
   <% card = "col-12 col-md-6 col-xl-4" %>
@@ -25,12 +27,12 @@
   <%= render NumberStatsComponent.new(path: fund_loan_dues_path(@fund, view: "quarter", **loan_screen_params), amount: loan_share(f.received_pct), subtitle: "Received this quarter", progress_bar_color: "info", text_info: "cash", fs_size: 4, css_class: card,
                                       tooltip: "#{money.(f.quarter_received)} received of the #{money.(f.quarter_due)} due from #{l(f.quarter.first)} to #{l(f.quarter.last)}, tax withheld included. Opens those payments") %>
   <%# Both cards are standard loan ratios: the same words and figures as How it's worked out on the ratio's page %>
-  <%= render NumberStatsComponent.new(path: fund_loans_path(@fund, **loan_screen_params), amount: loan_ratio_text(f, f.running_yield), subtitle: "Running yield", progress_bar_color: "success", text_info: "percentage", fs_size: 4, css_class: card,
-                                      tooltip: loan_ratio_tip(f, f.running_yield, "A loan in non-accrual adds no interest, as its default was approved, but its value still counts.", "Opens the Loan book")) %>
+  <%= render NumberStatsComponent.new(path: nil, amount: loan_ratio_text(f, f.running_yield), subtitle: "Running yield", progress_bar_color: "success", text_info: "percentage", fs_size: 4, css_class: card,
+                                      tooltip: loan_ratio_tip(f, f.running_yield, "A loan in default, so no interest is counted, still adds its value.", "").strip) %>
   <%= render NumberStatsComponent.new(path: "#loan_days_late", amount: loan_ratio_text(f, f.at_risk), subtitle: "At risk 90+", progress_bar_color: "danger", text_info: "alert-triangle", fs_size: 4, css_class: card,
                                       tooltip: loan_ratio_tip(f, f.at_risk, "The loan's whole principal counts, not only the late payment.", "Shown below, by days late")) %>
-  <%= render NumberStatsComponent.new(path: fund_loans_path(@fund, **loan_screen_params), amount: money.(f.accrued), subtitle: "Accrued interest", progress_bar_color: "secondary", text_info: "coins", fs_size: 4, css_class: card,
-                                      tooltip: "Interest earned since each loan's last due date and not due yet. Overdue interest is under Overdue, not here") %>
+  <%= render NumberStatsComponent.new(path: fund_loan_period_closes_path(@fund, **loan_screen_params), amount: money.(f.accrued), subtitle: "Accrued interest", progress_bar_color: "secondary", text_info: "coins", fs_size: 4, css_class: card,
+                                      tooltip: "Interest earned since each loan's last due date and not due yet. Overdue interest is under Overdue, not here. Opens Period close, which shows interest earned by loan") %>
 </div><% end %>
 <%# A total that leaves a loan out must say so %>
 <% if f.missing.any? %>

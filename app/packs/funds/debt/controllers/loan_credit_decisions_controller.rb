@@ -26,7 +26,7 @@ class LoanCreditDecisionsController < ApplicationController
              end
     if result.ok?
       now = result.decision.approved?
-      return redirect_to(return_path, notice: now ? "The loan is now #{@loan.reload.credit_label}." : "#{result.decision.label} sent for approval.")
+      return redirect_to(return_path, notice: now ? "The loan #{helpers.strip_tags(helpers.loan_status_phrase(@loan.reload)).sub(/\Ais/, 'is now')}." : "#{result.decision.label} sent for approval.")
     end
 
     # Drawn from what is saved now and what was typed, never from the refused row

@@ -1,6 +1,10 @@
 # ⑥ What the Overview and Dues screens say: ratios, the badge and wording of each row, and the chart.
 # Worked examples H35, H36, E32, E35 — openspec/changes/debt-fund-management/business-rules.md#3-monitoring-screens--phase-2
 module LoanOverviewHelper
+  # The button of a row under Needs attention. For a loan in default the list says "Review recovery", but on the screens
+  # recovery is money received after a write-off, so the button names the page it opens. The morning email keeps the list's words
+  def loan_attention_button(item) = item.kind == "in_default" ? "Open Credit" : item.action[:label]
+
   ATTENTION_BADGES = { "overdue" => %w[danger ti-clock-exclamation Overdue], "approval" => ["info", "ti-hourglass", "Waiting for approval"],
                        "waiting_for_rate" => ["warning", "ti-chart-line", "Rate missing"], "due_soon" => ["info", "ti-calendar-due", "Due soon"],
                        "in_default" => ["danger", "ti-alert-octagon", "In default"], "covenant_breach" => ["danger", "ti-file-alert", "Covenant breached"],
@@ -78,7 +82,7 @@ module LoanOverviewHelper
 
   def loan_due_state(due, on)
     late = due.state.in?(%w[open part]) && due.due_on < on && due.unpaid_cents.positive?
-    label = late ? ["Overdue", ("part paid" if due.state == "part")].compact.join(", ") : due.state_label
+    label = late ? ["Overdue", ("part paid" if due.state == "part")].compact.join(", ") : loan_due_label(due)
     colour = late ? "danger" : LoansHelper::DUE_BADGES.fetch(due.state, "secondary")
     tag.span(label, class: "badge bg-#{colour}-subtle text-#{colour}")
   end

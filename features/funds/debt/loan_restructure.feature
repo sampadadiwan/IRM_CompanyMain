@@ -71,8 +71,8 @@ Feature: Restructuring a loan
     And the credit status of "Kaveri Logistics" is "Restructured"
     When I open the loan
     Then the payment due "14/02/2027" is "Forgiven" for "₹24,00,000.00"
-    And the payment due "14/05/2027" is "Due" for "₹22,02,2"
-    And the payment due "14/08/2027" is "Due" for "₹20,00,000.00"
+    And the payment due "14/05/2027" is "Not due yet" for "₹22,02,2"
+    And the payment due "14/08/2027" is "Not due yet" for "₹20,00,000.00"
 
   # H-D — no money left the fund, so the cost stays and there is no income row
   Scenario: H-D Unpaid interest is added to the loan
@@ -395,7 +395,7 @@ Feature: Restructuring a loan
     And the loan still owes 0
     And the fund holds 60000 of "Kaveri Logistics Equity Shares (from loan)", which cost 60000000 and are worth 54000000
     When I open the loan
-    Then the payment due "14/05/2027" is "Due" for "₹12,"
+    Then the payment due "14/05/2027" is "Not due yet" for "₹12,"
 
   # E-K — neither purchase is refused as a duplicate of the other
   Scenario: E-K Two equal draws of one day are swapped
@@ -460,7 +460,7 @@ Feature: Restructuring a loan
     When I send the restructure, because "Fleet sold at a loss"
     And Rahul approves the restructure
     And I open the loan
-    Then the payment due "14/05/2027" is "Due" for "₹24,00,000.00"
+    Then the payment due "14/05/2027" is "Not due yet" for "₹24,00,000.00"
 
   # ---------- Error cases ----------
 

@@ -41,7 +41,8 @@ module LoansHelper
   def loan_due_badge(due, lent: false)
     if lent && due.state.in?(%w[open part]) && due.unpaid_cents.positive? && due.due_on < Time.zone.today
       label = "Overdue, #{pluralize(due.days_late, 'day')}"
-      return tag.span(due.state == "part" ? "#{label} (part paid)" : label, class: "badge bg-danger-subtle text-danger")
+      # The longest badge of the column: it wraps, so the table fits a laptop
+      return tag.span(due.state == "part" ? "#{label} (part paid)" : label, class: "badge bg-danger-subtle text-danger text-wrap text-start lh-base")
     end
     # Its period hasn't begun, so nobody could have recorded the rate yet
     return tag.span("Rate not set yet", class: "badge bg-secondary-subtle text-secondary") if due.state == "waiting_for_rate" && due.period_from > Time.zone.today
@@ -51,8 +52,11 @@ module LoansHelper
     return tag.span("Added to the loan", class: "badge bg-info-subtle text-info") if due.total_cents.zero? && due.pik_cents.positive? && due.due_on <= Time.zone.today
 
     colour = DUE_BADGES.fetch(due.state, "secondary")
-    tag.span(due.state_label, class: "badge bg-#{colour}-subtle text-#{colour}")
+    tag.span(loan_due_label(due), class: "badge bg-#{colour}-subtle text-#{colour}")
   end
+
+  # A payment's state in words, on screen only: "Due" would read as if a payment dated after today were owed already
+  def loan_due_label(due) = due.state == "open" && due.due_on > Time.zone.today ? "Not due yet" : due.state_label
 
   def loan_settled_words(due) = due.live_matches.map(&:loan_receipt).select(&:non_cash?).map { |r| loan_receipt_kind(r).first }.uniq.to_sentence
 
@@ -87,20 +91,21 @@ module LoansHelper
     number ? "#{number_with_precision(number, precision: 4, strip_insignificant_zeros: true)}%" : "–"
   end
 
-  def loan_tip(text) = tag.i(class: "ti ti-info-circle text-muted ms-1", data: { bs_toggle: "tooltip" }, title: text, 'aria-label': text)
+  # tabindex: Bootstrap shows a tooltip on focus too, so people who use the keyboard can read it
+  def loan_tip(text) = tag.i(class: "ti ti-info-circle text-muted ms-1", tabindex: 0, role: "img", data: { bs_toggle: "tooltip" }, title: text, 'aria-label': text)
 
   # What's next, in one sentence. E8 names the missing rate and its date
   def loan_next_step(loan, latest, dues)
     waiting = loan_waiting_due(dues)
-    if latest.submitted? then "Version #{latest.version_no} of the terms is waiting for approval."
+    if latest.submitted? then "Version #{latest.version_no} of the terms is waiting for approval. An approver has to approve it before it applies."
     elsif latest.editable? then latest.version_no == 1 ? "Finish the terms and send them for approval." : "Finish the new terms and send them for approval. The current terms still apply."
     elsif loan.status == "approved" then ["The terms are approved. Record the draw when the money is lent.", (loan_waiting_for_rate(latest, waiting) if waiting)].compact.join(" ")
     elsif loan.status == "closed" then loan_closed_words(loan)
     elsif loan.in_default? then loan_default_words(loan, dues)
     # H39
-    elsif (late = loan_late(loan, dues)) then "#{loan_money(late[:cents], loan.currency)} has been overdue for #{pluralize((Time.zone.today - late[:from]).to_i, 'day')}."
+    elsif (late = loan_late(loan, dues)) then "#{loan_money(late[:cents], loan.currency)} has been overdue for #{pluralize((Time.zone.today - late[:from]).to_i, 'day')}. Record the receipt when it arrives. If the borrower may not pay, open Credit."
     elsif waiting then loan_waiting_for_rate(latest, waiting)
-    elsif loan.next_due_on && loan.next_due_cents.positive? then "#{loan_money(loan.next_due_cents, loan.currency)} is due on #{l(loan.next_due_on)}."
+    elsif loan.next_due_on && loan.next_due_cents.positive? then "#{loan_money(loan.next_due_cents, loan.currency)} is due on #{l(loan.next_due_on)}. Record the receipt when the money arrives."
     elsif loan.next_due_on then "The next payment is due on #{l(loan.next_due_on)}. Its amount is known once the rate is set."
     else "Nothing is due."
     end
@@ -247,23 +252,73 @@ module LoansHelper
     ].compact, intro_action: "Reverse receipt")
   end
 
-  # The terms as rows of the Terms table: only what was agreed
+  # Shown together as one row each: the rate (loan_rate) and the premium
+  RATE_PATHS = %w[interest.type interest.rate_pct interest.benchmark interest.spread_pct].freeze
+  PREMIUM_PATHS = %w[redemption_premium.type redemption_premium.value].freeze
+  # They do nothing on a fixed rate
+  FLOATING_PATHS = %w[interest.floor_pct interest.cap_pct].freeze
+  YEARLY_PATHS = %w[interest.pik_rate_pct penal_rate_pct].freeze
+
+  # The terms as rows of the Terms table: every term LoanTermPaths knows, and only what was agreed. Whoever submits or
+  # approves reads this, so a new term shows here by itself
   def loan_terms_rows(version, currency)
-    t = version.terms
-    fees = [["Upfront fee", "upfront"], ["Exit fee", "exit"]].filter_map { |label, key| [label, loan_money(LoanTerms.cents(t.dig("fees", key)), currency)] if t.dig("fees", key) }
     [
-      ["Loan amount", loan_money(LoanTerms.cents(t.dig("principal", "face_value")), currency)],
-      ["First lent on", loan_day(t["issue_on"])],
-      ["Matures on", loan_day(t["maturity_on"])],
-      (["Rate a year", loan_rate(version)] unless version.uploaded?),
-      (["Interest is paid", LoanTerms::FREQUENCY_LABELS[t.dig("interest", "frequency")]] unless version.uploaded?),
-      (["Principal is repaid", LoanTerms::REPAYMENTS[t.dig("repayment", "type")]] unless version.uploaded?),
-      (["Interest method", LoanTerms::METHODS[t.dig("interest", "method")]] unless version.uploaded?),
-      *fees,
-      (["Penal rate on late payments", "#{loan_pct(t['penal_rate_pct'])} a year"] if t["penal_rate_pct"]),
+      *LoanTermPaths::FIELDS.keys.filter_map { |path| loan_terms_row(version, path, currency) },
       ["Seniority", version.seniority], ["Security", version.security_note], ["Rating", version.rating], ["Where it is agreed", version.source_reference]
-    ].compact.select { |row| row.last.present? }
+    ].select { |row| row.last.present? }
   end
 
-  def loan_day(iso) = (d = LoanTerms.date(iso)) && l(d)
+  # [name, value] of one term, or nil when it wasn't agreed or another row says it
+  def loan_terms_row(version, path, currency)
+    value = loan_readable_term(path, LoanTermPaths.get(version.terms, path))
+    case path
+    # Always there, even on a draft with nothing filled in
+    when "principal.face_value" then [LoanTermPaths.label(path), loan_money(LoanTerms.cents(value), currency)]
+    when "interest.type" then ([LoanTermPaths.label("interest.rate_pct"), loan_rate(version)] unless version.uploaded?)
+    when "redemption_premium.type" then [LoanTermPaths.label(path), loan_premium(version.terms["redemption_premium"], currency)]
+    when *RATE_PATHS, *PREMIUM_PATHS then nil
+    else
+      return if value.blank? || (path.in?(FLOATING_PATHS) && version.terms.dig("interest", "type") != "floating")
+
+      shown = loan_term_value(path, value, currency)
+      [LoanTermPaths.label(path), path.in?(YEARLY_PATHS) ? "#{shown} a year" : shown]
+    end
+  end
+
+  # A draft keeps whatever was typed (E5), so a date that can't be read, or a row without one, is left out
+  def loan_readable_term(path, value)
+    case LoanTermPaths.kind(path)
+    when :date then value if LoanTerms.date(value)
+    when :rows then Array(value).select { |row| LoanTerms.date(row["on"] || row["from"]) }
+    else value
+    end
+  end
+
+  # "₹5,00,000.00", "5% of the loan" or "To reach a yearly return of 18%"
+  def loan_premium(premium, currency)
+    return if premium.blank? || premium["value"].blank?
+
+    case premium["type"]
+    when "amount" then loan_money(LoanTerms.cents(premium["value"]), currency)
+    when "pct" then "#{loan_pct(premium['value'])} of the loan"
+    when "irr" then "#{LoanTerms::PREMIUM_TYPES['irr']} #{loan_pct(premium['value'])}"
+    end
+  end
+
+  # "as of 30/09/2026" under Value: the date of the price behind it. One query. A closed loan is worth nothing, whatever
+  # its last price was
+  def loan_valued_on(loan, holding)
+    return if holding.nil? || loan.status == "closed"
+
+    on = holding.portfolio_investments.where("portfolio_investments.quantity > 0").joins(:valuation).maximum("valuations.valuation_date")
+    "as of #{l(on)}" if on
+  end
+
+  # Beside "Original" in Payments. The first schedule of a floating loan has no interest where no rate was
+  # recorded yet (LoanScheduleBuilder#rate_for)
+  def loan_original_tip(loan)
+    first = loan.versions.first
+    floating = first && first.terms.dig("interest", "type") == "floating"
+    ["What the first approved schedule promised for this date.", ("For a floating loan it leaves out interest where the rate wasn’t known yet." if floating)].compact.join(" ")
+  end
 end

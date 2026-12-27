@@ -17,6 +17,7 @@
     <div class="alert alert-warning" id="report_problem"><i class="ti ti-alert-triangle"></i> <%= @report.cancelled? ? "This was cancelled. Nothing was changed." : "#{result.problem.to_s.delete_suffix(".")}." %></div>
   <% elsif result.ready? %>
     <% if result.fields["note"].present? %><div class="alert alert-info" id="report_note"><i class="ti ti-info-circle"></i> <%= result.fields["note"] %></div><% end %>
+    <%= render "support_agents/agent_story", story: loan_agent_story(result, can_use: @can_use && (@loan.nil? || @loan.status != "closed")) %>
     <%= render({ "LoanReceiptsAgent" => "loan_agent_reports/receipts", "LoanCovenantsAgent" => "loan_agent_reports/covenants", "LoanReviewAgent" => "loan_agent_reports/review" }.fetch(result.type), result:) %>
   <% end %>
 </div>

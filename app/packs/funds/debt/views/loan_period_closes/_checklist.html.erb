@@ -50,7 +50,7 @@
 
   <ul class="list-group list-group-flush">
     <%= loan_close_step_row(1, "Every payment that came in is recorded", states[0], id: "close_step_payments", actions: dues) do %>
-      <div class="text-muted"><%= loan_close_received(@totals, @fund.currency) %></div>
+      <div class="text-muted"><%= loan_close_received(@totals, @fund.currency, due_by: (@period.last if loan_close_running?(@period, @close))) %></div>
     <% end %>
     <%= loan_close_step_row(2, "Loans are valued", states[1], id: "close_step_values", actions: values, tip: "A loan needs a value dated in this period. An older one doesn't count") do %>
       <div class="text-muted"><%= valued %> of <%= owed %> valued for <%= label %></div>

@@ -28,8 +28,8 @@
               <td class="text-end text-nowrap"><%= loan_money(row["cents"], currency) %></td>
               <td class="text-break"><%= row["narration"] %><% if row["reference"] %><div class="text-muted"><%= row["reference"] %></div><% end %></td>
               <td><% if row["loan_id"] %><%= link_to row["borrower"], loan_path(row["loan_id"]) %><div class="text-muted"><%= row["loan"] %></div><% else %><%= Array(row["names"]).to_sentence.presence || "–" %><% end %></td>
-              <td><% loan_statement_lines(row, currency).each do |line| %><div><%= line %></div><% end %></td>
-              <td><%= loan_statement_badge(row["status"]) %><% if row["by_ai"] %><div class="text-muted mt-1">Borrower suggested by AI</div><% end %></td>
+              <td><% loan_statement_lines(row, currency).each do |line| %><div><%= line %></div><% end %><% if (why = loan_statement_why(row)) %><div class="text-muted"><%= why %></div><% end %></td>
+              <td><%= loan_statement_badge(row["status"]) %><% if row["by_ai"] && !row["status"].in?(LoanStatementMatcher::USABLE) %><div class="text-muted mt-1">Borrower suggested by AI</div><% end %></td>
             </tr>
           <% end %>
         </tbody>
@@ -39,8 +39,8 @@
   <% if others.any? %>
     <details class="mt-3" id="not_loans"><summary>Not a loan (<%= others.size %>)<%= loan_tip("Money that came in with no borrower in its text. If one is a loan payment, record it from the loan’s page") %></summary>
       <div class="table-responsive mt-2"><table class="table table-bordered align-middle mb-0">
-        <thead><tr><th>Row</th><th>Received on</th><th class="text-end">Amount</th><th>The bank’s text</th></tr></thead>
-        <tbody><% others.each do |row| %><tr><td><%= row["row"] %></td><td class="text-nowrap"><%= l(Date.iso8601(row["on"])) %></td><td class="text-end text-nowrap"><%= loan_money(row["cents"], currency) %></td><td class="text-break"><%= row["narration"] %></td></tr><% end %></tbody>
+        <thead><tr><th>Row</th><th>Received on</th><th class="text-end">Amount</th><th>The bank’s text</th><th>Why</th></tr></thead>
+        <tbody><% others.each do |row| %><tr><td><%= row["row"] %></td><td class="text-nowrap"><%= l(Date.iso8601(row["on"])) %></td><td class="text-end text-nowrap"><%= loan_money(row["cents"], currency) %></td><td class="text-break"><%= row["narration"] %></td><td><%= row["reason"] %><% if row["by_ai"] %><div class="text-muted">AI was asked</div><% end %></td></tr><% end %></tbody>
       </table></div>
     </details>
   <% end %>

@@ -24,7 +24,8 @@
   <% if f.waiting.any? %>
     <div class="card shadow-sm border-0 mb-4" id="credit_waiting"><div class="card-body">
       <h5 class="mb-3">Waiting for approval (<%= f.waiting.size %>)<%= loan_tip("Oldest first. Anyone with the Approver role who can edit this fund can approve them") %></h5>
-      <div class="table-responsive"><table class="table table-bordered align-middle mb-0" id="credit_requests">
+      <%# position-relative: without it the hidden header text makes the whole page slide sideways on a phone %>
+      <div class="table-responsive position-relative"><table class="table table-bordered align-middle mb-0" id="credit_requests">
         <thead><tr><th>Borrower</th><th>Decision</th><th>Reason</th><th>Asked for by</th><% if loan_editor? %><th><span class="visually-hidden">Action</span></th><% end %></tr></thead>
         <tbody>
           <% f.waiting.each do |decision| %>

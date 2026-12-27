@@ -23,19 +23,57 @@ module LoanPeriodCloseHelper
     end
   end
 
+  # A period that hasn't ended: its figures stop at today (LoanIncomeStatement#last_day). Once sent or closed, the figures
+  # are the period's own
+  def loan_close_running?(period, close) = period.last > Time.zone.today && (close.nil? || close.draft?)
+
+  # The day income and receivable go up to. Values and the journal keep the period's last day
+  def loan_close_figures_on(period, close) = loan_close_running?(period, close) ? Time.zone.today : period.last
+
   # "₹35.00 lakh of ₹77.00 lakh due was received. ₹42.00 lakh is unpaid and carries forward"
-  def loan_close_received(totals, currency)
+  # due_by: the last day of a period still running, whose payments may not be due yet
+  def loan_close_received(totals, currency, due_by: nil)
     return "Nothing fell due in this period" if totals[:due].zero?
 
     left = totals[:due] - totals[:received]
-    text = "#{loan_money(totals[:received], currency)} received of #{loan_money(totals[:due], currency)} due."
-    left.positive? ? "#{text} #{loan_money(left, currency)} is unpaid and will carry forward" : "#{text} Nothing is unpaid"
+    text = "#{loan_money(totals[:received], currency)} received of #{loan_money(totals[:due], currency)} due#{" by #{l(due_by)}" if due_by}."
+    unpaid = due_by ? "hasn't come in yet" : "is unpaid and will carry forward"
+    left.positive? ? "#{text} #{loan_money(left, currency)} #{unpaid}. Only payments due in this period are counted. Older unpaid ones are on Dues." : "#{text} Nothing is unpaid"
   end
 
   # Loans still owed, and how many of them have a value
   def loan_close_valued(figures)
     owed = figures.select { |figure| figure.outstanding_cents.positive? }
     [owed.count(&:value_cents), owed.size]
+  end
+
+  # The total value, or words while no loan has one: ₹0.00 would read as if the loans were worth nothing
+  def loan_close_value_text(figures, totals, currency)
+    valued, owed = loan_close_valued(figures)
+    valued.zero? && owed.positive? && totals[:value].zero? ? "Not entered yet" : loan_money(totals[:value], currency)
+  end
+
+  def loan_close_value_tip(figures, period)
+    valued, owed = loan_close_valued(figures)
+    text = "What the fund says its loans are worth on #{l(period.last)}, without interest receivable"
+    valued < owed ? "#{text}. #{valued} of #{loans_counted(owed)} valued" : text
+  end
+
+  # { loan id => [value in cents, date of its price] } for the popup: what the loan was worth before. One query for all rows.
+  # The price is chosen as LoanCloseBuilder#prices does, but may be from before the period
+  def loan_close_last_values(rows, fund:, upto:)
+    loans = rows.map(&:loan)
+    ranked = Valuation.where(investment_instrument_id: loans.map(&:investment_instrument_id), owner_type: "Investor", owner_id: loans.map(&:portfolio_company_id),
+                             valuation_date: ..upto, source: SourcePolicy.for(fund).price_sources)
+                      .unscope(:order).select("valuations.investment_instrument_id", "valuations.valuation_date", "valuations.per_share_value_cents",
+                                              Arel.sql("ROW_NUMBER() OVER (PARTITION BY valuations.investment_instrument_id ORDER BY valuations.valuation_date DESC, " \
+                                                       "#{PriceResolver::SOURCE_RANK_SQL}, valuations.id DESC) AS price_rank"))
+    prices = Valuation.unscoped.from(ranked, :valuations).where("valuations.price_rank = 1")
+                      .pluck(:investment_instrument_id, :per_share_value_cents, :valuation_date).to_h { |id, cents, on| [id, [cents.to_d, on]] }
+    rows.each_with_object({}) do |row, values|
+      cents, on = prices[row.loan.investment_instrument_id]
+      values[row.loan.id] = [(row.units * cents).round, on] if cents
+    end
   end
 
   # Splits what stops the close: missing values are named under step 2, where they are entered; the rest under step 3

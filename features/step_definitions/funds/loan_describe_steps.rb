@@ -325,6 +325,7 @@ end
 # ---------- What the page shows ----------
 
 Then('the draft shows these terms:') do |table|
+  expect(page).to have_css("#agent_story_result", text: /\d+ terms filled in/)
   rows = ln_rows("draft_terms").index_by { |r| r["Term"] }
   table.hashes.each do |row|
     expect(rows.fetch(row["Term"])["Value"]).to eq(row["Value"])

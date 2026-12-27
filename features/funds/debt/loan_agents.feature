@@ -83,7 +83,7 @@ Feature: Loan agents
     When I read this bank statement:
       | Date       | Narration                | Ref No | Deposit      |
       | 31/03/2027 | NEFT K L PVT 98765 MUM   | N2     | 24,00,000.00 |
-    Then statement row 2 is "Matched" with "Borrower suggested by AI"
+    Then statement row 2 is "Matched" with "AI suggested this borrower from the bank’s text"
     And the loan AI was sent "Kaveri Logistics" but not "24,00,000", "2400000", "98765" or "31/03/2027"
 
   # A name that wasn't on the list is no answer
@@ -215,7 +215,7 @@ Feature: Loan agents
     And the Alpha Credit Fund loans
     And the fund has the "INR" facility "HDFC Bank" of 500000000
     And 20000000 was drawn from "HDFC Bank" on "2027-01-10", to repay by "2027-05-10"
-    And Meera is tagged FundOps
+    And the loans person Meera is tagged FundOps
     And no emails have been sent yet
     And the loan AI writes the summary "Two loans are late. Kaveri Logistics owes ₹24,00,000.00."
     When the scheduled loan review runs
@@ -244,7 +244,7 @@ Feature: Loan agents
   Scenario: E-GF Nothing to report, no email
     Given the "LoanReviewAgent" is on
     And "Vela Solar" has the submitted loan "15% NCD" of 80000000 from "2027-08-15" to "2030-08-15" at 15
-    And Meera is tagged FundOps
+    And the loans person Meera is tagged FundOps
     And no emails have been sent yet
     When the scheduled loan review runs
     And I follow the latest review on the Loans overview

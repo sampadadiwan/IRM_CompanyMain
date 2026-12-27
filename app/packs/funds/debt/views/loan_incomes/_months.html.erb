@@ -29,32 +29,32 @@
   <div class="table-responsive">
     <table class="table table-bordered align-middle mb-0" id="loan_income">
       <thead><tr>
-        <th>Month<%= loan_tip("Amounts are rounded to 0.01 #{params[:units].downcase}. The last month takes the difference, so each column adds up to its total") if params[:units] %></th>
-        <th class="text-end">Opening<%= loan_tip("Interest and fees earned earlier and not received by the start of the month") %></th>
-        <th class="text-end">+ Interest earned</th>
-        <% if pik %><th class="text-end">+ PIK interest<%= loan_tip("Interest that is added to the loan instead of being paid") %></th><% end %>
-        <% if fees %><th class="text-end">+ Fees and charges</th><% end %>
-        <% if recovery %><th class="text-end">+ Recovery<%= loan_tip("Money that came after the loan was written off. All of it is income, in the month it arrived") %></th><% end %>
-        <th class="text-end">− Received<%= loan_tip("Interest and fees received in the month, tax withheld included, whichever month they were for. Principal and money kept on account are not income, so they are not here") %></th>
-        <% if added %><th class="text-end">− Added to the loan<%= loan_tip("Interest that became part of the principal in the month: PIK, or unpaid interest added by a restructure") %></th><% end %>
-        <% if forgiven %><th class="text-end">− Forgiven<%= loan_tip("Interest and charges counted earlier that the borrower no longer has to pay. No money came in for them") %></th><% end %>
-        <% if reversed %><th class="text-end">− Reversed<%= loan_tip("Interest counted earlier and not received when the loan went into default. The borrower still owes it. It counts again when it is received") %></th><% end %>
-        <th class="text-end">= Interest receivable<%= loan_tip("Interest and fees earned and not yet received: what is due and unpaid, plus what is accrued") %></th>
-        <th class="text-end">Overdue<%= loan_tip("Due by the end of the month and still unpaid then, principal included") %></th>
-        <th class="text-end">Accrued<%= loan_tip("Interest earned by the end of the month but not yet due. Accrued interest at the top of the page counts a day only once it is over, so the two differ a little on the last day of a month") %></th>
-        <% if tax %><th class="text-end">Tax withheld<%= loan_tip("Tax the borrower took off and paid for the fund. It is part of Received") %></th><% end %>
+        <th class="px-2">Month<%= loan_tip("Amounts are rounded to 0.01 #{params[:units].downcase}. The last month takes the difference, so each column adds up to its total") if params[:units] %></th>
+        <th class="text-end px-2">Opening<%= loan_tip("Interest and fees earned earlier and not received by the start of the month") %></th>
+        <th class="text-end px-2">+ Interest earned</th>
+        <% if pik %><th class="text-end px-2">+ PIK interest<%= loan_tip("Interest that is added to the loan instead of being paid") %></th><% end %>
+        <% if fees %><th class="text-end px-2">+ Fees and charges</th><% end %>
+        <% if recovery %><th class="text-end px-2">+ Recovery<%= loan_tip("Money that came after the loan was written off. All of it is income, in the month it arrived") %></th><% end %>
+        <th class="text-end px-2">− Received<%= loan_tip("Interest and fees received in the month, tax withheld included, whichever month they were for. Principal and money kept on account are not income, so they are not here") %></th>
+        <% if added %><th class="text-end px-2">− Added to the loan<%= loan_tip("Interest that became part of the principal in the month: PIK, or unpaid interest added by a restructure") %></th><% end %>
+        <% if forgiven %><th class="text-end px-2">− Forgiven<%= loan_tip("Interest and charges counted earlier that the borrower no longer has to pay. No money came in for them") %></th><% end %>
+        <% if reversed %><th class="text-end px-2">− Reversed<%= loan_tip("Interest counted earlier and not received when the loan went into default. The borrower still owes it. It counts again when it is received") %></th><% end %>
+        <th class="text-end px-2">= Interest receivable<%= loan_tip("Interest and fees earned and not yet received: what is due and unpaid, plus what is accrued") %></th>
+        <th class="text-end px-2">Overdue<%= loan_tip("Due by the end of the month and still unpaid then, principal included") %></th>
+        <th class="text-end px-2">Accrued<%= loan_tip("Interest earned by the end of the month but not yet due. Accrued interest at the top of the page counts a day only once it is over, so the two differ a little on the last day of a month") %></th>
+        <% if tax %><th class="text-end px-2">Tax withheld<%= loan_tip("Tax the borrower took off and paid for the fund. It is part of Received") %></th><% end %>
       </tr></thead>
       <tbody>
         <% rows.each do |row| %>
           <tr id="income_<%= row.from.strftime("%Y_%m") %>">
-            <td class="text-nowrap"><%= loan_month(row.from) %><% if row.so_far %><div class="text-muted">so far</div><% end %>
+            <td class="text-nowrap px-2"><%= loan_month(row.from) %><% if row.so_far %><div class="text-muted">so far</div><% end %>
               <% if row.waiting %><div><span class="badge bg-warning-subtle text-warning">Waiting for rate</span></div><% end %></td>
             <%= render "loan_incomes/amounts", row:, pik:, added:, forgiven:, fees:, tax:, reversed:, recovery: %>
           </tr>
         <% end %>
       </tbody>
       <tfoot><tr class="fw-bold" id="income_total">
-        <td>Total<%= loan_tip("Earned and received are added up. Opening is from the first month; the other balances are from the last") %></td>
+        <td class="px-2">Total<%= loan_tip("Earned and received are added up. Opening is from the first month; the other balances are from the last") %></td>
         <%= render "loan_incomes/amounts", row: @statement.total, pik:, added:, forgiven:, fees:, tax:, reversed:, recovery: %>
       </tr></tfoot>
     </table>

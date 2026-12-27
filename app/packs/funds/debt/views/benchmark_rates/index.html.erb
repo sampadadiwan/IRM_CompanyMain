@@ -6,7 +6,7 @@
         <% if @rate.errors.any? %><div class="alert alert-danger"><ul class="mb-0"><% @rate.errors.full_messages.each do |m| %><li><%= m %></li><% end %></ul></div><% end %>
         <div class="row">
           <div class="col-md-4 form-group"><%= form.label :benchmark %><%= form.select :benchmark, BenchmarkRate::BENCHMARKS, {}, class: "form-select" %></div>
-          <div class="col-md-4 form-group"><%= form.label :rate_on, "Date" %><%= loan_tip("Entering a date that already has a rate corrects it") %><%= form.date_field :rate_on, class: "form-control" %></div>
+          <div class="col-md-4 form-group"><%= form.label :rate_on, "Date" %><%= loan_tip("The first day of the interest period, as shown beside Waiting for rate on the loan. A rate from up to 7 days before also works, for weekends and holidays. Entering a date that already has a rate corrects it") %><%= form.date_field :rate_on, class: "form-control" %></div>
           <div class="col-md-4 form-group"><%= form.label :rate_pct, "Rate (%)" %><%= form.number_field :rate_pct, step: "0.0001", class: "form-control", required: true %></div>
         </div>
         <%= form.button type: "submit", class: "btn btn-outline-primary", id: "save_rate" do %><i class="ti ti-device-floppy"></i> <%= t_common(:save) %><% end %>

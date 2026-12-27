@@ -95,7 +95,15 @@ module LoanCreditStatusHelper
     end
     return [loan_watchlist_action(loan, "value")] if loan.in_default?
 
-    loan.credit_status == "watch" ? [loan_watchlist_action(loan, "performing")] : []
+    # The fix for a breach, or a waiver, is on the loan's Credit tab: loan_watchlist_next says so
+    [(loan_covenants_link(loan) if row.breaches.any?), (loan_watchlist_action(loan, "performing") if loan.credit_status == "watch")].compact
+  end
+
+  # A page of its own, not the popup, so it looks like loan_credit_link but leaves the frame
+  def loan_covenants_link(loan)
+    link_to(loan_path(loan, tab: "credit-tab"), class: "btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1 text-nowrap", data: { turbo_frame: "_top" }) do
+      safe_join([tag.i(class: "ti ti-checklist"), "Open covenants"])
+    end
   end
 
   def loan_watchlist_action(loan, kind, **params)

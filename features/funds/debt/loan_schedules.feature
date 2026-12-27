@@ -63,7 +63,7 @@ Feature: Loan payment schedules
     Then I see "Waiting for rate: record SOFR for 01/04/2027"
     When I record SOFR at 4.30 for "01/04/2027"
     And I open the loan
-    Then the payment due "01/07/2027" is "Due" for "$247,722.22"
+    Then the payment due "01/07/2027" is "Not due yet" for "$247,722.22"
 
   # H10
   Scenario: H10 An uploaded payment list becomes the schedule
@@ -123,4 +123,4 @@ Feature: Loan payment schedules
     When I record SOFR at 4.30 for "01/04/2027"
     Then I see "Rate corrected."
     When I open the loan
-    Then the payment due "01/07/2027" is "Due" for "$247,722.22"
+    Then the payment due "01/07/2027" is "Not due yet" for "$247,722.22"

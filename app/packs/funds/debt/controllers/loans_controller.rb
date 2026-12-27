@@ -30,7 +30,7 @@ class LoansController < ApplicationController
         @totals = totals(scope)
         @pagy, records = pagy(scope.order(:borrower_name, :id), limit: params[:per_page].to_i.clamp(10, 100), count: @totals[:count])
         load_rows(records)
-        loan_breadcrumbs
+        loan_breadcrumbs("Loan book")
       end
       format.xlsx do
         load_rows(scope.order(:borrower_name, :id))

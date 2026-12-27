@@ -42,7 +42,7 @@
   </div>
 
   <div class="row mb-3" id="loan_position">
-    <%= render NumberStatsComponent.new(path: nil, amount: loan_money(@loan.outstanding_cents, @loan.currency), subtitle: "Outstanding", progress_bar_color: "primary", text_info: "building-bank", fs_size: 4, tooltip: "Principal still owed", css_class: "col-12 col-md-6 col-xl-4") %>
+    <%= render NumberStatsComponent.new(path: nil, amount: loan_money(@loan.outstanding_cents, @loan.currency), subtitle: "Outstanding", progress_bar_color: "primary", text_info: "building-bank", fs_size: 4, tooltip: "Principal still owed: money lent and not repaid, with any interest added to the loan", css_class: "col-12 col-md-6 col-xl-4") %>
     <%# Before approval nothing can be lent, so the amount asked for is what matters %>
     <% if @version %>
       <%= render NumberStatsComponent.new(path: nil, amount: loan_money(@undrawn, @loan.currency), subtitle: "Left to lend", progress_bar_color: "warning", text_info: "cash", fs_size: 4, tooltip: "Agreed but not yet lent", footnote: "of\u00a0#{loan_money(@loan.commitment_cents, @loan.currency)}", css_class: "col-12 col-md-6 col-xl-4") %>
@@ -52,7 +52,7 @@
     <%= render NumberStatsComponent.new(path: nil, amount: loan_money(@late ? @late[:cents] : 0, @loan.currency), subtitle: "Overdue", progress_bar_color: "danger", text_info: "clock-exclamation", fs_size: 4, tooltip: "Payments past their date and not yet received in full", footnote: ("since #{l(@late[:from])}" if @late), css_class: "col-12 col-md-6 col-xl-4") %>
     <%= render NumberStatsComponent.new(path: nil, amount: loan_next_due_amount(@loan), subtitle: "Next due", progress_bar_color: "info", text_info: "calendar", fs_size: 4, tooltip: "The next payment the borrower owes", footnote: (l(@loan.next_due_on) if @loan.next_due_on), css_class: "col-12 col-md-6 col-xl-4") %>
     <%= render NumberStatsComponent.new(path: nil, amount: loan_money(@loan.accrued_interest_cents, @loan.currency), subtitle: "Accrued interest", progress_bar_color: "secondary", text_info: "coins", fs_size: 4, tooltip: "Interest earned since the last due date and not due yet. Worked out every morning, and whenever the loan changes", css_class: "col-12 col-md-6 col-xl-4") %>
-    <%= render NumberStatsComponent.new(path: nil, amount: loan_money(@holding&.fmv_cents.to_d, @fund.currency), subtitle: "Value", progress_bar_color: "success", text_info: "chart-line", fs_size: 4, tooltip: "Latest value, from the fund's holding, in the fund's currency", css_class: "col-12 col-md-6 col-xl-4") %>
+    <%= render NumberStatsComponent.new(path: nil, amount: loan_money(@holding&.fmv_cents.to_d, @fund.currency), subtitle: "Value", progress_bar_color: "success", text_info: "chart-line", fs_size: 4, tooltip: "Latest value, from the fund's holding, in the fund's currency", footnote: loan_valued_on(@loan, @holding), css_class: "col-12 col-md-6 col-xl-4") %>
   </div>
 
   <div class="row"><div class="col-12"><div class="card mb-3" id="loan_next_step"><div class="card-body py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">

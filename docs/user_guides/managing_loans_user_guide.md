@@ -350,6 +350,8 @@ These are under **Actions** on the loan's page. One that can't be used is greyed
 
 Take a suggestion up, or **Dismiss** it with a reason. It disappears by itself when its cause goes, for example when the late payment arrives.
 
+When a covenant is broken, click **Open covenants** on the loan's row of the **Watchlist**. It opens the loan's **Credit** tab, where you can ask for a waiver or correct the result.
+
 **What Default does, using Orion on 11/12/2026**
 
 - ₹35.80 lakh of interest that was counted but never received leaves income (₹18.00 lakh overdue and ₹17.80 lakh accrued).
@@ -484,6 +486,8 @@ flowchart LR
   B --> C["You check each one"]
   C --> D["You save it on<br/>the ordinary screen"]
 ```
+
+Every result page starts with **What the agent did**: what came out, each step it took, whether AI was used and what it was shown, and **What to do now**.
 
 **Read a bank statement**
 

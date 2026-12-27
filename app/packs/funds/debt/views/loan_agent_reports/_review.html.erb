@@ -70,11 +70,14 @@
       <% end %>
     </div></div>
     <% income = figures["income"] %>
+    <%# Whole months are kept, but the figures stop on the day of the report. ISO dates compare as text %>
+    <% income_to = [income["to"], figures["on"]].compact.min %>
     <div class="card shadow-sm border-0 mb-3" id="review_income"><div class="card-body">
-      <h5 class="mb-3">Income from <%= loan_review_day(income["from"]) %> to <%= loan_review_day(income["to"]) %><%= loan_tip("As on the Income screen for these dates, in #{currency}") %></h5>
+      <h5 class="mb-3">Income from <%= loan_review_day(income["from"]) %> to <%= loan_review_day(income_to) %><%= loan_tip("As on the Income screen for these dates, in #{currency}#{'. The period was still running that day' if income_to < income["to"]}") %></h5>
       <table class="table table-bordered align-middle mb-0"><tbody>
         <tr><td>Interest and fees earned</td><td class="text-end"><%= loan_money(income["earned"], currency) %></td></tr>
-        <tr><td>Fell due</td><td class="text-end"><%= loan_money(income["due"], currency) %></td></tr>
+        <%# Payments are counted for the whole months, so some may not be due yet %>
+        <tr><td>Fell due<%= ", or will by #{loan_review_day(income["to"])}" if income_to < income["to"] %></td><td class="text-end"><%= loan_money(income["due"], currency) %></td></tr>
         <tr><td>Received of that</td><td class="text-end"><%= loan_money(income["received"], currency) %></td></tr>
         <tr><td>Earned and not received yet</td><td class="text-end"><%= loan_money(income["receivable"], currency) %></td></tr>
       </tbody></table>

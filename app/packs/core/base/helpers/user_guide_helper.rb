@@ -16,6 +16,7 @@ module UserGuideHelper
     'loan_document_readings' => 'managing_loans_user_guide.md',
     'loan_settings' => 'managing_loans_user_guide.md',
     'loan_terms_versions' => 'managing_loans_user_guide.md',
+    'loan_terms_drafts' => 'managing_loans_user_guide.md',
     'fund_borrowings' => 'managing_loans_user_guide.md',
     'fund_facilities' => 'managing_loans_user_guide.md',
     'benchmark_rates' => 'managing_loans_user_guide.md',
@@ -219,8 +220,37 @@ module UserGuideHelper
     'financial_statement_accounts#show' => 'fund_ledger_user_guide.md'
   }.freeze
 
+  # The section of a long guide a page's icon opens at: "controller#action" first, then the controller. A page not listed
+  # opens the guide at the top. The anchor is the heading's id on the guide page
+  USER_GUIDE_ANCHORS = {
+    'loan_overviews' => 'the-screens',
+    'loans' => 'the-screens',
+    'loans#new' => 'adding-a-loan-and-getting-its-terms-approved',
+    'loans#create' => 'adding-a-loan-and-getting-its-terms-approved',
+    'loan_terms_versions' => 'adding-a-loan-and-getting-its-terms-approved',
+    'loan_terms_drafts' => 'describing-a-loan-in-words',
+    'loan_dues' => 'receiving-money-receipts',
+    'loan_receipts' => 'receiving-money-receipts',
+    'loan_receipt_uploads' => 'receiving-money-receipts',
+    'loan_incomes' => 'the-income-tab',
+    'loan_credits' => 'when-a-loan-is-in-trouble',
+    'loan_credit_decisions' => 'when-a-loan-is-in-trouble',
+    'loan_settings' => 'when-a-loan-is-in-trouble',
+    'loan_covenants' => 'covenants-and-waivers',
+    'loan_period_closes' => 'period-close',
+    'fund_facilities' => 'the-funds-own-borrowing',
+    'fund_borrowings' => 'the-funds-own-borrowing',
+    'benchmark_rates' => 'floating-rates',
+    'loan_agent_reports' => 'loan-agents',
+    'loan_statement_readings' => 'loan-agents',
+    'loan_document_readings' => 'loan-agents'
+  }.freeze
+
   def current_user_guide_path
+    anchor = USER_GUIDE_ANCHORS["#{controller_name}##{action_name}"] || USER_GUIDE_ANCHORS[controller_name]
     guide_file = if action_name == 'show_deleted'
+                   # Another guide, so the page's own section isn't in it
+                   anchor = nil
                    "data_recovery_user_guide"
                  else
                    (USER_GUIDE_ACTION_MAPPING["#{controller_name}##{action_name}"] || USER_GUIDE_MAPPING[controller_name])&.gsub('.md', '')
@@ -229,7 +259,17 @@ module UserGuideHelper
     return nil unless guide_file
 
     # Use the internal route instead of direct file link
-    Rails.application.routes.url_helpers.user_guide_path(guide_file)
+    Rails.application.routes.url_helpers.user_guide_path(guide_file, anchor:)
+  end
+
+  # A link to one section of the loans guide, in a new tab, as fl_guide_link is for the fund ledger's. Investors never open
+  # a loan screen, so they get no link to its guide
+  def loan_guide_link(anchor, label = "Read more in the user guide", **)
+    return nil if current_user&.curr_role == "investor"
+
+    link_to(Rails.application.routes.url_helpers.user_guide_path("managing_loans_user_guide", anchor:), target: "_blank", rel: "noopener", **) do
+      safe_join([tag.i(class: "ti ti-book-2"), " ", label, " ", tag.i(class: "ti ti-external-link small")])
+    end
   end
 
   def user_guide_info_icon

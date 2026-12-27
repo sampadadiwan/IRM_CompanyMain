@@ -25,6 +25,14 @@ module LoanCreditHelper
     "restructured" => "The loan runs on renegotiated terms."
   }.freeze
 
+  # After the borrower's name in the popups: "is on Watch". A bare label would read "is Watch" or "is In default"
+  STATUS_PHRASES = { "performing" => %w[is performing], "watch" => ["is on", "Watch"], "default" => ["is", "in default"], "restructured" => %w[is restructured] }.freeze
+
+  def loan_status_phrase(loan)
+    verb, status = STATUS_PHRASES.fetch(loan.credit_status)
+    safe_join([verb, " ", tag.strong(status)])
+  end
+
   # The Actions menu's credit items: [kind, label, why it can't be used or nil]
   def loan_credit_menu(loan)
     waiting = loan_requested_decisions(loan).map(&:kind)
@@ -84,12 +92,27 @@ module LoanCreditHelper
     "#{verb} by #{who}#{" on #{l(decision.decided_at.to_date)}" if decision.decided_at}"
   end
 
-  # "₹1,60,00,000.00 from 31/03/2027"
+  # "₹1,25,00,000.00 of principal, from 27/12/2026"
   def loan_decision_what(decision, currency)
-    amount = if decision.restructure? then decision.restructure_words
-             elsif decision.amount_cents then loan_money(decision.amount_cents, currency)
-             end
-    [amount, "from #{l(decision.effective_on)}", ("to #{l(decision.until_on)}" if decision.until_on)].compact.join(" ")
+    dates = ["from #{l(decision.effective_on)}", ("to #{l(decision.until_on)}" if decision.until_on)].compact.join(" ")
+    return "#{decision.restructure_words} #{dates}" if decision.restructure?
+
+    [loan_decision_amount(decision, currency), dates].compact.join(", ")
+  end
+
+  # What the amount kept with a decision is (see LoanCreditEffects): interest for a default, the new value for a change of
+  # value, principal for a write-off. The other kinds have none
+  def loan_decision_amount(decision, currency)
+    return if decision.amount_cents.nil?
+
+    money = loan_money(decision.amount_cents, currency)
+    case decision.kind
+    # Nothing leaves income until the default is approved
+    when "default" then "#{money} of interest #{decision.approved? ? 'taken' : 'to take'} out of income"
+    when "value" then "New value #{money}"
+    when "write_off" then "#{money} of principal"
+    else money
+    end
   end
 
   # Who decides next, under the popup's fields

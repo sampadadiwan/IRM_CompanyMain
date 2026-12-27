@@ -40,7 +40,7 @@ Given('the Alpha Credit Fund loans') do
   Loan.where(fund_id: @fund.id).find_each { |loan| LoanPositionRefresher.call(loan) }
 end
 
-Given('{word} is tagged {word}') do |name, tag|
+Given('the loans person {word} is tagged {word}') do |name, tag|
   # Tags are one comma-separated column
   ln_user(name).update!(tag_list: tag)
 end

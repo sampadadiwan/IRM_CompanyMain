@@ -6,16 +6,18 @@
   <div class="modal-body">
     <% if errors.any? %><div class="alert alert-danger" id="close_errors"><ul class="mb-0"><% errors.each do |e| %><li><%= e %></li><% end %></ul></div><% end %>
     <% if rows.any? %>
-      <table class="table table-bordered align-middle" id="close_values">
-        <thead><tr><th>Loan</th><th class="text-end">Principal owed</th><th>Value on <%= to %><%= loan_tip("In full units of the loan's currency, without interest receivable. Leave it empty to decide later") %></th></tr></thead>
+      <% last_values = loan_close_last_values(rows, fund:, upto: period.last) %>
+      <div class="table-responsive mb-3"><table class="table table-bordered align-middle mb-0" id="close_values">
+        <thead><tr><th>Loan</th><th class="text-end">Principal owed</th><th class="text-end">Last value<%= loan_tip("From the latest price saved for the loan, with the date of that price") %></th><th>Value on <%= to %><%= loan_tip("In full units of the loan's currency, without interest receivable. Leave it empty to decide later") %></th></tr></thead>
         <tbody>
           <% rows.each do |row| %>
             <tr><td><%= label_tag "value_#{row.loan.id}", row.loan.borrower_name, class: "mb-0" %><div class="text-muted"><%= row.loan.name %></div></td>
               <td class="text-end"><%= loan_money(row.outstanding, row.loan.currency) %></td>
+              <td class="text-end"><% if (cents, valued_on = last_values[row.loan.id]) %><%= loan_money(cents, row.loan.currency) %><div class="text-muted"><%= l(valued_on) %></div><% else %>–<% end %></td>
               <td><div class="input-group"><span class="input-group-text"><%= row.loan.currency %></span><%= number_field_tag "values[#{row.loan.id}]", (row.value.to_d / 100 if row.value), id: "value_#{row.loan.id}", min: 0, step: "any", class: "form-control" %></div></td></tr>
           <% end %>
         </tbody>
-      </table>
+      </table></div>
     <% else %><p>Every loan has a value dated in this period.</p><% end %>
     <%= fs_action_summary([
           ["purple", "ti-pencil", "Kept with this close", "They count in its figures from now. The loans' own values don't change yet"],

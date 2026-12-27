@@ -28,7 +28,7 @@ Feature: Loans, every morning
   # E19 — Edge case: grace period. The days count from the due date; only the reminder waits
   Scenario: E19 Grace holds back the reminder, not the count
     Given today is "2027-03-13"
-    And Meera is tagged FundOps
+    And the loans person Meera is tagged FundOps
     And "Nila Foods" has a loan of 10000000 lent on "2026-12-10" at 12 with 5 days of grace
     And no emails have been sent yet
     When the morning loan job runs
@@ -44,10 +44,10 @@ Feature: Loans, every morning
     And I am working on loans as Leela
     And I am working on loans as Meera
     And the Alpha Credit Fund loans
-    And Meera is tagged FundOps
-    And Anita is tagged FundAccounting
-    And Rahul is tagged NotFundOps
-    And Leela is tagged FundOps
+    And the loans person Meera is tagged FundOps
+    And the loans person Anita is tagged FundAccounting
+    And the loans person Rahul is tagged NotFundOps
+    And the loans person Leela is tagged FundOps
     And no emails have been sent yet
     When the morning loan job runs
     Then Meera got 1 loan email with the subject "Loans: 6 items need attention, Mar 31, 2027"
@@ -64,7 +64,7 @@ Feature: Loans, every morning
   Scenario: E30 No email on a quiet morning
     Given today is "2027-02-01"
     And Nila has its sample loan
-    And Meera is tagged FundOps
+    And the loans person Meera is tagged FundOps
     And no emails have been sent yet
     When the morning loan job runs
     Then nobody was emailed about loans
@@ -93,7 +93,7 @@ Feature: Loans, every morning
     Given SOFR is 4.0% on "2027-03-30"
     When the morning loan job runs
     And I open the loan
-    Then the payment due "01/07/2027" is "Due" for "₹2,40,138.89"
+    Then the payment due "01/07/2027" is "Not due yet" for "₹2,40,138.89"
     When the morning loan job runs again
     Then no payment is written again
 
@@ -108,11 +108,11 @@ Feature: Loans, every morning
     And the morning loan job runs
     And I open the loan
     Then the payment due "01/07/2027" is "Waiting for rate" for "–"
-    And the payment due "01/10/2027" is "Due" for "₹2,25,000.00"
+    And the payment due "01/10/2027" is "Not due yet" for "₹2,25,000.00"
     When I record SOFR at 4.00 for "30/03/2027"
     And I open the loan
-    Then the payment due "01/07/2027" is "Due" for "₹2,40,138.89"
-    And the payment due "01/10/2027" is "Due" for "₹2,25,000.00"
+    Then the payment due "01/07/2027" is "Not due yet" for "₹2,40,138.89"
+    And the payment due "01/10/2027" is "Not due yet" for "₹2,25,000.00"
 
   # H6, H16 — everyone who may approve is told, the preparer included; the decision comes back in the app
   Scenario: H6 H16 Approvers are emailed, and the preparer hears the decision

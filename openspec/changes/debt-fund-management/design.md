@@ -368,7 +368,7 @@ stateDiagram-v2
 │ [Overview] [Loan book] [Dues ④] [Credit ②] [Period close]                              │
 │ ① Outstanding │ Overdue │ Received │ Running yield │ At risk 90+ │ Accrued             │
 │ ② What needs attention (6)                          [All] [Payments] [Credit] [Approvals]│
-│    Orion Textiles    200 days overdue · ₹54.00 lakh           [Review recovery]         │
+│    Orion Textiles    200 days overdue · ₹54.00 lakh           [Open Credit]             │
 │    Kaveri Logistics  45 days overdue · ₹24.00 lakh            [Record receipt] ③        │
 │ ④ Expected and received, by month   │ ⑤ By days late: 0 · 1–30 · 31–60 · 61–90 · 90+   │
 └────────────────────────────────────────────────────────────────────────────────────────┘
@@ -815,7 +815,7 @@ Shows what needs doing, and lets staff do it there.
 
 | Rank | Item | Main action |
 |---|---|---|
-| 1 | In default, most days overdue first | Review recovery |
+| 1 | In default, most days overdue first | Review recovery (the Overview button says Open Credit) |
 | 2 | Overdue, most days overdue first | Record receipt |
 | 3 | Covenant breached, nearest fix date first | Review covenant |
 | 4 | Borrowing due within 7 days (phase 6) | Record repayment |
