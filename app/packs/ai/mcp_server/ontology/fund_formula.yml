@@ -87,8 +87,8 @@ tools:
   explain_fund_formula:
     kind: detail
     summary: >-
-      Use it after list_fund_formulas to see one formula's rule: its expression, the description and
-      the stored explanation, to explain in plain words how the amount is worked out.
+      Use it after list_fund_formulas for how one formula works out its amount. Give rule_in_words first. The formula
+      itself is returned as it is written. For what it gave one investor, use trace_allocation_figure.
     params:
       id:
         type: integer
@@ -102,7 +102,9 @@ tools:
       entry_type: Entry type produced.
       sequence: Run order.
       enabled: Whether it runs.
-      formula: The formula's expression as configured by the fund manager.
+      rule_in_words: The formula in words, as it worked at its newest entry. Empty when it has made no entry - then explain the formula in your own words.
+      formula: The formula itself, exactly as written. The user may see it.
+      shown_under_your_answer: Only in CapHive's own chat. true - the app shows the formula under the answer, so say that and do not type it. false - link it instead.
       description: The fund manager's description.
       explanation: The stored plain-English explanation. Empty when none was written - say so, never make one up as if it were stored.
   check_fund_formulas:

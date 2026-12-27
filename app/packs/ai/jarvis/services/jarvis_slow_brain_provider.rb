@@ -108,6 +108,9 @@ class JarvisSlowBrainProvider < FmCsChatProvider
 
   private
 
+  # A deep answer is read by its sections and spoken: no formula is put under it, only the words
+  def formula_notices = nil
+
   def pre_reads
     @pre_reads ||= gather_pre_reads
   end

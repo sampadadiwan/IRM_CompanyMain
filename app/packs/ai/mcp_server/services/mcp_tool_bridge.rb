@@ -59,10 +59,12 @@ module McpToolBridge
   # @param recorder [#call, nil] called after each call with tool:, summary:, outcome:, reason:
   # @param keep_terms [Set, nil] the chat's collector for names its answer check must keep (merge field names
   #   from check_document_template, add-sablon-template-check H11); /mcp passes none
+  # @param notices [Array<String>, nil] the chat's app-written text shown under the answer as it is (a formula from
+  #   explain_fund_formula); /mcp and Jarvis pass none
   # @return [Array<RubyLLM::Tool>]
-  def tools_for(user:, entity:, recorder: nil, keep_terms: nil)
+  def tools_for(user:, entity:, recorder: nil, keep_terms: nil, notices: nil)
     # H7, E14 — the tools /mcp would offer this user, no more
-    server_context = { user: user, entity: entity, keep_terms: keep_terms }.compact
+    server_context = { user: user, entity: entity, keep_terms: keep_terms, notices: notices }.compact
     McpToolRegistry.for(user).map { |klass| Tool.new(klass, server_context, recorder) }
   end
 

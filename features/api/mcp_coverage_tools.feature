@@ -121,6 +121,8 @@ Feature: MCP coverage tools for the Support Assistant
     And the tool result does not name "Blue Fee"
     When the MCP client calls "explain_fund_formula" for the formula "Management Fee"
     Then the tool result names "2% a year on commitment"
+    And the tool result names "rule_in_words"
+    And the tool result names "\"formula\":"
     When the MCP client calls "explain_fund_formula" for the formula "Blue Fee"
     Then the tool result is an error naming "not found or no access"
 
