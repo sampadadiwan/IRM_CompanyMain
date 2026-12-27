@@ -74,12 +74,13 @@ Feature: Jarvis on any page
     And the instruction given to Gemini includes "screen"
     And the instruction given to Gemini does not include "(record_type"
 
-  # E28 — Edge case: a record type with no lookup on Jarvis's list is named, and the model is told to say so, not guess a filter
+  # E28 — Edge case: a deal's page names the deal lookups, narrowed to this deal
   @rack_test
-  Scenario: Record without a lookup tool
+  Scenario: Deal page
     When Meera starts Jarvis from the page of the deal "Series B"
     Then the instruction answer includes "looking at the deal \"Series B\""
-    And the instruction answer includes "No lookup is available for deal records"
+    And the instruction answer includes "Use list_deal_pipeline with deal_id:"
+    And the instruction answer does not include "No lookup is available for deal records"
 
   # X22 — Error case: another firm's record, or an id that does not exist, gives no record reference
   @rack_test

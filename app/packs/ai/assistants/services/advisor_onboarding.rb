@@ -20,6 +20,7 @@ class AdvisorOnboarding
   SUBMITTED = "completed"
   NO_KYC = "no KYC"
   HIDDEN_KYC = "KYC not visible to you"
+  NOT_RECORDED = "not recorded"
   STAGE_WORDS = { "not_sent" => "form not sent", "link_sent" => "link sent", "draft_saved" => "draft saved", "completed" => "submitted, waiting for the fund",
                   "verified" => "verified" }.freeze
   MAX_NAMES = 25
@@ -155,7 +156,7 @@ class AdvisorOnboarding
     rows = links.map do |link|
       folios = folios_of(link)
       { investor: investor(link).name, advisor: people[link.user_id]&.name, advisor_firm: people[link.user_id]&.firm, how: link.onboarded ? "onboarded by the advisor" : "linked by the fund",
-        linked_on: link.date.iso8601, funds: fund_names(link.fund_ids), committed: money(folios), kyc_status: folios.map { |folio| stage_words(folio) }.uniq.join("; ").presence, note: note([link]) }
+        linked_on: link.date.iso8601, linked_by: @data.given_by[[link.investor_id, link.user_id]] || NOT_RECORDED, funds: fund_names(link.fund_ids), committed: money(folios), kyc_status: folios.map { |folio| stage_words(folio) }.uniq.join("; ").presence, note: note([link]) }
     end
     # Asked for one investor by name: say that it has none, rather than return nothing
     rows += without_advisor if @investor_name && @advisor_name.nil?
@@ -169,7 +170,7 @@ class AdvisorOnboarding
     advised = @data.links.to_set(&:investor_id)
     asked.reject { |one| advised.include?(one.id) }.map do |one|
       folios = folios_by_investor.fetch(one.id, [])
-      { investor: one.name, advisor: nil, advisor_firm: nil, how: "no advisor recorded", linked_on: nil, funds: fund_names(folios.map(&:fund_id).uniq), committed: money(folios),
+      { investor: one.name, advisor: nil, advisor_firm: nil, how: "no advisor recorded", linked_on: nil, linked_by: nil, funds: fund_names(folios.map(&:fund_id).uniq), committed: money(folios),
         kyc_status: folios.map { |folio| stage_words(folio) }.uniq.join("; ").presence, note: "No advisor is recorded for this investor." }
     end
   end

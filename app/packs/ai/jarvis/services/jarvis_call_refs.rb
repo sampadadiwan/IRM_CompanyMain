@@ -31,7 +31,7 @@ class JarvisCallRefs
   # @param tool [RubyLLM::Tool]
   # @return [RubyLLM::Tool] the same tool; its execute now hands out a reference first and prefixes the result
   def wrap(tool)
-    return tool if UNCITED.include?(tool.name.to_s)
+    return without_addresses(tool) if UNCITED.include?(tool.name.to_s)
 
     registry = self
     tool.singleton_class.prepend(Module.new do
@@ -39,6 +39,14 @@ class JarvisCallRefs
         ref = registry.next_ref!
         registry.cite(ref, name.to_s, super(**args))
       end
+    end)
+    tool
+  end
+
+  # A past answer of the Support Assistant (search_past_messages) may hold addresses it was allowed to write: no reference, but cleaned as well
+  def without_addresses(tool)
+    tool.singleton_class.prepend(Module.new do
+      define_method(:execute) { |**args| JarvisPrivateText.without_addresses(super(**args)) }
     end)
     tool
   end
@@ -64,7 +72,8 @@ class JarvisCallRefs
   def record(tool_name, label: nil)
     ref = next_ref!
     result = yield
-    text = result.is_a?(String) ? result : result.to_json
+    # As in the conversation (JarvisToolRunner#call): no email address reaches the model, nor the copy kept for the checks
+    text = JarvisPrivateText.without_addresses(result.is_a?(String) ? result : result.to_json)
     store(ref, text) if ref
     Entry.new(ref: ref, tool: tool_name.to_s, label: label, text: text)
   ensure
@@ -77,7 +86,7 @@ class JarvisCallRefs
 
   # @return [String] what the model is given
   def cite(ref, tool_name, result)
-    text = result.is_a?(String) ? result : result.to_json
+    text = JarvisPrivateText.without_addresses(result.is_a?(String) ? result : result.to_json)
     return text unless ref
 
     store(ref, text)

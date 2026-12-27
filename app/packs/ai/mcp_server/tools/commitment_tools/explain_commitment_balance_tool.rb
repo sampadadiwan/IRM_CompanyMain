@@ -20,7 +20,9 @@ class ExplainCommitmentBalanceTool < ApplicationMcpTool
     # X319 — another firm's commitment, or one the user may not open, reads the same as a missing one
     return error("Commitment #{capital_commitment_id} #{McpRecordLookup::NOT_FOUND}") unless commitment
 
-    remittances = Pundit.policy_scope(user, CapitalRemittance).where(capital_commitment_id: commitment.id)
+    # An investor with two access rights gets each row twice from the scope: the ids only, so that nothing is added or listed twice
+    mine = Pundit.policy_scope(user, CapitalRemittance).unscope(:order).where(capital_commitment_id: commitment.id).reselect(:id)
+    remittances = CapitalRemittance.where(id: mine)
     currency = commitment.fund.currency
     called, collected, count = totals(remittances)
     committed = commitment.committed_amount_cents.to_d
@@ -28,7 +30,7 @@ class ExplainCommitmentBalanceTool < ApplicationMcpTool
       commitment_id: commitment.id, investor: commitment.investor_name, fund: commitment.fund.name, folio_id: commitment.folio_id,
       committed: money(committed, currency), called: money(called, currency), collected: money(collected, currency),
       uncalled: money(committed - called, currency),
-      remittances: listed(remittances, currency), remittance_count: count,
+      remittances: listed(remittances, currency, staff: !LoanPolicy.outsider?(user)), remittance_count: count,
       # The commitment's own stored totals against the sums: a difference is what a "why is uncalled wrong" question is about
       matches_commitment_record: commitment.call_amount_cents.to_d == called && commitment.collected_amount_cents.to_d == collected
     )
@@ -43,15 +45,18 @@ class ExplainCommitmentBalanceTool < ApplicationMcpTool
   end
 
   # One query: the call's name comes in the same join (no per-row lookup)
-  def self.listed(remittances, currency)
-    remittances.joins(:capital_call).order("capital_calls.id")
-               .limit(MAX_LISTED)
-               .pluck("capital_remittances.id", "capital_calls.name", "capital_remittances.status", "capital_remittances.verified",
-                      "capital_remittances.call_amount_cents", "capital_remittances.collected_amount_cents")
-               .map do |id, call, status, verified, called, collected|
+  # @param staff [Boolean] the fund's own staff are also told which calls are not approved, and which payments an earlier owner of the folio made
+  def self.listed(remittances, currency, staff: false)
+    rows = remittances.joins(:capital_call).order("capital_calls.id")
+                      .limit(MAX_LISTED)
+                      .pluck("capital_remittances.id", "capital_calls.name", "capital_remittances.status", "capital_remittances.verified",
+                             "capital_remittances.call_amount_cents", "capital_remittances.collected_amount_cents", "capital_calls.approved")
+    copies = staff ? TransferredUnits.for_remittances(rows.map(&:first)).copies : {}
+    rows.map do |id, call, status, verified, called, collected, approved|
       { id: id, capital_call: call, status: status, verified: verified ? true : false,
         called: money(called.to_d, currency), collected: money(collected.to_d, currency),
-        counted_as_collected: verified ? true : false }
+        counted_as_collected: verified ? true : false,
+        **(staff ? { call_approved: approved == true, paid_by_earlier_owner: copies.key?(id) } : {}) }
     end
   end
 

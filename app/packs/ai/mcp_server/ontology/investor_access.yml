@@ -1,0 +1,115 @@
+# The people at the firm's investors, over MCP. Read only. Worked out by InvestorPeople.
+---
+entity: investor_access
+label: Investor contact
+model: InvestorAccess
+area: investors
+description: >-
+  A person at an investor, or its advisor, who may sign in to CapHive and be sent its emails. People call them contacts, users, logins,
+  access, stakeholder users, point of contact, POC, "who can get in". Counts are worked out for you: copy them and never count rows.
+
+caveats:
+  - >-
+    Access that is not approved can be waiting, or a contact kept on purpose without access. CapHive does not say which: say "waiting for
+    approval" only where a row does.
+  - >-
+    An advisor is a person from another firm who acts for an investor, and is one person even with several investors. Say own contacts and
+    advisors apart, never one number for both.
+  - >-
+    Email addresses, phone numbers and the addresses copied in are never given: the investor's Users tab has them. Of sign-ins only whether
+    there has ever been one is known here: never give a date, a place or a device.
+  - >-
+    You cannot approve access or change a contact. A company admin does it on the investor's Users tab.
+
+unavailable:
+  email:
+    reason: Personal detail; never returned. The investor's Users tab has it.
+  phone:
+    reason: Personal detail; never returned. The investor's Users tab has it.
+  cc:
+    reason: Other people's addresses; only whether copies are set is returned.
+
+tools:
+  investor_people:
+    kind: detail
+    summary: >-
+      Use it for who has access at our investors and who hears from us: "whose access is waiting", "which investors can't log in", "why can't
+      Priya log in", "how many have ever signed in", "who is our main contact at", "if we email Fund I, who gets it", "are our emails reaching
+      investors", "who got the Call 3 notice", "what can Bharat see", "who can open the data room", "who on our team can approve access".
+      Which advisor brought in whom is advisor_onboarding.
+    params:
+      view:
+        type: string
+        enum: [people, gets_email, notices, can_see, our_team]
+        description: >-
+          people (the default) - a row for each person at an investor. gets_email - what stops every email, then who gets one, who is missed
+          and why; also sandbox and WhatsApp. notices - who was told about one call or distribution. can_see - the funds, folders and papers
+          shared, and who can open them. our_team - our own staff, who has signed in and who may approve access.
+      fund_id:
+        type: integer
+        description: Only investors with a commitment in this fund. Find the id with list_funds.
+      capital_call_id:
+        type: integer
+        description: For gets_email and notices - this call's own notice. Give it in place of fund_id.
+      capital_distribution_id:
+        type: integer
+        description: For gets_email and notices - this distribution's own notice. Give it in place of fund_id.
+      investor_id:
+        type: integer
+        description: Only this investor.
+      investor_name:
+        type: string
+        description: Only investors, or portfolio companies, whose name has this in it. One with nobody on record is returned saying so.
+      person_name:
+        type: string
+        description: Only the investors this person is a contact or an advisor of.
+      status:
+        type: string
+        enum: [waiting, not_approved, never_signed_in, cannot_sign_in, email_off]
+        description: >-
+          For people. waiting - not approved, at an investor with a commitment. cannot_sign_in - a row for each investor where nobody of its own
+          can sign in, and why; use it for "which investors can't log in". email_off - Email Enabled is off.
+      topic:
+        type: string
+        enum: [CapitalCall, Distribution, Commitment, KYC, Approval, Deal, InvestmentOpportunity, SecondarySale, Kpi]
+        description: For gets_email - emails of this topic only. A call and a distribution set it themselves.
+      added_from:
+        type: string
+        format: date
+        description: For people - only those added on or after this day (YYYY-MM-DD).
+      added_to:
+        type: string
+        format: date
+        description: The last day, as added_from.
+    returns:
+      access: >-
+        approved, waiting for approval (days_waiting since the day it was added), not approved, or no contact on record. Approved with an active
+        account means nothing on record stops the person signing in: CapHive sends no welcome email, so they ask for an email link or reset
+        their password.
+      access_given_by: Who added the person. "not recorded" is not a reason to name anybody.
+      matching: How many people and investors the status or dates found. The other counts are always of everybody.
+      own_contacts: >-
+        Counts of the investors' own people, and advisors the same for advisors. investors_approved_and_never_signed_in is "an approved login they
+        have never used". who_has_signed_in names them and says when one is our own money.
+      topics: The emails the person takes. "all" when none are set. A person with topics set gets no other emails.
+      job_title: With role and main_contact, only at firms that keep them. Otherwise say that no main contact is recorded.
+      reason: >-
+        For cannot_sign_in. login not approved, login switched off, or no login - nobody was ever added. advisor_can_sign_in says whether its
+        advisor can act for it meanwhile.
+      portfolio_companies_with_no_contact: A KPI reminder to such a company is refused until a contact is added and approved.
+      what_stops_every_email: >-
+        Say it first. In sandbox nothing reaches an investor, whatever the rows say. A person turns sandbox off in the company's settings; why it
+        is on is not recorded.
+      emails: >-
+        How many emails go out. A person who acts for two investors gets two. people counts that person once.
+      reached_only_through_an_advisor: Investors where only an advisor gets it. nobody_gets_it_for are those nobody is emailed for.
+      whatsapp: Notices go by WhatsApp only when the firm's switch is on, the template has a WhatsApp message and the person has it on - all three.
+      what_happened: >-
+        For notices. told, not sent, "marked sent, but there is no record that anyone was told", or "too old to tell". marked_sent is a tick that a
+        person can set by hand and never proof that somebody was told. Notices are deleted after notices_are_kept_for_months.
+      can_open: >-
+        For can_see. Two things are needed - shared_with, and a person whose access is approved. cannot_open_yet says who is held up and why.
+      papers: How many papers are in the folder. 0 means it is empty.
+      in_the_fund_but_fund_not_shared: Investors with a commitment in a fund that was not shared with them.
+      may_approve_access: For our_team. yes, no, or only for investors shared with them.
+      limited: True when the list is cut. rows_matching says how many there are.

@@ -85,6 +85,12 @@ class AdvisorLinks
     @approved_pairs ||= InvestorAccess.approved.where(investor_id: links.map(&:investor_id).uniq, user_id: links.map(&:user_id).uniq).pluck(:investor_id, :user_id).to_set
   end
 
+  # Who gave each advisor their access: [investor id, user id] => name. Their own name when they onboarded the investor themselves
+  def given_by
+    @given_by ||= InvestorAccess.where(investor_id: links.map(&:investor_id).uniq, user_id: links.map(&:user_id).uniq).where.not(granted_by: nil).joins(:granter)
+                                .pluck(:investor_id, :user_id, "users.first_name", "users.last_name").to_h { |investor, user, first, last| [[investor, user], "#{first} #{last}".strip] }
+  end
+
   # Who may onboard into these funds: the grants the fund's Onboarding Partners screen lists
   # @return [Array<Hash>] { user_id:, fund_id:, on:, by: }
   def onboard_rights

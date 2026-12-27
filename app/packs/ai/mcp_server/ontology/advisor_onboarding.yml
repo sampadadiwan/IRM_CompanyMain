@@ -6,7 +6,8 @@ model: InvestorAdvisor
 area: investors
 description: >-
   Investor advisors: people from outside firms who act for an investor. Every count and amount is worked out for you, each investor,
-  commitment and KYC once: copy them as returned and never add rows up.
+  commitment and KYC once: copy them as returned and never add rows up. Who gets our emails, who has ever signed in and whose access is
+  waiting are investor_people.
 
 tools:
   advisor_onboarding:
@@ -70,4 +71,7 @@ tools:
         up. Only this row may be quoted as the total.
       how: Whether the advisor onboarded the investor or was linked to it by the fund.
       linked_on: The day the advisor was linked to the investor.
+      linked_by: >-
+        For investors. Who gave the advisor access to that investor. The advisor's own name means they onboarded it themselves. "not recorded"
+        is not a reason to name anybody.
       permission_given_on: The day the advisor was given the Onboard permission, and given_by who gave it.

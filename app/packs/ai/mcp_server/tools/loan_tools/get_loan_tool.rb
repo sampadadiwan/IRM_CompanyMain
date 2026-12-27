@@ -9,6 +9,8 @@ class GetLoanTool < ApplicationMcpTool
 
   # Newest first; a loan rarely has more
   DECISIONS = 10
+  # Of each covenant, enough to say whether it is getting better or worse
+  LAST_TESTS = 4
 
   def self.call(server_context:, loan_id:)
     user = server_context[:user]
@@ -72,14 +74,22 @@ class GetLoanTool < ApplicationMcpTool
   end
 
   def self.covenants(loan, user)
-    LoanCovenantList.new([loan], user:).rows.map do |row|
+    rows = LoanCovenantList.new([loan], user:).rows
+    tests = last_tests(rows.map { |row| row.covenant.id })
+    rows.map do |row|
       covenant = row.covenant
       figure = ->(value) { LoanCovenantLimit.text(value, covenant.unit, loan.currency) }
       level = loan_words.loan_covenant_level(row) if covenant.kind == "figure"
       { name: covenant.name, state: loan_words.loan_covenant_state(row), limit: level && "#{LoanCovenantLimit::COMPARES[covenant.compare]} #{figure.call(level.limit)}",
         latest_result: (figure.call(row.latest.value) if row.latest&.value), tested_on: row.latest&.test_on,
-        next_test_on: (covenant.next_test_on unless covenant.ended_on), what_to_do: loan_words.loan_covenant_open_line(row) }.compact
+        next_test_on: (covenant.next_test_on unless covenant.ended_on),
+        last_tests: tests.fetch(covenant.id, []).map { |test| { tested_on: test.test_on, result: (figure.call(test.value) if test.value), state: LoanCovenantList::RESULTS[test.result] }.compact }.presence, what_to_do: loan_words.loan_covenant_open_line(row) }.compact
     end
+  end
+
+  # The results that count, newest first, in one query for all of the loan's covenants
+  def self.last_tests(covenant_ids)
+    LoanCovenantTest.counting.where(loan_covenant_id: covenant_ids).order(test_on: :desc, id: :desc).group_by(&:loan_covenant_id).transform_values { |tests| tests.first(LAST_TESTS) }
   end
 
   # What the amount of each kind of decision is. A restructure says its own in words (agreed)

@@ -1,0 +1,139 @@
+# frozen_string_literal: true
+
+# The carry the allocation runs have built up, as stored, and whether any was paid (fund_fees, view carry).
+#
+# Carry is a balance as at a day: quarters are never added. How far a fund is past its hurdle and what carry would be if a value changed are not
+# stored, so they are not answered here and the note says so: nothing is worked out in their place.
+class FundFeeCarry < FundFeeView
+  ESTIMATE = "An estimate on the values of that day, not money received"
+  BEFORE_CARRY = "The fund's XIRR, TVPI and RVPI are after fees and expenses, and before carry"
+  NOT_STORED = "The hurdle is a yearly rate. The hurdle in money, the profit it is set against, and carry at other values are not stored, so they can't be given here"
+  NONE = "No carry figure is recorded"
+  PAID = /\b(paid|payment|distributed)\b/i
+  MONTHS_BACK = 15
+  WHOLE = "The whole fund"
+  FUND_ONLY = "Carry is recorded for the whole fund only, not for each investor"
+
+  def call
+    rows = send(:"#{split}_rows")
+    split == "investor" ? rows + totals : rows
+  end
+
+  private
+
+  # One name for each fund: the one CapHive reads itself, else the only one there is like it
+  def carry_names
+    @carry_names ||= data.asked_funds.index_with do |id|
+      like = data.names.fetch(id, []).select { |name| name.match?(FundFeeNames::CARRY) && !name.match?(FundFeeNames::NOT_A_CHARGE) && !name.match?(PAID) }
+      like.include?(FundFeeNames::ESTIMATED_CARRY) ? FundFeeNames::ESTIMATED_CARRY : like.min
+    end
+  end
+
+  # fund id => the last day the folios asked about have carry stored on, up to the period's end, however long ago
+  def last_days = @last_days ||= last_days_of(data.method(:folio_entries)).merge(own_days)
+
+  # The same, of funds that keep one carry figure for the whole fund and none for the folios
+  def own_days = @own_days ||= data.narrowed? ? {} : last_days_of(data.method(:of_fund)).except(*last_days_of(data.method(:folio_entries)).keys)
+
+  # A fund with another firm-made name is asked with its own name only, so one fund's name is never read in another
+  def last_days_of(entries)
+    (@last_days_of ||= {})[entries.name] ||= carry_names.compact.group_by(&:last).each_with_object({}) do |(name, pairs), found|
+      found.merge!(data.last_days([name], period.range.last, entries:).slice(*pairs.map(&:first)))
+    end
+  end
+
+  # [fund, name, folio (none for the fund's own), day, cents]: of the last day, or for quarter by quarter of the months before it
+  def balances
+    @balances ||= last_days.empty? ? [] : (folio_balances + own_balances).select { |fund, name, _, day, _| carry_names[fund] == name && last_days[fund] && dates_of(fund).cover?(day) }
+  end
+
+  def dates_of(fund) = split == "quarter" ? [period.range.first, last_days[fund].months_ago(MONTHS_BACK)].max..last_days[fund] : last_days[fund]..last_days[fund]
+  # Only the days wanted are read, not all between one fund's last day and another's
+  def dates = split == "quarter" ? last_days.keys.map { |fund| dates_of(fund).first }.min..last_days.values.max : last_days.values.uniq
+
+  def folio_balances = data.grouped(data.folio_entries(carry_names.values.compact.uniq, dates), :capital_commitment_id, :reporting_date).reject { |row| own_days.key?(row.first) }
+
+  # The total may be stored twice for a day, marked running and not: one is taken
+  def own_balances
+    return [] if own_days.empty?
+
+    data.grouped(data.of_fund(carry_names.values.compact.uniq, dates).where(fund_id: own_days.keys), :reporting_date, :cumulative).group_by { |row| row.first(3) }
+        .map { |(fund, name, day), rows| [fund, name, nil, day, (rows.find { |row| row[3] } || rows.first).last] }
+  end
+
+  def at_last_day = @at_last_day ||= balances.select { |fund, _, _, day, _| last_days[fund] == day }
+
+  # ---- Rows ------------------------------------------------------------------------------------------------------------------------------
+
+  def investor_rows
+    at_last_day.sort_by { |row| -row.last }.map do |fund, _, id, day, cents|
+      folio = data.all_folios[id]
+      unit = folio && data.unit_class(folio)
+      { investor: id ? folio&.investor || "A folio you cannot see" : WHOLE, folio_id: folio&.folio_id, fund: fund_name(fund), carry_built_up: amount(cents, fund), as_at: day, carry_percent: percent(unit&.carry), hurdle_percent_a_year: percent(unit&.hurdle),
+        note: id ? carry_note(unit, cents) : FUND_ONLY }
+    end
+  end
+
+  def carry_note(unit, cents)
+    return "Pays no carry" if unit&.carry&.zero?
+
+    "No carry has built up on this folio" if cents.zero?
+  end
+
+  def fund_rows
+    data.asked_funds.map do |id|
+      own = at_last_day.select { |row| row.first == id }
+      { fund: fund_name(id), carry_built_up: (amount(own.sum(&:last), id) if own.any?), as_at: last_days[id], **rates(id), carry_paid_out: paid_amount(id), note: own.empty? ? NONE : sentence(ESTIMATE, (FUND_ONLY if own_days.key?(id)), paid_words(id), BEFORE_CARRY, NOT_STORED) }
+    end
+  end
+
+  # The balance at the last day of each quarter, and how it moved. Never added up
+  def quarter_rows
+    balances.group_by(&:first).sort_by { |fund, _| fund_name(fund) }.flat_map do |fund, own|
+      ends = own.group_by { |row| row[3].beginning_of_quarter }.sort.map { |_, rows| rows.pluck(3).max.then { |day| [day, rows.select { |row| row[3] == day }.sum(&:last)] } }
+      ends.each_with_index.map do |(day, cents), index|
+        { period: FundFeePeriod.quarter_words(day), fund: fund_name(fund), carry_built_up: amount(cents, fund), as_at: day, change_since_quarter_before: (amount(cents - ends[index - 1].last, fund) if index.positive?), note: ("Balances: never add the quarters" if index == ends.size - 1) }
+      end
+    end.presence || [{ row_type: TOTAL, period: period.words, note: NONE }]
+  end
+
+  def totals
+    return [{ row_type: TOTAL, investor: "Nothing", period: period.words, note: data.narrowed? ? sentence("No carry figure is recorded for this investor", "The fund may keep one figure for the whole fund") : NONE }] if at_last_day.empty?
+
+    at_last_day.group_by { |row| currency(row.first) }.values.map do |own|
+      ids = own.map(&:first).uniq
+      { row_type: TOTAL, investor: "Total", carry_built_up: amount(own.sum(&:last), ids.first), as_at: own.pluck(3).max, note: sentence(ESTIMATE, *ids.map { |id| paid_words(id) }, BEFORE_CARRY, NOT_STORED) }
+    end
+  end
+
+  # The rates of the classes that pay carry
+  def rates(id)
+    paying = data.unit_classes.values.select { |unit| unit.fund_id == id && unit.carry.positive? }
+    { carry_percent: paying.map { |unit| percent(unit.carry) }.uniq.join(", ").presence, hurdle_percent_a_year: paying.filter_map { |unit| percent(unit.hurdle) }.uniq.join(", ").presence }
+  end
+
+  # ---- Paid out --------------------------------------------------------------------------------------------------------------------------
+
+  # fund id => [how many distributions were paid, the carry on them]
+  def distributions
+    @distributions ||= data.visible(::CapitalDistribution).where(fund_id: funds.keys, approved: true).unscope(:order).group(:fund_id).pluck(:fund_id, Arel.sql("COUNT(*)"), Arel.sql("SUM(carry_cents)")).to_h { |fund, count, cents| [fund, [count, cents.to_d]] }
+  end
+
+  # fund id => cents, of entries that say carry was paid. They are the fund's own entries or the folios', never both added
+  def paid_entries
+    @paid_entries ||= begin
+      names = data.all_names.select { |name| name.match?(FundFeeNames::CARRY) && name.match?(PAID) }
+      names.empty? ? {} : data.grouped(data.period_entries(names, FundFeePeriod::START..period.range.last).where(capital_commitment_id: nil)).group_by(&:first).transform_values { |rows| rows.sum(&:last) }
+    end
+  end
+
+  def paid_cents(id) = [distributions.fetch(id, [0, 0]).last.to_d, paid_entries.fetch(id, 0).to_d].max
+  def paid_amount(id) = amount_or_nil(paid_cents(id), id)
+
+  def paid_words(id)
+    return "Carry has been paid out of #{fund_name(id)}" if paid_cents(id).positive?
+
+    count = distributions.fetch(id, [0]).first
+    "#{fund_name(id)}: no carry is recorded as paid#{", on any of its #{count} approved distributions or in its entries" if count.positive?}"
+  end
+end

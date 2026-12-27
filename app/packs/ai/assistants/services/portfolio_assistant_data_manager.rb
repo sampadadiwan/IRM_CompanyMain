@@ -221,7 +221,8 @@ class PortfolioAssistantDataManager
       tags: company.tag_list.to_s,
       city: company.city,
       amount_invested: company.amount_invested.format,
-      last_interaction: (I18n.l(company.last_interaction_date) if company.last_interaction_date.present?),
+      # "never" when there is no note: a new company carries a made-up date ten years back, which was read out as the last contact
+      last_interaction: LastContact.on(@user, company)&.then { |day| I18n.l(day) } || LastContact::NEVER,
       view_link: "/investors/#{company.id}"
     }
   end
@@ -879,9 +880,11 @@ class PortfolioAssistantDataManager
     # same way for one company as for the whole portfolio.
     kpi_report_ids = KpiReport.where(portfolio_company_id: owner_ids).select(:id)
     # .includes(:folder) avoids an N+1 -- the map below calls `d.folder&.full_path` per row.
-    relation = Pundit.policy_scope(@user, Document).where(owner_type: 'Investor', owner_id: owner_ids).or(
-      Pundit.policy_scope(@user, Document).where(owner_type: 'KpiReport', owner_id: kpi_report_ids)
-    ).includes(:folder)
+    # Papers on our own purchases (IC notes) are the company's papers too, as in find_in_company_documents
+    investment_ids = Pundit.policy_scope(@user, PortfolioInvestment).unscope(:order, :select).where(portfolio_company_id: owner_ids).select(:id)
+    filed = Pundit.policy_scope(@user, Document)
+    relation = filed.where(owner_type: 'Investor', owner_id: owner_ids).or(filed.where(owner_type: 'KpiReport', owner_id: kpi_report_ids))
+                    .or(filed.where(owner_type: 'PortfolioInvestment', owner_id: investment_ids)).includes(:folder)
     # See list_portfolio_companies above for why this must be a declared allowlist, not a raw send.
     scope_error = unrecognized_scope_error(DocumentQuery, scope)
     return scope_error if scope_error
@@ -901,7 +904,6 @@ class PortfolioAssistantDataManager
         owner_tag: d.owner_tag,
         created_at: (I18n.l(d.created_at) if d.created_at),
         belongs_to: d.owner_type,
-        details: d.text,
         esign_status: d.esign_status&.titleize,
         esign_on_page: d.display_on_page&.titleize,
         esign_order_forced: d.force_esign_order,
@@ -917,8 +919,12 @@ class PortfolioAssistantDataManager
   def get_document(document_id: nil, name: nil)
     Rails.logger.debug { "[PortfolioAssistantDataManager] get_document called with document_id: #{document_id.inspect}, name: #{name.inspect}" }
     scope = Pundit.policy_scope(@user, Document)
+    # Two documents of one name: the first was given as if it were the only one (Bharat's side letter when Vridhi's was meant)
+    matches = document_id.present? ? [] : visible_documents_named(scope, name)
+    return which_document(name, matches) if matches.many?
+
     # H1 — only a document the user may open; a hidden one reads as not found
-    document = visible_document(scope, document_id:, name:)
+    document = document_id.present? ? visible_document(scope, document_id:) : matches.first
 
     return "Document not found or access denied" unless document
 
@@ -936,6 +942,14 @@ class PortfolioAssistantDataManager
       view_link: "/documents/#{document.id}"
     }
   end
+
+  # @return [Hash] the documents a name fits, each with the record it is on, for the user to choose from
+  def which_document(name, documents)
+    names = RecordNames.new(documents)
+    { message: "#{matches_in_words(documents)} documents fit the name #{name.to_json}. Ask the user which one, then call again with its document_id.",
+      matches: documents.map { |d| { document_id: d.id, name: d.name, **names.for(d), created_at: (I18n.l(d.created_at) if d.created_at), view_link: "/documents/#{d.id}" }.compact } }
+  end
+  private :which_document
 
   # Analyzes documents using RubyLLM and their file_urls.
   def analyze_documents(prompt:, document_ids: [], document_names: [])

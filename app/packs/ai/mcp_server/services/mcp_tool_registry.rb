@@ -56,7 +56,9 @@ module McpToolRegistry
     ListInvestorsTool
     ListInvestorKycsTool
     InvestorsWithoutLoginTool
+    InvestorPeopleTool
     AdvisorOnboardingTool
+    InvestorPositionsTool
     ListNotificationsTool
     ListEmailBouncesTool
     ListAllocationRunsTool
@@ -83,6 +85,8 @@ module McpToolRegistry
     ExplainNoticeTemplateTool
     ExplainNoticeStatusTool
     ListRecordDocumentsTool
+    FindDocumentsTool
+    AboutRecordTool
     ListFundNavsTool
     ListDealingOrdersTool
     ListDealingDaysTool
@@ -90,6 +94,7 @@ module McpToolRegistry
     ListSideLettersTool
     ListSideLetterObligationsTool
     ListFeeRatesTool
+    FundFeesTool
     ListCallFeesTool
     ExplainRemittanceFeesTool
     ListLedgerJournalsTool
@@ -119,6 +124,7 @@ module McpToolRegistry
     ExplainRatioChangeTool
     CompareFolioWithFundTool
     WhyNoFundRatioTool
+    FundPerformanceTool
     FindInCompanyDocumentsTool
     ListLoansTool
     GetLoanTool

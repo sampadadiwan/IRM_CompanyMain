@@ -374,7 +374,7 @@ Open the fund's ratios list, narrow it with the **Filter** card (for example by 
 On the Ratios tab open **Actions → Upload** (an Import Upload of type FundRatio with a sample file on the next screen) or **Actions → Download** for an Excel export of the current filter. Uploads are tracked under Company menu → [**Imports**](/import_uploads). See [Importing Ratios](#importing-ratios).
 
 **What permission do I need?**
-Any employee with read access to the fund (fund **Access** tab) can view ratios; the **Compute Ratios** button and cross-fund buttons require update rights on the fund, and delete/import require create rights. Investor logins see a fund's ratios only when **Show fund ratios to LPs** is ticked on **Actions → Edit Fund**.
+Any employee with read access to the fund (fund **Access** tab) can view ratios; the **Compute Ratios** button and cross-fund buttons require update rights on the fund, and delete/import require create rights. Investor logins see a fund's ratios only when **Fund ratios** is switched on under **What LPs see** on **Actions → Edit Fund**.
 
 **Why should I compute ratios rather than track performance in a spreadsheet?**
 Because the figures are built from the same calls, distributions, valuations and account entries the platform already holds, dated to the day, and stored as records: every LP statement, dashboard widget, Fund Assistant answer and LP-portal page reads the same number. Regenerating for a new date gives a history you can compare, and ratio formulas and tracking-currency variants are applied consistently across funds.
@@ -437,7 +437,7 @@ Yes. Import any custom ratio name and it's stored and displayed alongside the co
 Yes. Save it as a template under Sidebar → [**Funds → Ratio Templates**](/fund_ratio_run_templates) and trigger it per date, individually, with **Run All**, or by tag. See the [Ratio Run Templates User Guide](fund_ratio_run_templates_user_guide).
 
 **The Compute Ratios button is missing, or the Ratios tab is empty for an investor.**
-The button is shown only to users who can update the fund; ask a company admin for update rights on the fund's **Access** tab. Investors see the tab only when **Show fund ratios to LPs** is ticked on **Actions → Edit Fund**, and then only fund-level and their own folio rows.
+The button is shown only to users who can update the fund; ask a company admin for update rights on the fund's **Access** tab. Investors see the tab only when **Fund ratios** is switched on under **What LPs see** on **Actions → Edit Fund**, and then only fund-level and their own folio rows.
 
 **A fund ratio bulk delete finished but some ratios are still there — why?**
 Rows you are not allowed to delete (you need create rights on that ratio's fund) are skipped with "Not authorized to delete", and a row that fails to delete is skipped too. The final alert gives the error count and the email lists each skipped ratio. Ask a company admin for create rights on the fund's **Access** tab and run it again.

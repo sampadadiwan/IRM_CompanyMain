@@ -6,7 +6,9 @@ model: SideLetterObligation
 area: side_letters
 description: >-
   One obligation the firm owes an investor under a side letter (a report, a fee term, a notice…): when it
-  is next due, who owns it, whether counsel approved it, and how often it has been fulfilled.
+  is next due, who owns it, whether counsel approved it, and how often it has been fulfilled. A fee term (type fees) is a fee
+  discount, waiver or special deal; type mfn is equal treatment (most favoured nation). An obligation changes no fee by itself:
+  whether the fee charged follows it is fund_fees, view check.
 
 fields:
   title:
@@ -25,7 +27,7 @@ fields:
   review_status:
     type: enum
     values: [pending_review, approved, rejected]
-    description: Whether counsel approved the extracted obligation.
+    description: Whether counsel approved the extracted obligation. pending_review means it is waiting for review and not in force yet.
     sortable: true
   status:
     type: enum

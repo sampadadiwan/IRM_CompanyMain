@@ -2,7 +2,7 @@
 
 # `navigate_to`: opens a record on the user's screen (add-jarvis-wow D71, H413, E428, X411, X413, X414). Three independent checks and no URL
 # from the model or the browser:
-#   1. the type is one of TYPES (a document, a deal, ... is "that kind of record");
+#   1. the type is one of TYPES (a document, a task, ... is "that kind of record");
 #   2. the id appeared in one of THIS session's lookups (the result cache): an id the model read in a document or was told elsewhere is not enough;
 #   3. the record is looked up again as the user (McpRecordLookup: Pundit scope + show?).
 # The path is built here from a route helper. The browser still opens it only if it starts with a single "/".
@@ -17,7 +17,9 @@ module JarvisNavigation
     "capital_commitment" => ["CapitalCommitment", :capital_commitment_path, "capital_commitment_id"],
     "capital_distribution" => ["CapitalDistribution", :capital_distribution_path, "capital_distribution_id"],
     "investor" => ["Investor", :investor_path, "investor_id"],
-    "investor_kyc" => ["InvestorKyc", :investor_kyc_path, "investor_kyc_id"]
+    "investor_kyc" => ["InvestorKyc", :investor_kyc_path, "investor_kyc_id"],
+    "deal" => ["Deal", :deal_path, "deal_id"],
+    "deal_investor" => ["DealInvestor", :deal_investor_path, "deal_investor_id"]
   }.freeze
   # Lookups that list ONE kind of record: their rows' plain `id` is that record's id (resolve_* are Jarvis's own lookups, not MCP tools)
   OWN_TOOLS = { "resolve_fund" => "Fund", "resolve_investor" => "Investor" }.freeze

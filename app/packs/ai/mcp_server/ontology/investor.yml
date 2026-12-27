@@ -7,6 +7,7 @@ area: investors
 description: >-
   An investor (stakeholder) of the fund manager — the organisation or person that holds commitments
   in its funds. One investor can have several commitments (folios) across funds.
+  There are no amounts here: "how much has X committed", "biggest investors" and "where does X stand" are investor_positions.
 
 fields:
   investor_name:
@@ -30,13 +31,13 @@ fields:
     type: integer
     description: >-
       Number of the investor's contacts (shown on screen as Stakeholder Users) whose access is
-      approved. Zero means nobody at the investor can be emailed; more than zero does not mean one is
-      subscribed to a given kind of email. The investor's advisor is counted too, so for who can sign in use investors_without_login.
+      approved. The investor's advisor is counted too, and so is a person whose email is turned off: it never says who can sign in or
+      who is emailed. For those use investor_people (company admins), or investors_without_login for who cannot sign in.
     sortable: true
     aggregatable: false
   unapproved_investor_access_count:
     type: integer
-    description: Number of the investor's users whose access is waiting for approval.
+    description: Number of the investor's users whose access is not approved. They may be waiting, or kept as contacts without access on purpose.
     sortable: true
     aggregatable: false
 
@@ -44,6 +45,11 @@ returned_only:
   id:
     type: integer
     description: Investor ID — pass it as record_id with record_type "Investor" to the record tools.
+  last_note_on:
+    type: date
+    description: >-
+      The day of the latest note about the investor, which is when the team last spoke to it as far as CapHive knows, or "never" when nobody
+      has written one. What was said, and by whom, is list_notes.
   view_link:
     type: string
     description: Relative CapHive URL for the investor.
@@ -53,9 +59,14 @@ unavailable:
     reason: Personal identifier; never returned over MCP.
   primary_email:
     reason: Not queryable; open the investor in CapHive to see contact details.
+  last_interaction_date:
+    reason: Not queryable, and a made-up old date where nobody has spoken to the investor. Use the not_spoken_to_days argument.
 
 caveats:
   - Investor names are as the fund manager entered them; search with investor_name_cont.
+  - >-
+    Engagement status and relationship owner are the firm's own fields on an investor. They can be filtered on only when they are listed
+    among the filters here.
 
 tools:
   list_investors:
@@ -68,6 +79,14 @@ tools:
         description: >-
           Only investors with a commitment in these funds. Resolve fund names to IDs with
           list_funds first.
+      not_spoken_to_days:
+        type: integer
+        description: >-
+          Only investors with no note written for more than this many days, those never spoken to included, as on Who to Contact Next. Use it
+          for "who haven't we spoken to in 90 days", with aggregate count for how many. Portfolio companies are left out.
+      with_commitment:
+        type: boolean
+        description: true for only investors with a commitment in a fund.
   investors_without_login:
     kind: detail
     summary: >-

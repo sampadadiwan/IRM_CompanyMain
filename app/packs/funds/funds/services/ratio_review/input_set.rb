@@ -652,7 +652,7 @@ module RatioReview
     # Holdings bought between the two dates, at cost (the fund's portfolio investments, buys)
     def effect_new_investments(effects, found)
       cur = fund_currency
-      relation = @parts.fund.portfolio_investments.buys.where(investment_date: effects.window).unscope(:order)
+      relation = effects.new_investments
       total = relation.sum(:amount_cents)
       visible_rel = visible(relation, PortfolioInvestment)
       vis_total = visible_rel.sum(:amount_cents)
@@ -661,13 +661,13 @@ module RatioReview
       hidden = total - vis_total
       lines << other_line(relation.count - visible_rel.count, cur, hidden) if hidden.nonzero? && @offset + PAGE >= visible_rel.count
       money_result(figure: found.cents, total:, cur:, lines:, more: [visible_rel.count - @offset - PAGE, 0].max,
-                   rule: "Purchases of holdings dated #{window_text(effects)}, at cost")
+                   rule: "Purchases of holdings dated #{window_text(effects)}, at cost. Shares that came from a conversion are not a purchase")
     end
 
     # Each holding's value at both dates: what was bought at cost is its own effect, the rest is the revaluation (or sale)
     def effect_holdings(effects, found)
       cur = fund_currency
-      rows = effects.holdings.select { |row| [row[:from], row[:to], row[:new_cost]].any?(&:nonzero?) }.sort_by { |row| row[:api].id }
+      rows = effects.holdings.select { |row| [row[:from], row[:to], row[:new_cost], row[:converted]].any?(&:nonzero?) }.sort_by { |row| row[:api].id }
       ids = Pundit.policy_scope(@user, AggregatePortfolioInvestment).unscope(:order).where(id: rows.map { |row| row[:api].id }).pluck(:id)
       shown, hidden = rows.partition { |row| ids.include?(row[:api].id) }
       slice, more = page(shown)
@@ -684,10 +684,10 @@ module RatioReview
       after = api.accepted_valuation_on(effects.to.end_date)
       { holding: [api.portfolio_company_name, api.investment_instrument&.name].compact_blank.join(" - "), view_link: holding_link(api.id),
         from: money(row[:from], cur), to: money(row[:to], cur), bought_at_cost: (money(row[:new_cost], cur) if row[:new_cost].nonzero?),
-        revalued: money(row[:revalued], cur),
+        converted_cost: (money(row[:converted], cur) if row[:converted].nonzero?), revalued: money(row[:revalued], cur),
         was: before && { date: date(before.valuation_date), per_share: money(before.per_share_value_cents, before.currency), view_link: valuation_link(before.id) },
         valuation: after && { date: date(after.valuation_date), per_share: money(after.per_share_value_cents, after.currency), view_link: valuation_link(after.id) },
-        arithmetic: "#{money(row[:to], cur)} − #{money(row[:from], cur)}#{" − #{money(row[:new_cost], cur)} bought at cost" if row[:new_cost].nonzero?} = #{money(row[:revalued], cur)}" }.compact
+        arithmetic: "#{money(row[:to], cur)} − #{money(row[:from], cur)}#{" − #{money(row[:new_cost], cur)} bought at cost" if row[:new_cost].nonzero?}#{" − #{money(row[:converted], cur)} moved by a conversion" if row[:converted].nonzero?} = #{money(row[:revalued], cur)}" }.compact
     end
 
     # Cash In Hand, Net Current Assets or a folio's Portfolio FMV: the entry picked at each date

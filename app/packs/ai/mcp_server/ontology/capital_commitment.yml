@@ -49,11 +49,14 @@ fields:
     sortable: true
   commitment_date:
     type: date
-    description: Date the investor's commitment was recorded.
+    description: >-
+      Date of the investor's commitment. The folio of an investor who bought its holding carries a date on or before the seller's: it is not
+      the day it bought. For that use investor_positions, view changes.
     sortable: true
   fund_close:
     type: string
-    description: Name of the fund close this commitment came in at.
+    description: >-
+      Name of the fund close this commitment came in at. "Secondary" is a folio bought from another investor: it is not new money for the fund.
     sortable: true
   unit_type:
     type: string
@@ -76,7 +79,7 @@ fields:
   percentage:
     type: percent
     scale: 0-100
-    description: This folio's share of the fund's total commitments.
+    description: This folio's share of the fund's total commitments. Returned to the fund's own staff only.
     sortable: true
     aggregatable: false
   committed_amount:
@@ -90,7 +93,9 @@ fields:
     type: money
     stored_as: call_amount_cents
     currency: the fund's currency
-    description: Capital called from this folio to date.
+    description: >-
+      Capital called from this folio, INCLUDING calls that are not approved yet, which nobody owes. investor_positions gives approved and
+      unapproved calls apart.
     sortable: true
     aggregatable: true
   uncalled:
@@ -99,28 +104,34 @@ fields:
     currency: the fund's currency
     description: >-
       Commitment not yet called from this investor (committed_amount - call_amount). Filter, sort and sum it directly;
-      also returned on every row.
+      also returned on every row. Users also say "undrawn", "dry powder" or "left to call".
     sortable: true
     aggregatable: true
   collected_amount:
     type: money
     stored_as: collected_amount_cents
     currency: the fund's currency
-    description: Capital received from this folio to date, counting VERIFIED remittances only.
+    description: >-
+      Capital received from this folio to date, counting VERIFIED remittances only. After a transfer the
+      buyer's folio also holds what the seller had paid: who paid what is in investor_positions.
     sortable: true
     aggregatable: true
   distribution_amount:
     type: money
     stored_as: distribution_amount_cents
     currency: the fund's currency
-    description: Capital distributed to this folio to date.
+    description: >-
+      Distributions made out to this folio, before deductions and INCLUDING payments not made yet. What the investor has really received is
+      received_back in investor_positions.
     sortable: true
     aggregatable: true
   total_units_amount:
     type: money
     stored_as: total_units_amount_cents
     currency: the fund's currency
-    description: Value of units issued against this commitment.
+    description: >-
+      Value of units issued against this commitment. Units that changed hands are counted on the seller's folio and on the buyer's, so never
+      add it across investors.
     sortable: true
     aggregatable: true
   foreign_currency_commitment:
@@ -192,6 +203,9 @@ fields:
     sortable: true
 
 returned_only:
+  fund:
+    type: string
+    description: The fund's name. To filter, pass fund_ids.
   investor:
     type: string
     description: The investor name, returned under this key. Filter with investor_name, not investor.
@@ -243,6 +257,15 @@ measures:
 
 caveats:
   - >-
+    For one investor's whole position, investors ranked or compared, who is in one fund and not another, and raised, reduced or transferred
+    commitments use investor_positions: it adds up and works out the shares.
+  - >-
+    The manager's own money ("our own money", the GP, the sponsor) is a commitment like the others, on the fund's GP unit class. Searching
+    for the word sponsor finds only an investor so named: our_own_money in investor_positions marks it.
+  - >-
+    Units can be transferred only within one fund, one unit class and one folio currency, to a folio whose commitment date is on or before
+    the seller's.
+  - >-
     A folio can be denominated in a different currency from its fund (folio_currency vs the
     fund's currency). committed_amount, call_amount and uncalled are in the FUND's currency, folio_* amounts in the
     folio's. Money sums and group_by results come back split by the currency each amount is stored in: quote each
@@ -284,9 +307,18 @@ tools:
       unit_type: Unit class subscribed to.
       commitment_date: Date the commitment was recorded.
       committed_amount: Capital committed, formatted with its currency.
-      call_amount: Capital called to date.
-      collected_amount: Capital received to date.
-      distribution_amount: Capital distributed to date.
+      call_amount: Capital called, calls not approved yet included.
+      call_amount_not_approved: The part of call_amount on calls not approved yet. Nobody owes it. For the fund's staff only.
+      collected_amount: Verified money received. After a transfer it includes what the seller had paid.
+      distribution_amount: Distributions made out to the folio, before deductions, payments not made yet included.
+      percentage: The folio's share of the fund's commitments, 0-100. For the fund's staff only.
+      units_held: Units held now. For the fund's staff only.
+      folio_call_amount: >-
+        Called in the folio's own currency, calls not approved yet included. For the fund's staff only, folio_call_amount_not_approved
+        says how much of it that is.
+      folio_uncalled: >-
+        Left to call in the folio's own currency. The folio_ amounts are there only when that currency is not the fund's; they come from the
+        amounts stored with each call, so never convert the fund's figures instead.
       onboarding_completed: Whether investor onboarding is finished.
       fund_close: The close this commitment came in at.
       currency: >-

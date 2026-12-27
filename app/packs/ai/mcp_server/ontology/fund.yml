@@ -114,7 +114,9 @@ fields:
     type: money
     stored_as: distribution_amount_cents
     currency: the fund's own currency
-    description: Total capital distributed back to investors to date.
+    description: >-
+      Total capital distributed back to investors to date. Payments not marked completed yet are in it, and DPI leaves them out, so the two
+      can differ.
     sortable: true
     aggregatable: true
   capital_commitments_count:
@@ -238,7 +240,8 @@ tools:
       call_amount: Total called to date.
       uncalled: Committed less called (dry powder). Never subtract it yourself.
       collected_amount: Total received and verified to date.
-      distribution_amount: Total paid out to investors to date.
+      distribution_amount: Total paid out to investors to date, with payments not marked completed yet. DPI leaves those out.
+      investors_see_ratios: Whether investors see this fund's returns when they log in. Each then sees the fund's and only its own.
       signatory_emails: E-sign signatory addresses configured on the fund.
       master_fund: Name of the master fund. Present only when this fund is a feeder.
       tracking_currency: >-

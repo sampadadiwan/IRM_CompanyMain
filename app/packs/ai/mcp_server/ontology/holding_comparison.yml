@@ -100,6 +100,13 @@ tools:
       what_if_multiple:
         type: number
         description: For returns only - the result if these holdings returned this many times the money put in, e.g. 3 for "exits at three times".
+      leave_out_company_ids:
+        type: array
+        items:
+          type: integer
+        description: >-
+          "What would the return be without Kirana?" - a row for each fund that holds these companies, with its return as it is and without
+          them. Goes with fund_ids and as_of only. Never take one IRR away from another.
       sort:
         type: string
         enum: [value_desc, value_asc, cost_desc, cost_asc, gain_desc, gain_asc, multiple_desc, multiple_asc, irr_desc, irr_asc,
@@ -143,7 +150,7 @@ tools:
         average cost. Say these deals are planned, not done.
       irr_percent: >-
         Yearly return, from the fund's last ratio run. By fund it is the gross return on the investments, before fees; the return to
-        investors is XIRR in list_fund_ratios.
+        investors, after fees and before carry, is irr_percent in fund_performance.
       value_in_instrument_currency: What we hold, in the instrument's own currency, when that is not the fund's.
       company_valuation: The whole company's value recorded with the price, in instrument_currency. Not our share of it.
       price_before_split: >-
@@ -153,6 +160,9 @@ tools:
         What the value rose or fell by, leaving out money put in and taken out. When something was bought or sold it is not the whole
         rise or fall: that is total_change.
       total_change: Closing value less opening value. It is value_change plus purchases less sale_proceeds, and anything converted in or out.
+      irr_without_percent: >-
+        With leave_out_company_ids, the yearly return on the investments without them, beside irr_percent with them; moic_without beside moic.
+        All before fees.
       what_if_portfolio_change_percent: What the what-if does to the value of everything the funds asked about hold.
       change_since_date_before: >-
         With as_of_dates, the change in value since the day before it in the list. Money put in and taken out is in it: for the change in

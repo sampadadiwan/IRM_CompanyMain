@@ -585,7 +585,7 @@ class PortfolioHoldingComparison
   def fund_notes(group)
     first_on = group.position.first_on
     [("It first invested less than a year before this date, so its returns say little yet: say so when comparing it with an older fund." if first_on && first_on > @to - 1.year),
-     ("This IRR is before fees. What investors get, after fees, is the fund's XIRR (list_fund_ratios)." if irr_of(group))]
+     ("This IRR is before fees. The return to investors, after fees and before carry, is the fund's XIRR (fund_performance)." if irr_of(group))]
   end
 
   # Cost that went out of one instrument and into another inside the same row

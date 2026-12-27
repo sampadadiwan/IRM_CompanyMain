@@ -132,7 +132,7 @@ tools:
       tags: Comma-separated tags.
       city: City.
       amount_invested: Total invested in the company, formatted with its currency.
-      last_interaction: Date of the most recent recorded interaction, when there is one.
+      last_interaction: The day of the latest note about the company, or "never" when nobody has written one.
       view_link: Relative CapHive URL for the company.
   get_portfolio_company_snapshot:
     kind: detail

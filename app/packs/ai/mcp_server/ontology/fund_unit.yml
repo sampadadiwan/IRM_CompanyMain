@@ -63,8 +63,8 @@ fields:
   owner_type:
     type: string
     description: >-
-      What caused the units to move — "CapitalRemittance" for an issue, "CapitalDistribution"
-      for a cancellation.
+      The record that caused the units to move — "CapitalRemittance" for an issue, "CapitalDistributionPayment" for a
+      redemption. Empty for units that came or went by a transfer.
     sortable: true
   capital_commitment_id:
     type: reference
@@ -80,6 +80,9 @@ fields:
     sortable: false
 
 returned_only:
+  cause:
+    type: string
+    description: Why the units moved - call, distribution, transfer in, transfer out, or not recorded.
   folio_id:
     type: string
     description: Folio of the owning commitment, joined for readability.
@@ -112,7 +115,8 @@ measures:
 caveats:
   - >-
     Quantities are signed. "Units issued" and "units held" are different questions — the sum
-    gives you held, and filtering owner_type_eq 'CapitalRemittance' gives you issued.
+    gives you held, and filtering owner_type_eq 'CapitalRemittance' gives you issued by calls. That leaves out units that
+    arrived by a transfer from another investor: filter reason_cont "Transfer" for those.
   - >-
     Money sums and group_by results are split by the fund's currency. Never add the currencies together.
   - Money filters take MAJOR units, not cents.

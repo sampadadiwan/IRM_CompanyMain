@@ -198,7 +198,8 @@ These percentages are **reference figures**: generated notices receive them as t
 The **Estimated Carry** line item is how carry enters the Net IRR calculation.
 
 - It's an amount recorded against the fund (for fund-level Net IRR) or an investor folio (for that investor's Net IRR), representing the manager's expected share of value not yet realised.
-- It's an account entry named exactly `Estimated Carry` (non-cumulative), normally produced by an **allocation formula** rather than typed in by hand — the formula derives it from current FMV, distributions to date, any hurdle rate, and the carry rate from unit settings.
+- It's an account entry named exactly `Estimated Carry`, normally produced by an **allocation formula** rather than typed in by hand — the formula derives it from current FMV, distributions to date, any hurdle rate, and the carry rate from unit settings.
+- On an investor folio the entry must be non-cumulative: a cumulative one is ignored. On the fund itself either kind is used, and the fund-level total that an allocation run writes is marked cumulative. Leave it as it is.
 - It is used **only** in Net IRR, where it's subtracted from the ending value.
 
 > **In short:** Gross IRR ignores it; Net IRR subtracts it. Keep it refreshed — run the fund's **Actions → Account Entries → Allocate Account Entries** for the period, then **Compute Ratios** (nothing is recomputed automatically) — so Net IRR stays accurate as valuations change.
@@ -275,10 +276,10 @@ The **Fund Unit Settings** and **Fund Units** items only appear when the fund-un
 You must be logged in as an employee of the fund's company and either be a company admin or hold an access right on the fund with the matching permission (create, update or destroy). Access rights are granted on the fund's **Access** tab. Computing ratios needs update rights on the fund; viewing the **Ratios** tab needs only read access.
 
 **How do I record or refresh the Estimated Carry line item?**
-Estimated Carry is an account entry named exactly `Estimated Carry` (non-cumulative) on the fund or on an investor folio. It is normally produced by an allocation formula: open the fund, then **Actions → Account Entries → Allocation Formulas** to see the formula, and **Actions → Account Entries → Allocate Account Entries** to run it for a period. You can also add one by hand from **Actions → Account Entries → Fund Account Entries** → **New Account Entry**, or bulk-load it with the fund page's **Import** button. See [The Estimated Carry Line Item](#the-estimated-carry-line-item).
+Estimated Carry is an account entry named exactly `Estimated Carry` on the fund or on an investor folio (non-cumulative on a folio; either kind on the fund). It is normally produced by an allocation formula: open the fund, then **Actions → Account Entries → Allocation Formulas** to see the formula, and **Actions → Account Entries → Allocate Account Entries** to run it for a period. You can also add one by hand from **Actions → Account Entries → Fund Account Entries** → **New Account Entry**, or bulk-load it with the fund page's **Import** button. See [The Estimated Carry Line Item](#the-estimated-carry-line-item).
 
 **Which Estimated Carry entry is used when there are several?**
-The latest non-cumulative `Estimated Carry` entry whose reporting date is on or before the ratio's end date. Fund-level Net IRR reads the fund's own entry; folio-level Net IRR reads that folio's entry. If no entry exists, Net IRR equals Gross IRR.
+The latest `Estimated Carry` entry whose reporting date is on or before the ratio's end date. Fund-level Net IRR reads the fund's own entry, cumulative or not; folio-level Net IRR reads that folio's non-cumulative entry. If no entry exists, Net IRR equals Gross IRR.
 
 **What happens when I save or change a unit class's Carry %?**
 Only the unit-setting row changes (the edit is recorded in the audit trail); no one is notified, no ratios are recomputed and no account entries are created. The new value is picked up the next time an allocation formula that reads `fund_unit_setting.carry` runs, and by the next distribution or commitment document generated for a folio of that class, which receive the setting as the `fund_unit_setting` template field. Existing ratio rows keep their old values until you recompute.
@@ -362,7 +363,7 @@ It is rendered only for users who can update the fund (company admins, or an acc
 The **Class / Series / Unit Type** must be one of the unit types defined on the fund itself (**Actions → Edit Fund**, unit types field), and each class can have only one setting per fund. Add the class to the fund's unit types first, then create the setting.
 
 **Compute Ratios finished but Net IRR still equals Gross IRR. What should I check?**
-Confirm an account entry named exactly `Estimated Carry` (non-cumulative) exists on the fund, dated on or before the end date, under **Actions → Account Entries → Fund Account Entries**; for folio-level Net IRR it must sit on that folio. If the entry is dated after the end date or belongs to another owner it is ignored. Re-run the allocation for the period and then **Compute Ratios** again.
+Confirm an account entry named exactly `Estimated Carry` exists on the fund, dated on or before the end date, under **Actions → Account Entries → Fund Account Entries**; for folio-level Net IRR it must sit on that folio and be non-cumulative. If the entry is dated after the end date or belongs to another owner it is ignored. Re-run the allocation for the period and then **Compute Ratios** again.
 
 **I recomputed ratios but the old numbers are still showing.**
 The computation runs in the background and can take several minutes on a large fund; wait for the in-app alert, then reload the **Ratios** tab. If an error alert appears instead, the previous rows for that end date have already been deleted, so fix the cause (usually a missing exchange rate or valuation) and run again.

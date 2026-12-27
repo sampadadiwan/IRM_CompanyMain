@@ -26,6 +26,10 @@ class JarvisSlowBrainProvider < FmCsChatProvider
 
   attr_reader :run, :call_refs
 
+  # The user's earlier Support Assistant answers are read as history: any email address in them is hidden, as in every lookup of a deep run
+  # (GenericChatAgent#load_conversation_history)
+  def self.history_text(text) = JarvisPrivateText.without_addresses(text)
+
   # @param run [JarvisDeepRun, nil]
   def initialize(support_agent:, target:, analyst:, channel: "web", run: nil)
     super(support_agent: support_agent, target: target, analyst: analyst, channel: channel)

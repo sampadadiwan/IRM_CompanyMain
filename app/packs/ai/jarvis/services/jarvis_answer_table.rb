@@ -46,13 +46,19 @@ module JarvisAnswerTable
                "valued_before_on" => "Dated", "valued_at_latest" => "Our latest valuation", "change_since_date_before" => "Change since the date before",
                "valued_for_quarter" => "Valued for the quarter", "to_do" => "To do", "room_or_excess" => "Room or excess", "our_share_percent" => "Our share %",
                "change_in_points" => "Change (points)", "founders_percent" => "Founders %", "employees_percent" => "Employees %", "others_percent" => "Others %",
-               "share_now_percent" => "Share now %", "amount_to_keep_share" => "To keep the share" }.freeze
+               "share_now_percent" => "Share now %", "amount_to_keep_share" => "To keep the share",
+               "primary_amount" => "New shares", "secondary_investment" => "Existing shares", "days_idle" => "Days since last contact",
+               "irr_before_fees_percent" => "IRR before fees %", "irr_after_carry_percent" => "IRR after carry %", "irr_without_percent" => "IRR without them %", "moic_without" => "Multiple without them",
+               "fund_irr_percent" => "Fund's IRR %", "share_of_paid_in_percent" => "Share of money paid in %",
+               "fee_percent_a_year" => "Fee % a year", "hurdle_percent_a_year" => "Hurdle % a year", "fee_check" => "Check", "fee_owed_for" => "What for",
+               "at_the_letters_rate" => "At the letter's rate", "investors_share" => "Investor's share", "about_difference_with_tax" => "Difference with tax (about)" }.freeze
+  # A deal's rows can hold investors who declined: its totals are in the lookup's own summary.
   # compare_portfolio_holdings carries its own total row, and list_portfolio_investments has purchases and sales in one column
   BALANCE_TOOLS = %w[list_fund_navs list_valuations list_fund_ratios list_exchange_rates list_portfolio_kpis compare_portfolio_kpis list_kpi_reports company_submissions check_papers_against_kpis
                      promises_and_results explain_margin_change prepare_board_meeting get_cap_table
                      compare_portfolio_holdings list_portfolio_investments companies_needing_attention compare_value_with_trading
                      value_by_kpi_result board_requests compare_kpi_against_kpi advisor_onboarding
-                     find_in_company_documents list_fund_scenarios check_fund_limits explain loans].freeze
+                     find_in_company_documents list_fund_scenarios check_fund_limits explain loans list_deal_pipeline investor_positions fund_performance fund_fees].freeze
   KPI_LOOKUPS = %w[list_portfolio_kpis compare_portfolio_kpis].freeze
   NOT_ADDITIVE = /call_of_that_size|price|per_share|per_unit|rate|nav|percent|moic|irr|multiple/
 

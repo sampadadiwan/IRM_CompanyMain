@@ -1,0 +1,109 @@
+# Where the firm's investors stand: one in every fund, all side by side, and what was raised or transferred. Read only. Worked out by InvestorPositions.
+---
+entity: investor_position
+label: Investor Position
+model: CapitalCommitment
+area: funds
+description: >-
+  Where an investor stands with the firm: committed, called, paid, overdue, undrawn, got back, worth and return. Every total, share and
+  rank is worked out for you: copy them as returned and never add rows up.
+
+caveats:
+  - >-
+    covers says when the shares and totals are of some funds only. Say it with any share.
+  - >-
+    called counts approved calls only. called_not_approved is nobody's debt yet: give it separately and say that the call is not approved.
+  - >-
+    worth is at worth_as_of, the last valuation, and before estimated carry: always say the date and "before estimated carry", and never call
+    it today's value. When worth is empty it is not known: never put units times the issue price, or the money paid, in its place.
+  - >-
+    multiple and yearly_return are the folio's stored TVPI and XIRR at ratios_as_of. multiple counts verified money in, distributions marked
+    paid, and the value before carry. yearly_return counts payments and distributions by their date, also those not verified or not paid yet.
+    Say return_note whenever there is one.
+  - >-
+    For investors ranked by return with the reasons one is ahead (its part of the money against its part of the value, unpaid calls, a
+    payment counted early), the return after carry, or a check on a doubtful figure, use fund_performance with view investors.
+  - >-
+    CapHive does not work out a buyer's own return after a transfer. Say so; never estimate one.
+  - >-
+    CapHive has no mark for a defaulter, no reason for not joining a fund, and no forecast of what an investor will put in next. Say that it is
+    not recorded.
+
+tools:
+  investor_positions:
+    kind: detail
+    summary: >-
+      Use it FIRST for one investor's position or exposure ("where does Vridhi stand with us", "what is that worth", "how much has Malhotra
+      still to pay", "is it up or down on its money"), for investors against each other ("how much rests on the top three", concentration,
+      "who is in more than one fund", "who has not come into Fund II" for a re-up, "has everyone been called for the
+      same share", undrawn money with those overdue), and for changes ("has anyone raised or cut their commitment", "who sold its stake", a
+      secondary, a transfer of units, the price against our own value, "did the buyer pay this itself").
+    params:
+      view:
+        type: string
+        enum: [one, compare, changes]
+        required: true
+        description: >-
+          one - one investor, a row for each folio and one for all of them together. compare - a row for each investor, then the totals.
+          changes - commitments raised or reduced, and holdings transferred, the newest first.
+      investor_name:
+        type: string
+        description: >-
+          The investor. Needed for one, unless investor_id is given. When two investors match, both names come back and no figure: ask which
+          one. In changes, either side of a transfer.
+      investor_id:
+        type: integer
+        description: The investor's id, in place of the name.
+      fund_id:
+        type: integer
+        description: Only this fund. Leave out for every fund. Find the id with list_funds.
+      not_in_fund_id:
+        type: integer
+        description: >-
+          For compare - leaves out everybody with a commitment in this fund. "In Fund I but not in Fund II" is fund_id Fund I and
+          not_in_fund_id Fund II.
+      only:
+        type: string
+        enum: [several_funds, overdue]
+        description: >-
+          For compare - only investors in more than one fund, or only those with money overdue. Shares stay shares of everybody.
+      sort:
+        type: string
+        enum: [committed, undrawn, overdue, called_share, worth, return]
+        description: >-
+          For compare - what to rank by, highest first (committed when left out). share_percent, running_amount and running_share_percent follow
+          it. return needs fund_id. A row with no ranked_by has no such figure and is last, not lowest.
+    returns:
+      called: >-
+        Called on approved calls. called_not_approved is what calls not yet approved ask for. called_share_percent counts both over the
+        commitment, as CapHive's screens do.
+      paid: >-
+        Verified money on the folio. When note says that part of the holding was sold, view changes has what the seller paid itself. After a transfer part of it was paid by the seller: paid_by_earlier_owner. What this investor paid itself is
+        paid_by_this_investor.
+      received_not_verified: Arrived and waiting to be verified. It is not overdue.
+      overdue: >-
+        Owed on approved calls past their due date. overdue_calls names them with the days late. calls_to_come are due later, or not approved.
+      undrawn: >-
+        Committed less everything called, approved or not (CapHive's Uncalled). undrawn_until_calls_are_approved leaves the unapproved calls in.
+      unpaid_in_all: >-
+        Committed less paid. Never give it alone: it is mostly money nobody has asked for. Split it into overdue, calls to come and undrawn.
+      received_back: >-
+        Distributions marked paid. distributed_not_paid is agreed and not paid yet. distribution_not_approved is only proposed. Never add them
+        to received_back.
+      up_or_down: >-
+        Worth plus what was got back, against what was paid, all to worth_as_of. gain_or_loss is the difference.
+      share_percent: >-
+        Share of what the rows are ranked by, among everybody in covers. running_share_percent adds up the rows so far: the third row's is
+        the top three together, with running_amount.
+      share_of_undrawn_percent: On a total row, what those listed hold of everybody's undrawn money.
+      our_own_money: True for the manager's own commitment (the sponsor or GP). It is not an outside investor.
+      undrawn_in_folio_currency: >-
+        Left to call in the folio's own currency, from the amounts stored with each call. Use these for "in dollars": never convert a rupee figure.
+      seller: >-
+        A transfer row names seller and buyer. price_per_unit is what the buyer paid the seller, not us. our_value_per_unit is our last
+        valuation before the sale; why the price differed is not recorded.
+      payments_moved: >-
+        What the seller had paid on earlier calls and the transfer copied to the buyer's folio. The buyer did not pay it. paid_by_seller_itself
+        and paid_by_buyer_itself are what each really paid.
+      calls_made_before: The calls already made when the commitment was raised. Value is shared by commitment, so it then held more than it had paid for.
+      row_type: The last rows (others) are totals. Only these may be quoted as totals.

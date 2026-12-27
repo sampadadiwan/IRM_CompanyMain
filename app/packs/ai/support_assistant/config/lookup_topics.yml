@@ -11,10 +11,11 @@
 # A lookup in no topic is listed under "other", so a new one is always reachable. Which lookups a user has is
 # decided by McpToolRegistry.for, never here. list_funds is always open and needs no topic.
 allocations:
-  about: allocation runs, account entries (fees, expenses, balances per folio), fund formulas, fee rates, a feeder fund against its master fund
+  about: allocation runs, account entries (fees, expenses, balances per folio), fund formulas, fee rates, a feeder fund against its master fund;
+    management fees, GST on them, fund expenses and carry by investor, whether they agree with the terms and side letters, what is still owed
   lookups: [list_account_entries, explain_account_entry, recompute_account_entry, diagnose_allocation_run, trace_allocation_figure,
             compare_allocation_runs, why_no_allocation_entry, compare_feeder_with_master, list_allocation_runs, list_fund_formulas,
-            explain_fund_formula, list_fee_rates]
+            explain_fund_formula, list_fee_rates, fund_fees]
   record_types: [AllocationRun, FundFormula]
   paths: [allocation_runs, account_entries, fund_formulas]
   guides: [allocation_runs]
@@ -26,7 +27,7 @@ calls:
     late, part, over or shared-reference payments, money due in and out, cash, the most that can be called, who approved
   lookups: [diagnose_capital_call, list_call_and_distribution_work, check_call_payments, fund_cash_plan, who_approved, explain_remittance_amount, why_no_remittance, why_no_units, preview_capital_call,
             list_capital_calls, list_capital_remittances, list_capital_remittance_payments, list_capital_commitments,
-            get_commitment_details, explain_commitment_balance, list_call_fees, explain_remittance_fees, explain_notice_status]
+            get_commitment_details, explain_commitment_balance, investor_positions, list_call_fees, explain_remittance_fees, explain_notice_status]
   record_types: [CapitalCall, CapitalRemittance, CapitalRemittancePayment, CapitalCommitment]
   paths: [capital_calls, capital_remittances, capital_remittance_payments, capital_commitments]
   guides: [payments_and_collected, capital_calls]
@@ -44,16 +45,17 @@ distributions:
 
 investors:
   about: >-
-    investors (stakeholders) and their KYCs, which of them cannot sign in, and their advisors: who onboarded how many, for how much,
-    and who may onboard
-  lookups: [list_investors, list_investor_kycs, investors_without_login, advisor_onboarding]
+    investors (stakeholders) and their KYCs, their contacts, who can sign in, who gets emails and what they can see, and their advisors: who onboarded how many, for how much,
+    and who may onboard; where an investor stands across funds (paid, overdue, undrawn, worth, return), investors compared, commitments raised,
+    holdings sold or transferred
+  lookups: [list_investors, list_investor_kycs, investors_without_login, investor_people, advisor_onboarding, investor_positions]
   record_types: [Investor, InvestorAccess, InvestorKyc]
   paths: [investors, investor_kycs, investor_accesses]
   guides: [kyc_not_verified]
 
 documents:
-  about: the documents on a record, their approval and e-signature, document templates
-  lookups: [list_record_documents, check_document_template, list_documents, get_document]
+  about: finding or counting documents on any record and under it, the documents on a record, their approval and e-signature, document templates
+  lookups: [list_record_documents, find_documents, check_document_template, list_documents, get_document]
   record_types: [Document]
   paths: [documents, folders]
   guides: [document_not_generated, esign_stuck, document_templates]
@@ -61,9 +63,10 @@ documents:
 funds:
   about: >-
     one fund's details, ratios (IRR, TVPI, DPI, RVPI, MOIC): why a ratio is what it is, what moved it, which cash flows
-    went into it, the records behind any figure, an investor's ratio against the fund's, a missing ratio; units,
+    went into it, the records behind any figure, an investor's ratio against the fund's, a missing ratio; funds side
+    by side, investors by return, what to check before returns are sent; units,
     events and deadlines
-  lookups: [explain_fund_ratio, list_ratio_inputs, explain_ratio_change, compare_folio_with_fund, why_no_fund_ratio,
+  lookups: [fund_performance, explain_fund_ratio, list_ratio_inputs, explain_ratio_change, compare_folio_with_fund, why_no_fund_ratio,
             get_fund_details, list_fund_ratios, list_fund_units, list_fund_events, list_fund_deadlines]
   record_types: [Fund, FundRatio]
   paths: [funds, fund_ratios, fund_units]
@@ -76,8 +79,10 @@ notifications:
   paths: [notifications, custom_notifications]
 
 work:
-  about: what step a record is on and what it waits for, who changed a record, approvals, tasks, notes
-  lookups: [get_workflow_status, list_record_history, list_approvals, list_tasks, list_notes]
+  about: >-
+    what step a record is on and what it waits for, who changed a record, approvals, tasks, notes; everything on one record at a glance, for a
+    briefing or "what do we still owe them"
+  lookups: [get_workflow_status, list_record_history, list_approvals, list_tasks, list_notes, about_record]
   record_types: [Approval, Task]
   paths: [approvals, tasks, notes, workflow_instances]
 

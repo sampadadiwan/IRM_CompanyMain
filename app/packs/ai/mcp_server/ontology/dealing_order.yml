@@ -13,7 +13,8 @@ tools:
     kind: detail
     summary: >-
       Use it for "why was this redemption only part paid" questions: one fund's orders with the units
-      requested and dealt, the dealing day and the status.
+      requested and dealt, the dealing day and the status. The exit fee (exit load) taken is in fund_fees, view charged,
+      name "early redemption fee".
     params:
       fund_id:
         type: integer

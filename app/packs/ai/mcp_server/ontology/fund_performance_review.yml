@@ -69,7 +69,7 @@ tools:
       formula_adjustments: Each ratio formula that adds to or reduces this ratio (what it does, how many entries, the amount), with the records it opens.
       notes: >-
         Things a reader would get wrong. unverified_payments_counted (an IRR counts every remittance payment, verified
-        or not, while the multiples count only verified remittances), tracking_multiples_not_converted (in a tracking
+        or not, while the multiples count only verified remittances; it counts distribution payments not marked completed too, and when that money is still in cash it is counted twice), tracking_multiples_not_converted (in a tracking
         currency DPI, RVPI and TVPI equal the base figure), skip_portfolio_fmv (a ratio formula leaves the portfolio FMV
         out), investor_level (the ratio covers all of the investor's folios in the fund).
       stored_cash_flows_document: The Cash Flows file stored when Return Cash Flows was ticked, with a link.
@@ -188,7 +188,7 @@ tools:
     summary: >-
       Use it when the user asks why a ratio rose, fell or changed between two dates: "why did TVPI drop this quarter",
       "IRR went from 25.6% to 13.1%, why", "why did DPI go up". Returns the change split into effects that add up to it,
-      and the main cause.
+      and the main cause. For "which companies moved it" ask for TVPI: its effects name the holdings, while an IRR gives only steps.
     params:
       fund_id:
         type: integer
@@ -225,7 +225,8 @@ tools:
       effects: >-
         For a multiple, only the effects that moved, each with kind, points, amount and arithmetic, and the records to
         open. kind is distributions (money paid out), fmv_new_investments (holdings bought, at cost), fmv_revalued
-        (holdings revalued or sold), cash_in_hand, net_current_assets, formula_adjustments (ratio formulas) or paid_in
+        (holdings revalued or sold; each names its holding, with bought_at_cost for new money and converted_cost for cost that only moved from
+        one instrument to another, which is neither new money nor a gain), cash_in_hand, net_current_assets, formula_adjustments (ratio formulas) or paid_in
         (more or less capital paid in; the paid-in effect is measured to 4 decimal places).
       unchanged: The kinds of effect that did not move.
       irr_steps: >-
@@ -282,7 +283,10 @@ tools:
         no_value_entries (the investor has none), paid_in_basis (a remittance is counted by its remittance date for the
         investor and its payment date for the fund), kyc_level (the investor's ratio covers all their folios),
         formulas (ratio formulas differ by level), computed_at_different_times (the two rows were computed on different
-        days) or currency (the investor's currency differs; every ratio is in the fund's currency).
+        days) or currency (the investor's currency differs; every ratio is in the fund's currency). The reasons in the records come last and are
+        the ones to say first - share_of_value (its part of the money paid in against its part of the companies' value: the main reason),
+        calls_not_paid_in_full (its own), others_paid_less (others who did not pay a call in full or were not in it), commitment_raised,
+        payment_not_completed and class_without_fee (a class that pays no management fee).
       uploaded_note: A ratio that was uploaded is compared with what its records give now.
       reason: What stopped a side from being worked out, in words.
       message: When a side is a scenario run, what to say.
@@ -325,6 +329,7 @@ tools:
       ratio: The stored ratio, with a link, when there is one.
       nearest_dates: The dates ratios are stored for, nearest first.
       probe: What the ratio run would stop at on that date, in the engine's own words (a holding with no valuation, a missing exchange rate).
+      other_measure: For an open-ended fund, that its unit price in list_fund_navs is what to give. Never turn that into an IRR.
       names_on_date: The ratio names stored for that date, for name_not_stored.
       count: How many records the reason is about (unverified remittances, payments not completed).
       total: Their total.

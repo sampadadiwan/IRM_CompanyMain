@@ -182,8 +182,8 @@ class JarvisToolDeclarations
   # JarvisExplainTool: one lookup for every fund-side "why". The enum of `about` is cut to what the user is offered (parameters_schema)
   EXPLAIN = {
     description: "Explain ONE figure or record of a fund, with its working from the records. Use it for why, how is it worked out, does it look right, what is left to do. " \
-                 "about: fund_ratio = why a fund's or investor's IRR, TVPI, DPI, RVPI or MOIC is what it is (fund_id, name); ratio_change = why it rose or fell between two " \
-                 "dates (fund_id, name); call_amount = why an investor was called that amount; missing_from_call = why an investor is not in a call; notice = whether an " \
+                 "about: fund_ratio = why a fund's or investor's IRR, TVPI, DPI, RVPI or MOIC is what it is (fund_id, name); investor_against_fund = why one investor's return is not the fund's (fund_id, name, investor_name); missing_ratio = why a ratio is missing or 0 (fund_id, name); ratio_change = why it rose or fell between two " \
+                 "dates, and which companies moved it (fund_id, name TVPI); call_amount = why an investor was called that amount; missing_from_call = why an investor is not in a call; notice = whether an " \
                  "investor's notice went out and what stopped it; distribution_amount = why an investor is paid that amount, gross to net; missing_from_distribution = why " \
                  "an investor has no payment; investor_balance = what makes up one commitment's called, collected and uncalled; capital_call or capital_distribution = what " \
                  "is done, what is left and what blocks it; missing_units or units_not_redeemed = why an investor has none; call_preview = what each investor would be " \
@@ -193,13 +193,13 @@ class JarvisToolDeclarations
       type: "object",
       properties: {
         about: { type: "string", description: "What to explain" },
-        fund_id: { type: "integer", description: "fund_ratio, ratio_change and the previews: the fund" },
+        fund_id: { type: "integer", description: "The ratio kinds and the previews: the fund" },
         percentage: { type: "number", description: "call_preview: percent of commitments to call, e.g. 10" },
         amount: { type: "number", description: "call_preview: the whole amount to call, instead of a percentage, in full (100000000, not 10 crore)" },
         income: { type: "number", description: "distribution_preview: the income to pay out, in full" },
         face_value_for_redemption: { type: "number", description: "distribution_preview: capital to give back by redeeming units, in full" },
-        name: { type: "string", description: "fund_ratio, ratio_change: the ratio, e.g. TVPI or IRR" },
-        end_date: { type: "string", description: "fund_ratio: the as-of date, YYYY-MM-DD. Left out, the latest" },
+        name: { type: "string", description: "The ratio kinds: the ratio, e.g. TVPI or IRR" },
+        end_date: { type: "string", description: "fund_ratio, investor_against_fund, missing_ratio: the as-of date, YYYY-MM-DD. Left out, the latest" },
         from_date: { type: "string", description: "ratio_change: the earlier date, YYYY-MM-DD. Left out, the one before the latest" },
         to_date: { type: "string", description: "ratio_change: the later date, YYYY-MM-DD. Left out, the latest" },
         capital_call_id: { type: "integer", description: "The call, from list_capital_calls" },

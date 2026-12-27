@@ -101,9 +101,23 @@ class ListDeletedDocumentsTool < ApplicationMcpTool
       deletions = DeletionAudit.users_for(Document, docs.map(&:first))
       paths = Folder.with_deleted.where(id: docs.filter_map { |d| d[2] }.uniq).pluck(:id, :full_path).to_h
       labels = owner_labels(docs.map { |d| [d[3], d[4]] })
+      gone = gone_owners(docs.map { |d| [d[3], d[4]] })
       docs.map do |id, name, folder_id, owner_type, owner_id, deleted_at|
         { kind: "document", name:, folder: paths[folder_id], belongs_to: owner_type, owner: labels[[owner_type, owner_id]],
-          **deletion_cells(deletions[id], deleted_at) }
+          owner_gone: (gone.include?([owner_type, owner_id]) if owner_type && owner_id), **deletion_cells(deletions[id], deleted_at) }
+      end
+    end
+
+    # The records that were deleted too. That they are gone is a fact; whether the document went because of it is not recorded
+    # @return [Set<Array(String, Integer)>]
+    def gone_owners(pairs)
+      pairs.reject { |type, id| type.nil? || id.nil? }.uniq.group_by(&:first).each_with_object(Set.new) do |(type, group), gone|
+        # Without with_deleted: a record in the bin is gone from every screen as well
+        # A type that cannot be read is not said to be gone
+        next unless (klass = RecordNames.class_for(type))
+
+        there = klass.where(id: group.map(&:last)).pluck(:id)
+        gone.merge(group.reject { |_type, id| there.include?(id) })
       end
     end
 
@@ -124,7 +138,7 @@ class ListDeletedDocumentsTool < ApplicationMcpTool
     # { [type, id] => "Fund 1" }: one query per owner type on the page, deleted owners included
     def owner_labels(pairs)
       pairs.compact.reject { |type, id| type.nil? || id.nil? }.uniq.group_by(&:first).each_with_object({}) do |(type, group), labels|
-        klass = type.safe_constantize
+        klass = RecordNames.class_for(type)
         next unless klass
 
         base = klass.respond_to?(:with_deleted) ? klass.with_deleted : klass
@@ -133,7 +147,7 @@ class ListDeletedDocumentsTool < ApplicationMcpTool
     end
 
     def label_of(owner)
-      owner.try(:name).presence || owner.try(:investor_name).presence || owner.to_s.presence || "#{owner.class.name} #{owner.id}"
+      owner.try(:name).presence || owner.try(:investor_name).presence || RecordNames.words_for(owner)
     end
 
     # The show_deleted screen carrying the same filters: Ransack's q for the name, the shared filters as plain params

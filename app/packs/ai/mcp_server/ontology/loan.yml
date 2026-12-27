@@ -72,7 +72,7 @@ tools:
       position: Lent, left to draw, outstanding, overdue and since when, interest earned and not yet due, next payment.
       draws: Each amount lent and its date.
       holding: What the fund says the loan is worth, in the loan's currency and in the fund's.
-      covenants: What the borrower promised, the latest result, and what to do.
+      covenants: What the borrower promised, the latest result, its last four tests (last_tests, newest first) and what to do.
       credit_decisions: Watch, default, restructure, value and write-off decisions, newest first, with who decided and why.
   get_loan_income:
     kind: detail

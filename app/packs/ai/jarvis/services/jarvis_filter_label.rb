@@ -17,18 +17,19 @@ module JarvisFilterLabel
   ID_ARGS = { "fund_ids" => "Fund", "fund_id" => "Fund", "investor_id" => "Investor", "portfolio_company_id" => "Investor",
               "portfolio_company_ids" => "Investor", "capital_call_id" => "CapitalCall", "commitment_id" => "CapitalCommitment",
               "capital_distribution_ids" => "CapitalDistribution", "capital_distribution_id" => "CapitalDistribution",
-              "capital_commitment_id" => "CapitalCommitment", "side_letter_id" => "SideLetter" }.freeze
+              "capital_commitment_id" => "CapitalCommitment", "side_letter_id" => "SideLetter",
+              "deal_id" => "Deal", "deal_investor_id" => "DealInvestor" }.freeze
   # Shown as they are, never looked up
   PLAIN_ARGS = { "folio_ids" => "folio", "from_date" => "from", "to_date" => "to", "period_end" => "period ending", "tag" => "tag", "sector" => "sector",
                  "by" => "by", "from" => "from", "as_of" => "as of", "since" => "since", "price_older_than_months" => "months since the price, over",
                  "what_if_change_percent" => "what if, value change in percent:", "what_if_multiple" => "what if, total multiple:" }.freeze
   # Choices named by a fixed word: what a KPI figure is made of, said as words ("last 12 months")
-  WORD_ARGS = %w[about add_up combine view status].freeze
+  WORD_ARGS = %w[about add_up combine view status who].freeze
   AGAINST = { "budget" => "against budget", "investment_case" => "against the investment case", "year_ago" => "against a year earlier", "previous" => "against the period before" }.freeze
   # A long `_in` list is summarised, not printed in full
   MAX_LISTED = 3
   # Yes/no arguments that narrow the rows, so the header says so
-  FLAG_ARGS = { "awaiting_my_approval" => "waiting for my approval", "failed_only" => "failed only", "annualise" => "annualised" }.freeze
+  FLAG_ARGS = { "awaiting_my_approval" => "waiting for my approval", "failed_only" => "failed only", "annualise" => "annualised", "late_only" => "late only" }.freeze
   ID_FIELDS = { "fund_id" => "Fund", "capital_call_id" => "CapitalCall", "capital_commitment_id" => "CapitalCommitment",
                 "investor_id" => "Investor", "capital_distribution_id" => "CapitalDistribution" }.freeze
 

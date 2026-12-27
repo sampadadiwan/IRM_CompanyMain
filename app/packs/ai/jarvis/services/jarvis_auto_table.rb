@@ -12,10 +12,10 @@ module JarvisAutoTable
   # A ratio's own column: fund ratios were drawn as sixteen names with no figures
   RATIO = %w[fund_name display_value].freeze
   MAX_COLUMNS = 6
-  COMPARISONS = %w[compare_portfolio_kpis compare_portfolio_holdings get_portfolio_company_snapshot companies_needing_attention compare_value_with_trading
+  COMPARISONS = %w[find_documents compare_portfolio_kpis compare_portfolio_holdings get_portfolio_company_snapshot companies_needing_attention compare_value_with_trading
                    find_in_company_documents get_cap_table company_submissions check_papers_against_kpis promises_and_results explain_margin_change
-                   prepare_board_meeting value_by_kpi_result board_requests compare_kpi_against_kpi advisor_onboarding investors_without_login
-                   check_call_payments fund_cash_plan check_before_paying check_fund_limits].freeze
+                   prepare_board_meeting value_by_kpi_result board_requests compare_kpi_against_kpi advisor_onboarding investors_without_login investor_people
+                   check_call_payments fund_cash_plan check_before_paying check_fund_limits investor_positions fund_performance fund_fees].freeze
   # KPI rows: whose, which, when, how much, against what. (The rule below took "/kpis/123" for an amount and left out the company and the
   # value, Dec 21, 2026.) Columns with nothing in them are not drawn
   KPI_COLUMNS = %w[portfolio_company name as_of value unit compared_value change_amount change note].freeze
@@ -68,9 +68,15 @@ module JarvisAutoTable
     # Advisors, each view by a column only it has; permission_given_on first, as its rows have investors_onboarded too
     "permission_given_on" => %w[advisor advisor_firm fund permission_given_on given_by investors_onboarded],
     "investors_onboarded" => %w[advisor advisor_firm investors_onboarded committed_onboarded investors_linked committed_linked kyc_verified kyc_submitted kyc_to_finish note],
-    "linked_on" => %w[investor advisor advisor_firm how linked_on funds committed kyc_status],
+    "linked_on" => %w[investor advisor advisor_firm how linked_on linked_by funds committed kyc_status],
     "route" => %w[route investors_total committed investors],
     "advisor_can_sign_in" => %w[investor reason funds advisor_can_sign_in],
+    # The people at our investors, each view by a column only it has; may_approve_access first, as our own team has ever_signed_in too
+    "may_approve_access" => %w[person company_admin may_approve_access ever_signed_in account account_made_on],
+    "ever_signed_in" => %w[investor person kind access added_on days_waiting access_given_by ever_signed_in email note],
+    "only_through_advisor" => %w[investor fund gets_email who_gets_it emails who_does_not_and_why],
+    "notice_marked_sent" => %w[investor folio_id notice_marked_sent what_happened who_was_told emails_sent last_notice_on],
+    "can_open" => %w[shared kind place papers shared_with can_open cannot_open_yet],
     # Calls and distributions: work waiting, each view of the payment checks, the cash plan, and the checks before paying
     "waiting_since" => %w[name fund date waiting_for days_waiting overdue days_overdue still_to_collect received_not_verified to_pay_out amount_not_approved note],
     "paid_in_full_on" => %w[investor capital_call due_date paid_in_full_on days_late still_owed note],
@@ -89,6 +95,32 @@ module JarvisAutoTable
     "our_share_percent" => %w[round round_date our_share_percent change_in_points founders_percent employees_percent others_percent held_by],
     "amount_to_keep_share" => %w[holder share_now_percent share_after_percent change_in_points amount_to_keep_share],
     "our_units_in_cap_table" => %w[portfolio_company result our_units_in_cap_table units_our_funds_hold difference by_fund],
+    # A deal: who is in and where they have got to, whether they can see it, and the steps
+    "days_idle" => %w[investor_name status current_step steps_done steps_total primary_amount secondary_investment days_idle decline_reason],
+    "can_see_deal" => %w[investor_name status can_see_deal nudge_would_reach why_not],
+    "sequence" => %w[investor_name title status due_date days_late],
+    # Investors' positions: one of them, all of them, and what was raised or transferred
+    "unpaid_in_all" => %w[fund committed paid overdue undrawn received_back worth worth_as_of yearly_return],
+    "running_share_percent" => %w[investor funds committed paid overdue undrawn worth yearly_return share_percent running_share_percent],
+    "seller_commitment_now" => %w[change date fund investor commitment_from commitment_to seller buyer units_transferred price_per_unit our_value_per_unit payments_moved],
+    # Documents, how many of each kind, tasks and notes
+    "signing" => %w[document investor deal fund filed_on filed_by signing],
+    "counted_by" => %w[counted_by documents],
+    "response_written" => %w[details investor deal assigned_to due_date status],
+    "reminder_on" => %w[on investor deal author text],
+    # Returns: what to check, investors against each other, and funds side by side. The first column is one only that view has
+    "finding" => %w[check state finding],
+    "share_of_paid_in_percent" => %w[investor fund irr_percent multiple multiple_after_carry share_of_paid_in_percent share_of_value_percent paid_not_completed],
+    "fund_irr_percent" => %w[investor fund irr_percent multiple fund_irr_percent fund_multiple],
+    "still_to_pay_back_today" => %w[fund as_of irr_percent multiple irr_after_carry_percent given_back_multiple irr_before_fees_percent above_or_below_paid_in note],
+    # Fees: the terms, what was charged, the checks, the bills and who bore them, carry, and what is owed
+    "fee_percent_a_year" => %w[fund unit_class investor fee_percent_a_year charged_on carry_percent hurdle_percent_a_year performance_fee_percent term in_force],
+    "fee_charged" => %w[investor fund fee period charged_on_day fee_charged tax_on_fee fee_with_tax charged_up_to],
+    "fee_check" => %w[fund fee_check result investor charged about_difference_with_tax note],
+    "investors_share" => %w[investor fund investors_share share_percent fund_bill],
+    "fund_bill" => %w[period expense fund fund_bill shared_with_investors not_shared fee_with_tax note],
+    "carry_built_up" => %w[investor period fund carry_built_up as_at change_since_quarter_before carry_percent carry_paid_out],
+    "fee_owed_for" => %w[fund fee_owed_for booked_to last_charged last_paid last_paid_on still_owed not_approved_amount status],
     # Investors with no advisor: last, as the views above have funds too
     "funds" => %w[investor funds committed]
   }.freeze
