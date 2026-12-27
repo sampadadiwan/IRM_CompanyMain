@@ -5,6 +5,8 @@
 # Currency (Phase 4): fund figures are in the fund's currency; an amount limit carries its own currency
 # (default: the pack's). When they differ the figure is converted at the run-date rate from FxRateResolver
 # and the rate is shown in the working; no rate → "Could not check — missing: INR/USD rate for <date>" (H24, X25).
+# A limit check also stores `failures`: every name past the limit, not only the worst one, so an accepted breach
+# reopens for a new name (E5) — openspec/changes/compliance-trust-and-daily-use/business-rules.md
 # Worked examples H24, X25, H20, H21, H33, H34, H35, E22, E23, E24, E48–E54, E82, E85, E17, X24, X29, X38, H41, E66 —
 # openspec/changes/archive/2026-11-06-fund-compliance-monitoring/business-rules.md
 class ComplianceCheckEvaluator
@@ -173,8 +175,9 @@ class ComplianceCheckEvaluator
     ok = self.class.passes?(shown, displayed_limit(limit), cmp)
     lines << "#{fmt(value)} #{ok ? SYMBOLS[cmp] : FAIL_SYMBOLS[cmp]} #{limit_text(limit)} → #{ok ? 'Pass' : 'Breach'}"
     explained = ComplianceWorkingSteps.new(self, fig:, value:, limit:, ok:, group_label:).call
+    names = group_failures(fig, limit)
     finish(ok ? "pass" : failing_outcome, shown, displayed_limit(limit), lines,
-           message: ok ? nil : "#{fmt(value)} #{FAIL_SYMBOLS[cmp]} #{limit_text(limit)}", largest: group_label, **explained)
+           message: ok ? nil : "#{fmt(value)} #{FAIL_SYMBOLS[cmp]} #{limit_text(limit)}", largest: group_label, **names, **explained)
   end
 
   # Read by ComplianceWorkingSteps, which turns this evaluation into the result page's steps (R113)
@@ -194,6 +197,54 @@ class ComplianceCheckEvaluator
   def explain_conversion = conversion
 
   private
+
+  # Every group past the limit, as shown and as a plain number to compare with later results (E1, E5). Also for the
+  # checks that test only the largest one: their `largest` names just that one. {} when the figure has no groups
+  def group_failures(fig, limit)
+    return {} unless fig.grouped?
+
+    lim = displayed_limit(limit)
+    rows = fig.groups.filter_map do |gid, raw|
+      next if raw.nil?
+
+      value = conversion ? conversion.call(raw) : raw
+      shown = displayed(value)
+      next if self.class.passes?(shown, lim, cmp)
+
+      { "type" => group_kind, "id" => gid, "label" => fig.labels&.dig(gid) || gid.to_s, "value" => shown.to_s("F"), "text" => fmt(value),
+        "short" => difference_text((shown - lim).abs) }
+    end
+    rows.sort_by! { |r| r["label"].to_s }
+    # E11: the names are cut at the same 500 as every list; the count is always the full one
+    { "failures" => rows.first(ComplianceDocumentCheckQuery::MAX_LISTED), "failing_count" => rows.size }.symbolize_keys
+  end
+
+  # What the figure is grouped by ("investor", "investee", "sector", …): decides where a failing name links to
+  def group_kind
+    @group_kind ||= begin
+      waiting = [@check["figure"]].flatten.grep(String)
+      seen = []
+      kind = nil
+      while kind.nil? && (key = waiting.shift)
+        next if seen.include?(key)
+
+        seen << key
+        measure = @ctx.measure(key) || {}
+        kind = measure["group_by"].presence
+        waiting.concat([measure["expr"]].flatten.grep(String))
+      end
+      kind || "group"
+    end
+  end
+
+  # "1.67%", "₹0.50 cr" or "3": how far a displayed figure is from the limit
+  def difference_text(gap)
+    case unit
+    when "pct" then "#{format('%.2f', gap)}%"
+    when "count" then ComplianceFormat.count(gap)
+    else ComplianceFormat.amount_cr(gap, currency)
+    end
+  end
 
   # "each" — every group must pass; failing groups are listed with their shortfall (E23, E52)
   def evaluate_each(fig, limit, lines)
@@ -223,8 +274,8 @@ class ComplianceCheckEvaluator
                 "#{failing.size} of #{fig.groups.size} are #{%w[lte lt].include?(cmp) ? 'above' : 'below'} the #{limit_text(limit)} limit."
               end
     finish(failing.empty? ? "pass" : failing_outcome, worst ? displayed(worst) : failing.size, lim, lines,
-           failing_groups: failing.first(ComplianceDocumentCheckQuery::MAX_LISTED), failing_count: failing.size, verdict:,
-           message: failing.empty? ? nil : "#{failing.size} below the limit")
+           failing_groups: failing.first(ComplianceDocumentCheckQuery::MAX_LISTED), verdict:,
+           message: failing.empty? ? nil : "#{failing.size} below the limit", **group_failures(fig, limit))
   end
 
   # Shape 2 — record has a required, signed, timely document (H22)
@@ -240,7 +291,7 @@ class ComplianceCheckEvaluator
               end
     res.failing.each { |f| lines << "#{f['label']} (#{f['date']}): #{f['problem']}" }
     finish(res.failing_count.zero? ? "pass" : failing_outcome, res.failing_count, 0, lines,
-           failing_records: res.failing, checked: res.checked, ok: res.ok, earlier: res.earlier, verdict:,
+           failing_records: res.failing, failing_count: res.failing_count, checked: res.checked, ok: res.ok, earlier: res.earlier, verdict:,
            source: @check["source"], checks_from: @check["checks_from"],
            message: lines.first, unit: "count")
   end

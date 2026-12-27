@@ -115,7 +115,8 @@ end
 
 When('{string} explains and self-approves the {string} item on {string}') do |user, check, fund_name|
   item = cmp_item(check, fund_name)
-  submit = ComplianceRequestSubmit.call(user: cmp_user(user), kind: "explanation", target: item, reason: "Single approver explains", payload: {})
+  submit = ComplianceRequestSubmit.call(user: cmp_user(user), kind: "explanation", target: item, reason: "Single approver explains",
+                                        payload: { "review_on" => (Time.zone.today + 90).iso8601 })
   expect(submit.error).to be_nil
   decision = ComplianceRequestDecide.call(request: submit.request, decider: cmp_user(user), decision: "approve")
   expect(decision.success?).to be(true), decision[:error].to_s

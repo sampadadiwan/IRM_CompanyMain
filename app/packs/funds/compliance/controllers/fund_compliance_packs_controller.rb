@@ -60,7 +60,7 @@ class FundCompliancePacksController < ApplicationController
     # A pack tab's lazy pane: only that pack's latest results, in its frame
     if params[:pane] == "results" && turbo_frame_request?
       return render partial: "fund_compliance_packs/results_frame",
-                    locals: { fund_pack: @fund_pack, results: @dashboard.latest_results[@fund_pack.id] || [] }
+                    locals: { fund_pack: @fund_pack, lines: @dashboard.lines(@fund_pack) }
     end
 
     compliance_fund_crumbs(@fund_pack.fund, [@fund_pack.pack_name, nil])

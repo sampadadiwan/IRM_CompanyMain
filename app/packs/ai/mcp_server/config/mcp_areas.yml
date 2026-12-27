@@ -34,6 +34,12 @@ loans:
   user_flag: enable_funds
   entity_flags: [enable_debt_funds]
 
+# Compliance menu (ComplianceAccess.viewer?): the user's Compliance access, which already needs the firm's own switch. Investors
+# and advisors are left out by the lookups themselves (McpComplianceSupport#accessible_by?)
+compliance:
+  user_flag: enable_compliance
+  entity_flags: [enable_compliance]
+
 # KpiPolicy / KpiReportPolicy: user.enable_kpis
 kpis:
   user_flag: enable_kpis

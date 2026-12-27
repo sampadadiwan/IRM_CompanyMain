@@ -1,0 +1,32 @@
+<%# Approvals: every request that needs a second person, with what it would change. The register's layout: the
+    standard filter, header, then pills whose panes load their rows into their own frames %>
+<%= render "/layouts/filter", associations: [:requested_by], url: compliance_requests_path, form_html: { data: { turbo_frame: "_top" } } %>
+
+<%= render layout: "compliance_shared/header", locals: { intro: :approvals, title: "Approvals", icon: :approvals } do %>
+  <%= link_to compliance_requests_path(filter: true, q: @user_q.presence), class: "btn btn-outline-primary d-inline-flex align-items-center",
+              id: "approvals_filter_btn", data: { turbo_frame: "_top", bs_toggle: "tooltip", bs_title: "Filter by kind, check, who asked or date" } do %>
+    <%= cmp_icon(:filter) %>Filter
+  <% end %>
+<% end %>
+
+<%= render "compliance_requests/stats" %>
+
+<% base = { q: @user_q.presence, search: params[:search].presence }.compact %>
+<div class="associated_entity" data-controller="tabs">
+  <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row" role="tablist" id="approvals_tabs">
+    <% [["waiting", "Waiting", :calendar], ["decided", "Decided", :history]].each_with_index do |(tab, label, icon), i| %>
+      <a class="nav-link <%= 'active' if i.zero? %>" data-bs-toggle="pill" href="#approvals-<%= tab %>-tab" id="approvals_tab_<%= tab %>"><%= cmp_icon(icon) %><%= label %></a>
+    <% end %>
+  </nav>
+  <div class="tab-content">
+    <% ComplianceRequestsController::TABS.each_with_index do |tab, i| %>
+      <div id="approvals-<%= tab %>-tab" class="tab-pane fade in <%= 'show active' if i.zero? %>">
+        <%= turbo_frame_tag "approvals_#{tab}_frame", src: compliance_requests_path(**base, status: tab), loading: :lazy, target: "_top" do %>
+          <%= render "/layouts/loading" %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>
+<%# Standalone page only — inside the hub, the hub draws the single remote_modal frame %>
+<%= render "compliance_shared/remote_modal" unless @in_compliance_hub %>

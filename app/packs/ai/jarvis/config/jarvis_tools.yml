@@ -70,6 +70,12 @@ tools:
   - compare_allocation_runs
   - why_no_allocation_entry
   - compare_feeder_with_master
+  # Fund compliance: what is in breach or accepted, who fails, room left, duties and requests (read only; nothing here decides)
+  - list_compliance_items
+  - get_compliance_item
+  - list_compliance_limits
+  - list_compliance_duties
+  - list_compliance_requests
 
 # Lookups Jarvis answers itself (JarvisLookupTools), not through MCP: names and counts come through the user's own Pundit scopes
 # and they are counted against the session's limits like any lookup.

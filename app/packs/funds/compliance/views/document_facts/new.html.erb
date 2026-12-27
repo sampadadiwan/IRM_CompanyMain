@@ -1,5 +1,6 @@
 <%# H43 / X45: enter a document's facts by hand — nothing is sent to AI; they count once saved %>
 <%= render FormCard.new(title: "Enter facts — #{@reading.document.name}") do %>
+  <div class="d-flex justify-content-end mb-2"><%= cmp_guide_button %></div>
   <%= cmp_explainer("Nothing is sent to the AI. These facts are confirmed as you save them and are used by tonight's compliance run.") %>
   <%= form_with url: manual_document_readings_path, method: :post do %>
     <%= hidden_field_tag :document_id, @reading.document_id %>
@@ -23,3 +24,4 @@
     </div>
   <% end %>
 <% end %>
+<%= render "compliance_shared/remote_modal" %>

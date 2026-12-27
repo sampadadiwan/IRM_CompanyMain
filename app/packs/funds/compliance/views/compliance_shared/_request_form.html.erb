@@ -1,10 +1,11 @@
 <%# Maker–checker request form (override / disable / detach / explanation / early adoption / classification).
-    Locals: target, kind, check_key (optional), label, fields (array of payload keys), hidden_payload (optional). Answers by Turbo
+    Locals: target, kind, check_key (optional), label, fields (array of payload keys), hidden_payload (optional),
+    classifications (the pack's own list, for a classification request). Answers by Turbo
     stream; closes its modal on success (modal-form). %>
-<% field_help = { text: "What you want the approver to know, e.g. why the breach is temporary",
-                  limit: "The new limit for this fund. On a locked CapHive pack it may only be stricter",
-                  version_id: "The newer version to move this fund to early",
-                  classification: "The part of the pack that applies to this fund, e.g. Category II" } %>
+<% field_help = { limit: "The new limit for this fund. On a locked CapHive pack it may only be stricter",
+                  classification: "The part of the pack that applies to this fund, e.g. Category II",
+                  review_on: "The breach comes back to the open list that morning" } %>
+<% field_labels = { limit: "New limit", classification: "Classification", review_on: "Look at it again on" } %>
 <%= form_with url: compliance_requests_path, scope: :compliance_request, method: :post, class: "row g-3", namespace: "req_#{kind}",
               data: { controller: "modal-form", action: "turbo:submit-end->modal-form#close" } do |f| %>
   <%= f.hidden_field :kind, value: kind %>
@@ -16,15 +17,28 @@
     <%= hidden_field_tag "compliance_request[payload][#{key}]", value, id: "compliance_request_payload_#{key}_#{target.id}" %>
   <% end %>
   <% Array(local_assigns[:fields]).each do |field| %>
+    <% name = "compliance_request[payload][#{field}]" %>
+    <% id = "compliance_request_payload_#{field}" %>
     <div class="col-12">
-      <%= label_tag "compliance_request_payload_#{field}", class: "form-label" do %><%= field.to_s.humanize %> <%= cmp_tip(field_help[field.to_sym].to_s) %><% end %>
-      <%= text_field_tag "compliance_request[payload][#{field}]", nil, id: "compliance_request_payload_#{field}", class: "form-control" %>
+      <%= label_tag id, class: "form-label" do %><%= field_labels[field.to_sym] || field.to_s.humanize %> <%= cmp_tip(field_help[field.to_sym].to_s) %><% end %>
+      <% case field.to_sym %>
+      <% when :classification %>
+        <%# Only the pack's own classifications can be asked for (X5) %>
+        <%= select_tag name, options_for_select(Array(local_assigns[:classifications]) - [target.classification]), id:, class: "form-select" %>
+      <% when :review_on %>
+        <% today = Time.zone.today %>
+        <%= date_field_tag name, (today + ComplianceRequest::REVIEW_DEFAULT).iso8601, id:, class: "form-control",
+                           min: (today + 1).iso8601, max: (today + ComplianceRequest::REVIEW_MAX).iso8601 %>
+        <small class="form-text text-muted d-block"><%= ComplianceRequest::REVIEW_DEFAULT.in_days.to_i %> days from today, unless you change it. At most 12 months.</small>
+      <% else %>
+        <%= text_field_tag name, nil, id:, class: "form-control" %>
+      <% end %>
     </div>
   <% end %>
   <div class="col-12">
-    <%= f.label :reason, class: "form-label" do %>Reason <%= cmp_tip("Kept with the request in history and exports. The approver sees it before deciding") %><% end %>
+    <%= f.label :reason, class: "form-label" do %>Reason <%= cmp_tip("The approver reads this before deciding. It stays in the history and exports") %><% end %>
     <%= f.text_field :reason, class: "form-control" %>
-    <small class="form-text text-muted d-block">At least 10 characters.</small>
+    <small class="form-text text-muted d-block">At least <%= ComplianceRequest::MIN_REASON %> characters.</small>
   </div>
   <div class="col-12">
     <%= f.button type: "submit", class: "btn btn-outline-primary" do %><%= cmp_icon(:publish) %><%= label %><% end %>

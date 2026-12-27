@@ -1,0 +1,152 @@
+# Ontology for ComplianceRegisterItem as exposed over MCP (compliance-trust-and-daily-use, card ⑨).
+# Worked examples H23, H24, E53, X17 — openspec/changes/compliance-trust-and-daily-use/business-rules.md
+---
+entity: compliance_item
+label: Compliance Register Item
+model: ComplianceRegisterItem
+area: compliance
+description: >-
+  One breach of a compliance rule on one fund, from the first run that failed until a run passes. People say "breach",
+  "violation" or "non-compliance". Say whether it is open or accepted: an accepted breach ("explained", "waived",
+  "approved") is not fixed. The fund is still over the limit, and an approver agreed to look again on a date.
+
+relationships:
+  fund:
+    target: fund
+    cardinality: many_to_one
+    resolve_with: list_funds
+    note: >-
+      Filter by fund with the `fund_ids` parameter. Use list_funds to resolve a fund name to an id first.
+
+fields:
+  status:
+    type: enum
+    values: [open, in_progress, pending_approval, explained, closed]
+    description: >-
+      open (failing, nobody has it), in_progress (someone is working on it), pending_approval (an explanation waits for an
+      approver), explained (accepted for now, not fixed), closed. For "what is open" use the `state` parameter instead: it
+      covers the first three.
+    sortable: true
+  check_key:
+    type: string
+    description: The rule's short name, for example sebi_concentration_cat12. Rows carry its full name in `check`.
+    sortable: true
+  pack_name:
+    type: string
+    groupable: false
+    description: The set of rules it belongs to, for example "SEBI — AIF".
+  opened_on:
+    type: date
+    description: The day of the first run that failed. It stays the same when an accepted breach comes back.
+    sortable: true
+  fix_by:
+    type: date
+    description: The day it must be fixed by. After it, an open item is overdue. An accepted breach is never overdue.
+    sortable: true
+  review_on:
+    type: date
+    description: For an accepted breach, the day it comes back to be looked at again.
+    sortable: true
+  reopened_reason:
+    type: enum
+    values: [new_name, worse, review_due]
+    description: >-
+      Why an accepted breach came back: a name that wasn't failing before, an accepted name that got worse, or its review
+      date arrived.
+    sortable: true
+  closed_on:
+    type: date
+    description: The day it closed.
+    sortable: true
+  closed_reason:
+    type: enum
+    values: [cleared, pack_corrected, record_deleted, check_removed, detached, disabled]
+    description: >-
+      Why it closed. Only cleared means a run passed. The others mean the rule or the record went away, not that it was fixed.
+    sortable: true
+  escalated_on:
+    type: date
+    description: The day the owner and the approvers were told it is overdue.
+    sortable: true
+
+returned_only:
+  id:
+    type: integer
+    description: Item ID, for get_compliance_item.
+  fund:
+    type: string
+    description: Name of the fund.
+  check:
+    type: string
+    description: The rule's name.
+  how_far:
+    type: string
+    description: How far over the limit, for example "₹4.50 cr over". Absent when the rule tests each name on its own.
+  days_overdue:
+    type: integer
+    description: Days past the fix-by date, for an open item that is late.
+  assigned_to:
+    type: string
+    description: Who is working on it. Absent when nobody is.
+  accepted_until:
+    type: date
+    description: For an accepted breach, its review date.
+  came_back_because:
+    type: string
+    description: For example "New - Arun Mehta" when a name that wasn't accepted now fails.
+  result_of:
+    type: date
+    description: The day of the run the item was last checked by.
+  out_of_date:
+    type: boolean
+    description: True when that fund has had no successful run for over 26 hours. Say so.
+  view_link:
+    type: string
+    description: Relative CapHive URL to open the item. Present it as a link; do not treat it as data.
+
+caveats:
+  - >-
+    No open items does not mean a fund is compliant. Call list_compliance_limits to see what was checked, when, and what
+    could not be checked, and which funds are not monitored.
+  - These lookups only read. Assigning, explaining and approving are done on the item's page in CapHive.
+
+tools:
+  list_compliance_items:
+    kind: list
+    summary: >-
+      Use it for "what is in breach", "what is overdue", "which breaches have we accepted and until when". Counts match the
+      compliance register.
+    params:
+      state:
+        type: string
+        enum: [open, overdue, explained, closed]
+        description: >-
+          open (still needs work, overdue ones included), overdue (open and past its fix-by date), explained (accepted, not
+          fixed), closed. Leave it out for all.
+      fund_ids:
+        type: array
+        items: { type: integer }
+        description: Only these funds, from list_funds.
+  get_compliance_item:
+    kind: detail
+    summary: >-
+      Use it for "who is below the minimum", "why is this failing" and "how was this worked out" about one breach: every
+      name that fails, how far off it is, which names are new since it was accepted, and the steps of the calculation.
+    params:
+      compliance_item_id:
+        type: integer
+        description: The item's ID, from list_compliance_items.
+        required: true
+    returns:
+      about: What the rule tests and why it matters.
+      source: The regulation or the clause it comes from.
+      result: What the last run found, in one sentence.
+      failing_count: How many names fail in all.
+      failing: >-
+        Up to 50 names: name, its figure, off_by (how far from the limit), and since_the_approval (new, worse or accepted) when
+        the breach was accepted before.
+      how_it_was_checked: The steps of the calculation, with where each figure came from.
+      waiting_for_approval: The explanation that waits for an approver, if there is one.
+      result_of: The day of the run these figures come from.
+      out_of_date: True when that is over 26 hours old. Say so.
+      reminder: What the answer does not show. Never say a fund is compliant.

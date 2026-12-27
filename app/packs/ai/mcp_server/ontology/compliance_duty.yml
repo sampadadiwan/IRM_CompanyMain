@@ -1,0 +1,77 @@
+# Ontology for ComplianceDuty as exposed over MCP (compliance-trust-and-daily-use, card ⑨).
+# Worked examples H26, E53 — openspec/changes/compliance-trust-and-daily-use/business-rules.md
+---
+entity: compliance_duty
+label: Compliance Duty
+model: ComplianceDuty
+area: compliance
+description: >-
+  Something a person must do and prove by a date, which data can't show: a "filing", a "report due", a due-diligence
+  check of a new investor. Most need a file as evidence before they can be marked done.
+
+relationships:
+  fund:
+    target: fund
+    cardinality: many_to_one
+    resolve_with: list_funds
+    note: >-
+      Filter by fund with the `fund_ids` parameter. Use list_funds to resolve a fund name to an id first.
+
+fields:
+  duty_key:
+    type: string
+    description: The duty's short name. Rows carry its full name in `duty`.
+    sortable: true
+  period_key:
+    type: string
+    description: The period it is for, for example FY27-Q3 (October to December 2026).
+    sortable: true
+  due_on:
+    type: date
+    description: The day it must be done by.
+    sortable: true
+  done_on:
+    type: date
+    description: The day it was done. Empty until then.
+    sortable: true
+
+returned_only:
+  fund:
+    type: string
+    description: Name of the fund.
+  duty:
+    type: string
+    description: What must be done.
+  state:
+    type: string
+    description: scheduled, due (within 7 days), overdue or done. Filter it with the `state` parameter.
+  evidence:
+    type: string
+    description: required when a file must be uploaded to finish it, else optional.
+  owner:
+    type: string
+    description: Who must do it.
+  days_late:
+    type: integer
+    description: For a duty done after its due date, how many days late.
+  view_link:
+    type: string
+    description: Relative CapHive URL of the Duties page. Present it as a link; do not treat it as data.
+
+caveats:
+  - This lookup only reads. A duty is marked done on the Duties page, with its evidence.
+
+tools:
+  list_compliance_duties:
+    kind: list
+    summary: >-
+      Use it for "which filings are due", "what reports are overdue" and "who must do what for compliance".
+    params:
+      state:
+        type: string
+        enum: [overdue, due, scheduled, done]
+        description: overdue, due (within 7 days), scheduled (later) or done. Leave it out for all.
+      fund_ids:
+        type: array
+        items: { type: integer }
+        description: Only these funds, from list_funds.

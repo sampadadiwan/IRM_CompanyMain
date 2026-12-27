@@ -20,6 +20,21 @@ namespace :compliance do
     puts "Loaded #{version.compliance_pack.name} #{version.label} (#{version.status})"
   end
 
+  # Breaches accepted before CapHive kept the accepted result: remember their latest result as the accepted one, so a
+  # new name reopens them (E10 — openspec/changes/compliance-trust-and-daily-use/business-rules.md). Run once after the
+  # deploy and before the 02:00 run, which would otherwise be compared with. A second run finds nothing.
+  #   bin/rails compliance:fill_accepted_results             # dry run: how many
+  #   EXECUTE=1 bin/rails compliance:fill_accepted_results   # apply
+  desc "Remember which result each accepted breach was accepted on (dry-run unless EXECUTE=1)"
+  task fill_accepted_results: :environment do
+    items = ComplianceRegisterItem.where(status: "explained", approved_result_id: nil).where.not(last_result_id: nil)
+    puts "#{items.count} accepted breach(es) without an accepted result"
+    next puts("Dry run — set EXECUTE=1 to apply") unless ENV["EXECUTE"] == "1"
+
+    # One statement; the item's own last result, so nothing is worked out again
+    puts "Updated #{items.update_all('approved_result_id = last_result_id')}"
+  end
+
   # U12 / R159: plain-words check descriptions into versions published before descriptions existed —
   # text only; a version whose rules differ from its source file is reported and not touched (X94).
   #   bin/rails compliance:backfill_descriptions             # dry run: what would change

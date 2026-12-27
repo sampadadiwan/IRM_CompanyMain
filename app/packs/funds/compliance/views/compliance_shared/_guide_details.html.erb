@@ -1,0 +1,5 @@
+<%# A guide folded inside a popup that is a form: a second popup would replace the form being filled in. Locals: page %>
+<details class="mb-3" id="guide_details_<%= page %>">
+  <summary class="text-muted small"><%= cmp_icon(:help) %><%= t("compliance.help.button") %></summary>
+  <div class="border rounded p-3 mt-2"><%= render "compliance_shared/guide_body", guide: ComplianceHelp.guide(page) %></div>
+</details>

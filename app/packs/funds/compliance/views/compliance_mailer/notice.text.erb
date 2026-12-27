@@ -2,3 +2,6 @@ Compliance — <%= @message %>
 <% @lines.each do |line| %>
 - <%= line %>
 <% end %>
+<% if (path = controller.params[:path]).present? %>
+Open it in CapHive: <%= root_url(subdomain: @entity&.safe_sub_domain || true).chomp("/") %><%= path %>
+<% end %>

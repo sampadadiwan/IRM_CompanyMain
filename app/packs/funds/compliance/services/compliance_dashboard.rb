@@ -9,18 +9,23 @@ class ComplianceDashboard
     @fund_packs = FundCompliancePack.active.where(fund_id: fund.id).includes(:compliance_pack, :compliance_pack_version).order(:id).to_a
   end
 
-  # {fund_pack => [results]} — the latest result per check (highest id, R42)
+  # {fund_pack => [results]} — the latest result per check (highest id, R42; a standing record-time breach first, E13)
   def latest_results
-    @latest_results ||= begin
-      ids = ComplianceResult.where(fund_compliance_pack_id: @fund_packs.map(&:id), superseded_reason: nil)
-                            .group(:fund_compliance_pack_id, :check_key).maximum(:id).values
-      ComplianceResult.where(id: ids).includes(:compliance_run).order(:id).to_a.group_by(&:fund_compliance_pack_id)
-    end
+    @latest_results ||= compliance_lines.results.group_by(&:fund_compliance_pack_id)
   end
 
+  def lines(fund_pack)
+    all_lines.select { |l| l.result.fund_compliance_pack_id == fund_pack.id }
+  end
+
+  def all_lines
+    compliance_lines.all
+  end
+
+  # Checks that still pass count as passes, close to their limit or not
   def counts
-    all = latest_results.values.flatten
-    %w[breach needs_review warning could_not_check pass].index_with { |o| all.count { |r| r.outcome == o } }
+    @counts ||= %w[breach needs_review warning could_not_check pass explained].index_with { |s| all_lines.count { |l| l.state == s } }
+                                                                              .merge("close" => all_lines.count(&:close?))
   end
 
   def last_success
@@ -56,4 +61,9 @@ class ComplianceDashboard
   def duties
     ComplianceDuty.not_done.where(fund_compliance_pack_id: @fund_packs.map(&:id)).order(:due_on).limit(20)
   end
+
+  private
+
+  # Each check's latest result with its room and open item, urgent first (H4, H14)
+  def compliance_lines = @compliance_lines ||= ComplianceLines.new(@fund_packs)
 end

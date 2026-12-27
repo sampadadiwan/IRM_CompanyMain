@@ -1,0 +1,22 @@
+/* Mock frame only. Every other style comes from the running app on localhost:3001 */
+.mock-note{background:#2a3547;color:#fff;padding:.5rem 1.25rem;display:flex;gap:1rem;flex-wrap:wrap;align-items:center}
+.mock-note a{color:#fff;text-decoration:underline}
+.mock-shell{display:flex;min-height:100vh;background:#fff}
+.mock-side{width:210px;flex:none;border-right:1px solid var(--bs-border-color);padding:1rem .75rem}
+.mock-side a{display:flex;gap:.6rem;align-items:center;padding:.55rem .75rem;border-radius:.5rem;color:var(--bs-body-color)}
+.mock-side a.active{background:var(--bs-primary);color:#fff}
+.mock-main{flex:1;min-width:0;padding:1.25rem 1.5rem 4rem}
+@media(max-width:900px){.mock-side{display:none}.mock-main{padding:1rem}}
+[data-pane]{display:none}[data-pane].on{display:block}
+/* A Needs you row: the only new layout; the app would build it from flex utilities */
+.attn-row{display:flex;gap:1rem;align-items:center;padding:.9rem 0;border-top:1px solid var(--bs-border-color)}
+.attn-row:first-child{border-top:0}
+.attn-row .who{width:170px;flex:none}.attn-row .what{flex:1}.attn-row .act{flex:none;text-align:right}
+@media(max-width:700px){.attn-row{flex-wrap:wrap}.attn-row .who,.attn-row .act{width:100%;text-align:left}.attn-row .what{flex-basis:100%}}
+.mail{max-width:680px;border:1px solid var(--bs-border-color);border-radius:.5rem;overflow:hidden;margin-bottom:1.5rem}
+.mail header{background:#eff6ff;padding:1rem 1.25rem}.mail section{padding:1rem 1.25rem}
+/* Icon font files only: a browser won't load fonts from localhost into a page opened as a file */
+@font-face{font-family:"tabler-icons";font-weight:400;src:url(../../../../public/modernize/fonts/tabler-icons/fonts/tabler-icons.woff2) format("woff2")}
+@font-face{font-family:"tabler-icons-300";font-weight:400;src:url(../../../../public/modernize/fonts/tabler-icons/fonts/tabler-icons-300.woff2) format("woff2")}
+/* The one style rule the app would gain: the global 160px pill minimum makes a seventh section wrap */
+@media(min-width:1200px){.section-bar{flex-wrap:nowrap}.section-bar .nav-link{min-width:0!important}}

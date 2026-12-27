@@ -12,8 +12,13 @@ module ComplianceUiHelper
     new: "ti-plus", read: "ti-scan", calendar: "ti-calendar", user: "ti-user", filter: "ti-filter",
     pass: "ti-circle-check", breach: "ti-alert-triangle", needs_review: "ti-eye-search",
     could_not_check: "ti-help-circle", warning: "ti-alert-circle", lock: "ti-lock", done: "ti-circle-check",
-    edit: "ti-edit", json: "ti-code"
+    edit: "ti-edit", json: "ti-code", approvals: "ti-checks", limit: "ti-adjustments", disable: "ti-ban", detach: "ti-unlink",
+    early: "ti-player-track-next", reopened: "ti-refresh", help: "ti-help", room: "ti-gauge", external: "ti-external-link"
   }.freeze
+
+  # The six kinds of request (ComplianceRequest::KIND_LABELS)
+  CMP_REQUEST_ICONS = { "explanation" => :explain, "override" => :limit, "disable" => :disable, "detach" => :detach, "classification" => :pack,
+                        "early_adoption" => :early }.freeze
 
   # Outcome of one check — "Could not check" is never green (R5)
   CMP_OUTCOMES = {
@@ -37,7 +42,8 @@ module ComplianceUiHelper
 
   # The info-circle tooltip used next to labels and column headers (capital_calls/_common_form_fields)
   def cmp_tip(text)
-    tag.i(class: "ti ti-info-circle text-muted ms-1", data: { bs_toggle: "tooltip", bs_placement: "top", bs_title: text },
+    # tabindex: it opens with the keyboard, and on a tap (E49, E50)
+    tag.i(class: "ti ti-info-circle text-muted ms-1", tabindex: 0, role: "img", data: { bs_toggle: "tooltip", bs_placement: "top", bs_title: text },
           aria: { label: text })
   end
 
@@ -59,7 +65,63 @@ module ComplianceUiHelper
     return cmp_badge(item.closed_label || "Closed", "success", :done) if item.closed?
 
     label, colour = CMP_ITEM_STATUSES[item.status] || [item.status.humanize, "secondary"]
-    cmp_badge(label, colour, :register)
+    cmp_badge(label, colour, item.explained? ? :approve : :register)
+  end
+
+  # H13, H14: "₹2.50 cr left", "₹4.50 cr over" in red, or a dash that says why there is nothing to measure (E35, X11)
+  def cmp_room(room)
+    return safe_join([tag.span("—", class: "text-muted"), cmp_tip(room.why_none)]) if room.text.nil?
+
+    tag.span(room.text, class: room.text.end_with?("over", "short") ? "text-danger" : nil)
+  end
+
+  # A check on the fund's tab: its result, then what a reader must know about its open item or its room
+  def cmp_line_badges(line)
+    item = line.item
+    badges = if line.state == "explained"
+               [cmp_badge("Explained", "secondary", :approve, title: "An approver accepted this breach. #{item.review_on ? "Review on #{l(item.review_on)}" : 'No review date'}")]
+             else
+               [cmp_outcome_badge(line.state)]
+             end
+    badges << cmp_badge("Overdue", "danger", :overdue, title: "Fix by was #{l(item.fix_by)}") if line.overdue?
+    badges << cmp_reopened_badge(item) if item
+    badges << cmp_badge("Close to limit", "info", :room, title: "Passes, but uses 90% or more of the limit") if line.close?
+    safe_join(badges.compact, " ")
+  end
+
+  # "Reopened" beside the status of an accepted breach that came back; the tooltip says why. The same word as Needs you,
+  # and short enough to keep the register's buttons on screen
+  def cmp_reopened_badge(item)
+    return nil unless item.reopened_reason && item.needs_action?
+
+    cmp_badge("Reopened", "danger", :reopened, title: item.reopened_text)
+  end
+
+  # "Today", then "1 day", "2 days": how long a request has waited
+  def cmp_waiting_days(request)
+    waited = (Time.zone.today - request.created_at.to_date).to_i
+    waited.zero? ? "Today" : pluralize(waited, "day")
+  end
+
+  # "Approved — by Rahul Shah, 26/12/2026", "Rejected — …" or "No longer needed"
+  def cmp_request_decision(request)
+    label, colour, icon = { "approved" => ["Approved", "success", :approve], "rejected" => ["Rejected", "danger", :reject] }
+                          .fetch(request.status, [ComplianceRequest::NO_LONGER_NEEDED, "secondary", :history])
+    label = "Self-approved" if request.status == "approved" && request.self_approved?
+    detail = [request.decided_by&.full_name, (l(request.decided_at.to_date) if request.decided_at)].compact.join(", ")
+    safe_join([cmp_badge(label, colour, icon), detail.presence].compact, " ")
+  end
+
+  # Who can approve this person's request: "Rahul Shah or Meera Iyer"
+  def cmp_approver_names(entity, except: current_user.id)
+    @cmp_approvers ||= ComplianceAccess.eligible_approvers(entity)
+    names = @cmp_approvers.reject { |u| u.id == except }.map(&:full_name)
+    names.to_sentence(two_words_connector: " or ", last_word_connector: " or ").presence || (@cmp_approvers.any? ? "only you" : "nobody yet, choose one in Setup")
+  end
+
+  # E21: "Waiting for Rahul Shah" — who can decide it. The approvers are looked up once per page
+  def cmp_waiting_for(request)
+    "Waiting for #{cmp_approver_names(request.entity, except: request.requested_by_id)}"
   end
 
   def cmp_duty_badge(duty)

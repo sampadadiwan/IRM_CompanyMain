@@ -114,6 +114,11 @@ module McpToolRegistry
     GetLoanPeriodCloseTool
     GetFundBorrowingTool
     WhyNoLoanActionTool
+    ListComplianceItemsTool
+    GetComplianceItemTool
+    ListComplianceLimitsTool
+    ListComplianceDutiesTool
+    ListComplianceRequestsTool
   ].freeze
 
   module_function

@@ -132,3 +132,11 @@ loans:
   record_types: [Loan]
   paths: [loans, loan_overview, loan_dues, loan_credit, loan_period_closes, loan_covenants, benchmark_rates, fund_facilities]
   guides: [loans]
+
+compliance:
+  about: >-
+    fund compliance: which rules a fund breaches, what is overdue or accepted until a date, who fails a check, room left
+    before a limit, filings and other duties, and requests waiting for approval
+  lookups: [list_compliance_items, get_compliance_item, list_compliance_limits, list_compliance_duties, list_compliance_requests]
+  record_types: [ComplianceRegisterItem]
+  paths: [compliance, fund_compliance_packs]

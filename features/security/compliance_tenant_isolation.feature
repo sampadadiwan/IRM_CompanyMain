@@ -342,3 +342,88 @@ Feature: Compliance — tenant isolation and maker–checker
     When I request the Getting started step popup "bogus"
     Then the compliance request is not found
 
+  # X7 — Error case: Vikram may approve but cannot see GIFT Opportunities: its request is not listed and is refused (openspec/changes/compliance-trust-and-daily-use/business-rules.md, from here down)
+  @security @rack_test
+  Scenario: X7 Approver without the fund
+    Given "Horizon GIFT Opportunities" also carries the fund agreement pack
+    And Vikram may approve but cannot see "Horizon GIFT Opportunities"
+    And "Meera" asked to detach the fund agreement pack from "Horizon GIFT Opportunities"
+    And I am signed in to compliance as "Vikram"
+    When I load the waiting approvals
+    Then the compliance page does not show "Horizon GIFT Opportunities"
+    When I open the latest compliance request by URL
+    Then the compliance request is denied
+    When I approve the latest compliance request
+    Then the compliance request is denied
+    And the latest compliance request is still "pending"
+
+  # X8 — Error case: Dev (Delta) opens and approves Horizon's request by id
+  @security @rack_test
+  Scenario: X8 Other firm's request
+    Given "Meera" has a pending override of "Single-investee concentration" on "Horizon Growth Fund I" at 20
+    And I am signed in to compliance as "Dev"
+    When I open the latest compliance request by URL
+    Then the compliance request is denied
+    When I approve the latest compliance request
+    Then the compliance request is denied
+    And the latest compliance request is still "pending"
+
+  # X9 — Error case: Arjun can ask but not approve
+  @security @rack_test
+  Scenario: X9 Editor is not an approver
+    Given "Meera" has a pending override of "Single-investee concentration" on "Horizon Growth Fund I" at 20
+    And I am signed in to compliance as "Arjun"
+    When I approve the latest compliance request
+    Then the compliance request is denied
+    And the latest compliance request is still "pending"
+
+  # X13 — Error case: a failing name is a loan, and loans are off for this fund: the name shows, without a link
+  @security @rack_test
+  Scenario: X13 No access to loans
+    Given the nightly compliance run happens on "2026-12-26"
+    And the failing name of "Single-investee concentration" is a loan
+    And I am signed in to compliance as "Meera"
+    When I open the item "Single-investee concentration"
+    Then who fails lists "Term loan to Acme" without a link, because "You don’t have access to this record"
+
+  # X14 — Error case: GIFT Opportunities has work, but Vikram cannot see that fund
+  @security @rack_test
+  Scenario: X14 Fund not visible
+    Given "Horizon GIFT Opportunities" also carries the fund agreement pack
+    And the fund agreement concentration on "Horizon GIFT Opportunities" has an open item
+    And "Vikram" can also ask for changes
+    And I am signed in to compliance as "Vikram"
+    When I open Compliance home
+    Then Needs you does not say "GIFT"
+
+  # X16 — Error case: an investor asks for the help words
+  @security @rack_test
+  Scenario: X16 Investor asks for help
+    Given I am signed in to compliance as "Lata"
+    When I request the compliance help page "home"
+    Then the compliance request is denied
+
+  # X18 — Error case: Sana works at the firm without Compliance: no lookup is offered, so none can be called
+  @security
+  Scenario: X18 No compliance access
+    Given the nightly compliance run happens on "2026-12-26"
+    And "Sana" works at Horizon without Compliance
+    Then no compliance lookup is offered to "Sana"
+
+  # X19 — Error case: an investor, and an advisor who can open the fund
+  @security
+  Scenario: X19 Investor or advisor
+    Given the nightly compliance run happens on "2026-12-26"
+    And I am signed in to compliance as "Lata"
+    Then no compliance lookup is offered to "Lata"
+
+  # X20 — Error case: Vikram cannot see GIFT Opportunities, and Dev is at another firm: no rows, and the item reads as missing
+  @security
+  Scenario: X20 Fund not visible, or other firm
+    Given the nightly compliance run happens on "2026-12-26"
+    When "Vikram" uses the lookup list_compliance_limits for the fund "Horizon GIFT Opportunities"
+    Then the lookup finds nothing
+    When "Dev" uses the lookup get_compliance_item for "Single-investee concentration"
+    Then the lookup finds nothing for "Single-investee concentration"
+    When "Dev" uses the lookup list_compliance_items with '{}'
+    Then the lookup gives 0 rows

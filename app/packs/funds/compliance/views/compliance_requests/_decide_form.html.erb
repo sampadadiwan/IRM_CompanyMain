@@ -1,0 +1,16 @@
+<%# Approve / Reject with an optional reason. One form, two buttons (formaction), so the reason goes with either.
+    Local: request, in_modal. seen_result_id: the names this person is looking at (E54) %>
+<%= form_with url: approve_compliance_request_path(request), method: :patch, id: "decide_request_form", data: { turbo_frame: "_top" } do %>
+  <%= hidden_field_tag :seen_result_id, request.target.last_result_id if request.explanation? %>
+  <div class="<%= 'modal-body pt-0' if in_modal %>">
+    <%= label_tag :note, class: "form-label" do %>Your reason <%= cmp_tip("#{request.requested_by.full_name} sees this, and it stays in the history") %><% end %>
+    <%= text_field_tag :note, nil, class: "form-control" %>
+    <small class="form-text text-muted d-block">Needed only if you reject.</small>
+    <div class="text-danger mt-2" id="decide_error" role="alert"></div>
+  </div>
+  <div class="<%= in_modal ? 'modal-footer' : 'd-flex flex-wrap gap-2 mt-3' %>">
+    <% if in_modal %><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><% end %>
+    <%= button_tag type: "submit", class: "btn btn-outline-danger", id: "reject_request_btn", formaction: reject_compliance_request_path(request) do %><%= cmp_icon(:reject) %>Reject<% end %>
+    <%= button_tag type: "submit", class: "btn btn-outline-success", id: "approve_request_btn" do %><%= cmp_icon(:approve) %>Approve<% end %>
+  </div>
+<% end %>

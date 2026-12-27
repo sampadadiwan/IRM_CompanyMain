@@ -1,4 +1,6 @@
 Compliance digest — <%= @message %> (<%= l(@as_of) %>)
+<% site = root_url(subdomain: @entity&.safe_sub_domain || true).chomp("/") %>
 <% @lines.each do |line| %>
-- <%= line %>
+<% row = line.is_a?(Hash) ? line.with_indifferent_access : { text: line } %>
+- <%= [row[:fund].presence, row[:text]].compact.join(": ") %><%= " #{site}#{row[:path]}" if row[:path].present? %>
 <% end %>

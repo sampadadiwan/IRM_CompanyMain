@@ -230,6 +230,6 @@ Given('an approved override of {string} on {string} at {int}') do |check, fund_n
 end
 
 Then('the next digest includes {string}') do |text|
-  digest = ComplianceDigest.new(horizon, Time.zone.today + 1.day).call
-  expect(digest.lines.join("\n")).to include(text)
+  digest = ComplianceDigest.new(horizon, Time.zone.today + 1.day).for_user(cmp_user("Meera"))
+  expect(digest.lines.pluck("text").join("\n")).to include(text)
 end

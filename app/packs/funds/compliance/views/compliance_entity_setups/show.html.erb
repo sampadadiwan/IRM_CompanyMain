@@ -24,15 +24,17 @@
           <h5 class="mb-0 fw-bold"><%= cmp_icon(:fund_pack, "me-2 text-primary") %>Inputs <%= cmp_tip("Each input is mapped once for the whole firm and used by every pack that names it") %></h5>
         </div>
         <div class="card-body p-0">
-          <table class="table table-bordered dataTable action_table hover mb-0" id="setup_inputs">
-            <thead><tr><th class="text-col">Input</th><th class="text-col">Used by</th><th class="text-col">Status <%= cmp_tip("✓ mapped; ✗ missing — the checks needing it show Could not check") %></th></tr></thead>
-            <tbody>
-              <% @inputs.each do |inp| %>
-                <tr id="input_<%= inp.key %>"><td class="text-col"><%= inp.label %></td><td class="text-col"><%= inp.packs.join(", ") %></td>
-                  <td class="text-col"><%= inp.missing? ? cmp_badge("✗ #{inp.missing_funds.any? ? "missing for #{inp.missing_funds.join(', ')}" : 'not mapped'}", "danger") : cmp_badge("✓", "success") %></td></tr>
-              <% end %>
-            </tbody>
-          </table>
+          <div class="table-responsive">
+            <table class="table table-bordered dataTable action_table hover mb-0" id="setup_inputs">
+              <thead><tr><th class="text-col">Input <%= cmp_tip("Something a pack needs that CapHive can’t work out by itself") %></th><th class="text-col">Used by <%= cmp_tip("The packs that need it") %></th><th class="text-col">Status <%= cmp_tip("✓ mapped; ✗ missing — the checks needing it show Could not check") %></th></tr></thead>
+              <tbody>
+                <% @inputs.each do |inp| %>
+                  <tr id="input_<%= inp.key %>"><td class="text-col"><%= inp.label %></td><td class="text-col"><%= inp.packs.join(", ") %></td>
+                    <td class="text-col"><%= inp.missing? ? cmp_badge("✗ #{inp.missing_funds.any? ? "missing for #{inp.missing_funds.join(', ')}" : 'not mapped'}", "danger") : cmp_badge("✓", "success") %></td></tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
           <% if @inputs.empty? %><p class="text-muted p-3 mb-0">No inputs — attach a pack to a fund first.</p><% end %>
         </div>
       </div>
@@ -60,7 +62,8 @@
           <% if editor %>
             <%= form_with model: @setup, url: compliance_entity_setup_path, method: :patch do |f| %>
               <%= hidden_field_tag "compliance_entity_setup[monitoring_enabled]", @setup.monitoring_enabled ? "0" : "1" %>
-              <%= f.button type: "submit", class: "btn btn-outline-#{@setup.monitoring_enabled ? 'danger' : 'success'}" do %>
+              <%= f.button type: "submit", id: "monitoring_btn", class: "btn btn-outline-#{@setup.monitoring_enabled ? 'danger' : 'success'}",
+                           data: cmp_confirm(@setup.monitoring_enabled ? :monitoring_off : :monitoring_on, http_method: "patch") do %>
                 <%= cmp_icon(:run) %><%= @setup.monitoring_enabled ? "Turn monitoring off" : "Turn monitoring on" %>
               <% end %>
             <% end %>
@@ -77,7 +80,7 @@
             <%= form_with model: @setup, url: compliance_entity_setup_path, method: :patch, id: "setup_lists_form" do |f| %>
               <% @list_keys.each do |key| %>
                 <div class="mb-3">
-                  <%= label_tag "compliance_entity_setup[reference_lists][#{key}][names]", key.humanize, class: "form-label" %>
+                  <%= label_tag "compliance_entity_setup[reference_lists][#{key}][names]", class: "form-label" do %><%= key.humanize %> <%= cmp_tip("Checks compare documents with these names") %><% end %>
                   <%= text_area_tag "compliance_entity_setup[reference_lists][#{key}][names]", @setup.reference_list(key).join("\n"), rows: 3,
                                     class: "form-control", id: "setup_list_#{key}", disabled: !editor %>
                   <small class="form-text text-muted d-block">One name per line. A name already on the list keeps its from/to dates.</small>
@@ -97,7 +100,8 @@
           <% if editor %>
             <%= form_with model: @setup, url: compliance_entity_setup_path, method: :patch do |f| %>
               <%= hidden_field_tag "compliance_entity_setup[ai_drafting]", @setup.ai_drafting_enabled? ? "0" : "1" %>
-              <%= f.button type: "submit", class: "btn btn-outline-primary" do %><%= cmp_icon(:ai) %><%= @setup.ai_drafting_enabled? ? "Turn Describe in words off" : "Turn Describe in words on" %><% end %>
+              <%= f.button type: "submit", id: "ai_drafting_btn", class: "btn btn-outline-primary",
+                           data: cmp_confirm(@setup.ai_drafting_enabled? ? :drafting_off : :drafting_on, http_method: "patch") do %><%= cmp_icon(:ai) %><%= @setup.ai_drafting_enabled? ? "Turn Describe in words off" : "Turn Describe in words on" %><% end %>
             <% end %>
           <% end %>
         </div>
@@ -114,29 +118,34 @@
           <%= cmp_tip("AI reads each document once when it is uploaded or replaced; a person confirms the facts before they count") %></h5>
       </div>
       <div class="card-body">
-        <p class="text-muted">Monthly cap: <strong id="reading_cap"><%= DocumentReadingQueue.cap(@setup) %></strong> documents
-          (<%= DocumentReading.sent_in_month(@setup.entity_id, Time.current).count %> read this month). Over the cap, documents wait for next month.</p>
-        <table class="table table-bordered dataTable action_table hover mb-0" id="ai_reading">
-          <thead><tr><th class="text-col">Document</th><th class="text-col">Facts read</th><th class="text-col">Reading</th><th class="action-col">Actions</th></tr></thead>
-          <tbody>
-            <% doc_inputs.each_value do |inp| %>
-              <% on = DocumentReadingQueue.enabled?(@setup, inp.key) %>
-              <tr id="reading_<%= inp.key %>">
-                <td class="text-col"><%= inp.label %></td>
-                <td class="text-col"><%= inp.facts.map { |f| f["label"].presence || f["key"].humanize }.join(", ").presence || "Notes only" %></td>
-                <td class="text-col"><%= cmp_badge(on ? "On" : "Off", on ? "success" : "secondary", on ? :done : nil) %></td>
-                <td class="action-col">
-                  <% if editor %>
-                    <%= form_with model: @setup, url: compliance_entity_setup_path, method: :patch do |f| %>
-                      <%= hidden_field_tag "compliance_entity_setup[ai_reading][#{inp.key}]", on ? "0" : "1" %>
-                      <%= f.button type: "submit", class: "btn btn-outline-primary" do %><%= cmp_icon(:read) %><%= on ? "Turn reading off" : "Turn reading on" %><% end %>
+        <% reading_cap = DocumentReadingQueue.cap(@setup) %>
+        <% read_this_month = DocumentReading.sent_in_month(@setup.entity_id, Time.current).count %>
+        <p class="text-muted">Monthly cap: <strong id="reading_cap"><%= reading_cap %></strong> documents
+          (<%= read_this_month %> read this month). Over the cap, documents wait for next month.</p>
+        <div class="table-responsive">
+          <table class="table table-bordered dataTable action_table hover mb-0" id="ai_reading">
+            <thead><tr><th class="text-col">Document <%= cmp_tip("The kind of document AI reads") %></th><th class="text-col">Facts read <%= cmp_tip("The values AI looks for") %></th><th class="text-col">Reading <%= cmp_tip("On means new uploads are read automatically") %></th><th class="action-col">Actions <%= cmp_tip("Turning it on doesn’t read older documents") %></th></tr></thead>
+            <tbody>
+              <% doc_inputs.each_value do |inp| %>
+                <% on = DocumentReadingQueue.enabled?(@setup, inp.key) %>
+                <tr id="reading_<%= inp.key %>">
+                  <td class="text-col"><%= inp.label %></td>
+                  <td class="text-col"><%= inp.facts.map { |f| f["label"].presence || f["key"].humanize }.join(", ").presence || "Notes only" %></td>
+                  <td class="text-col"><%= cmp_badge(on ? "On" : "Off", on ? "success" : "secondary", on ? :done : nil) %></td>
+                  <td class="action-col">
+                    <% if editor %>
+                      <%= form_with model: @setup, url: compliance_entity_setup_path, method: :patch do |f| %>
+                        <%= hidden_field_tag "compliance_entity_setup[ai_reading][#{inp.key}]", on ? "0" : "1" %>
+                        <%= f.button type: "submit", id: "reading_btn_#{inp.key}", class: "btn btn-outline-primary",
+                                     data: cmp_confirm(on ? :reading_off : :reading_on, http_method: "patch", document: inp.label, read: read_this_month, cap: reading_cap) do %><%= cmp_icon(:read) %><%= on ? "Turn reading off" : "Turn reading on" %><% end %>
+                      <% end %>
                     <% end %>
-                  <% end %>
-                </td>
-              </tr>
-            <% end %>
-          </tbody>
-        </table>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   <% end %>

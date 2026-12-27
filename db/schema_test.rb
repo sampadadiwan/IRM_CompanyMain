@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_100000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_100000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -1674,12 +1674,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_100000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "deleted_at"
+    t.bigint "approved_result_id"
+    t.date "review_on"
+    t.string "reopened_reason", limit: 12
     t.index ["deleted_at"], name: "index_compliance_register_items_on_deleted_at"
     t.index ["entity_id", "status"], name: "idx_creg_entity_status"
     t.index ["entity_id"], name: "index_compliance_register_items_on_entity_id"
     t.index ["fund_compliance_pack_id", "check_key", "open_key"], name: "idx_creg_open_item", unique: true
     t.index ["fund_compliance_pack_id"], name: "index_compliance_register_items_on_fund_compliance_pack_id"
     t.index ["fund_id"], name: "index_compliance_register_items_on_fund_id"
+    t.index ["status", "review_on"], name: "idx_creg_review"
   end
 
   create_table "compliance_requests", force: :cascade do |t|

@@ -1,12 +1,12 @@
 # ⑥ The register: open items by default, the standard grid filter (ransack, allow-listed attributes),
-# search, detail with the working, assign (H26). The Open / Closed / All tabs are preset filters on
+# search, detail with the working, assign (H26). The Open / Explained / Closed / All tabs are preset filters on
 # status: a status condition in the filter replaces them with one "Filter results" tab, so the two
 # never disagree (E139).
 class ComplianceRegisterItemsController < ApplicationController
   include ComplianceCrumbs
 
-  # Tab → the ransack condition it stands for
-  STATUS_PRESETS = { "open" => { "status_not_eq" => "closed" }, "closed" => { "status_eq" => "closed" } }.freeze
+  # Tab → the ransack condition it stands for. Open is what needs work: an accepted breach has its own tab (H4)
+  STATUS_PRESETS = { "open" => { "status_not_in" => %w[closed explained] }, "explained" => { "status_eq" => "explained" }, "closed" => { "status_eq" => "closed" } }.freeze
 
   before_action :set_item, only: %i[show assign]
 
@@ -65,7 +65,7 @@ class ComplianceRegisterItemsController < ApplicationController
   def filtered_scope(tab)
     query = STATUS_PRESETS.key?(tab) ? @user_q.merge(STATUS_PRESETS[tab]) : @user_q
     @q = ComplianceRegisterItem.ransack(query)
-    scope = policy_scope(@q.result).includes(:fund, :assignee, :last_result, fund_compliance_pack: %i[compliance_pack compliance_pack_version])
+    scope = policy_scope(@q.result).includes(:fund, :assignee, :last_result, :approved_result, fund_compliance_pack: %i[compliance_pack compliance_pack_version])
     scope = scope.where(fund_id: params[:fund_id]) if params[:fund_id].present?
     search(scope, params.dig(:search, :value))
   end

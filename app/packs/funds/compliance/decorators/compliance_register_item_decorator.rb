@@ -27,6 +27,17 @@ class ComplianceRegisterItemDecorator < ApplicationDecorator
   end
 
   def status
-    h.cmp_item_status_badge(object)
+    h.safe_join([h.cmp_item_status_badge(object), h.cmp_reopened_badge(object)].compact, " ")
+  end
+
+  # Accepted before review dates existed: says so rather than showing a blank (E10)
+  def review_on
+    return h.l(object.review_on) if object.review_on
+
+    object.explained? ? "No review date" : "—"
+  end
+
+  def reopened_reason
+    ComplianceRegisterItem::REOPENED_LABELS[object.reopened_reason] || "—"
   end
 end

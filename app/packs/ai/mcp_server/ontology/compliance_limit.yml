@@ -1,0 +1,85 @@
+# Ontology for the latest compliance results and the room left before each limit (compliance-trust-and-daily-use, card ⑨).
+# Rows are built by ComplianceLines, as the fund's Compliance tab draws them, so every field is `virtual`.
+# Worked examples H25, E51, E52, E53 — openspec/changes/compliance-trust-and-daily-use/business-rules.md
+---
+entity: compliance_limit
+# The lookup works by fund, state and close_to_limit, not by the result model's own search
+auto_filters: false
+label: Compliance Check Result
+model: ComplianceResult
+area: compliance
+description: >-
+  The latest result of one compliance rule on one fund, with the room left before its limit. People ask about "headroom",
+  "buffer" or "how close are we". Results come from a run at 02:00 each night, or when someone pressed Run now.
+
+fields:
+  state:
+    type: enum
+    virtual: true
+    groupable: false
+    values: [breach, explained, needs_review, could_not_check, warning, pass]
+    description: >-
+      breach (outside the limit), explained (outside the limit, accepted by an approver for now), needs_review (a person must
+      look), could_not_check (something is missing; never a pass), warning (fails a new version during its transition), pass.
+    sortable: false
+
+returned_only:
+  fund:
+    type: string
+    description: Name of the fund.
+  check:
+    type: string
+    description: The rule's name.
+  room_left:
+    type: string
+    description: For example "₹2.50 cr left", "₹4.50 cr over" or "₹0.00 cr above the minimum".
+  close_to_limit:
+    type: boolean
+    description: True when it passes but uses 90% or more of a maximum.
+  result_of:
+    type: date
+    description: The day of the run. Give it with every answer.
+  view_link:
+    type: string
+    description: Relative CapHive URL with the full calculation. Present it as a link; do not treat it as data.
+
+caveats:
+  - >-
+    Never answer that a fund "is compliant". Say what was checked, on which day, what fails, what could not be checked, and
+    which funds are not monitored.
+
+tools:
+  list_compliance_limits:
+    kind: detail
+    summary: >-
+      Use it for "how close are we to a limit", "how much more can we invest in one company" and "is this fund compliant".
+      It gives the latest result of each check, most urgent first.
+    notes:
+      - For "is this fund compliant", call it for the fund without state or close_to_limit, and answer from everything it returns.
+      - For who fails, take the breach's id from list_compliance_items and call get_compliance_item.
+    params:
+      fund_ids:
+        type: array
+        items: { type: integer }
+        description: Only these funds, from list_funds. Without it, every fund the user can see.
+      state:
+        type: string
+        enum: [breach, explained, needs_review, could_not_check, warning, pass]
+        description: Only results in this state.
+      close_to_limit:
+        type: boolean
+        description: true for only the checks that pass but use 90% or more of a maximum.
+      limit:
+        type: integer
+        description: At most this many checks (default 50, at most 100).
+    returns:
+      checks: One row for each check - fund, check, state, result in words, room_left, and the day of the run.
+      room_left: >-
+        How far the figure is from its limit, for example "₹2.50 cr left". When it is absent, no_room_because says why.
+      close_to_limit: True when it passes but uses 90% or more of a maximum.
+      result_of: The day of the run the result comes from. Give it with every answer.
+      out_of_date: True when the fund has had no successful run for over 26 hours. Say so.
+      not_monitored: Funds with no rule pack. Nothing is checked for them; say "not monitored".
+      no_results_yet: Funds with a pack whose first run hasn't happened.
+      matching: How many checks match; limited is true when not all are listed.
+      reminder: What the answer does not show. Never say a fund is compliant.

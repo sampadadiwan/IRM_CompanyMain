@@ -17,6 +17,8 @@
             <% when :button %>
               <%= button_to a.path, method: a.http_method, form_class: "d-inline", id: a.id,
                             class: "btn btn-sm btn-outline-#{a.colour} d-inline-flex align-items-center" do %><%= cmp_icon(a.icon) %><%= a.label %><% end %>
+            <% when :remote %>
+              <%= link_to a.path, class: "btn btn-sm btn-outline-#{a.colour} d-inline-flex align-items-center", id: a.id, data: { turbo_frame: "remote_modal" } do %><%= cmp_icon(a.icon) %><%= a.label %><% end %>
             <% else %>
               <%= link_to a.path, class: "btn btn-sm btn-outline-#{a.colour} d-inline-flex align-items-center", id: a.id do %><%= cmp_icon(a.icon) %><%= a.label %><% end %>
             <% end %>

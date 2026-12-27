@@ -6,6 +6,7 @@
            form_html: { data: { turbo_frame: "_top" } } %>
 
 <%= render layout: "compliance_shared/header", locals: { intro: :register, title: "Compliance register", icon: :register } do %>
+  <%= cmp_meanings_button("statuses") %>
   <%= link_to compliance_register_items_path(filter: true, q: @user_q.presence), class: "btn btn-outline-primary d-inline-flex align-items-center",
               id: "register_filter_btn", data: { bs_toggle: "tooltip", bs_title: "Filter by fund, pack, check, status, dates, overdue, assignee or escalation" } do %>
     <%= cmp_icon(:filter) %>Filter
@@ -24,7 +25,7 @@
   tabs = if @filter_sets_status
            [["filtered", "Filter results", :filter]]
          else
-           [["open", "Open", :register], ["closed", "Closed", :done], ["all", "All", :history]]
+           [["open", "Open", :register], ["explained", "Explained", :approve], ["closed", "Closed", :done], ["all", "All", :history]]
          end
 %>
 <div class="associated_entity" data-controller="tabs">

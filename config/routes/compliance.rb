@@ -6,6 +6,8 @@ scope :compliance do
   # E201 step popup (opened from the rail like other journeys) and E202 the minimise toggle, remembered per user
   get "getting_started/step", to: "compliance_home#getting_started_step", as: :compliance_getting_started_step
   patch "getting_started/collapse", to: "compliance_home#getting_started_collapse", as: :compliance_getting_started_collapse
+  # The words behind "How this page works" and "What do these mean?" (ComplianceHelp's fixed list of pages)
+  get "help/:page", to: "compliance_home#help", as: :compliance_help
   get "onboarding", to: "compliance_onboarding#index", as: :compliance_onboarding
   resources :compliance_packs, path: "packs", only: %i[index show new create] do
     member { patch :retire }
@@ -32,7 +34,7 @@ scope :compliance do
     end
   end
   resource :compliance_entity_setup, path: "setup", only: %i[show update]
-  resources :compliance_requests, path: "requests", only: %i[create] do
+  resources :compliance_requests, path: "requests", only: %i[index show create] do
     member do
       patch :approve
       patch :reject

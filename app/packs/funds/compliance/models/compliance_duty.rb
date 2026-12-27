@@ -33,6 +33,8 @@ class ComplianceDuty < ApplicationRecord
   }.freeze
 
   COLUMN_HELP = {
+    "fund_name" => "The fund the duty is for",
+    "actions" => "Mark done asks for the evidence",
     "duty_key" => "Something a person must do and prove, that data cannot show — e.g. a filed report",
     "period_key" => "The period this occurrence is for (FY27-Q3 = Oct–Dec 2026), or the investor/document it was created for",
     "due_on" => "When it must be done. The digest reminds the owner 7 days before",

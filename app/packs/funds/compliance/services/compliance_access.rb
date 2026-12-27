@@ -40,6 +40,19 @@ module ComplianceAccess
     User.where(entity_id: entity.id, active: true).includes(:roles, :entity).select { |u| approver?(u) }
   end
 
+  # Nobody else could decide this person's request, so they may (E17, E109)
+  def only_approver?(user)
+    approver?(user) && eligible_approvers(user.entity).map(&:id) == [user.id]
+  end
+
+  # The waiting requests this user can decide now, out of those they may see: none for someone who only asks, and not an
+  # approver's own unless there is nobody else (E17). For the menu count, Needs you and the assistants (H26)
+  def to_decide(user, requests)
+    return requests.none unless approver?(user)
+
+    only_approver?(user) ? requests.pending : requests.pending.where.not(requested_by_id: user.id)
+  end
+
   # Fund ids the user may see (fund access rights for non-admin employees — X20, E47)
   def fund_ids(user)
     Pundit.policy_scope(user, Fund).where(entity_id: user.entity_id).pluck(:id)

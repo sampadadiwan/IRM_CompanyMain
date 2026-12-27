@@ -32,8 +32,25 @@
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body">
-          <%= cmp_explainer("Maker–checker: your explanation goes to an approver other than you. Once approved, the item shows Explained; it reopens if the figure gets worse.") %>
-          <%= render "compliance_shared/request_form", target: item, kind: "explanation", label: "Send for approval", fields: [:text] %>
+          <%# What sending it does, then exactly what would be accepted %>
+          <% failures = ComplianceFailures.new(item.last_result, item.check) %>
+          <div class="action-summary__list">
+            <% [["blue", "send", "An approver is asked to approve it: #{cmp_approver_names(item.entity)}", "You can’t approve your own request, unless you are the only approver."],
+                ["green", "check", "If approved, it leaves the open list", "Until the review date below."],
+                ["amber", "refresh", "It comes back sooner if", "another name fails, or one of these gets worse."]].each do |tone, icon, title, text| %>
+              <div class="action-summary__item action-summary__item--<%= tone %>">
+                <span class="action-summary__icon"><i class="ti ti-<%= icon %>"></i></span>
+                <div><div class="action-summary__title"><%= title %></div><div class="action-summary__desc"><%= text %></div></div>
+              </div>
+            <% end %>
+          </div>
+          <% if failures.rows.any? %>
+            <div class="mb-3">
+              <span class="form-label d-block">What will be accepted <%= cmp_tip("Only these names. Anyone else who fails reopens the item") %></span>
+              <div class="form-control bg-light" id="explain_accepts"><%= failures.rows.first(10).map { |r| r.short.present? ? "#{r.label} (#{r.short} out)" : r.label }.join(", ") %><%= " and #{failures.total - 10} more" if failures.total > 10 %></div>
+            </div>
+          <% end %>
+          <%= render "compliance_shared/request_form", target: item, kind: "explanation", label: "Send for approval", fields: [:review_on] %>
         </div>
       </div>
     </div>

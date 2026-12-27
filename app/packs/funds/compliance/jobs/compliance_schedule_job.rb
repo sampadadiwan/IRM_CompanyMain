@@ -1,6 +1,6 @@
 # ⑤ Hourly tick (sidekiq-cron "5 * * * *"). For each entity with monitoring on, in the entity's local time:
 #   02:00 → one ComplianceFundRunJob per fund with an active pack (H19, E29)
-#   08:00 → reassign items of deactivated users (R12), escalate overdue items (E36), version notices
+#   08:00 → reassign items of deactivated users (R12), reopen accepted breaches whose review date has come, escalate overdue items (E36), version notices
 #           7 days ahead (E87), then the digest (H29, E45)
 # Entities with monitoring off are skipped — no runs, no backfill (E133).
 # Every hour, entities with AI document reading on for any input get a reading sweep: new or replaced
@@ -56,6 +56,8 @@ class ComplianceScheduleJob < ApplicationJob
 
   def morning(setup, local_date)
     ComplianceMaintenance.reassign_deactivated(setup)
+    # Before the digest, which says what came back (H3)
+    ComplianceMaintenance.reopen_reviews(setup, local_date)
     ComplianceMaintenance.escalate_overdue(setup.entity, local_date)
     ComplianceMaintenance.version_reminders(setup.entity, local_date)
     ComplianceDigestJob.perform_later(setup.entity_id, local_date.iso8601)

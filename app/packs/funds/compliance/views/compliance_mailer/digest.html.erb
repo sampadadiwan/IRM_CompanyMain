@@ -1,6 +1,14 @@
+<%# The day's changes for this reader, one heading per fund, each line opening its record after sign-in (H11). Lines about
+    the whole firm come last. A line queued before links existed is plain text and is shown as it is (E26) %>
+<% site = root_url(subdomain: @entity&.safe_sub_domain || true).chomp("/") %>
 <%= sa_light_banner(title: "Compliance digest", label: @message, subtitle: h("#{l(@as_of)} · #{@entity&.name}"), tone: :info) %>
-<ul>
-  <% @lines.each do |line| %>
-    <li><%= line %></li>
-  <% end %>
-</ul>
+<% rows = @lines.map { |line| line.is_a?(Hash) ? line.with_indifferent_access : { text: line } } %>
+<% funds, firm = rows.partition { |row| row[:fund].present? } %>
+<% (funds.group_by { |row| row[:fund] }.to_a + (firm.any? ? [[nil, firm]] : [])).each do |fund, list| %>
+  <%= sa_light_section(title: fund || "Your firm", top_margin: false) if fund || funds.any? %>
+  <ul>
+    <% list.each do |row| %>
+      <li><% if row[:path].present? %><%= link_to row[:text], "#{site}#{row[:path]}" %><% else %><%= row[:text] %><% end %></li>
+    <% end %>
+  </ul>
+<% end %>

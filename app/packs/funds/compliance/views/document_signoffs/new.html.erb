@@ -3,6 +3,7 @@
   <%= form_with url: document_signoffs_path, scope: :document_signoff, method: :post do |f| %>
     <%= f.hidden_field :document_id, value: @signoff.document_id %>
     <div class="modal-body">
+      <%= render "compliance_shared/guide_details", page: "signed" %>
       <%= f.label :signed_on, class: "form-label" do %>Signed on <%= cmp_tip("The date written on the signed paper copy — checks compare it with the investment date") %><% end %>
       <%= f.date_field :signed_on, class: "form-control" %>
       <small class="form-text text-muted d-block">Cannot be in the future. The next nightly run counts the document as signed.</small>

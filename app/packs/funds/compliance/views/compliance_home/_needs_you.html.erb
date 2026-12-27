@@ -1,0 +1,45 @@
+<%# ⑥ Needs you: this person's work, most urgent first, one button per row (ComplianceNeedsYou). Local: needs_you %>
+<div class="card shadow-sm border-0 mb-4" id="needs_you">
+  <div class="card-header border-bottom py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <h5 class="mb-0 fw-bold">Needs you
+      <span class="badge bg-<%= needs_you.total.zero? ? 'success' : 'info' %>-subtle text-<%= needs_you.total.zero? ? 'success' : 'info' %>" id="needs_you_count"><%= needs_you.total %></span>
+      <%= cmp_tip("Work that is yours, or nobody’s yet, most urgent first. A row leaves by itself when the work is done") %></h5>
+  </div>
+  <% if needs_you.rows.empty? %>
+    <%# H18: say so, and when the next look is %>
+    <div class="card-body text-center py-4" id="needs_you_empty">
+      <i class="ti ti-circle-check fs-7 text-success"></i>
+      <h5 class="mt-2">Nothing needs you</h5>
+      <p class="text-muted mb-0"><%= cmp_next_run_sentence %> We’ll email you if something changes.</p>
+    </div>
+  <% else %>
+    <ul class="list-group list-group-flush" id="needs_you_rows">
+      <% needs_you.rows.each do |row| %>
+        <% label, colour, icon, tip = row.badge %>
+        <li class="list-group-item py-3 px-4" id="<%= row.id %>">
+          <div class="row align-items-center g-2">
+            <div class="col-12 col-md-2"><%= cmp_badge(label, colour, icon, title: tip) %></div>
+            <div class="col-12 col-md">
+              <span class="fw-semibold d-block"><%= row.title %></span>
+              <small class="text-muted"><%= row.detail %></small>
+            </div>
+            <div class="col-12 col-md-auto">
+              <%= link_to row.path, class: "btn btn-outline-primary d-inline-flex align-items-center text-nowrap", data: { turbo_frame: row.modal ? "remote_modal" : "_top" } do %>
+                <%= cmp_icon(row.action_icon) %><%= row.action %>
+              <% end %>
+            </div>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+    <% if needs_you.more? %>
+      <%# E43: the rest, one full list per kind %>
+      <div class="card-footer d-flex flex-wrap align-items-center gap-2" id="needs_you_more">
+        <span class="text-muted small">Showing <%= needs_you.rows.size %> of <%= needs_you.total %>. See all:</span>
+        <% needs_you.see_all.each do |label, count, path| %>
+          <%= link_to path, class: "btn btn-sm btn-outline-primary", data: { turbo_frame: "_top" } do %><%= label %> <span class="badge bg-info-subtle text-info"><%= count %></span><% end %>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

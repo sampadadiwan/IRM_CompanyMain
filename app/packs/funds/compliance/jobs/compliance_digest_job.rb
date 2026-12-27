@@ -1,4 +1,5 @@
-# ⑨ Sends the daily digest to each owner — nothing on a quiet day (E45). One-off notes are cleared once sent.
+# ⑨ Sends the daily digest to each owner, with only the funds that owner can see (X10) — nothing on a quiet day (E45).
+# One-off notes are cleared once sent.
 class ComplianceDigestJob < ApplicationJob
   queue_as :low
 
@@ -14,8 +15,11 @@ class ComplianceDigestJob < ApplicationJob
     setup = ComplianceEntitySetup.for(entity)
     return if setup.last_digest_on && setup.last_digest_on >= date
 
-    digest = ComplianceDigest.new(entity, date).call
-    ComplianceNotices.owners(entity).each { |user| ComplianceNotices.digest(entity, user, digest.summary, digest.lines, date) } unless digest.empty?
+    digest = ComplianceDigest.new(entity, date)
+    ComplianceNotices.owners(entity).each do |user|
+      mine = digest.for_user(user)
+      ComplianceNotices.digest(entity, user, mine.summary, mine.lines, date) unless mine.empty?
+    end
     setup.update!(last_digest_on: date, digest_notes: [])
   end
 end

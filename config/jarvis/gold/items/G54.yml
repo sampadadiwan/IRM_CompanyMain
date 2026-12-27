@@ -1,0 +1,14 @@
+# Gold item G54 (openspec/changes/compliance-trust-and-daily-use, card ⑨). Reviewed text: never paste a real ticket here.
+id: G54
+status: ready
+source: synthetic
+question: Which compliance requests are waiting for me?
+scenario: fund_compliance
+notes: compliance_monitoring_user_guide
+expect:
+  type: A
+  facts:
+  - largest investor's share
+  - asked by Arjun Mehta
+  tools:
+  - list_compliance_requests

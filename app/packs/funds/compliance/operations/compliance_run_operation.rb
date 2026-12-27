@@ -46,10 +46,15 @@ class ComplianceRunOperation < Trailblazer::Operation
                               .includes(:fund, :compliance_pack_version, compliance_pack: :versions).to_a
       FundCompliancePack.preload_requests(fps)
       # Every attachment's open register items in one query (ComplianceRegisterUpdater reads them per result)
-      open_items = ComplianceRegisterItem.open_items.where(fund_compliance_pack_id: fps.map(&:id)).group_by(&:fund_compliance_pack_id)
+      # …with the result each accepted one was accepted on, to compare tonight's names with (H1)
+      open_items = ComplianceRegisterItem.open_items.where(fund_compliance_pack_id: fps.map(&:id)).includes(:approved_result, :last_result)
+                                         .group_by(&:fund_compliance_pack_id)
       fps.each do |fp|
         fp.run_open_items = (open_items[fp.id] || []).index_by(&:check_key)
+        fp.run_reopened = []
         evaluate_pack(ctx, fp, run, setup, run_at)
+        # H12: each reopened item is one line of the next digest
+        ctx[:events].concat(fp.run_reopened.map { |note| { "kind" => "reopened", "note" => note } })
       end
     end
     true
@@ -96,12 +101,14 @@ class ComplianceRunOperation < Trailblazer::Operation
   # Version moves, dropped overrides and late publications appear once in the next digest (E2, E114)
   def record_digest_notes(setup, events)
     notes = Array(events).filter_map do |e|
+      next e["note"] if e["note"]
       next e["message"] if e["message"]
       next "#{e['to']} applied — published late" if e["kind"] == "version_moved" && e["published_late"]
     end
     return if notes.empty?
 
-    setup.update!(digest_notes: Array(setup.digest_notes) + notes)
+    # The funds of a firm run side by side: read the list again under a lock, or one run would drop another's notes
+    setup.with_lock { setup.update!(digest_notes: Array(setup.digest_notes) + notes) }
   end
 
   # Repeatable read on MySQL; SQLite (tests) is single-writer (R21, E134)
@@ -166,6 +173,17 @@ class ComplianceRunOperation < Trailblazer::Operation
                                                      transition_until: state.transition_until)
       store(run, fund_pack, version, check, outcome, subject: rec)
     end
+    # E15: the item closes when the records that failed are gone, never because a later record passed
+    item = open_items_for(fund_pack)[check["key"]]
+    return if item.nil?
+
+    ComplianceRegisterUpdater.settle_record_time(item, records: model.where(entity_id: fund_pack.entity_id, fund_id: fund_pack.fund_id),
+                                                       run_date: run.run_date)
+  end
+
+  # The name a record's own breach is listed under (E14)
+  def subject_label(record)
+    record.try(:portfolio_company_name).presence || record.try(:investor_name).presence || "#{record.class.model_name.human} #{record.id}"
   end
 
   # E55: a content check that names a duty (SEBI check 7 → enhanced due diligence) opens one occurrence per
@@ -201,13 +219,15 @@ class ComplianceRunOperation < Trailblazer::Operation
   def store(run, fund_pack, version, check, outcome, subject: nil)
     working = outcome.working.merge("version" => version.label, "classification" => fund_pack.classification,
                                     "check_name" => check["name"], "citation" => check["citation"])
+    working["subject_label"] = subject_label(subject) if subject
     # entity as the run's loaded record, not an id — the belongs_to check would load it once per result
     result = ComplianceResult.create!(
       entity: run.entity, compliance_run: run, fund_compliance_pack: fund_pack, compliance_pack_version: version,
       check_key: check["key"], subject_type: subject&.class&.name, subject_id: subject&.id,
       outcome: outcome.outcome, figure: outcome.figure, limit_value: outcome.limit_value, working:
     )
-    ComplianceRegisterUpdater.call(result, check:, run_date: run.run_date, open_items: open_items_for(fund_pack))
+    ComplianceRegisterUpdater.call(result, check:, run_date: run.run_date, open_items: open_items_for(fund_pack),
+                                           reopened: fund_pack.run_reopened)
     result
   end
 end

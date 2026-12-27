@@ -1,0 +1,18 @@
+<%# The four parts of a page guide: what it is for, what to do, an example, its words. Drawn in the "How this page works"
+    popup (_page_guide) and, folded, inside the popups that are forms themselves (_guide_details). Locals: guide %>
+<div class="mb-3">
+  <h6 class="fw-bold"><%= t("compliance.help.what") %></h6>
+  <p class="mb-0"><%= guide.what %></p>
+</div>
+<div class="mb-3">
+  <h6 class="fw-bold"><%= t("compliance.help.do") %></h6>
+  <ol class="mb-0 ps-3"><% guide.steps.each do |step| %><li><%= step %></li><% end %></ol>
+</div>
+<div class="mb-3">
+  <h6 class="fw-bold"><%= t("compliance.help.example") %></h6>
+  <p class="mb-0 text-muted"><%= guide.example %></p>
+</div>
+<div>
+  <h6 class="fw-bold"><%= t("compliance.help.words") %></h6>
+  <% guide.words.each do |word| %><div><strong><%= word[:term] %></strong> <span class="text-muted">— <%= word[:means] %></span></div><% end %>
+</div>

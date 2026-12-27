@@ -7,6 +7,7 @@ module ComplianceHub
   SECTIONS = [
     [:home, "Home", :compliance, nil, nil],
     [:register, "Register", :register, :open, "danger"],
+    [:approvals, "Approvals", :approvals, :approvals, "info"],
     [:duties, "Duties", :duty, :due, "info"],
     [:facts, "Facts to confirm", :fact, :facts, "secondary"],
     [:packs, "Packs", :pack, nil, nil],
@@ -16,6 +17,11 @@ module ComplianceHub
   KEYS = SECTIONS.map(&:first).freeze
 
   module_function
+
+  # The pills this user is offered: Approvals only to those who can ask or decide (ComplianceRequestPolicy#index?)
+  def sections_for(user)
+    SECTIONS.select { |key, *| key != :approvals || ComplianceAccess.editor?(user) || ComplianceAccess.approver?(user) }
+  end
 
   def frame_id(section) = "compliance_hub_#{section}_frame"
 

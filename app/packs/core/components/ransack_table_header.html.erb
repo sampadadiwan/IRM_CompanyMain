@@ -25,6 +25,9 @@
     <% if @actions_column %>
       <th class="action-col" aria-label="Actions">
         Actions
+        <% if (help = @column_help["actions"]).present? %>
+          <i class="ti ti-info-circle ms-1" data-bs-toggle="tooltip" title="<%= help %>" aria-label="<%= help %>"></i>
+        <% end %>
       </th>
     <% end %>
   </tr>

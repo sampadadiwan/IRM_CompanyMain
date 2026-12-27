@@ -31,6 +31,8 @@ class DocumentReading < ApplicationRecord
   }.freeze
 
   COLUMN_HELP = {
+    "document_name" => "Click to compare each fact with the page",
+    "actions" => "Open the document and its facts",
     "input_key" => "Which kind of document the pack reads facts from (e.g. IC note)",
     "status" => "AI reads each document once; a fact counts in compliance checks only after a person confirms it",
     "sent_at" => "When the document was sent to the AI. Blank while it waits (queued, or over the monthly cap)",

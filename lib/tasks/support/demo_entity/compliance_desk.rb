@@ -244,7 +244,7 @@ class DemoEntity
       breach = items.find_by!(check_key: "lpa_single_company")
       done!(ComplianceRequestSubmit.call(user: @owner, kind: "explanation", target: breach, check_key: breach.check_key,
                                          reason: "Follow-on to protect our stake; advisory committee consent obtained. Falls under the limit after the planned sale.",
-                                         payload: { "text" => "Follow-on with advisory committee consent" }), "Explanation")
+                                         payload: { "review_on" => (@today + ComplianceRequest::REVIEW_DEFAULT).iso8601 }), "Explanation")
     end
 
     # Last quarter's filings for Fund I are done: SEBI's on time with proof, the investors' report late. Fund II's are still open.

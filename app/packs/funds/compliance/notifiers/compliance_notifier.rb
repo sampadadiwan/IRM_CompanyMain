@@ -16,7 +16,7 @@ class ComplianceNotifier < BaseNotifier
 
   def email_data(notification)
     { notification_id: notification.id, user_id: notification.recipient_id, entity_id: params[:entity_id],
-      kind: params[:kind], message: params[:message], lines: params[:lines], as_of: params[:as_of] }
+      kind: params[:kind], message: params[:message], lines: params[:lines], as_of: params[:as_of], path: params[:path] }
   end
 
   notification_methods do
@@ -29,8 +29,9 @@ class ComplianceNotifier < BaseNotifier
       nil
     end
 
+    # The record the notice is about (H9); notices sent before paths were kept, and the digest, open Compliance home
     def url
-      compliance_home_path
+      params[:path].presence || compliance_home_path
     end
   end
 end

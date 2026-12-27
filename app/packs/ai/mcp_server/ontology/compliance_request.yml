@@ -1,0 +1,87 @@
+# Ontology for ComplianceRequest as exposed over MCP (compliance-trust-and-daily-use, card ⑨).
+# Worked examples H26, E53 — openspec/changes/compliance-trust-and-daily-use/business-rules.md
+---
+entity: compliance_request
+label: Compliance Approval Request
+model: ComplianceRequest
+area: compliance
+description: >-
+  A request that needs a second person: to accept a breach for now, change a limit for one fund, switch a check off, take a
+  rule pack off a fund, change its classification, or move to a new version early. The person who asked can't approve it,
+  unless nobody else can.
+
+fields:
+  kind:
+    type: enum
+    values: [explanation, override, disable, detach, classification, early_adoption]
+    description: >-
+      explanation (accept a breach until a review date), override (another limit for this fund), disable (switch one check off),
+      detach (take the pack off the fund), classification (which part of the pack applies), early_adoption (a new version early).
+    sortable: true
+  check_key:
+    type: string
+    description: The rule it is about, by its short name. Empty when it is about a whole pack.
+    sortable: true
+  created_at:
+    type: datetime
+    description: When it was asked.
+    sortable: true
+  decided_at:
+    type: datetime
+    description: When it was approved, rejected or withdrawn.
+    sortable: true
+
+returned_only:
+  id:
+    type: integer
+    description: Request ID.
+  what:
+    type: string
+    description: The kind of request, as the Approvals page says it.
+  fund:
+    type: string
+    description: Name of the fund.
+  check:
+    type: string
+    description: The rule's name.
+  change:
+    type: string
+    description: While it waits, today's setting and what it becomes, for example "25.00% → 20.00%". Once decided, what was asked for.
+  reason:
+    type: string
+    description: Why the person asked.
+  asked_by:
+    type: string
+    description: Who asked.
+  days_waiting:
+    type: integer
+    description: Days since it was asked, while it waits.
+  can_be_decided_by:
+    type: array
+    description: Who may approve or reject it.
+  status:
+    type: string
+    description: pending, approved, rejected, or dropped (no longer needed, for example because the breach cleared).
+  view_link:
+    type: string
+    description: Relative CapHive URL to review it. Present it as a link; do not treat it as data.
+
+caveats:
+  - >-
+    An approver sees every request about the funds they can see. Anyone else sees only their own, so an empty answer can mean
+    "none that you may see".
+  - No lookup approves or rejects. The review page shows the effect first, then the buttons.
+
+tools:
+  list_compliance_requests:
+    kind: list
+    summary: >-
+      Use it for "what is waiting for me to approve in compliance", "was my request approved" and "who can decide this".
+    params:
+      state:
+        type: string
+        enum: [waiting, decided]
+        description: waiting (nobody has decided) or decided. Leave it out for all.
+      for_me:
+        type: boolean
+        description: true for only the waiting requests this user can decide now.

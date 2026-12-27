@@ -1,0 +1,24 @@
+<%# One request. Locals: request, waiting %>
+<% effect = ComplianceRequestEffect.new(request) %>
+<% fund = request.fund_compliance_pack&.fund %>
+<tr id="<%= dom_id(request, :row) %>">
+  <td class="text-col"><%= cmp_badge(request.kind_label, "info", ComplianceUiHelper::CMP_REQUEST_ICONS[request.kind]) %> <%= effect.subject %></td>
+  <td class="text-col"><%= fund&.name %></td>
+  <td class="text-col"><%= effect.change %></td>
+  <td class="text-col"><%= request.requested_by.full_name %></td>
+  <% if waiting %>
+    <td class="num-col"><%= cmp_waiting_days(request) %></td>
+    <td class="action-col">
+      <% if policy(request).decide? %>
+        <%= link_to compliance_request_path(request), class: "btn btn-outline-primary d-inline-flex align-items-center text-nowrap", id: "review_request_#{request.id}",
+                    data: { turbo_frame: "remote_modal", bs_toggle: "tooltip", bs_title: "See what it would change, then approve or reject" } do %><%= cmp_icon(:view) %>Review<% end %>
+      <% else %>
+        <%# E21: the person who asked sees who decides, with no buttons %>
+        <span class="text-muted"><%= cmp_waiting_for(request) %></span>
+      <% end %>
+    </td>
+  <% else %>
+    <td class="text-col"><%= cmp_request_decision(request) %></td>
+    <td class="text-col"><%= request.decision_note.presence || "—" %></td>
+  <% end %>
+</tr>
