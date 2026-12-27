@@ -46,8 +46,9 @@ class FundFeeExpenses < FundFeeView
 
   # Who bore it: each folio's own shares
   def investor_rows
-    funds_of = @bills.all.to_h { |bill| [bill[:id], bill[:fund_id]] }
-    own = @bills.by_folio.select { |_, folio, _| !data.narrowed? || folios.key?(folio) }
+    funds_of = @bills.all.reject { |bill| words.nil? && @bills.fee_bill?(bill[:fund_id], bill[:name]) }.to_h { |bill| [bill[:id], bill[:fund_id]] }
+    # (a management fee entered as a bill is not among the bills: its shares are the fee)
+    own = @bills.by_folio.select { |bill, folio, _| funds_of.key?(bill) && (!data.narrowed? || folios.key?(folio)) }
     whole = own.group_by { |bill, *| funds_of[bill] }.transform_values { |rows| rows.sum(&:last) }
     own.group_by { |bill, folio, _| [funds_of[bill], folio] }.sort_by { |_, rows| -rows.sum(&:last) }.map do |(fund, id), rows|
       folio = data.all_folios[id]
@@ -59,14 +60,17 @@ class FundFeeExpenses < FundFeeView
   def totals(shared: false)
     @bills.all.group_by { |bill| currency(bill[:fund_id]) }.values.map do |own|
       named = shared ? { investor: "The fund's bills" } : { expense: "Total" }
-      { row_type: TOTAL, **named, **figures(own, own.first[:fund_id]), period: period.words, note: sentence("The fund's bills, without the management fee", (own.pluck(:name).uniq.join(", ") if shared),
+      { row_type: TOTAL, **named, **figures(own, own.first[:fund_id]), period: period.words, note: sentence("The fund's bills, without the management fee", left_out_note, (own.pluck(:name).uniq.join(", ") if shared),
                                                                                                             "The investors' shares are the same money and are not added") }
     end
   end
 
+  def left_out_note = ("Not counted, as they may be the same bills again: #{@bills.left_out.first(FundFeeChoice::MAX_NAMES).join(', ')}" if @bills.left_out.any?)
+
   # Kept apart from the bills: it comes from the allocation runs
   def management_fee
-    data.sums(data.charge_names, period.range, :reporting_date).group_by { |row| currency(row.first) }.values.map do |rows|
+    unsure = unknown_rows(data.asked_funds.index_with { |id| data.choice.of(id).unknown }, FEE_NOT_KNOWN)
+    unsure + data.fee_rows(period.range, :reporting_date).group_by { |row| currency(row.first) }.values.map do |rows|
       { row_type: TOTAL, expense: "Management fee with its tax", fee_with_tax: amount(rows.sum(&:last), rows.first.first), period: period.words, note: "Charged by the allocation runs. Not in the total of the bills" }
     end
   end

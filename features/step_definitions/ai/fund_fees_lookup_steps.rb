@@ -36,6 +36,16 @@ Given("the fees lookup has charged {string} of {string} a fee of {int} and tax o
   fees_entry(folio.fund, "GST on Management Fee", "Expense", day, tax, folio:)
 end
 
+# A fund with one investor and none of the background's rules, so its entries' names are all there is to go by
+Given("the fees lookup's {string} is a new fund of {string} with these entries:") do |fund_name, investor_name, table|
+  step %(the firm has the fund "#{fund_name}" in INR)
+  step %(the fees lookup has "#{investor_name}" in "#{fund_name}" with 50000000 committed on "2024-01-10")
+  folio = fees_folio(fund_name, investor_name)
+  table.hashes.each do |row|
+    row["days"].split(", ").each { |day| fees_entry(folio.fund, row["name"], row["type"], day, row["amount"].to_i, folio:, rule_for: row["rule_for"]) }
+  end
+end
+
 Given("the fees lookup's {string} keeps running totals of {int} beside its fees on {string}") do |fund_name, rupees, day|
   fund = cfo_fund(fund_name)
   # The fund's own total, a folio's running total, and a balance a rule stored as an ordinary entry

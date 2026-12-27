@@ -44,6 +44,8 @@ class FundFeeDues < FundFeeView
   # ---- Owed ------------------------------------------------------------------------------------------------------------------------------
 
   def owed_row(id, kind)
+    return { fund: fund_name(id), fee_owed_for: kind, still_owed: nil, note: FEE_NOT_KNOWN } if kind == FEE && data.unknown_fee?(id)
+
     own = lines.select { |line| line.fund == id && line.account.match?(KINDS[kind]) }
     opening = own.find { |line| line.kind == "opening" }
     charged = charged_after(id, kind, opening&.day)
@@ -64,7 +66,7 @@ class FundFeeDues < FundFeeView
 
   def owed_note(kind, last, charged_to)
     sentence(("The last payment, on #{date(last.day)}, was before the latest charge of #{date(charged_to)}, so it was for an earlier one" if last && charged_to && last.day <= charged_to),
-             ("Every fund bill entered counts as owed until a payment is recorded" if kind != FEE), "What was charged is from the account entries, what was paid is from the fund's ledger; neither is the bank statement")
+             ("Every fund bill entered counts as owed until a payment is recorded, also one on no ledger account, which the balance sheet leaves out" if kind != FEE), "What was charged is from the account entries, what was paid is from the fund's ledger; neither is the bank statement")
   end
 
   # [day, cents] charged after the opening balance, which already holds what was owed before it
@@ -80,8 +82,8 @@ class FundFeeDues < FundFeeView
   end
 
   # The investors' entries, and what of a management fee entered as a bill was not shared out to them
-  def fee_charges = @fee_charges ||= data.sums(data.charge_names, FundFeePeriod::START..today, :reporting_date).map { |fund, _, day, cents| [fund, day, cents] } + bills.first.map { |bill| bill.values_at(:fund_id, :day, :cents) }
-  def bills = @bills ||= FundFeeBills.new(data, FundFeePeriod::START..today).all.partition { |bill| data.fee?(bill[:name]) || data.tax?(bill[:name]) }
+  def fee_charges = @fee_charges ||= data.fee_rows(FundFeePeriod::START..today, :reporting_date).map { |fund, _, day, cents| [fund, day, cents] } + bills.first.map { |bill| bill.values_at(:fund_id, :day, :cents) }
+  def bills = @bills ||= FundFeeBills.new(data, FundFeePeriod::START..today).then { |list| list.all.partition { |bill| list.fee_bill?(bill[:fund_id], bill[:name]) } }
   def bill_charges = bills.last.map { |bill| bill.values_at(:fund_id, :day, :cents) }
 
   # A fund with no such ledger account: its own entries may say the fee was paid
@@ -93,12 +95,15 @@ class FundFeeDues < FundFeeView
     return base.merge(still_owed: nil, note: NO_LEDGER) if paid.empty?
 
     last = paid.pluck(2).max
+    # "Management Fee Paid" beside another name for it: which is the payment is not known
+    return base.merge(still_owed: nil, note: "Payments are stored under several names and are not added: #{paid.map(&:second).uniq.join(', ')}") if paid.map(&:second).uniq.many?
+
     base.merge(last_paid: amount(paid.select { |row| row[2] == last }.sum(&:last), id), last_paid_on: last, still_owed: amount(charged.sum(&:last) - paid.sum(&:last), id), note: "Payments are the fund's own entries named #{paid.first[1]}; it keeps no ledger in CapHive")
   end
 
   def paid_entries
     @paid_entries ||= begin
-      names = data.all_names.grep(PAID_ENTRY)
+      names = data.all_names.grep(PAID_ENTRY).grep_v(FundFeeBills::AGAIN)
       names.empty? ? [] : data.grouped(data.period_entries(names, FundFeePeriod::START..today).where(capital_commitment_id: nil), :reporting_date)
     end
   end

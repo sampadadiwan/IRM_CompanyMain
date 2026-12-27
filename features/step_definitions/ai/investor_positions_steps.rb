@@ -68,6 +68,20 @@ Given("the positions lookup has {string} in {string} valued at {int} with carry 
   end
 end
 
+Given("the positions lookup has {string} in {string} with the companies valued at {string} on {string}") do |investor_name, fund_name, values, day|
+  folio = positions_folio(fund_name, investor_name)
+  values.split(", ").each_with_index do |amount, index|
+    AccountEntry.insert!({ id: AccountEntry.maximum(:id).to_i + 1, entity_id: folio.entity_id, fund_id: folio.fund_id, capital_commitment_id: folio.id, investor_id: folio.investor_id, folio_id: folio.folio_id,
+                           name: "Portfolio FMV", entry_type: "Portfolio Allocation", parent_type: "AggregatePortfolioInvestment", parent_id: index + 1, reporting_date: Date.parse(day),
+                           amount_cents: amount.to_i * 100, cumulative: false, **positions_stamp })
+  end
+end
+
+Given("the positions lookup has {string} in {string} with {int} paid on a call that is not approved") do |investor_name, fund_name, paid|
+  call_id = positions_call(cfo_fund(fund_name), "Never marked", approved: false, due: Time.zone.today - 30)
+  positions_remittance(positions_folio(fund_name, investor_name), call_id, called: paid, paid:)
+end
+
 Given("the positions lookup has the commitment of {string} in {string} raised by {int} because {string}") do |investor_name, fund_name, amount, reason|
   folio = positions_folio(fund_name, investor_name)
   before = folio.committed_amount_cents

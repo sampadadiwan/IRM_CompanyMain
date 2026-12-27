@@ -35,6 +35,7 @@ class FundFeeLetterChecks < FundFeeView
   # ---- A fee term ------------------------------------------------------------------------------------------------------------------------
 
   def fee_row(term)
+    return base(term, "Side letter fee").merge(result: "not compared", note: FEE_NOT_KNOWN) if data.unknown_fee?(term.folio.fund_id)
     return base(term, "Side letter fee").merge(result: "not compared", note: NOT_PLAIN) unless lower?(term) && term.starts_on
 
     return base(term, "Side letter fee").merge(result: "not compared", note: FundFeeChecks::TAX_INSIDE) if own(term, period.range).any? { |row| data.fee_with_tax?(row[1]) }
@@ -93,7 +94,7 @@ class FundFeeLetterChecks < FundFeeView
       ids = @letters.terms.select { |term| lower?(term) }.map { |term| term.folio.id }.uniq
       names = data.charge_names
       from = @letters.terms.filter_map { |term| term.starts_on if lower?(term) }.min
-      ids.empty? || names.empty? ? [] : data.grouped(data.period_entries(names, [from, period.range.first].compact.min..today).where(capital_commitment_id: ids), :capital_commitment_id, :reporting_date)
+      ids.empty? || names.empty? ? [] : data.fee_rows(nil, :capital_commitment_id, :reporting_date, entries: data.period_entries(names, [from, period.range.first].compact.min..today).where(capital_commitment_id: ids))
     end
   end
 

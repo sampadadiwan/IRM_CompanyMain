@@ -98,7 +98,9 @@ class TransferFacts
 
   def value(folio_id, day)
     parts = entries.select { |id, on, *| id == folio_id && on.to_date == day }
-    parts.sum(0.to_d) { |row| row[3].to_d } if parts.any?
+    # A figure kept for each company, or under two types, is read once (FolioValueReading)
+    found = parts.group_by { |row| row[2] }.values.map { |rows| FolioValueReading.of(rows.map { |row| row.drop(3) }) }
+    found.sum(&:cents) if found.any? && found.none?(&:problem)
   end
 
   def ledger = Pundit.policy_scope!(@user, ::AccountEntry).unscope(:order).where(account_entries: { fund_id: fund_ids, cumulative: false })
@@ -118,7 +120,7 @@ class TransferFacts
     @entries ||= begin
       wanted = @transfers.filter_map { |transfer| days.fetch(transfer.from, []).select { |on| on <= transfer.date }.max }.uniq
       ledger.where(account_entries: { capital_commitment_id: folio_ids, name: VALUE_NAMES, reporting_date: wanted }).distinct
-            .pluck("account_entries.capital_commitment_id", "account_entries.reporting_date", "account_entries.name", "account_entries.amount_cents", "account_entries.id")
+            .pluck("account_entries.capital_commitment_id", "account_entries.reporting_date", "account_entries.name", *FolioValueReading::COLUMNS)
     end
   end
 

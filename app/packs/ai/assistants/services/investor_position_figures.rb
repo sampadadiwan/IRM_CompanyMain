@@ -7,6 +7,8 @@ class InvestorPositionFigures
 
   EARLIER_OWNER = "Starts from payments made by an earlier owner, which a transfer copied to this folio. It is not this investor's own return: CapHive does not work that out"
   UNPAID = "The yearly return counts %<amount>s of distributions that have not been paid yet; the multiple does not"
+  UNMARKED = "The calls are not marked approved in CapHive, although %<paid>s has been paid on them. Say that; never say that nothing was called"
+  PER_INVESTOR = "The return and multiple are kept for the investor's folios together, not for this folio alone"
   NO_WORTH = "What it is worth is not known: no account entries or approved unit price"
 
   # @param data [InvestorPositionFolios]
@@ -25,10 +27,16 @@ class InvestorPositionFigures
   # Everything called, approved or not, over everything committed: the share CapHive's screens show
   def called_share(list) = percent(cents(list, :called) + cents(list, :not_approved), cents(list, :committed))
 
+  def unmarked_note(list) = (format(UNMARKED, paid: money(cents(list, :paid), @data.funds[list.first.fund_id].currency)) if unmarked?(list))
+
   # The price an open-ended fund's units are valued at
   def price(folio) = @values.worth(folio)&.price
 
-  def yearly_return(folio) = @values.ratios(folio)&.yearly_return
+  # The best stored return among these folios
+  def yearly_return(list) = @values.readings(list).filter_map { |_, ratios| ratios.yearly_return }.max
+
+  # Nothing was marked approved, and yet the money came: "called 0" would be wrong
+  def unmarked?(list) = cents(list, :called).to_d.zero? && cents(list, :not_approved).to_d.positive? && cents(list, :paid).to_d.positive?
 
   # [approved, not approved], in cents of the folio's own currency
   def folio_calls(folio) = money_in.fetch(folio.id, none).then { |sums| [sums.folio_called, sums.folio_not_approved] }
@@ -42,9 +50,10 @@ class InvestorPositionFigures
     amount = ->(what) { money(cents(list, what), currency) }
     # Only when there is something to say
     some = ->(what) { amount.call(what) unless cents(list, what).to_d.round.zero? }
-    { committed: amount[:committed], called: amount[:called], called_not_approved: some[:not_approved], called_share_percent: called_share(list), paid: amount[:paid],
+    unmarked = unmarked?(list)
+    { committed: amount[:committed], called: (amount[:called] unless unmarked), called_not_approved: some[:not_approved], called_share_percent: called_share(list), paid: amount[:paid],
       paid_by_earlier_owner: some[:earlier], paid_by_this_investor: (amount[:own_paid] if some[:earlier]), received_not_verified: some[:unverified], overdue: amount[:overdue],
-      due_later: some[:not_due], undrawn: amount[:undrawn], undrawn_until_calls_are_approved: (amount[:undrawn_approved] if some[:not_approved]), received_back: amount[:back],
+      due_later: some[:not_due], undrawn: amount[:undrawn], undrawn_until_calls_are_approved: (amount[:undrawn_approved] if some[:not_approved] && !unmarked), received_back: amount[:back],
       distributed_not_paid: some[:not_paid], distribution_not_approved: some[:proposed], **worth_columns(list, amount), **ratio_columns(list) }
   end
 
@@ -111,10 +120,22 @@ class InvestorPositionFigures
 
   # Stored figures of one folio in one fund: never added or averaged
   def ratio_columns(list)
-    { multiple: each_fund(list) { |folio| @values.ratios(folio)&.multiple&.then { |value| "#{value.round(2).to_s('F')}x" } },
-      yearly_return: each_fund(list) { |folio| yearly_return(folio)&.then { |value| "#{value.round(2).to_s('F')}%" } },
-      ratios_as_of: each_fund(list) { |folio| @values.ratios(folio)&.on }, return_note: return_note(list) }
+    readings = @values.readings(list)
+    { multiple: each_reading(list, readings) { |ratios| ratios.multiple&.then { |value| "#{value.round(2).to_s('F')}x" } },
+      yearly_return: each_reading(list, readings) { |ratios| ratios.yearly_return&.then { |value| "#{value.round(2).to_s('F')}%" } },
+      ratios_as_of: each_reading(list, readings, &:on), return_note: return_note(list, readings) }
   end
+
+  # As each_fund, where one reading may be of several folios
+  def each_reading(list, readings)
+    said = readings.filter_map { |folios, ratios| (value = yield(ratios)) && [folios, value] }
+    return if said.empty?
+    return iso(said.first.last) if said.sum { |folios, _| folios.size } == list.size && said.map(&:last).uniq.one?
+
+    said.map { |folios, value| "#{labels(folios, list)} #{value.is_a?(Date) ? date(value) : value}" }.join("; ")
+  end
+
+  def labels(folios, list) = folios.one? ? label(folios.first, list) : "#{@data.funds[folios.first.fund_id].name}, folios #{folios.map(&:folio_id).join(' and ')} together"
 
   # The same for every fund: said once. Different ones: each with its fund
   def each_fund(list)
@@ -127,20 +148,19 @@ class InvestorPositionFigures
 
   def iso(value) = value.is_a?(Date) ? value.iso8601 : value
 
-  def return_note(list)
-    list.filter_map do |folio|
-      ratios = @values.ratios(folio)
-      next if ratios&.yearly_return.nil?
+  def return_note(list, readings)
+    readings.filter_map do |folios, ratios|
+      next if ratios.yearly_return.nil?
 
-      words = [(EARLIER_OWNER if read(folio)[:earlier].positive?), unpaid_in_return(folio, ratios.on)].compact.join(". ").presence
-      list.size > 1 && words ? "#{label(folio, list)}: #{words}" : words
-    end.join(". ").presence
+      words = [(EARLIER_OWNER if folios.any? { |folio| read(folio)[:earlier].positive? }), unpaid_in_return(folios, ratios.on)].compact.join(". ").presence
+      list.size > 1 && words ? "#{labels(folios, list)}: #{words}" : words
+    end.push(*(PER_INVESTOR if list.any? { |folio| @values.kept_for_investor?(folio) } && readings.sum { |folios, _| folios.size } < list.size)).join(". ").presence
   end
 
   # The return takes every distribution payment by its date, paid or not (FundRatioCalcs#irr_distribution_payments)
-  def unpaid_in_return(folio, day)
-    counted = not_paid.fetch(folio.id, []).select { |one| one.date && day && one.date <= day }.sum { |one| one.gross.to_d }
-    format(UNPAID, amount: money(counted, @data.funds[folio.fund_id].currency)) if counted.positive?
+  def unpaid_in_return(folios, day)
+    counted = folios.flat_map { |folio| not_paid.fetch(folio.id, []) }.select { |one| one.date && day && one.date <= day }.sum { |one| one.gross.to_d }
+    format(UNPAID, amount: money(counted, @data.funds[folios.first.fund_id].currency)) if counted.positive?
   end
 
   def commitment_change(folio, currency)
@@ -164,6 +184,26 @@ class InvestorPositionFigures
     currency = @data.funds[folio.fund_id].currency
     [commitment_change(folio, currency), sold_note(folio),
      ("Commitment is in #{folio.folio_currency}, so its share called in #{currency} moves with the exchange rate" if @data.foreign?(folio)),
-     ("Had no part in #{missed_calls[folio.id].join(', ')}" if missed_calls[folio.id]), (NO_WORTH unless @values.worth(folio))].compact
+     ("Had no part in #{missed_calls[folio.id].join(', ')}" if missed_calls[folio.id]), worth_note(folio),
+     unmarked_note([folio])].compact
+  end
+
+  def worth_note(folio)
+    unless @values.worth(folio)
+      problem = @values.problem(folio)
+      return problem ? "What it is worth is not given: #{problem}" : NO_WORTH
+    end
+
+    day_note(folio.fund_id)
+  end
+
+  # Which day the worth is of, when it is not simply that of the newest return
+  def day_note(fund_id)
+    day = date(@values.dates[fund_id])
+    case @values.day_kind(fund_id)
+    when :no_return then "No return is stored, so the worth is of #{day}, the newest day with values"
+    when :other_day then "The worth is of #{day}, the newest day with values; the newest stored return is of #{date(@values.return_day(fund_id))}, a day without them"
+    when :older then "The worth is of #{day}, the day of the newest stored return. Values were also stored later, to #{date(@values.newest_value_day(fund_id))}"
+    end
   end
 end

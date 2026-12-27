@@ -9,6 +9,7 @@ class FundFeeBills
   ROUNDING_CENTS = 100
   # Bills looked up in one query for their shares
   BATCH = 500
+  AGAIN = /\A(?:fs|quarterly|ytd|since inception)\b|\b(?:un)?apportioned\b/i
 
   # @param dates [Range<Date>]
   # @param words [String, nil] only bills with this in their name
@@ -25,7 +26,7 @@ class FundFeeBills
       left = cents.to_d - shared
       left = 0.to_d if left.abs <= ROUNDING_CENTS
       # A management fee entered as a bill: what was shared of it is already read as the investors' fee entries, so only the rest is a bill here
-      if @words.blank? && fee_bill?(name)
+      if @words.blank? && fee_bill?(fund, name)
         next if left.zero?
 
         shared = 0.to_d
@@ -37,10 +38,20 @@ class FundFeeBills
 
   def unshared = all.select { |bill| bill[:left].nonzero? }
 
-  def fee_bill?(name) = @data.fee?(name) || @data.tax?(name)
+  # A bill for the management fee itself: another with these words in its name ("Reinvestments: Investment Management Fee") is a bill like any other
+  def fee_bill?(fund, name) = (@data.fee?(name) || @data.tax?(name)) && (@data.choice.counted?(fund, name) || @data.choice.plain?(fund, name))
+
+  # Fund-level rows left out of the bills, by name: copies of a figure over a period, and a bill split up again in another step
+  def left_out = bills && @left_out
 
   # [bill id, folio id, cents], of the bills listed
-  def by_folio = @by_folio ||= in_batches { |entries| entries.group(:parent_id, :capital_commitment_id).sum(:amount_cents).map { |(bill, folio), cents| [bill, folio, cents.to_d] } }
+  def by_folio
+    @by_folio ||= in_batches do |entries, some|
+      kept = kept_copies(entries, some)
+      entries.where(name: kept.values.map(&:first).uniq).group(:parent_id, :capital_commitment_id, :name, :reporting_date).sum(:amount_cents)
+             .filter_map { |(bill, folio, *copy), cents| [bill, folio, cents.to_d] if kept[bill] == copy }
+    end
+  end
 
   private
 
@@ -49,16 +60,30 @@ class FundFeeBills
     @bills ||= begin
       entries = ::AccountEntry.unscope(:order).where(fund_id: @data.funds.keys, generated: [false, nil], reporting_date: @dates, deleted_at: nil, capital_commitment_id: nil).not_cumulative.where("account_entries.entry_type LIKE ?", "%expense%")
       entries = entries.where("LOWER(account_entries.name) LIKE ?", "%#{ActiveRecord::Base.sanitize_sql_like(@words)}%") if @words.present?
-      entries.order(:reporting_date, :id).pluck(:id, :fund_id, :name, :entry_type, :reporting_date, :amount_cents)
+      again, own = entries.order(:reporting_date, :id).pluck(:id, :fund_id, :name, :entry_type, :reporting_date, :amount_cents).partition { |row| row[2].to_s.match?(AGAIN) }
+      @left_out = again.map(&:third).uniq
+      own
     end
   end
 
   # bill id => what its shares come to
-  def shares = @shares ||= in_batches { |entries| entries.group(:parent_id).sum(:amount_cents).to_a }.to_h
+  def shares = @shares ||= in_batches { |entries, some| copies(entries).then { |sums| kept_copies(entries, some).map { |bill, copy| [bill, sums[[bill, *copy]]] } } }.to_h
+
+  # One bill may be shared out under more names than one ("Apportioned ...", then its own), and again at every run date: one set of shares is read
+  # @return [Hash{Integer => Array(String, Date)}] bill id => the name and day read: the bill's own name and day first, else the latest
+  def kept_copies(entries, some)
+    own = some.to_h { |id, _, name, _, day, _| [id, [name.to_s, day]] }
+    copies(entries).keys.group_by(&:first).to_h do |bill, keys|
+      [bill, keys.map { |key| key.drop(1) }.max_by { |name, day| [name.to_s.casecmp?(own[bill].first) ? 1 : 0, day == own[bill].last ? 1 : 0, day] }]
+    end
+  end
+
+  def copies(entries) = (@copies ||= {})[entries.to_sql] ||= entries.group(:parent_id, :name, :reporting_date).sum(:amount_cents)
 
   def in_batches
     bills.each_slice(BATCH).flat_map do |some|
-      yield ::AccountEntry.unscope(:order).where(parent_type: "AccountEntry", parent_id: some.map(&:first), fund_id: some.map(&:second).uniq, reporting_date: @dates, deleted_at: nil).not_cumulative.where.not(capital_commitment_id: nil)
+      entries = ::AccountEntry.unscope(:order).where(parent_type: "AccountEntry", parent_id: some.map(&:first), fund_id: some.map(&:second).uniq, reporting_date: @dates, deleted_at: nil).not_cumulative.where.not(capital_commitment_id: nil)
+      yield entries, some
     end
   end
 end

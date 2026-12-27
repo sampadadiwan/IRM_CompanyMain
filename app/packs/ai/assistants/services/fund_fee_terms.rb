@@ -29,7 +29,7 @@ class FundFeeTerms < FundFeeView
     return "Pays no management fee and no carry" if unit.fee.zero? && unit.carry.zero? && own.nil?
 
     sentence((NO_HURDLE if unit.carry.positive? && unit.hurdle.nil?), ("The performance fee is this class's own term, not carry" if own),
-             (NO_TAX_RULE if unit.fee.positive? && !data.taxed?(unit.fund_id)))
+             (NO_TAX_RULE if unit.fee.positive? && !data.unknown_fee?(unit.fund_id) && !data.taxed?(unit.fund_id)))
   end
 
   # What the rate is taken of, read from the words of the fund's own rule; nil when they do not say
