@@ -101,7 +101,7 @@ HTMLFormElement.prototype.submit = function () {
   return nativeSubmit.call(this)
 }
 
-// Same page = same path and same query apart from ?tab= (the history entries tabs_controller adds); the hash
+// Same page = same path and same query apart from ?tab= / &subtab= (the history entries tabs_controller adds); the hash
 // is ignored. Path alone is not enough: the KYC doc-first upload screen is /investor_kycs/197/edit and the
 // form it leads to is /investor_kycs/197/edit?skip_doc_first=true — Back from the form leaves the form
 function samePage(url) {
@@ -110,6 +110,7 @@ function samePage(url) {
   if (there.pathname !== here.pathname) return false
   for (const query of [there.searchParams, here.searchParams]) {
     query.delete("tab")
+    query.delete("subtab")
     query.sort()
   }
   return there.searchParams.toString() === here.searchParams.toString()
