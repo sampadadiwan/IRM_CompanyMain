@@ -86,7 +86,7 @@
       <button type="button" class="btn-close ms-3" data-bs-dismiss="modal" aria-label="<%= t_common(:cancel) %>"></button>
     </div>
 
-    <%# The tabs: the key pressed picks the one shown first (T → Task, N → Note, E → Event, D → Document) %>
+    <%# The tabs: the key pressed picks the one shown first (Alt+T → Task, Alt+N → Note, Alt+E → Event, Alt+D → Document) %>
     <%# Light underline tabs (Bootstrap nav-underline); the theme's nav-pills are 160px wide each
         (custom/scaffolds.scss). Each tab's key is a subtle badge next to its name, and the selected
         tab's underline takes the same colour (.quick-capture-tabs, custom/navigation.scss). %>
@@ -96,8 +96,8 @@
           <button type="button" role="tab" id="quick_capture_<%= tab %>_tab"
                   class="nav-link pb-2 <%= 'active' if tab == @tab %>" aria-selected="<%= tab == @tab %>"
                   style="--quick-capture-color: var(--bs-<%= QuickCaptureHelper::QUICK_CAPTURE_COLORS.fetch(tab) %>);"
-                  aria-controls="quick_capture_<%= tab %>_form" aria-keyshortcuts="<%= tab.first %>"
-                  title="<%= t('quick_capture.tabs.key_hint', key: tab.first.upcase) %>"
+                  aria-controls="quick_capture_<%= tab %>_form" aria-keyshortcuts="<%= quick_capture_key(tab) %>"
+                  title="<%= t('quick_capture.tabs.key_hint', key: quick_capture_key(tab)) %>"
                   data-quick-capture-target="tabButton" data-tab="<%= tab %>"
                   data-action="quick-capture#switchTab" data-quick-capture-tab-param="<%= tab %>">
             <%= t("quick_capture.tabs.#{tab}") %>

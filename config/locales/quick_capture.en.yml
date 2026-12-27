@@ -5,7 +5,7 @@ en:
   quick_capture:
     menu:
       button: "Quick add"
-      tooltip: "Quick add - press T for a task, N for a note, E for an event, D for a document, Q for Quick view"
+      tooltip: "Quick add - press Alt+T for a task, Alt+N for a note, Alt+E for an event, Alt+D for a document, Q for Quick view"
       add_task: "Add task"
       add_note: "Add note"
       add_event: "Add event"
@@ -33,7 +33,7 @@ en:
           zero: "none open"
           one: "1 open"
           other: "%{count} open"
-        empty: "No open tasks. Press T to add one."
+        empty: "No open tasks. Press Alt+T to add one."
         due: "Due %{date}"
         no_due: "No due date"
         hint: "Open tasks on this record, due soonest first; tasks with no due date last"
@@ -48,7 +48,7 @@ en:
           zero: "none"
           one: "1 note"
           other: "%{count} notes"
-        empty: "No notes yet. Press N to add one."
+        empty: "No notes yet. Press Alt+N to add one."
         hint: "The latest notes on this record, by their date"
         see_all_hint: "All of this record's notes"
       events:
@@ -57,7 +57,7 @@ en:
           zero: "none"
           one: "1 upcoming"
           other: "%{count} upcoming"
-        empty: "Nothing coming up. Press E to add an event."
+        empty: "Nothing coming up. Press Alt+E to add an event."
         hint: "Events still to come or happening now, soonest first"
         see_all_hint: "This record's calendar"
         now: "Now"
@@ -67,14 +67,14 @@ en:
           zero: "none"
           one: "1 document"
           other: "%{count} documents"
-        empty: "No documents yet. Press D to add one."
+        empty: "No documents yet. Press Alt+D to add one."
         hint: "The latest documents added to this record that you can open; templates are left out"
         see_all_hint: "This record's Documents tab"
       deadlines:
         title: "Fund deadlines - next 30 days"
         hint: "Capital call due dates, distributions, obligations and compliance dates from the fund's records"
     title: "Quick add"
-    title_hint: "Press T (task), N (note) or E (event) on any page, or D (document) on a record's page, to open this. Ctrl+Enter (⌘+Enter on a Mac) saves, Esc closes. What you typed moves with you when you switch tabs."
+    title_hint: "Press Alt+T (task), Alt+N (note) or Alt+E (event) on any page, or Alt+D (document) on a record's page, to open this. Ctrl+Enter (⌘+Enter on a Mac) saves, Esc closes. What you typed moves with you when you switch tabs."
     tabs:
       label: "What to add"
       key_hint: "Shortcut: %{key}"

@@ -15,7 +15,7 @@ Feature: Quick Capture security - the popup and its saves never reach records th
   @security
   Scenario: X2 A task aimed at another firm's fund is refused
     When I visit the fund page
-    And I press the key "t"
+    And I press the key "Alt+t"
     And I type the quick task "Peek at Gamma"
     And I point the popup at the other firm's fund behind the screen
     And I click "Add task" in the popup
@@ -58,7 +58,7 @@ Feature: Quick Capture security - the popup and its saves never reach records th
     Given my firm also has the fund "Delta Fund" that I cannot open
     And I am signed in as an employee with access to the fund only
     When I visit the fund page
-    And I press the key "n"
+    And I press the key "Alt+n"
     And I type the quick note "Peek at Delta"
     And I point the note at the fund I cannot open behind the screen
     And I click "Add note" in the popup
@@ -70,7 +70,7 @@ Feature: Quick Capture security - the popup and its saves never reach records th
   @security
   Scenario: X6 An event aimed at another firm's fund is refused
     When I visit the fund page
-    And I press the key "e"
+    And I press the key "Alt+e"
     And I fill the quick event "Peek at Gamma" in 2 days at "11:00"
     And I point the event at the other firm's fund behind the screen
     And I click "Add event" in the popup
@@ -94,7 +94,7 @@ Feature: Quick Capture security - the popup and its saves never reach records th
   @security
   Scenario: DOC-X5 A document aimed at another firm's fund is refused
     When I visit the fund page
-    And I press the key "d"
+    And I press the key "Alt+d"
     And I choose the quick document file "CashFlow.xlsx"
     And I point the document at the other firm's fund behind the screen
     And I click "Add document" in the popup
@@ -107,7 +107,7 @@ Feature: Quick Capture security - the popup and its saves never reach records th
   Scenario: DOC-X6 A document aimed at another firm's folder is refused
     Given the fund has the documents subfolder "LPAC"
     When I visit the fund page
-    And I press the key "d"
+    And I press the key "Alt+d"
     And I choose the quick document file "CashFlow.xlsx"
     And I point the document at the other firm's folder behind the screen
     And I click "Add document" in the popup
