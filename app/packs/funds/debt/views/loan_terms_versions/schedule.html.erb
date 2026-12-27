@@ -4,7 +4,7 @@
   <div class="row mb-3">
     <%= render NumberStatsComponent.new(path: nil, amount: loan_money(@lines.sum(&:interest), @loan.currency), subtitle: "Interest", progress_bar_color: "success", text_info: "percentage", fs_size: 4, tooltip: "Across #{pluralize(@lines.size, 'payment')}", css_class: "col-12 col-md-6 col-xl-3") %>
     <%= render NumberStatsComponent.new(path: nil, amount: loan_money(@lines.sum(&:principal), @loan.currency), subtitle: "Principal", progress_bar_color: "primary", text_info: "cash", fs_size: 4, tooltip: "The loan coming back, with any interest that was added to it", css_class: "col-12 col-md-6 col-xl-3") %>
-    <%= render NumberStatsComponent.new(path: nil, amount: loan_money(@lines.sum(&:total), @loan.currency), subtitle: "Total received", progress_bar_color: "info", text_info: "sum", fs_size: 4, tooltip: "Interest, principal and fees", css_class: "col-12 col-md-6 col-xl-3") %>
+    <%= render NumberStatsComponent.new(path: nil, amount: loan_money(@lines.sum(&:total), @loan.currency), subtitle: "Total to be received", progress_bar_color: "info", text_info: "sum", fs_size: 4, tooltip: "Interest, principal and fees", css_class: "col-12 col-md-6 col-xl-3") %>
     <%= render NumberStatsComponent.new(path: nil, amount: (@yearly_return ? loan_pct(@yearly_return) : "–"), subtitle: "Yearly return if paid in full", progress_bar_color: "warning", text_info: "chart-line", fs_size: 4, tooltip: "Counts interest being reinvested, and assumes the whole loan is lent on the first day", css_class: "col-12 col-md-6 col-xl-3") %>
   </div>
   <div class="row"><div class="col-12"><div class="card shadow-sm border-0 mb-3"><div class="card-body">

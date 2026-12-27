@@ -30,7 +30,8 @@
   <div class="card shadow-sm border-0 mb-4" id="loan_decisions_card"><div class="card-body">
     <h5 class="mb-3">Past decisions<%= loan_tip("Every suggestion and request that was decided, newest first. They are never deleted") %></h5>
     <% if closed.any? %>
-      <div class="table-responsive"><table class="table table-bordered align-middle mb-0" id="loan_decisions">
+      <%# position-relative: without it the hidden header text makes the whole page slide sideways on a phone %>
+      <div class="table-responsive position-relative"><table class="table table-bordered align-middle mb-0" id="loan_decisions">
         <thead><tr><th>Decision</th><th>Result</th><th>Reason</th><th>Decided</th><th><span class="visually-hidden">Action</span></th></tr></thead>
         <tbody>
           <% closed.each do |decision| %>

@@ -2,12 +2,8 @@
 <% shown = @version || @latest %>
 <div class="card shadow-sm border-0 mb-4"><div class="card-body" id="loan_terms">
   <h5 class="mb-3">Terms, version <%= shown.version_no %> <span class="badge bg-<%= c = { "submitted" => "warning", "active" => "success" }.fetch(shown.status, "secondary") %>-subtle text-<%= c %>"><%= shown.status_label %></span></h5>
-  <% if shown.uploaded? %>
-    <p>The payments come from the list your team uploaded.</p>
-  <% else %>
-    <p><%= LoanTermsDescriber.call(shown.terms, currency: @loan.currency).join(" ") %></p>
-  <% end %>
-  <div class="table-responsive mb-4"><table class="table table-bordered align-middle mb-0">
+  <%= render "loan_terms_versions/in_words", version: shown, currency: @loan.currency %>
+  <div class="table-responsive mt-3 mb-4"><table class="table table-bordered align-middle mb-0">
     <tbody><% loan_terms_rows(shown, @loan.currency).each do |label, value| %><tr><td class="w-25"><%= label %></td><td><%= value %></td></tr><% end %></tbody>
   </table></div>
   <h5 class="mb-3">Versions</h5>

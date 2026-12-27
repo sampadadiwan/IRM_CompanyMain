@@ -1,5 +1,5 @@
 <%# Default: the date interest stops counting. Locals: form, loan, decision. The figures below are redrawn as it changes %>
-<p id="default_now"><%= loan.borrower_name %> is <strong><%= loan.credit_label %></strong>.
+<p id="default_now"><%= loan.borrower_name %> <%= loan_status_phrase(loan) %>.
   <% if loan.overdue_cents.positive? %><%= loan_money(loan.overdue_cents, loan.currency) %> has been overdue since <%= l(loan.oldest_unpaid_on) %>, <%= pluralize(loan_days_late(loan), "day") %>.<% else %>Nothing is overdue.<% end %></p>
 <div class="row" data-controller="loan-credit-preview" data-loan-credit-preview-url-value="<%= new_loan_loan_credit_decision_path(loan, kind: "default") %>" data-loan-credit-preview-summary-value="loan_default_summary"
      data-action="input->loan-credit-preview#changed change->loan-credit-preview#changed">

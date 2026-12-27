@@ -1,0 +1,16 @@
+<%# What an agent did, what came out and what is left to do, for any agent's page. Locals: story (SupportAgentStory) %>
+<% icons = { done: ["ti-circle-check text-success", "Done"], skipped: ["ti-circle-minus text-muted", "Not needed"], problem: ["ti-alert-triangle text-warning", "Look at this"] } %>
+<div class="card shadow-sm border-0 mb-3" id="agent_story"><div class="card-body">
+  <h5 class="mb-1">What the <%= story.agent_name %> agent did</h5>
+  <p class="mb-3" id="agent_story_result"><%= story.result %></p>
+  <ol class="row g-3 list-unstyled mb-0">
+    <% story.steps.each do |step| %>
+      <% icon, label = icons.fetch(step.state) %>
+      <li class="col-12 col-lg-6 d-flex gap-2" data-story-step="<%= step.state %>">
+        <i class="ti <%= icon %> mt-1" role="img" aria-label="<%= label %>"></i>
+        <div><%= step.title %><div class="text-muted"><%= step.text %></div></div>
+      </li>
+    <% end %>
+  </ol>
+  <% if story.todo.present? %><div class="alert alert-info mt-3 mb-0" id="agent_story_todo"><strong>What to do now:</strong> <%= story.todo %></div><% end %>
+</div></div>

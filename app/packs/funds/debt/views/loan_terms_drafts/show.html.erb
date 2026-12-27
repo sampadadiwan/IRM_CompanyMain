@@ -43,6 +43,7 @@
     <div class="alert alert-warning" id="partly_modelled"><span class="badge bg-warning-subtle text-warning">Partly modelled</span> Something that was agreed changes the payments but isn't calculated.</div>
   <% end %>
 
+  <% if !running && @draft.current_round_no.positive? %><%= render "support_agents/agent_story", story: loan_setup_story(@draft, blockers:, editable: @editable) %><% end %>
   <div class="row">
     <div class="col-lg-5">
       <%= render "loan_terms_drafts/sentences", draft: @draft, editable: @editable && !running %>

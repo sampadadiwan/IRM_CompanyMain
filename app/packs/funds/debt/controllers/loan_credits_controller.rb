@@ -15,7 +15,7 @@ class LoanCreditsController < ApplicationController
     authorize new_loan, :index?
     @figures = LoanCreditFigures.new(@fund, user: current_user)
     @view = params[:view].presence_in(VIEWS.keys) || "watchlist"
-    loan_breadcrumbs
+    loan_breadcrumbs("Credit")
   end
 
   # set_loan has authorized it

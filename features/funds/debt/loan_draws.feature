@@ -27,7 +27,7 @@ Feature: Loan draws
     Given "Nila Foods" has the approved loan "12% loan" of 80000000 from "2027-01-01" to "2030-01-01" at 12
     And 50000000 was lent on "2027-01-01"
     When I record a draw of 30000000 on "15/02/2027"
-    Then the payment due "01/04/2027" is "Due" for "₹19,50,000.00"
+    Then the payment due "01/04/2027" is "Not due yet" for "₹19,50,000.00"
 
   # E1, E2, E3
   Scenario: E1 Lending more doesn't undo a lower valuation
@@ -121,7 +121,7 @@ Feature: Loan draws
     And the loan shows Outstanding "₹7,00,00,000.00" and Left to lend "₹1,00,00,000.00"
     And the holding has 1 purchase, for 70000000
     And the loan's value is "₹7,00,00,000.00"
-    And the payment due "01/04/2027" is "Due" for "₹24,50,000.00"
+    And the payment due "01/04/2027" is "Not due yet" for "₹24,50,000.00"
     And the loan's History shows "Wrong amount typed"
 
   # H33

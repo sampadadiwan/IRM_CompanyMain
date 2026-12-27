@@ -8,6 +8,7 @@
         CapHive added it for interest or fees paid by <%= maker.loan.borrower_name %> on <%= l(maker.received_on) %>, with any tax withheld.
         If it were changed here, the loan would show one amount as received while the fund's income showed another.
         <strong>To undo it, open the loan and choose Reverse beside the receipt.</strong> Reverse undoes the whole receipt: its income, any sale it made, and the payments it settled.
+        <div class="small mt-2"><%= loan_guide_link("purchases-sales-and-income-made-by-a-loan") %></div>
       <% end %>
     <% else %>
       <%= render "loan_draws/locked_unopened", fund: @portfolio_cashflow.fund %>

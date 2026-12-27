@@ -1,23 +1,24 @@
-<%# Loans that need watching, worst first (mock: credit.html, Watchlist). Locals: fund, loans %>
+<%# Loans that need watching, worst first (mock: credit.html, Watchlist). px-3: narrower cells, so the buttons fit on a
+    laptop. Locals: fund, loans %>
 <% rows = LoanWatchlist.new(loans).rows %>
 <div class="card shadow-sm border-0 mb-4" id="loan_watchlist"><div class="card-body">
   <h5 class="mb-3">Watchlist<%= loan_tip("Loans on Watch, in default or restructured, those with a status to decide, and those with a covenant in breach") %></h5>
   <% if rows.any? %>
-    <div class="table-responsive"><table class="table table-bordered align-middle mb-0">
+    <div class="table-responsive position-relative"><table class="table table-bordered align-middle mb-0">
       <thead><tr>
-        <th>Borrower</th><th>Status<%= loan_tip("CapHive only suggests a status. A person decides") %></th><th>Why</th><th class="text-end">Outstanding<%= loan_tip("Principal still owed") %></th>
-        <th class="text-end">Value<%= loan_tip("Latest value of the fund’s holding, in #{fund.currency}") %></th><th>What to do next</th><th></th>
+        <th class="px-3">Borrower</th><th class="px-3">Status<%= loan_tip("CapHive only suggests a status. A person decides") %></th><th class="px-3">Why</th><th class="px-3 text-end">Outstanding<%= loan_tip("Principal still owed") %></th>
+        <th class="px-3 text-end">Value<%= loan_tip("Latest value of the fund’s holding, in #{fund.currency}") %></th><th class="px-3">What to do next</th><th class="px-3"></th>
       </tr></thead>
       <tbody>
         <% rows.each do |row| %>
           <tr id="watchlist_<%= row.loan.id %>">
-            <td><%= link_to row.loan.borrower_name, loan_path(row.loan, tab: "credit-tab"), data: { turbo_frame: "_top" } %><div class="text-muted"><%= row.loan.name %></div></td>
-            <td><%= loan_watchlist_badge(row) %></td>
-            <td><%= loan_watchlist_why(row) %><% if row.decision&.suggested? && row.decision.reason.present? %><div class="text-muted"><%= row.decision.reason %></div><% end %></td>
-            <td class="text-end"><%= loan_money(row.loan.outstanding_cents, row.loan.currency) %></td>
-            <td class="text-end"><%= loan_money(row.value_cents, fund.currency) %><% if (share = loan_watchlist_share(row, fund)) %><div class="text-muted"><%= share %></div><% end %></td>
-            <td><%= loan_watchlist_next(row) %></td>
-            <td><div class="d-flex gap-2"><%= safe_join(loan_watchlist_actions(row)) %></div></td>
+            <td class="px-3"><%= link_to row.loan.borrower_name, loan_path(row.loan, tab: "credit-tab"), data: { turbo_frame: "_top" } %><div class="text-muted"><%= row.loan.name %></div></td>
+            <td class="px-3"><%= loan_watchlist_badge(row) %></td>
+            <td class="px-3"><%= loan_watchlist_why(row) %><% if row.decision&.suggested? && row.decision.reason.present? %><div class="text-muted"><%= row.decision.reason %></div><% end %></td>
+            <td class="px-3 text-end"><%= loan_money(row.loan.outstanding_cents, row.loan.currency) %></td>
+            <td class="px-3 text-end"><%= loan_money(row.value_cents, fund.currency) %><% if (share = loan_watchlist_share(row, fund)) %><div class="text-muted"><%= share %></div><% end %></td>
+            <td class="px-3"><%= loan_watchlist_next(row) %></td>
+            <td class="px-3"><div class="d-flex flex-column align-items-start gap-2"><%= safe_join(loan_watchlist_actions(row)) %></div></td>
           </tr>
         <% end %>
       </tbody>

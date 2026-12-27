@@ -54,27 +54,28 @@
 <% end %>
 
 <% if @dues.any? %>
-  <div class="table-responsive">
+  <%# position-relative: without it the hidden header text makes the whole page slide sideways on a phone %>
+  <div class="table-responsive position-relative">
     <table class="table table-bordered align-middle" id="dues">
       <thead><tr>
-        <th>Due on</th><th>Borrower</th><th class="text-end">Due</th>
-        <th class="text-end">Received<%= loan_tip("Cash plus tax withheld") %></th><th class="text-end">Unpaid</th>
-        <th class="text-end">Days late<%= loan_tip("From the due date to the day it was paid in full, or to today") %></th><th>Status</th>
-        <% if loan_editor? %><th><span class="visually-hidden">Action</span></th><% end %>
+        <th class="px-3">Due on</th><th class="px-3">Borrower</th><th class="px-3 text-end">Due</th>
+        <th class="px-3 text-end">Received<%= loan_tip("Cash plus tax withheld") %></th><th class="px-3 text-end">Unpaid</th>
+        <th class="px-3 text-end">Days late<%= loan_tip("From the due date to the day it was paid in full, or to today") %></th><th class="px-3">Status</th>
+        <% if loan_editor? %><th class="px-3"><span class="visually-hidden">Action</span></th><% end %>
       </tr></thead>
       <tbody>
         <% @dues.each do |due| %>
           <% loan = due.loan %>
           <% waiting = due.state == "waiting_for_rate" %>
           <tr id="<%= dom_id(due) %>">
-            <td><%= l(due.due_on) %></td>
-            <td><%= link_to loan.borrower_name, loan_path(loan) %><div class="text-muted"><%= loan.name %> · <%= loan_due_for(due) %></div></td>
-            <td class="text-end"><%= waiting ? "–" : loan_money(due.total_cents, loan.currency) %></td>
-            <td class="text-end"><%= loan_money(due.received_cents, loan.currency) %></td>
-            <td class="text-end"><%= waiting ? "–" : loan_money(due.unpaid_cents, loan.currency) %></td>
-            <td class="text-end"><%= waiting ? "–" : due.days_late(@on) %></td>
-            <td><%= loan_due_state(due, @on) %></td>
-            <% if loan_editor? %><td class="text-end"><%= loan_receipt_button(loan, return_to: "dues", due:) if loan_due_payable?(due) %></td><% end %>
+            <td class="px-3"><%= l(due.due_on) %></td>
+            <td class="px-3"><%= link_to loan.borrower_name, loan_path(loan) %><div class="text-muted"><%= loan.name %> · <%= loan_due_for(due) %></div></td>
+            <td class="px-3 text-end"><%= waiting ? "–" : loan_money(due.total_cents, loan.currency) %></td>
+            <td class="px-3 text-end"><%= loan_money(due.received_cents, loan.currency) %></td>
+            <td class="px-3 text-end"><%= waiting ? "–" : loan_money(due.unpaid_cents, loan.currency) %></td>
+            <td class="px-3 text-end"><%= waiting ? "–" : due.days_late(@on) %></td>
+            <td class="px-3"><%= loan_due_state(due, @on) %></td>
+            <% if loan_editor? %><td class="px-3 text-end"><%= loan_receipt_button(loan, return_to: "dues", due:) if loan_due_payable?(due) %></td><% end %>
           </tr>
         <% end %>
       </tbody>
@@ -85,9 +86,9 @@
         <% lines << [foreign.any? ? "All, in #{@fund.currency}" : "Total", @totals[:owed], @totals[:received], @totals[:unpaid], @fund.currency] %>
         <% lines.each do |label, owed, received, unpaid, currency| %>
           <tr class="fw-bold">
-            <td colspan="2"><%= label %><%= " (#{@pagy.count} payments, all pages)" if @pagy.pages > 1 && label == lines.last.first %></td>
-            <td class="text-end"><%= loan_money(owed, currency) %></td><td class="text-end"><%= loan_money(received, currency) %></td><td class="text-end"><%= loan_money(unpaid, currency) %></td>
-            <td colspan="<%= loan_editor? ? 3 : 2 %>"></td>
+            <td class="px-3" colspan="2"><%= label %><%= " (#{@pagy.count} payments, all pages)" if @pagy.pages > 1 && label == lines.last.first %></td>
+            <td class="px-3 text-end"><%= loan_money(owed, currency) %></td><td class="px-3 text-end"><%= loan_money(received, currency) %></td><td class="px-3 text-end"><%= loan_money(unpaid, currency) %></td>
+            <td class="px-3" colspan="<%= loan_editor? ? 3 : 2 %>"></td>
           </tr>
         <% end %>
       </tfoot>

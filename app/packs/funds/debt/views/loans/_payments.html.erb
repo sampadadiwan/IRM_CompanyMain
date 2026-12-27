@@ -7,7 +7,7 @@
       <table class="table table-bordered align-middle mb-0" id="loan_dues">
         <thead><tr>
           <th>Due on</th><th class="text-end">Interest</th><th class="text-end">Principal</th>
-          <% if @changed %><th class="text-end">Original<%= loan_tip("What the first approved schedule promised for this date") %></th><% end %>
+          <% if @changed %><th class="text-end">Original<%= loan_tip(loan_original_tip(@loan)) %></th><% end %>
           <th class="text-end"><%= @changed ? "Latest" : "Due" %></th><th class="text-end">Received</th><th>Status</th>
         </tr></thead>
         <tbody>
@@ -23,7 +23,7 @@
               <td><%= loan_due_badge(due, lent: @loan.loan_draws.any?) %><% if due.state == "paid" && !due.settled_without_money? %><div class="text-muted"><%= loan_timing(due.due_on, due.settled_on) %></div><% end %>
                 <% if due.kind == "charge" && due.settled_cents.zero? && can_record %><div class="mt-1"><button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancel_<%= dom_id(due) %>"><i class="ti ti-ban"></i> Cancel charge</button></div><% end %>
                 <% if due.state == "waiting_for_rate" && due.period_from <= Time.zone.today %><div class="text-muted"><%= @version.terms.dig("interest", "benchmark") %>, <%= l(due.period_from) %></div><% end %>
-                <% if due.estimated && due.state != "waiting_for_rate" %><span class="badge bg-info-subtle text-info" data-bs-toggle="tooltip" title="Worked out with the latest rate recorded. It is fixed when the period starts">Estimate</span><% end %></td>
+                <% if due.estimated && due.state != "waiting_for_rate" %><span class="badge bg-info-subtle text-info" tabindex="0" data-bs-toggle="tooltip" title="Worked out with the latest rate recorded. It is fixed when the period starts">Estimate</span><% end %></td>
             </tr>
           <% end %>
         </tbody>

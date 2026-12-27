@@ -1,6 +1,6 @@
 <% data_source = fund_loans_path(@fund, view: @view, **loan_screen_params) %>
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
-  <h1 class="h3 mb-0 text-gray-800">Loans<%= loan_tip("Every loan this fund has made, on what terms, and what is due") %></h1>
+  <h1 class="h3 mb-0 text-gray-800">Loan book<%= loan_tip("Every loan this fund has made, on what terms, and what is due") %></h1>
   <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
     <% if loan_editor? %>
       <%= link_to new_fund_loan_path(@fund), class: "btn btn-outline-primary d-inline-flex align-items-center", id: "add_loan" do %>
@@ -25,9 +25,9 @@
 <%= turbo_frame_tag "loans_grid_frame", target: "_top" do %>
   <div class="row mb-3" id="loan_stats">
     <%= render NumberStatsComponent.new(path: nil, amount: loan_money(@totals[:committed], @fund.currency), subtitle: "Loan amount", progress_bar_color: "info",
-                                        text_info: "file-text", fs_size: 4, tooltip: "What the loans listed were agreed for, in #{@fund.currency} at the latest exchange rates", css_class: "col-12 col-md-6 col-xl-3") %>
+                                        text_info: "file-text", fs_size: 4, tooltip: "The amounts in the loans' terms#{', drafts included' if @view == 'current'}, in #{@fund.currency} at the latest exchange rates", css_class: "col-12 col-md-6 col-xl-3") %>
     <%= render NumberStatsComponent.new(path: nil, amount: loan_money(@totals[:outstanding], @fund.currency), subtitle: "Outstanding", progress_bar_color: "primary",
-                                        text_info: "building-bank", fs_size: 4, tooltip: "Principal still owed on the loans listed, in #{@fund.currency} at the latest exchange rates", css_class: "col-12 col-md-6 col-xl-3") %>
+                                        text_info: "building-bank", fs_size: 4, tooltip: "Principal still owed: money lent and not repaid, with any interest added to the loan. In #{@fund.currency} at the latest exchange rates", css_class: "col-12 col-md-6 col-xl-3") %>
     <%= render NumberStatsComponent.new(path: nil, amount: loan_money(@totals[:undrawn], @fund.currency), subtitle: "Left to lend", progress_bar_color: "warning",
                                         text_info: "cash", fs_size: 4, tooltip: "Agreed but not yet lent, on approved loans, in #{@fund.currency}", css_class: "col-12 col-md-6 col-xl-3") %>
     <%= render NumberStatsComponent.new(path: nil, amount: loan_money(@totals[:value], @fund.currency), subtitle: "Value", progress_bar_color: "success",

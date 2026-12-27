@@ -14,6 +14,8 @@
     </div>
   </div>
 
+  <p class="text-muted" id="close_frequency">Periods close <%= LoanSetting::CLOSE_FREQUENCY_LABELS.fetch(@setting.close_frequency).downcase_first %>.<% if loan_editor? %> Change this in Loan settings, on <%= link_to "Credit", fund_loan_credit_path(@fund, **loan_screen_params), data: { turbo_frame: params[:embedded].present? ? "loans_screen_frame" : "_top" } %>.<% end %></p>
+
   <% if @period.nil? || (@figures.empty? && @close.nil?) %>
     <div class="card mb-3"><div class="card-body"><%= empty_state("No loan had anything owed or earned in this period.", icon: "lock-check", compact: true, hint: "A period can be closed once money has been lent.") %></div></div>
   <% else %>
@@ -27,13 +29,15 @@
       <% end %>
     <% end %>
 
+    <% upto = l(loan_close_figures_on(@period, @close)) %>
+    <% if loan_close_running?(@period, @close) %><div class="alert alert-info" id="close_running"><i class="ti ti-info-circle"></i> This period is still running. Figures are up to <%= upto %> and will change until it ends.</div><% end %>
     <div class="row mb-3" id="loan_close_cards">
       <%= render NumberStatsComponent.new(path: nil, amount: money.(@totals[:income] + @totals[:discount]), subtitle: "Income of the period", progress_bar_color: "success", text_info: "coins", fs_size: 4, css_class: "col-12 col-md-4",
                                           tooltip: "Interest and fees earned in the period, received or not, and discount earned") %>
       <%= render NumberStatsComponent.new(path: nil, amount: money.(@totals[:receivable]), subtitle: "Interest receivable", progress_bar_color: "warning", text_info: "hourglass", fs_size: 4, css_class: "col-12 col-md-4",
-                                          tooltip: "Interest earned and not received by #{l(@period.last)}. It joins the fund's value when the period is closed") %>
-      <%= render NumberStatsComponent.new(path: nil, amount: money.(@totals[:value]), subtitle: "Value of the loans", progress_bar_color: "primary", text_info: "scale", fs_size: 4, css_class: "col-12 col-md-4",
-                                          tooltip: "What the fund says its loans are worth on #{l(@period.last)}, without interest receivable") %>
+                                          tooltip: "Interest earned and not received by #{upto}. It joins the fund's value when the period is closed") %>
+      <%= render NumberStatsComponent.new(path: nil, amount: loan_close_value_text(@figures, @totals, @fund.currency), subtitle: "Value of the loans", progress_bar_color: "primary", text_info: "scale", fs_size: 4, css_class: "col-12 col-md-4",
+                                          tooltip: loan_close_value_tip(@figures, @period)) %>
     </div>
 
     <% if @close.nil? || @close.draft? || @close.submitted? %><%= render "loan_period_closes/checklist" %><% else %><%= render "loan_period_closes/closed" %><% end %>

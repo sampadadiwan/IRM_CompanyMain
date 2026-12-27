@@ -5,13 +5,16 @@
     <h5 class="mb-3">Send for approval<% if @version.partly_modelled? %> <span class="badge bg-warning-subtle text-warning">Partly modelled</span><%= loan_tip("Something that was agreed changes the payments but isn't calculated") %><% end %></h5>
     <p id="who_approves">
       <% if @approvers.any? %><%= @approvers.first(5).to_sentence(last_word_connector: " or ", two_words_connector: " or ") %> can approve these terms.
+        <%= @version.version_no == 1 ? "Nothing can be lent" : "The current terms apply" %> until <%= @approvers.one? ? "they approve" : "one of them approves" %>.
       <% else %>Nobody can approve these terms yet. Ask your company admin to give someone the Approver role and edit access to this fund.<% end %>
     </p>
+    <h6>In plain words</h6>
+    <div class="mb-3" id="terms_in_words"><%= render "loan_terms_versions/in_words", version: @version, currency: @loan.currency %></div>
     <div class="table-responsive"><table class="table table-bordered align-middle mb-0"><tbody>
       <tr><td class="w-25">Loan</td><td><%= @loan.borrower_name %>, <%= @loan.name %></td></tr>
       <% if @version.version_no > 1 %><tr><td>Applies from</td><td><%= l(@version.effective_from) %></td></tr><% end %>
       <% loan_terms_rows(@version, @loan.currency).each do |label, value| %><tr><td><%= label %></td><td><%= value %></td></tr><% end %>
-      <tr><td>Total received</td><td><%= loan_money(@lines.sum(&:total), @loan.currency) %> in <%= pluralize(@lines.size, "payment") %></td></tr>
+      <tr><td>Total to be received</td><td><%= loan_money(@lines.sum(&:total), @loan.currency) %> in <%= pluralize(@lines.size, "payment") %></td></tr>
       <tr><td>Prepared by</td><td><%= @version.preparers.map(&:full_name).to_sentence %></td></tr>
     </tbody></table></div>
   </div></div></div></div>

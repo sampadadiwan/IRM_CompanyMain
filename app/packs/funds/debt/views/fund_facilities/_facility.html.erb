@@ -21,9 +21,10 @@
     <% end %>
   </div>
   <% if row.draws.any? %>
-    <div class="table-responsive"><table class="table table-bordered align-middle mb-0" id="draws_<%= dom_id(facility) %>">
-      <thead><tr><th>Drawn on</th><th class="text-end">Amount</th><th>Repay by</th><th>Repaid</th><th class="text-end">Still owed</th>
-        <th class="text-end">Days used<%= loan_tip("From the day it was drawn to the day all of it was repaid, or to today") %></th><th>Status</th><% if loan_editor? %><th><span class="visually-hidden">Action</span></th><% end %></tr></thead>
+    <%# position-relative: without it the hidden header text makes the whole page slide sideways on a phone %>
+    <div class="table-responsive position-relative"><table class="table table-bordered align-middle mb-0" id="draws_<%= dom_id(facility) %>">
+      <thead><tr><th class="px-3">Drawn on</th><th class="px-3 text-end">Amount</th><th class="px-3">Repay by</th><th class="px-3">Repaid</th><th class="px-3 text-end">Still owed</th>
+        <th class="px-3 text-end">Days used<%= loan_tip("From the day it was drawn to the day all of it was repaid, or to today") %></th><th class="px-3">Status</th><% if loan_editor? %><th class="px-3"><span class="visually-hidden">Action</span></th><% end %></tr></thead>
       <tbody><% row.draws.each do |draw| %><%= render "fund_borrowings/row", draw: %><% end %></tbody>
     </table></div>
   <% else %>

@@ -188,6 +188,10 @@ end
 
 Then('the report names {string} and says nothing is saved yet') do |borrower|
   expect(page).to have_css("#proposed_receipts a", text: borrower)
+  # The card says what the agent did, and what a person does next
+  expect(page).to have_css("#agent_story_result", text: "1 row of money coming in: 1 can be recorded (₹24,00,000.00)")
+  expect(page).to have_css("#agent_story [data-story-step='skipped']", text: "There was nothing to ask")
+  expect(page).to have_css("#agent_story_todo", text: "Tick the rows that are right")
   expect(page).to have_css(".badge", text: "Nothing is saved yet")
 end
 
@@ -248,6 +252,7 @@ When('I read {string} of {string} as a {string}') do |name, borrower, kind|
 end
 
 Then('{string} is proposed as {string} from page {int}, {string}') do |name, terms, number, quote|
+  expect(page).to have_css("#agent_story_result", text: "proposed from this document")
   row = la_proposal(name)
   [terms, "Page #{number}", "“#{quote}”"].each { |text| expect(row).to have_text(text) }
 end
@@ -329,6 +334,7 @@ When('I follow the latest review on the Loans overview') do
 end
 
 Then('the review lists {string} and {string} as late, linked to their loans') do |first, second|
+  expect(page).to have_css("#agent_story_result", text: "2 loans with late payments")
   links = all("#review_late tbody tr td:first-child a", count: 2).map { |a| [a.text, URI(a[:href]).path] }
   expect(links).to contain_exactly(*[first, second].map { |name| [name, loan_path(ln_loan_of(name))] })
 end

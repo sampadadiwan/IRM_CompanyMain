@@ -133,6 +133,9 @@ No arrow goes from an agent to a loan. Agents have no way to save, send or appro
 - **Describe in words:** as in design.md, laid out like the compliance "Describe in words" page.
 - **Read bank statement, Read a document:** a popup with the file, what is read, and what happens next. Then the framework's
   progress panel, then the report.
+- **What the agent did:** the card at the top of each report and of Describe in words: the result in one sentence, the steps
+  it took, and what to do now. Told from the saved run, with no query of its own. Any agent can use it (`SupportAgentStory`,
+  `support_agents/_agent_story`).
 - **Report page:** one table, one row per proposal: what, from where (the quote or the narration), a badge, one button.
 - Buttons are hidden when the agent is off for the firm. When it is on and the user can't edit, they aren't shown either.
 - Every figure from a document carries its page and quote. Text from a document is shown escaped.

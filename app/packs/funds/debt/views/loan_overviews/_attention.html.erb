@@ -27,10 +27,10 @@
               <% if item.kind.in?(%w[overdue due_soon]) && loan_editor? %>
                 <%= loan_receipt_button(item.loan, return_to: "overview") %>
               <% elsif item.loan.nil? %>
-                <%= link_to loan_feeder ? "Open" : item.action[:label], loan_feeder ? fund_loan_period_closes_path(@fund, **loan_screen_params) : item.action[:path], class: "btn btn-sm btn-outline-primary text-nowrap" %>
+                <%= link_to loan_feeder ? "Open" : loan_attention_button(item), loan_feeder ? fund_loan_period_closes_path(@fund, **loan_screen_params) : item.action[:path], class: "btn btn-sm btn-outline-primary text-nowrap" %>
               <% else %>
                 <%# From a feeder nothing can be changed, so every row only opens its loan %>
-                <%= link_to loan_feeder ? "Open loan" : item.action[:label], loan_feeder ? loan_path(item.loan) : item.action[:path], class: "btn btn-sm btn-outline-primary text-nowrap" %>
+                <%= link_to loan_feeder ? "Open loan" : loan_attention_button(item), loan_feeder ? loan_path(item.loan) : item.action[:path], class: "btn btn-sm btn-outline-primary text-nowrap" %>
               <% end %>
             </div>
           </div>

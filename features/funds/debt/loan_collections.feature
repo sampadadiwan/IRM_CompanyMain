@@ -128,7 +128,7 @@ Feature: Loan collections
     When I open Add a charge
     And I add a "Revenue share" charge of 3000000 due "30/06/2027", because "1% of revenue above ₹100 crore"
     Then the payment due "30/06/2027" is "Revenue share" for "₹30,00,000.00"
-    And the payment due "01/07/2027" is "Due" for "₹35,00,000.00"
+    And the payment due "01/07/2027" is "Not due yet" for "₹35,00,000.00"
     And the loan made no income
     Given today is "2027-06-30"
     When I record a receipt of 3000000 against the payment due "30/06/2027"
@@ -168,7 +168,7 @@ Feature: Loan collections
     And I add a "Other fee" charge of 100000 due "15/04/2027", because "Valuer's fee"
     And I change the rate to 15 from "01/04/2027" and Rahul approves it
     Then the payment due "15/04/2027" is "Other fee" for "₹1,00,000.00"
-    And the payment due "01/07/2027" is "Due" for "₹37,50,000.00"
+    And the payment due "01/07/2027" is "Not due yet" for "₹37,50,000.00"
 
   # E22 — Edge case: what is left stays late from its own date
   Scenario: E22 Part payment
@@ -209,11 +209,11 @@ Feature: Loan collections
     Then the receipt preview says "Later payments are worked out again on the smaller loan"
     When I save the receipt
     Then the loan shows Outstanding "₹9,00,00,000.00" and Left to lend "₹0.00"
-    And the payment due "01/07/2027" is "Due" for "₹31,50,000.00"
+    And the payment due "01/07/2027" is "Not due yet" for "₹31,50,000.00"
     And the holding has units for 90000000
     When I reverse the last receipt, because "Typed on the wrong loan"
     Then the loan shows Outstanding "₹10,00,00,000.00" and Left to lend "₹0.00"
-    And the payment due "01/07/2027" is "Due" for "₹35,00,000.00"
+    And the payment due "01/07/2027" is "Not due yet" for "₹35,00,000.00"
 
   # E26 — a payment list can't be worked out again
   Scenario: E26 Early repayment is refused for a payment list

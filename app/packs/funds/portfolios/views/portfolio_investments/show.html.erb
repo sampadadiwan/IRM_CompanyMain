@@ -11,6 +11,7 @@
         CapHive added it when <%= loan_money(maker.amount_cents, maker.loan.currency) %> was lent to <%= maker.loan.borrower_name %> on <%= l(maker.drawn_on) %>.
         If it were changed here, the loan would still show the full amount as owed while the fund's holding, value and returns showed something else.
         <strong>To change it, open the loan and choose Correct beside the draw.</strong> That updates both.
+        <div class="small mt-2"><%= loan_guide_link("purchases-sales-and-income-made-by-a-loan") %></div>
       <% end %>
     <% elsif maker.is_a?(LoanCreditDecision) %>
       <%# H57 %>
@@ -18,6 +19,7 @@
                  title: "This sale was created by a loan write-off, so it can't be edited or deleted here" do %>
         CapHive added it for no money when <%= loan_money(maker.amount_cents, maker.loan.currency) %> of principal owed by <%= maker.loan.borrower_name %> was written off on <%= l(maker.effective_on) %>. No money came in, so the cost of these units is a loss.
         <strong>To undo it, open the loan, then Credit. Under Past decisions, click Review beside the write-off, then Undo write-off.</strong> An approver can do that until more money arrives.
+        <div class="small mt-2"><%= loan_guide_link("purchases-sales-and-income-made-by-a-loan") %></div>
       <% end %>
     <% elsif maker.is_a?(LoanReceipt) && maker.non_cash? %>
       <%# H-C, H-E, X-J %>
@@ -26,6 +28,7 @@
         <% if @portfolio_investment.buy? %>CapHive added these shares when part of the loan to <%= maker.loan.borrower_name %> was swapped for them, from <%= l(maker.received_on) %>. You can still sell them.
         <% else %>CapHive added it for no money when part of the loan to <%= maker.loan.borrower_name %> was <%= maker.kind == "swapped" ? "swapped for shares" : "forgiven" %>, from <%= l(maker.received_on) %>.<% end %>
         <strong>To undo it, open the loan, then Credit. Under Past decisions, click Review beside the restructure, then Undo restructure.</strong> An approver can do that until another payment, draw or change is recorded on the loan.
+        <div class="small mt-2"><%= loan_guide_link("purchases-sales-and-income-made-by-a-loan") %></div>
       <% end %>
     <% elsif maker %>
       <%= render "loan_draws/locked", loan: maker.loan, id: "loan_sale_note",
@@ -33,6 +36,7 @@
         CapHive added it for principal repaid by <%= maker.loan.borrower_name %> on <%= l(maker.received_on) %>.
         If it were changed here, the loan would show one amount as repaid while the fund's holding, value and returns showed something else.
         <strong>To undo it, open the loan and choose Reverse beside the receipt.</strong> Reverse undoes the whole receipt: its sale, any income it made, and the payments it settled.
+        <div class="small mt-2"><%= loan_guide_link("purchases-sales-and-income-made-by-a-loan") %></div>
       <% end %>
     <% end %>
   <% end %>

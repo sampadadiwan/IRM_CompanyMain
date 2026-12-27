@@ -20,8 +20,10 @@
 <div class="row" data-controller="loan-terms" data-loan-terms-preview-url-value="<%= preview_loan_terms_version_path(version) %>" data-action="input->loan-terms#changed change->loan-terms#changed">
   <div class="col-lg-8">
     <%= render FormCard.new(title: "What was agreed?") do %>
+      <% describe = loan_describe_offered?(loan) %>
+      <p class="text-muted mb-2" id="ways_to_fill">Fill in the form<%= ", describe the loan in words," if describe %> or upload the payment list from the agreement.</p>
       <div class="d-flex flex-wrap justify-content-end gap-2 mb-3">
-        <% if loan_describe_offered?(loan) %><button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#describe_modal" id="describe_in_words"><i class="ti ti-sparkles"></i> Describe in words</button><% end %>
+        <% if describe %><button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#describe_modal" id="describe_in_words"><i class="ti ti-sparkles"></i> Describe in words</button><% end %>
         <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#payment_list_modal" id="open_payment_list"><i class="ti ti-upload"></i> Upload a payment list</button>
       </div>
       <%= form_with(model: version, url: loan_terms_version_path(version), scope: :loan_terms_version, method: :patch, id: "loan_terms_form", data: { loan_terms_target: "form" }, html: { novalidate: true }) do |form| %>
@@ -35,10 +37,10 @@
           <div class="col-md-6 form-group"><%= number.("principal", "face_value", label: "Loan amount (#{loan.currency})", tip: "The amount to be repaid, in full, e.g. 80000000", step: "0.01") %></div>
           <div class="col-md-6 form-group"><%= select.("interest", "frequency", label: "Interest is paid", choices: LoanTerms::FREQUENCY_LABELS.sort_by { |k, _| k == "quarterly" ? 0 : 1 }.to_h) %></div>
           <div class="col-md-6 form-group"><%= date.("issue_on", label: "First lent on", tip: "Payment dates are counted from this day") %></div>
-          <div class="col-md-6 form-group"><%= date.("maturity_on", label: "Matures on") %></div>
+          <div class="col-md-6 form-group"><%= date.("maturity_on", label: "Matures on", tip: "The day the last of the loan must be repaid") %></div>
         </div>
         <div data-controller="conditional-visibility">
-          <div class="row"><div class="col-md-6 form-group"><%= select.("interest", "type", label: "Rate type", choices: { "fixed" => "Fixed", "floating" => "Changes with a benchmark" }, data: source) %></div></div>
+          <div class="row"><div class="col-md-6 form-group"><%= select.("interest", "type", label: "Rate type", tip: "Fixed stays the same. A rate that changes with a benchmark (floating) is a published rate plus a margin, and changes when that rate does", choices: { "fixed" => "Fixed", "floating" => "Changes with a benchmark" }, data: source) %></div></div>
           <fieldset data-conditional-visibility-target="conditional" data-show-when="fixed">
             <div class="row"><div class="col-md-6 form-group"><%= number.("interest", "rate_pct", label: "Rate a year (%)") %></div></div>
           </fieldset>
@@ -52,7 +54,7 @@
           </fieldset>
         </div>
         <div data-controller="conditional-visibility">
-          <div class="row"><div class="col-md-6 form-group"><%= select.("repayment", "type", label: "Principal is repaid", choices: LoanTerms::REPAYMENTS, data: source) %></div></div>
+          <div class="row"><div class="col-md-6 form-group"><%= select.("repayment", "type", label: "Principal is repaid", tip: "When the borrower gives back the money lent, apart from interest", choices: LoanTerms::REPAYMENTS, data: source) %></div></div>
           <fieldset data-conditional-visibility-target="conditional" data-show-when="custom" class="mb-3">
             <label class="mb-2">Repayments<%= loan_tip("They must add up to the loan amount") %></label>
             <div data-loan-terms-target="rows" data-list="repayment">
@@ -78,7 +80,7 @@
             <div class="col-md-6 form-group"><%= number.("penal_rate_pct", label: "Penal rate on late payments (% a year)", tip: "Used to suggest a charge when a payment is late") %></div>
             <div class="col-md-6 form-group"><%= number.("grace_days", label: "Days of grace", tip: "A late payment asks for attention after this many days", step: "1") %></div>
             <div class="col-md-6 form-group"><%= select.("weekend_rule", label: "A payment date on a weekend", choices: { "keep" => "Stays on that date", "next_working_day" => "Moves to the next working day" }) %></div>
-            <div class="col-md-6 form-group"><%= form.label :seniority %><%= form.select :seniority, LoanTermsVersion::SENIORITIES, { include_blank: true }, class: "form-select" %></div>
+            <div class="col-md-6 form-group"><%= form.label :seniority do %>Seniority<%= loan_tip("Who is paid first if the borrower can't pay everyone") %><% end %><%= form.select :seniority, LoanTermsVersion::SENIORITIES, { include_blank: true }, class: "form-select" %></div>
             <div class="col-md-6 form-group"><%= form.label :security_note, "Security" %><%= form.text_field :security_note, class: "form-control", maxlength: 250, placeholder: "First charge on plant" %></div>
             <div class="col-md-6 form-group"><%= form.label :rating %><%= form.text_field :rating, class: "form-control", maxlength: 20, placeholder: "CARE A-" %></div>
             <div class="col-md-6 form-group"><%= form.label :source_reference, "Where it is agreed" %><%= form.text_field :source_reference, class: "form-control", maxlength: 250, placeholder: "Loan agreement, clause 4.2" %></div>
@@ -115,6 +117,6 @@
   </div>
   <div class="col-lg-4">
     <div class="card shadow mb-4"><div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">In plain words</h6></div>
-      <div class="card-body" id="plain_words" data-loan-terms-target="words"></div></div>
+      <div class="card-body" id="plain_words" data-loan-terms-target="words"><p class="text-muted mb-0">Your terms appear here as sentences. Check them against the agreement.</p></div></div>
   </div>
 </div>
