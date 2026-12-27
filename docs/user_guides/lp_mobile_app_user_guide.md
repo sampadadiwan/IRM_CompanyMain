@@ -24,7 +24,15 @@ This guide is written for investors (stakeholders) and for the fund-manager team
 
 ## What the App Does
 
-The app shows the same investments, with the same permissions, as the CapHive website — it never shows an investor more than the website would. It deliberately has only the screens an investor needs on the go: four tabs (**Home**, **Documents**, **Alerts**, **Profile**) and three detail screens (fund, capital call, document). Anything else — approvals, KYC forms, evergreen subscriptions and redemptions — opens the matching website page inside the app, already signed in.
+The app shows the same investments, with the same permissions, as the CapHive website — it never shows an investor more than the website would. It deliberately has only the screens an investor needs on the go: four tabs (**Home**, **Documents**, **Alerts**, **Profile**) and a screen for each thing you open from them. The rest opens the matching website page inside the app, already signed in.
+
+| In the app | On the website page, opened inside the app |
+|---|---|
+| Funds, with performance, portfolio and units where your fund manager shows them | A portfolio company's own page |
+| Capital calls and distributions, with their notices | Evergreen **Subscribe** and **Redeem** |
+| Documents and Digio signing | Filling in a KYC form |
+| Approvals: read and answer | Answering an approval that asks for extra details |
+| KYC status, and asking for changes | Deals and other alerts with no app screen |
 
 ```mermaid
 flowchart LR
@@ -32,7 +40,7 @@ flowchart LR
     GP --> P["…and a phone notification<br/>to the investor's phones"]
     P --> T["Investor taps it"]
     T --> S{"Has an app screen?"}
-    S -- "yes" --> A["Capital call / document /<br/>fund screen opens"]
+    S -- "yes" --> A["Capital call / distribution /<br/>approval / document / fund<br/>screen opens"]
     S -- "no" --> W["Website page opens<br/>in the app, signed in"]
 ```
 
@@ -50,7 +58,7 @@ flowchart LR
 ## Home
 
 - **The dial** shows how much of your total commitment has been called so far (for example *46% of ₹7.00 Cr called*), with **Called**, **Due** and **Distributed to you** below it.
-- **To do** lists unpaid capital calls (earliest due date first) and documents waiting for your signature. When there is nothing, it says *You're all caught up*.
+- **To do** lists unpaid capital calls (earliest due date first), approvals waiting for your answer and documents waiting for your signature. When there is nothing, it says *You're all caught up*.
 - **One fund manager at a time.** If you invest with more than one fund manager, the name at the top (for example *Arka Capital ▾*) is a picker — the same list as the fund manager dropdown on the website dashboard. Home, Documents and Alerts show only the fund manager you pick; the app remembers your choice. With one fund manager, its name is shown without a picker.
 - **One card per fund** (per folio) of that fund manager, with committed, called, due and distributed amounts — the same figures as the fund card on the website. Tap a card for the fund screen.
 
@@ -58,9 +66,19 @@ flowchart LR
 
 ## Funds and Capital Calls
 
-The fund screen shows the exact committed, called, received, due and distributed amounts, then three tabs: **Calls**, **Distributions** and **Documents**. Tap a call to open the capital call screen: the amount due, the due date, the status (**Pending**, **Paid**, **Overdue**) and **View call notice**. The call notice carries the payment instructions and the fund's bank details.
+The fund screen shows the exact committed, called, received, due and distributed amounts, then a list of sections, each opening its own screen: **Capital calls**, **Distributions** and **Documents**, plus **Portfolio** and **Units** when your fund manager shows them. A **Performance** card shows the main ratios when they are shared; tap it for all of them. Tap a call to open the capital call screen: the amount due, the due date, the status (**Pending**, **Paid**, **Overdue**) and **View call notice**. The call notice carries the payment instructions and the fund's bank details.
 
-For evergreen (open-ended) funds the fund screen shows value, units, NAV per unit and gain; **Subscribe** and **Redeem** open the website's wizard inside the app.
+For evergreen (open-ended) funds the fund screen shows value, units, NAV per unit and gain; **Subscribe** and **Redeem** open your commitment's website page inside the app, where you continue.
+
+Tap a distribution to see the gross amount, tax and deductions, the net amount, whether it is **Scheduled** or **Paid**, and **View distribution notice** once it is available.
+
+### Approvals
+
+An approval shows its title, due date, who it is for and its documents. Pick an answer, tap **Submit response** and confirm; it goes to your fund manager straight away. If the fund manager asks for extra details with the answer, the button is **Respond on the website** instead, and opens the form inside the app. After the due date an approval can only be read.
+
+### KYC
+
+**Profile → KYC** lists your KYCs with the fund manager you picked and their status. **Complete KYC** opens the form inside the app. On a submitted or verified KYC, **Updates required** asks your fund manager to re-open it.
 
 ---
 
@@ -110,10 +128,13 @@ The app always shows one fund manager at a time, like the fund manager dropdown 
 On the website, open the profile menu → **My Profile** and click [**Mobile Devices**](/users/mobile_devices). The button appears once you have signed in on at least one phone; the page lists each phone with its region, last use, notification setting and last delivery.
 
 **Where are capital calls in the app?**
-Unpaid calls appear in **To do** on **Home**. Every call, paid or not, is on the fund screen's **Calls** tab: tap the fund's card on **Home**, then tap a call to see the amount due, due date, status and call notice.
+Unpaid calls appear in **To do** on **Home**. Every call, paid or not, is under **Capital calls** on the fund screen: tap the fund's card on **Home**, tap **Capital calls**, then tap a call to see the amount due, due date, status and call notice.
 
 **Where do I approve a request or complete my KYC in the app?**
-Open the alert for it on the **Alerts** tab. Approvals, KYC forms and other items without an app screen open the matching website page inside the app, already signed in, so you can finish them there.
+Approvals waiting for you are in **To do** on **Home**, and in **Alerts**; tap one to read and answer it in the app. Your KYCs are under **Profile → KYC**, where **Complete KYC** opens the form inside the app, already signed in.
+
+**Where do I see my distributions, units and fund performance in the app?**
+Tap the fund's card on **Home**. **Distributions** and **Documents** are always listed. **Portfolio**, **Units** and the **Performance** card appear only when your fund manager has chosen to show them to investors for that fund, as on the website.
 
 ### Creating, updating and managing the app and notifications
 
@@ -131,6 +152,12 @@ The app offers it after your first sign-in. You can also switch **Unlock with Fa
 
 **How do I sign a document from my phone?**
 Open the document from **To do** or the **Documents** tab and tap **Sign**. Digio documents open their signing page inside the app and show **Signed** when you return. For DocuSign documents, open the email DocuSign sent you on the phone and sign there.
+
+**How do I answer an approval (consent request) in the app?**
+Open it from **To do** on **Home** or from **Alerts**, read its documents, pick your answer, tap **Submit response** and confirm. If you see **Respond on the website** instead, the fund manager wants extra details with the answer; the button opens that form inside the app.
+
+**How do I ask for changes to a KYC I already sent, from the app?**
+Go to **Profile → KYC**, open the KYC, say what needs updating and tap **Updates required**, then **Send**. Your fund manager is told and decides whether to re-open it. Until then the KYC stays as it is.
 
 **How do I sign out a lost phone?**
 On the website, open the profile menu → **My Profile** → [**Mobile Devices**](/users/mobile_devices) and click **Sign out** next to that phone, then confirm. The phone's session ends straight away and it gets no more notifications.
@@ -155,7 +182,10 @@ Yes. Phone notifications are sent in addition to emails and WhatsApp messages, n
 You get the usual email and, on each phone you are signed in on, a notification titled with the fund manager's name and the email's subject line. Tapping it opens the capital call screen, and the call appears in **To do** until it is paid.
 
 **What happens when I tap a notification?**
-The app unlocks and opens the item — a capital call, fund or document screen, or the matching website page for anything else — and marks the notification as read, on the website too. If the notification is from another fund manager or the other region, the app first switches to that fund manager and region.
+The app unlocks and opens the item — a capital call, distribution, approval, fund or document screen, or the matching website page for anything else — and marks the notification as read, on the website too. If the notification is from another fund manager or the other region, the app first switches to that fund manager and region.
+
+**What happens when I submit an approval response in the app?**
+Your answer is recorded in CapHive straight away, the same as on the website, and your fund manager sees it. The approval leaves your **To do** list, and opening it again shows what you answered and when.
 
 **What happens when I switch region?**
 The region you are on creates a one-time sign-in link for the other region, valid for five minutes and usable once, and the other region signs this phone in with it — no password or code. Both regions stay signed in on the phone, so switching back is instant, and each region can send you notifications. Signing out signs you out of both.
@@ -199,7 +229,13 @@ The app lists documents on your own commitments, capital calls and distributions
 The fund manager has not yet generated and approved the notice for your call. It appears on the capital call screen as soon as they do; the amount and due date are already correct.
 
 **Why does an alert open the website instead of an app screen?**
-Approvals, KYC forms, deals and some other items have no screen in the app yet. They open the matching website page inside the app, already signed in, so you can still finish them from your phone.
+KYC forms, deals and some other items have no screen in the app. They open the matching website page inside the app, already signed in, so you can still finish them from your phone. Capital calls, distributions, approvals, funds and documents open in the app itself.
+
+**Why can't I answer an approval in the app?**
+If it says the approval is past its due date, it can no longer be answered; ask your fund manager to extend it. If it shows your earlier answer, it has already been answered. If it offers **Respond on the website**, extra details are needed, so use that button.
+
+**Why is there no approval in my To do list?**
+**To do** shows approvals that are still open and wait for your answer. Answered ones, those past their due date, and those from another fund manager are not listed. Check the fund manager picked at the top of **Home** first.
 
 **Why does the app show "You no longer have access to this item"?**
 The item is no longer shared with you — for example, the fund manager removed your access after the notification was sent. Contact the fund manager if you think you should still see it.
@@ -219,4 +255,5 @@ Your phone has no internet connection. The app shows what it last loaded with th
 - [Authenticator App Setup](authenticator_app_setup_user_guide) — setting up the two-factor code the app asks for.
 - [E-signing User Guide](esigning_user_guide) — how documents are sent for signature through Digio and DocuSign.
 - [Capital Calls User Guide](capital_calls_user_guide) — how calls and call notices are created and sent.
+- [Approvals](approvals_user_guide) — how fund managers send approvals and choose the answers.
 - [Custom Notifications User Guide](custom_notifications_user_guide) — how fund managers customise the subject line that also becomes the phone notification text.

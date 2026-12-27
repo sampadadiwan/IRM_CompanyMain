@@ -37,7 +37,7 @@ It's written for anyone reviewing changes to their organisation's data — admin
 There are two ways to see an audit trail:
 
 - **Company-wide** — Company menu (the house icon at the top right) → [**Audit Trail / Download Audit Trail**](/audits?filter=true) lists changes made by your company's employees: company admins see every employee's changes, other users see only their own. Automated (**System**) changes and changes by investor logins or CapHive support are not listed there. Use the filter card at the top to narrow it down by record type, record, user, or date range.
-- **On a single record** — a few record pages have their own **Audit Trail** link or tab (for example an investor KYC's **Audit Trail** tab, a deal investor's **View Full Audit Trail**, or an allocation's **Audit Trail** button). On other record pages, add `?audit_trail=true` to the end of the page's address in your browser. This shows all changes to that record, including System changes, already scoped for you.
+- **On a single record** — a few record pages have their own **Audit Trail** link or tab (for example an investor KYC's **Audit Trail** tab, a deal investor's **View Full Audit Trail**, or an allocation's **Audit Trail** button). On other record pages, press **Ctrl+K** (**⌘K** on a Mac) and choose the audit trail under **On this page**, or add `?audit_trail=true` to the end of the page's address in your browser. This shows all changes to that record, including System changes, already scoped for you.
 
 On the company-wide page, the Field History view described below is unlocked only when the page's address itself names one record, with `auditable_type` (e.g. `Investor`) and `auditable_id` query parameters. Setting the same conditions in the filter card does not unlock it.
 
@@ -112,7 +112,7 @@ For the full picture on finding and restoring deleted records more broadly (brow
 Click the house icon at the top right to open the Company menu, then [**Audit Trail / Download Audit Trail**](/audits?filter=true). It opens with the filter card on top and the Timeline of events below, newest first, 10 to a page. See [Where to Find It](#where-to-find-it).
 
 **How do I see the history of one specific record?**
-Use the record's own **Audit Trail** link or tab where the page offers one (for example an investor KYC's **Audit Trail** tab, a deal investor's **View Full Audit Trail**, or an allocation's **Audit Trail** button). On other record pages add `?audit_trail=true` to the end of the page's address, which replaces the page body with that record's audit trail.
+Use the record's own **Audit Trail** link or tab where the page offers one (for example an investor KYC's **Audit Trail** tab, a deal investor's **View Full Audit Trail**, or an allocation's **Audit Trail** button). On other record pages press **Ctrl+K** (**⌘K** on a Mac) and choose the audit trail under **On this page**, or add `?audit_trail=true` to the end of the page's address.
 
 **How do I open the Field History view?**
 It appears as a second tab next to **Timeline** on a single record's audit trail (the record panel above), or on the company-wide page when its address names one record with `auditable_type` and `auditable_id` query parameters. See [Field History View](#field-history-view).
@@ -178,6 +178,9 @@ It only appears once the audit trail is scoped to exactly one record. On the com
 
 **Why does a field show a dash instead of a value?**
 A dash means that field didn't change at that particular moment — it's not missing data, just nothing to report for that column.
+
+**Where do I see who approved a loan, a write-off or a period close?**
+On the loan screens themselves. Open the loan and choose **Activity → History** for every change to it; decisions are also listed on its **Credit** tab. Closed periods are under **Period close → Past closes**. See [Managing Loans](managing_loans_user_guide).
 
 **Can I see who deleted a record and when?**
 Yes — look for the red **Destroy** event on that record's Timeline. It shows the user and the exact time, and if the record is still deleted, a **Restore** button is right there.

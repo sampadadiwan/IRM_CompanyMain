@@ -15,19 +15,20 @@ People call templates by many names: a **contribution agreement template**, **su
 3. [Adding a Fund Template](#adding-a-fund-template)
 4. [The Template Form](#the-template-form)
 5. [Naming Rules](#naming-rules)
-6. [Finding, Replacing and Deleting a Template](#finding-replacing-and-deleting-a-template)
-7. [Writing the Word File](#writing-the-word-file)
-8. [Headers, Footers and Appended Documents](#headers-footers-and-appended-documents)
-9. [A Different Template for One Commitment](#a-different-template-for-one-commitment)
-10. [Generating Documents](#generating-documents)
-11. [What Happens When Documents Are Generated](#what-happens-when-documents-are-generated)
-12. [Secondary Sale Templates](#secondary-sale-templates)
-13. [KYC Templates](#kyc-templates)
-14. [Investment Opportunity Templates](#investment-opportunity-templates)
-15. [Template Check](#template-check)
-16. [Fixing a Broken Template](#fixing-a-broken-template)
-17. [Frequently Asked Questions](#frequently-asked-questions)
-18. [Related Guides](#related-guides)
+6. [Naming Generated Documents](#naming-generated-documents)
+7. [Finding, Replacing and Deleting a Template](#finding-replacing-and-deleting-a-template)
+8. [Writing the Word File](#writing-the-word-file)
+9. [Headers, Footers and Appended Documents](#headers-footers-and-appended-documents)
+10. [A Different Template for One Commitment](#a-different-template-for-one-commitment)
+11. [Generating Documents](#generating-documents)
+12. [What Happens When Documents Are Generated](#what-happens-when-documents-are-generated)
+13. [Secondary Sale Templates](#secondary-sale-templates)
+14. [KYC Templates](#kyc-templates)
+15. [Investment Opportunity Templates](#investment-opportunity-templates)
+16. [Template Check](#template-check)
+17. [Fixing a Broken Template](#fixing-a-broken-template)
+18. [Frequently Asked Questions](#frequently-asked-questions)
+19. [Related Guides](#related-guides)
 
 ---
 
@@ -91,8 +92,10 @@ Use **Actions → Fund Setup → New Template** rather than **New Document** on 
 | **Allow Original Format Download**, **Allow Download**, **Allow Printing**, **Embed Document** | Copied to every document generated from the template. |
 | **Send email** | Leave unticked. On a fund template it emails everyone with access to the fund that a document was uploaded. |
 | **Template** | Set automatically on save when **Document For** contains "Template". Tick it yourself to reveal the e-signature fields. |
+| **Generate only when KYC is verified** | Shown when **Template** is ticked, and ticked by default. Untick it for documents investors get before their KYC is verified, such as a PPM. |
 | **Append KYC documents** | Comma-separated names of KYC documents (for example a passport copy) to add at the end of each generated commitment agreement or KYC document. |
 | **Append commitment documents** | Comma-separated documents uploaded on the commitment itself (for example a side letter) to add to each generated commitment agreement, after the KYC documents. Write `Name:Tag` to take only the copy with that tag, for example `Side Letter:Signed, NDA:Generated`. A name with no tag accepts any copy. |
+| **Document Name Pattern** | How generated documents are named, for example `{folio_id} - {investor} - {template}`. Blank keeps the default name. See [Naming Generated Documents](#naming-generated-documents). |
 | **Description** | Free text for your team. |
 | **eSignatures** (**Add Signature**) | Signer slots copied to each generated document. **Investor Signatories** uses the commitment's **Investor Signatory Emails**; **Fund Signatories** uses the fund's **Fund Signatory Emails**; any other label uses the email typed in **Notes**. **Esign display on page** and **eSign Order** are copied too. |
 | **Add Stamp Paper** | Only when your e-sign provider is Digio. |
@@ -108,6 +111,32 @@ Generated documents are always converted to PDF. There is no user setting for th
 - The same name is allowed under a different tag, and a deleted template's name can be reused straight away.
 - Extra spaces in a name are removed when you save.
 - To update a template, replace its file (below) instead of uploading a second copy.
+
+---
+
+## Naming Generated Documents
+
+By default a generated document is named after the template, the investor and the folio. To choose your own names, tick **Template** on the template's form and look for **Name the documents generated from this template**:
+
+1. The first time, click **Set up document naming** (a company admin does this once for the firm).
+2. Type a pattern in **Document Name Pattern** using the tokens listed below the box, for example `{folio_id} - {investor} - {template}`.
+3. Save. A misspelt token, or one that doesn't work on this kind of template, is refused with the reason.
+
+| Token | Prints | Works on |
+|---|---|---|
+| `{template}` | The template's name | All documents |
+| `{fund}` | The fund's name | Commitment agreements, commitment statements, notices, fund documents |
+| `{investor}` | The investor's KYC name | Agreements, statements, KYC documents, notices |
+| `{folio_id}` | The folio | Commitment agreements, commitment statements, notices |
+| `{start_date}`, `{end_date}` | The period | Statements, fund documents, portfolio reports |
+| `{as_of}` | The document's as-of date | Statements, notices, fund documents, portfolio reports |
+| `{call_name}` | The capital call's name | Call notices |
+| `{distribution_name}` | The distribution's title | Distribution notices |
+| `{company}` | The portfolio company's name | Portfolio reports |
+
+- Dates print as `2026-09-30`. Add a format after a colon to change it: `{end_date:%d %b %Y}` prints 30 Sep 2026.
+- A statement pattern must include a date. Without one, each period's statement would have the same name and replace the last.
+- Secondary sale documents and evergreen contract notes and redemption advices keep their built-in names.
 
 ---
 
@@ -129,6 +158,8 @@ Templates use Word **merge fields**. In Word choose **Insert → Quick Parts →
 | Print a value | `=` + path | `=fund.name`, `=investor_kyc.full_name`, `=investor_kyc.address` |
 | Print money with currency | `money_` before the attribute | `=capital_commitment.money_committed_amount`, `=capital_remittance.money_call_amount` |
 | Print a date as "19 August 2026" | `date_format_` before the attribute | `=capital_commitment.date_format_commitment_date`, `=capital_call.date_format_due_date` |
+| Print a date in another style | `date_as_` + style + `_` before the attribute. Styles: `us` (July 1, 2026), `global` (1 July 2026), `iso` (2026-07-01), `short` (01/07/2026), `banking` (01-Jul-26), `period` (July 2026), `ordinal`, `legal` | `=capital_call.date_as_ordinal_due_date`, `=capital_commitment.date_as_us_commitment_date` |
+| Print an address with each word capitalised | `address_format_` before the attribute | `=investor_kyc.address_format_address` prints "12 MG ROAD" as "12 Mg Road" |
 | Print a number with commas | `format_` (2 decimals), `format_0_` / `format_nd_` (no decimals) | `=capital_remittance.format_call_amount` |
 | Amount in words | `rupees_` / `indian_words_` (Indian style), `dollars_` | `=capital_commitment.rupees_committed_amount` |
 | A custom field | `custom_fields.` + field name | `=investor_kyc.custom_fields.constitution` |
@@ -205,21 +236,21 @@ For that folio, generation (commitment agreements, investor statements, call not
 | SPA / sale documents | Offer, interest or allocation → **Generate Document** → **All Docs** or a template | **All Allocations** → **Bulk Actions → Generate All Docs** |
 | KYC documents | KYC → **KYC Actions → Generate Docs** | [**Funds → KYCs**](/investor_kycs), filter, **KYC Documents → Generate KYC Docs** |
 
-Commitment agreement and investor statement actions appear only when the folio's KYC is verified; **Generate All Documents** also disappears once e-signing of the commitment is complete.
+Until the folio's KYC is verified, the commitment agreement and investor statement actions offer only templates that have **Generate only when KYC is verified** switched off. **Generate All Documents** also disappears once e-signing of the commitment is complete.
 
 ---
 
 ## What Happens When Documents Are Generated
 
-- **Runs in the background.** You see "Documentation generation started, please check back in a few mins." and in-app alerts as each document is made ("Document [template] generated for [investor]. Please refresh the page."), then a final count.
+- **Runs in the background.** You see "Documentation generation started, please check back in a few mins." and then an alert for each document ("Document generated: [name]"); click the name to open it. If the record's **Documents** tab is open, the new document appears at the top of the list by itself. A run of several documents ends with a count.
 - **One document per record per template.** Each template with the matching tag produces its own PDF.
-- **Name.** The template name plus the record, for example "Contribution Agreement - Jane Doe - F001" or "Drawdown Notice - Jane Doe - F001". Investor statements add the period ("… 01 January,2026 to 31 March,2026 - …").
+- **Name.** The template name plus the record, for example "Contribution Agreement - Jane Doe - F001" or "Drawdown Notice - Jane Doe - F001". Investor statements add the period ("… 01 January,2026 to 31 March,2026 - …"). A template with its own [name pattern](#naming-generated-documents) uses that instead.
 - **Where it is saved.** On the record's **Documents** tab: the commitment (statements go in its **Investor Statements** folder), the remittance, the distribution payment, the offer / interest / allocation, or the KYC.
 - **Earlier copies.** A new document replaces the earlier generated document with the same name; signed copies are kept. For commitment agreements and investor statements, if a signed or approved copy with that name already exists the folio is skipped with "Signed document already exists…" or "Approved document already exists…".
 - **Approval.** Every generated document starts unapproved, is invisible to investors and cannot be emailed or e-signed until a user with the **approver** role approves it.
 - **E-signature.** Signer slots from the template are copied onto the document; nothing is sent until someone uses **Send For eSignatures**.
 - **Who is notified.** Only the user who started it, by in-app alerts. If anything failed you also get an error email listing each failure. Investors receive nothing at this stage.
-- **Skipped records.** KYC not verified, a commitment with `skip_doc_gen` set to Yes (call and distribution notices), an offer that is not approved, an interest that is not shortlisted or an allocation that is not verified.
+- **Skipped records.** No KYC at all; a KYC that is not verified (unless the template has **Generate only when KYC is verified** switched off), a commitment with `skip_doc_gen` set to Yes (call and distribution notices), an offer that is not approved, an interest that is not shortlisted or an allocation that is not verified.
 - **Template Check.** Each Word template's [Template Check](#template-check) result is read once per run (a template never checked is checked then, and the result is stored on its card):
   - **No problems:** generated as usual, nothing added.
   - **Problems that do not stop the merge engine** (for example a field with no `=`): generated as before, plus one warning per template: "Template '[name]' has N problems that can put wrong content in documents — open its Template check." The warning is in the alerts and the error email.
@@ -245,7 +276,7 @@ KYC documents (for example an investor declaration form) use templates stored in
 2. Select that folder, choose **Actions → New Document**, upload the Word file, tick **Template** and save.
 3. Generate with **KYC Actions → Generate Docs** on a KYC (pick start date, end date and one or more templates, then **Generate Now**), or for many KYCs filter [**Funds → KYCs**](/investor_kycs) and use **KYC Documents → Generate KYC Docs**.
 
-Only verified KYCs get documents, and only templates placed directly in that folder are offered.
+Only verified KYCs get documents, unless **Generate only when KYC is verified** is switched off on the template. Only templates placed directly in that folder are offered.
 
 ---
 
@@ -285,7 +316,7 @@ Each problem row shows **Where** (the text just before the field, so you can fin
 
 ### Let the Support Assistant fix the merge fields
 
-Ask the Support Assistant (the **Ask Customer Support** button in the web app) about the template — for example *"What's wrong with the FATCA check template?"*. It runs the Template Check and explains each problem. For one investor it can also say which conditions come out Yes or No (*"Why did the UBO 3 page print for Delta LLP?"*), without showing that investor's data.
+Ask the Support Assistant (press **S**, or **+** → **Ask the Support Assistant**) about the template — for example *"What's wrong with the FATCA check template?"*. It runs the Template Check and explains each problem. For one investor it can also say which conditions come out Yes or No (*"Why did the UBO 3 page print for Delta LLP?"*), without showing that investor's data.
 
 When some problems can be fixed automatically, the assistant offers it. The fix has two steps, so the live template is never overwritten by surprise:
 
@@ -348,7 +379,16 @@ Open the fund → **Actions → Fund Setup → New Template**, set **Document Fo
 In Word choose **Insert → Quick Parts → Field → MergeField** and type the field name, starting with `=` to print a value, for example `=investor_kyc.full_name` or `=capital_commitment.money_committed_amount`. Repeat blocks with `name:each(item)` … `name:endEach` and show blocks conditionally with `…:if` … `…:endIf`. See [Writing the Word File](#writing-the-word-file).
 
 **How do I format amounts and dates in a template?**
-Put a helper before the attribute name: `money_` prints the amount with currency, `date_format_` prints a date like "19 August 2026", `format_` adds commas with 2 decimals (`format_0_` for none), and `rupees_` or `dollars_` spell the amount in words. Example: `=capital_call.date_format_due_date`.
+Put a helper before the attribute name: `money_` prints the amount with currency, `date_format_` prints a date like "19 August 2026", `date_as_us_`, `date_as_short_` and similar print other date styles, `format_` adds commas with 2 decimals (`format_0_` for none), and `rupees_` or `dollars_` spell the amount in words. Example: `=capital_call.date_format_due_date`.
+
+**How do I change the names of generated documents, for example to start with the folio?**
+Edit the template, make sure **Template** is ticked, and fill in **Document Name Pattern**, for example `{folio_id} - {investor} - {template}`. If the box isn't there, a company admin clicks **Set up document naming** once. The tokens you can use are listed under the box. Leave it blank for the default name. See [Naming Generated Documents](#naming-generated-documents).
+
+**How do I generate a document for an investor whose KYC is not verified yet?**
+Edit the template and untick **Generate only when KYC is verified**, then generate as usual. Use this for documents that go out early, such as a PPM. The template's page then shows **KYC verification required: No**. The investor still needs a KYC on the commitment, even an unverified one.
+
+**How do I print an address that was typed in capital letters neatly?**
+Put `address_format_` before the address field, for example `=investor_kyc.address_format_address`. "12 MG ROAD, PALI" prints as "12 Mg Road, Pali". The address stored on the KYC is not changed.
 
 **How do I use custom fields in a Word template?**
 Add `custom_fields.` and the custom field's name after the record, for example `=investor_kyc.custom_fields.constitution` or `=investor_kyc.custom_fields.client_email_id`. For a Yes/No custom field in a condition use the record plus `boolean_custom_field_<name>:if` … `:endIf`, for example on `capital_commitment`.
@@ -420,6 +460,12 @@ Nothing. Existing generated documents stay as they are; only documents generated
 **What happens when I tick Send email on a template?**
 Everyone with access to the document and, for a fund template, everyone with access to the fund is emailed that a document was uploaded. This is rarely wanted for a template, so leave **Send email** unticked.
 
+**What happens when I change a template's name pattern?**
+Only documents generated afterwards use the new name. Because a new document replaces an earlier one with the same name, copies made under the old name are not replaced: delete them if you don't want both. If a call or distribution email attaches documents by name, update the name there too.
+
+**What happens if a name pattern cannot be filled in for a document?**
+The document is still generated, with its default name, and you are warned once for the run. For example, a commitment-only token such as `{folio_id}` can't be filled in on a statement made for a whole KYC.
+
 **Does generating documents send anything to investors?**
 No. Generation only creates unapproved documents. Investors receive documents when you send the call or distribution notification, use **Send Document**, or send the document for e-signature, and only after it has been approved.
 
@@ -464,14 +510,17 @@ The file is not a readable Word document (for example a renamed PDF or text file
 **Why do I get "already exists as a template with this tag here" when saving a template?**
 The fund (or sale) already has a live template with the same **Name** and **Document For** tag. Open that template and replace its file with **Edit**, or delete it first and then upload the new one. Using a different name also works, but both templates will then be generated.
 
+**Why are the Append KYC documents and Append commitment documents boxes missing on my template?**
+Each box shows only on templates that use it: both on commitment templates, and the KYC box also on investor statement templates and templates in the **KYC Templates** folder. Call and distribution notices don't append documents. Check that **Template** is ticked and **Document For** is right.
+
 **Why does generation say "No templates found"?**
 No template with the needed tag exists on the fund or sale, for example no **Call Template** when generating call notices. Add one with **Actions → Fund Setup → New Template** and the right **Document For**, or edit the existing document and set its tag.
 
 **Why is my commitment agreement template not listed under Generate on the commitment?**
-The template's **Document For** is not **Commitment Template**, or the commitment's KYC is not verified, or e-signing on the commitment is already complete; the generate items only show for a verified KYC and incomplete e-signing. Check the template's tag and verify the KYC.
+Either the template's **Document For** is not **Commitment Template**, or the commitment's KYC is not verified and the template has **Generate only when KYC is verified** ticked, or e-signing on the commitment is already complete. Check the template's tag and that box, and verify the KYC.
 
 **Why was a folio skipped with "is not verified" or "KYC not verified"?**
-Documents are only generated for folios whose investor KYC is verified. Open the KYC (Sidebar → [**Funds → KYCs**](/investor_kycs)), check it and click **Verify**, then generate again for that folio.
+Most templates generate only for folios whose investor KYC is verified. Open the KYC (Sidebar → [**Funds → KYCs**](/investor_kycs)), check it and click **Verify**, then generate again for that folio. If this document should go out before the KYC is verified, untick **Generate only when KYC is verified** on the template.
 
 **Why does it say "Approved document already exists" or "Signed document already exists"?**
 For commitment agreements and investor statements, CapHive will not overwrite a copy that has been approved or signed. Ask an approver to open the existing document and click **UnApprove** (or delete it if it is not signed), then generate again. Signed documents are always kept.

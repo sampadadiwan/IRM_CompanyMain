@@ -200,7 +200,10 @@ They are kept: each run adds a new report and the newest is marked latest, so th
 No. It only reads KPI reports and their documents and writes its own reports; KPIs, documents and the company record are untouched, and nothing is sent to the company.
 
 **What happens if only one period is found?**
-Extraction still runs for that period, but cross-period analysis needs at least two periods, so the comparison flags are empty and the score has little to work with. Attach earlier decks to earlier KPI reports and re-run.
+The deck for that period is still read, but there is nothing to compare it with, so no score is given. The report says "Not enough history to score" and that at least two periods are needed. Attach earlier decks to earlier KPI reports and run the agent again.
+
+**Why did a run finish without a score?**
+A score needs at least two readable periods and a completed comparison between them. If the comparison failed, the report says it did not complete, so no score was given; run the agent again. If none of the decks could be read, check the files attached to the KPI reports.
 
 ### Troubleshooting and edge cases
 

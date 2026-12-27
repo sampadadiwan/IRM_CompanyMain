@@ -2,7 +2,7 @@
 
 The Distribution Readiness Agent is a rule-based, step-by-step agent in the **Finance** category. It checks that every prerequisite is in place — investor KYC, computed payment amounts, generated and approved notices, and bank details — before a capital distribution payment goes out. Fund operations teams run it on a capital distribution immediately before wiring funds.
 
-> **Where to find it:** Run the check from the distribution: Sidebar → [**Funds → Funds**](/funds) → open the fund → **Distributions** tab → open the distribution → **Actions → Run Readiness Check**. Manage its toggles under Company menu (house icon, top right) → [**Agents**](/support_agents) → **Distribution Readiness** → **Edit**. Needs the *Distribution Readiness Agent* support-agent flag (set by CapHive support) and the **Company Admin** role.
+> **Where to find it:** Run the check from the distribution: Sidebar → [**Funds → Funds**](/funds) → open the fund → **Cash Flows ▾ → Distributions** → open the distribution → **Actions → Run Readiness Check**. Manage its toggles under Company menu (house icon, top right) → [**Agents**](/support_agents) → **Distribution Readiness** → **Edit**. Needs the *Distribution Readiness Agent* support-agent flag (set by CapHive support) and the **Company Admin** role.
 
 ## Table of Contents
 
@@ -28,7 +28,7 @@ The agent works through a fixed checklist against every payment on a single capi
 3. **Checks that the payable amount has been computed.** (Toggle: Check net payable computed) Every payment must have a net payable amount that is present and not zero.
 4. **Checks that notices have been generated.** (Toggle: Check notices generated) The agent first confirms your fund has a Distribution Template document uploaded at all — if not, this fails the whole step for every payment on the distribution, with the message "No Distribution Template found for Fund '…'. Upload a Distribution Template under Fund > Documents." If the template exists, it then checks that each payment actually has at least one generated notice document attached.
 5. **Checks that documents are approved.** (Toggle: Check notices approved) Every notice document on every payment must be approved; anything still pending approval fails this step.
-6. **Checks bank details.** (Toggle: Check bank details on file) Every payment's investor must have a bank account number on file in their KYC record.
+6. **Checks bank details.** (Toggle: Check bank details on file) Every payment's investor must have a bank account number on file in their KYC record, with no change to the bank details still waiting for a second approver.
 7. **Marks the distribution ready to pay.** This confirmation step is only reached if every enabled check above has passed.
 8. **Saves the report.** Finalizes the report as either Ready or Blocked, based on whether any step failed.
 
@@ -42,7 +42,7 @@ Because the agent stops at the very first failing step, later steps are never ru
 | Check net payable computed | Yes / No | Yes | Verifies the distribution's net payable amount has actually been calculated. Blocks if it's missing or zero. |
 | Check notices generated | Yes / No | Yes | Checks that distribution notice documents have been generated and attached to each payment. |
 | Check notices approved | Yes / No | Yes | Verifies generated notices have been approved. Blocks if any notice is still pending approval. |
-| Check bank details on file | Yes / No | Yes | Verifies the investor has a bank account number on file via their KYC record. Blocks if missing. |
+| Check bank details on file | Yes / No | Yes | Verifies the investor has a bank account number on file via their KYC record. Blocks if missing, or if the bank details changed and no second approver has confirmed them yet. |
 
 Other things the agent reads directly (not configuration, just data):
 
@@ -73,9 +73,9 @@ Resolve everything in the banner before trusting a "Ready" result.
 3. A confirmation popup titled "Run Readiness Check" shows what the agent does; click **Run Readiness Check** to run it against just that distribution.
 4. Because you're targeting one specific distribution, you'll see a live, step-by-step progress panel right there on the distribution's page as each check completes.
 
-**From the agent's own page:** Company menu (house icon, top right) → [**Agents**](/support_agents) → **Distribution Readiness** → **General** tab → **Run Now**. This goes through every distribution in your entity as a batch, but a batch run has no step report, so every check returns immediately — nothing is verified and no result is saved. Only an entity with exactly one distribution gets a real check this way.
+**From the agent's own page:** Company menu (house icon, top right) → [**Agents**](/support_agents) → **Distribution Readiness** → **General** tab → **Run Now**. The checks run in full, but only on each fund's latest distribution, and only while it is not completed. Older distributions are left out. Each one checked gets its own report.
 
-The agent page also has the standard **Schedule** tab, but scheduled runs work like the batch **Run Now** above and verify nothing. Run the check manually from the distribution before releasing each distribution's payments; there's no useful recurring automated check.
+The agent page also has the standard **Schedule** tab; scheduled runs cover the same distributions as **Run Now**. Still run the check from the distribution right before you release its payments, so the result is current.
 
 ## 5. Where to Find the Output
 
@@ -103,7 +103,8 @@ Each step's outcome is recorded as one of: **Success**, **Failed**, **Skipped**,
 - **The notices-generated check isn't picky about what counts as a "notice."** This step just checks whether *any* non-template document is attached to the payment — not specifically that it's a real distribution notice. That means a stray, unrelated document attached to a payment can make this check pass even with no real notice present. The flip side: a genuine notice that was mistakenly tagged as a template will be excluded and incorrectly flagged as missing.
 - **The approval check doesn't notice if no documents exist yet.** This step only looks at documents that already exist and aren't templates. If the notices-generated step was turned off and no notices exist at all, the approval check trivially passes with nothing to check — "Docs Approved: Success" here doesn't mean approved documents exist, only that none of the (zero) existing ones are pending.
 - **A distribution with no payments attached sails through as Ready.** Every payment-based check reports success when there's nothing to check ("All 0 payment(s) have..."). This can mask a setup mistake — like forgetting to add payments in the first place — rather than reflecting genuine readiness.
-- **Run Now and scheduled runs on the agent page check nothing.** They run as a batch without a step report, so every check returns immediately and no result is saved — an apparently successful batch run does not mean any distribution is ready. Always run the check from the distribution's **Actions** menu.
+- **Run Now and scheduled runs skip some distributions.** They look only at each fund's latest distribution, and only while it is not completed. To check an older one, use its **Actions** menu. **Execution History** shows how many need attention.
+- **Changed bank details waiting for approval.** If an investor's bank details were changed and a second approver has not confirmed them, the bank step fails for that investor even though an account number is on file.
 - **Turning off every check.** If you turn off all five toggles, the agent will sail through to "Ready to Pay" having validated nothing at all. The report will say Ready, but that simply reflects your configuration, not actual readiness — useful only as an emergency override, and worth double-checking before you trust it. The agent's page shows a warning banner whenever it is in this state.
 
 ---
@@ -116,7 +117,7 @@ Each step's outcome is recorded as one of: **Success**, **Failed**, **Skipped**,
 Open the Company menu (house icon, top right) → [**Agents**](/support_agents) and click the **Distribution Readiness** card in the **Finance** group. Its page has **General**, **Schedule** and **Execution History** tabs.
 
 **How do I run the readiness check on a distribution?**
-Sidebar → [**Funds → Funds**](/funds) → open the fund → **Distributions** tab → open the distribution → **Actions → Run Readiness Check**. The modal describes the checks; click **Run Readiness Check** and the step panel appears below the page. See [Accessing and Running the Agent](#4-accessing-and-running-the-agent).
+Sidebar → [**Funds → Funds**](/funds) → open the fund → **Cash Flows ▾ → Distributions** → open the distribution → **Actions → Run Readiness Check**. The modal describes the checks; click **Run Readiness Check** and the step panel appears below the page. See [Accessing and Running the Agent](#4-accessing-and-running-the-agent).
 
 **Why is Run Readiness Check greyed out with a lock?**
 The *Distribution Readiness Agent* flag is not enabled for your entity; the tooltip says "Distribution Readiness Agent is disabled. Contact support to enable it". Only CapHive support can enable it.
@@ -142,7 +143,7 @@ Set its field to No on the **Edit** page and save. The step then shows **Skipped
 The fund needs a document tagged *Distribution Template* under its **Documents** tab, and each payment needs a verified KYC with a bank account number, a computed net payable, and generated and approved notices. The **General** tab banner lists funds that have no Distribution Template.
 
 **Can I schedule it or use Run Now on the agent page?**
-You can, but it does not help: scheduled runs and **Run Now** go through every distribution as a batch without a step report, so no check is actually performed and nothing is saved. Always run it from the distribution's **Actions** menu.
+Yes. The checks run in full, but only on each fund's latest distribution, and only while it is not completed. Older distributions are left out. **Execution History** shows how many were processed and how many need attention. For an older distribution, or for a live step panel, run it from the distribution's **Actions** menu.
 
 **Can I delete the agent?**
 **Delete** on the General tab only succeeds for an agent that has never run. To stop using it, simply stop running the check.
@@ -164,7 +165,7 @@ Nothing in CapHive stops you paying a distribution, so a missing KYC, bank detai
 ### What happens when I…
 
 **What happens when I click Run Readiness Check?**
-CapHive resets that distribution's report, adds a Manual row with your name to **Execution History** and queues a background job. The job runs the checks in order and streams each result into the step panel; you get an in-app alert when it finishes. No payment, KYC or document is changed and no investor is emailed.
+CapHive resets that distribution's report, adds a Manual row with your name to **Execution History** and queues a background job. The job runs the checks in order and streams each result into the step panel; you get an in-app alert when it finishes, saying whether the distribution needs attention. No payment, KYC or document is changed and no investor is emailed.
 
 **What happens when a check fails?**
 The step is marked **Failed** with the affected investors and reasons, the report is finalised as **Blocked** at that step, and every later step stays **Pending** because it never ran. Fix the blocker and run the check again. See [Where It Can Fail](#7-where-it-can-fail).
@@ -176,12 +177,15 @@ The **Ready to Pay** step succeeds and the report is marked **Ready**. That is a
 Only the user who ran it, by an in-app alert. Investors and colleagues are not contacted, and there is no report email.
 
 **Can I cancel or undo a run?**
-While it is running, click **Cancel** in the step panel; the report is marked cancelled with who and when. There is nothing to undo afterwards because the check changes no data, and the next run simply overwrites the distribution's report.
+While it is running, click **Cancel** in the step panel; the run stops and the report is marked cancelled with who and when. There is nothing to undo afterwards because the check changes no data, and the next run simply overwrites the distribution's report.
 
 ### Troubleshooting and edge cases
 
 **The agent blocked on KYC, but I know the investor's KYC is complete. What's wrong?**
 Completeness and verification are two different things. Check whether the KYC record has actually been marked **Verified**, and that the payment's commitment is linked to that KYC; either gap blocks the check by design.
+
+**Why did the bank step fail when the investor's account number is on file?**
+The bank details on the KYC were changed and a second approver has not confirmed the change yet, so the money could go to an account nobody has checked. The step names the investor. Ask another KYC approver to check the new details and verify the KYC, then run the check again. See [Investor KYC](../investor_kyc_user_guide).
 
 **It blocked saying "no Distribution Template found," but I've generated notices before for other distributions in this fund.**
 The check looks for a template document tagged *Distribution Template* on the **Fund** itself, not on the distribution. Confirm one still exists under the fund's **Documents** tab; it may have been deleted or re-tagged.
@@ -190,7 +194,7 @@ The check looks for a template document tagged *Distribution Template* on the **
 This agent stops at the first failing step. Fix the reported blocker and run it again; it will then surface the next blocking step, if there is one.
 
 **Can I schedule this to run automatically before every distribution?**
-Not usefully. The **Schedule** tab exists, but scheduled runs have no step report, so the checks do not run. Run it from the distribution's **Actions** menu before releasing payments.
+Yes, on the agent's **Schedule** tab. It runs at the times you set, not when a distribution is created, and covers each fund's latest distribution that is not completed. Run it once more from the distribution's **Actions** menu just before releasing payments.
 
 **A payment shows "Net payable not computed" but the amount is genuinely zero for that investor. How do I get past this?**
 There is no per-payment override; a zero net payable always blocks. Run **Actions → Recompute Fees** to confirm the figure, or temporarily set **Check net payable computed** to No on the agent's **Edit** page, which disables the check for every run until you set it back.

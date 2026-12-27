@@ -2,7 +2,7 @@
 
 A **capital call** is how a fund draws down the capital that investors have already promised. When the fund is ready to invest or pay expenses, it "calls" a portion of each investor's commitment and asks them to wire the money by a deadline.
 
-> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Calls** tab. Create one with **New Call** on that tab; open a call to reach its **Actions** dropdown (Generate Documents, Generate Remittances, Approve, Send Notification, Allocate Units, Recompute Call). Needs the **Funds** module plus an access right on the fund with create/update permission; approving also needs the **approver** role.
+> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Cash Flows ▾ → Calls**. Create one with **New Call** on that tab; open a call to reach its **Actions** dropdown (Generate Documents, Generate Remittances, Approve, Send Notification, Allocate Units, Recompute Call). Needs the **Funds** module plus an access right on the fund with create/update permission; approving also needs the **approver** role.
 
 This guide walks you through the full journey - issuing a call, working out each investor's share, sending notices, recording the money that comes in, and confirming receipt. No technical background is needed; everything is described in fund-operations terms.
 
@@ -124,7 +124,7 @@ flowchart LR
 |---|---|---|---|
 | Create remittances | every commitment in the call's closes with a committed amount has a remittance (or, for an Upload call, the remittance upload has finished), or someone clicked **Mark reviewed** with a reason while some were missing | — | the call's percentage, amount, closes or date change: run **Recompute Call**; after a review, a new remittance is created |
 | Add call notice template | the fund has a call notice template | the call is imported or set not to notify | the fund's template is removed |
-| Generate notices | every investor who is emailed has a notice; an investor with unverified KYC gets none, and the panel says so | as above | Recompute Call ran after the notices were made |
+| Generate notices | every investor who is emailed has a notice; an investor with unverified KYC gets none, and the panel says so (unless the template allows it) | as above | Recompute Call ran after the notices were made |
 | Approve notices | every generated notice is approved on the Documents screen | as above | a notice is unapproved |
 | Review email | someone clicked **Mark reviewed** | not notifying, or notices already sent | the call's or fund's capital call email is edited |
 | Check preview | someone clicked **Mark reviewed** | as above | as above |
@@ -168,7 +168,7 @@ When a task stays current longer than its reminder interval (2 days by default),
 
 ## Creating a Capital Call
 
-Open a **Fund**, go to its **Calls** tab and click **New Call**.
+Open a **Fund**, choose **Cash Flows ▾ → Calls** and click **New Call**.
 
 ### Required information
 
@@ -337,7 +337,7 @@ An investor receives a remittance when:
 | **Generate Remittances = No** (import only) | You add remittances yourself, manually or by upload. |
 | **Remittances Verified = Yes** (import only) | Remittances are created already verified and marked Paid, with a matching payment recorded. Use this only for loading settled, historical calls. |
 
-> **Tip:** generation runs in the background. Give it a moment, then refresh the capital call page to see the remittance list.
+> **Tip:** generation runs in the background. The capital call page shows its progress and lists the remittances by itself when they are ready.
 
 ---
 
@@ -354,7 +354,7 @@ A **call notice** is the personalised letter each investor receives telling them
 ### Prerequisites
 
 - A document template tagged **"Call Template"** must exist for the fund (or for the specific commitment). Add one with the fund's **Actions → Fund Setup → New Template**; see [Document Templates](document_templates_user_guide).
-- The investor must have a verified **KYC record**.
+- The investor must have a verified **KYC record**. A template with **Generate only when KYC is verified** unticked also covers investors whose KYC is not verified yet, but never one with no KYC at all.
 - If your fund is set to send notices "per KYC", investors with several folios receive a single combined notice instead of one per folio.
 
 ### Approving each notice
@@ -565,7 +565,7 @@ There are two places to act on many remittances at once.
 
 ### Verify Pending Remittances (on a capital call)
 
-Open the call (Sidebar → [**Funds → Funds**](/funds), open the fund, **Calls** tab, click the call); on its **Remittances** tab click **Verify Pending Remittances**. The button appears only when the call is approved, you have update access on the call, and at least one of its remittances is unverified. It opens a dialog that:
+Open the call (Sidebar → [**Funds → Funds**](/funds), open the fund, **Cash Flows ▾ → Calls**, click the call); on its **Remittances** tab click **Verify Pending Remittances**. The button appears only when the call is approved, you have update access on the call, and at least one of its remittances is unverified. It opens a dialog that:
 
 - counts the **Eligible** remittances (unverified, with a collected amount greater than 0) and the **Not Eligible** ones (unverified, nothing collected yet — these are always excluded);
 - lets you pick specific remittances in **Select Remittances to Verify**, or leave it blank to verify all eligible ones;
@@ -836,7 +836,7 @@ It lists every task the call goes through and marks each one: ✓ done, ● the 
 Only calls created after your company's journeys were set up get one; older calls are left exactly as they were. A call also has none if your company's journeys have not been set up yet.
 
 **How do I set up the journeys for my company?**
-A company admin opens [Workflow Templates](/workflow_templates) and chooses **Set up journeys → Set up capital call journeys** (once set up, the item shows **✓ Capital call journeys set up**). The confirmation says what will be added: the Full and Light journey templates, including a **CFO sign-off** step with no approver, and the rules that give imported calls Light and every other call Full. Confirming adds them; from then on every new call gets a journey, while existing calls are left as they are. Running it again never duplicates anything or undoes your changes; pick the CFO by editing the **CFO sign-off** step of the Full template. New fund companies get the journeys automatically, and CapHive support can set them up for many companies at once with the `capital_call_journeys:rollout` task, which does exactly the same thing.
+A company admin opens [Workflow Templates](/workflow_templates) and chooses **Set up journeys → Set up capital call journeys** (once set up, the item shows **✓ Capital call journeys set up**). The confirmation says what will be added: the Full and Light journey templates, including a **CFO sign-off** step with no approver, and the rules that give imported calls Light and every other call Full. Confirming adds them; from then on every new call gets a journey, while existing calls are left as they are. Running it again never duplicates anything or undoes your changes; pick the CFO by editing the **CFO sign-off** step of the Full template. New fund companies get the journeys automatically.
 
 **Do I need to refresh the call page to see the step bar move?**
 No. When work finishes in the background — remittances or notices generated, notices approved, payments recorded or imported, units allocated, a sign-off given — every open page for that call updates its step bar and panel by itself, each showing what that viewer is allowed to see.
@@ -851,7 +851,7 @@ Someone undid earlier work, such as unapproving the call or a notice, changing t
 You signed off before earlier work on the call was undone, so your approval no longer covers the current figures or documents. You get an email with the reason and are asked to sign off again once the earlier tasks are done. An admin can opt an approval step out with **Keep sign-off when moved back**.
 
 **Why does Generate notices stay current after I generated the documents?**
-Notices are not generated for investors whose KYC is not verified; the panel names how many. Verify their KYC and generate again. After a figures change, approved notices are never replaced automatically: unapprove them on the Documents screen first, then click **Generate Documents**.
+Notices are not generated for investors whose KYC is not verified, unless the notice template allows it; the panel names how many. Verify their KYC and generate again. After a figures change, approved notices are never replaced automatically: unapprove them on the Documents screen first, then click **Generate Documents**.
 
 **Does the step bar stop me approving or sending the call?**
 No. In this release it is advisory only: Approve and Send Notification work as before. The confirmation dialogs don't list unfinished tasks — the step bar and **What's needed now** panel on the same page already show them, and they update by themselves as work finishes, so check them before you approve or send.
@@ -863,10 +863,10 @@ The person who created the call, or the owner set on the task by your company ad
 A call needs at least one commitment in the fund closes it calls, otherwise it would have no investor to collect from. Add the commitments first, or pick closes that have commitments. When importing, import the commitments before the calls; a call row whose closes have no commitments fails with this reason in the import result. See [Rules to keep in mind](#rules-to-keep-in-mind).
 
 **Where do I find capital calls in CapHive?**
-Sidebar → [**Funds → Funds**](/funds), open the fund, then click the **Calls** tab on the fund page. The tab lists every call for that fund with its due date, call, collected and due amounts and approval status, and each row opens the call's own page. The [capital calls across all funds](/capital_calls) are also in one list. See [Where Capital Calls Fit](#where-capital-calls-fit).
+Sidebar → [**Funds → Funds**](/funds), open the fund, then choose **Cash Flows ▾ → Calls** on the fund page. The tab lists every call for that fund with its due date, call, collected and due amounts and approval status, and each row opens the call's own page. The [capital calls across all funds](/capital_calls) are also in one list. See [Where Capital Calls Fit](#where-capital-calls-fit).
 
 **What is on a capital call's page?**
-The call page shows a stats strip and the call details, then **Edit**, **Delete** and an **Actions** dropdown, then the tabs **Remittances** (default), **Notification** (this call's own email templates), **Workflow** (company admins only, when workflow templates are enabled) and **Reconciliation** (only when the Remittance Reconciliation agent is enabled). See [Understanding Remittances](#understanding-remittances).
+The call page shows a stats strip and the call details, then **Edit**, **Delete** and an **Actions** dropdown, then the tabs **Remittances** (default), **Allocation** (only when someone was excluded or capped), **Documents**, **Notification** (this call's own email templates), **Workflow** (company admins only, when workflow templates are enabled) and **Reconciliation** (only when the Remittance Reconciliation agent is enabled). See [Understanding Remittances](#understanding-remittances).
 
 **Where are the approve, notify, allocate-units and recompute actions?**
 Open the call and click the **Actions** dropdown next to Edit and Delete. It contains **Generate Documents** and **View Generated Documents** (unapproved calls only), **Generate Remittances** (creates any missing remittances; not on Upload calls), **Approve** (or **Unapprove** once approved, approvers only), **Send Notification** (approved calls), **Allocate Units** (approved calls with unit prices), **Recompute Call**, and **Run Call Notice Check** / **Run Reconciliation**, which show a lock icon until the matching support agent is enabled for your company.
@@ -879,6 +879,12 @@ No. **Recompute Call** recalculates the amounts and fees of the remittances that
 
 **Where do I see and work on the remittances of a call?**
 Open the call; its **Remittances** tab (the default tab) lists one row per folio. Click a row to open the remittance, where the **Actions** dropdown offers **Verify / Unverify**, **Allocate Fund Units**, **Generate Documents**, **Send Call Notification / Send Call Reminder** and **Create Arrears Adjustment**, and the **Payments** tab has the **New Payment** button. See [Understanding Remittances](#understanding-remittances).
+
+**Where do I see which investors have been sent the call notice?**
+On the call's **Remittances** tab add the **Notification Sent** column to the list; it shows Yes once the notice went out or someone marked it sent. A single remittance's page shows the same field. To list only the investors still waiting, filter the [remittance search page](/capital_remittances) by the call and notification sent.
+
+**Where are a call's documents?**
+On the call's **Documents** tab, which shows the files kept on the call itself. Each investor's own notice is on their remittance's **Documents** tab, and **Actions → View Generated Documents** on an unapproved call lists all the generated notices together.
 
 **Where are the bulk actions for remittances?**
 On a capital call, the call's **Remittances** tab has **Verify Pending Remittances**. For everything else use the [remittance search page](/capital_remittances) (also the **Remittances** tile on Sidebar → [**Funds → Funds**](/funds)): apply a filter and open **Bulk Actions** for **Toggle Verify**, **Mark Notification Unsent** and **Mark Notification Sent**. See [Bulk Actions on Remittances](#bulk-actions-on-remittances).
@@ -908,7 +914,7 @@ Because the capital call was not approved. **Verified** is a flag on the remitta
 The remittance upload creates the remittance, so it can be born verified; the payment upload has to change a remittance that already exists, which is where the approval rule applies. That difference is deliberate — it is what lets you load long-settled historical calls (with **Remittances Verified = Yes** on the call import, or **Verified** on the remittance import) without approving and notifying calls that closed years ago. See [Importing payments](#importing-payments).
 
 **How do I record a payment from an investor?**
-Open the remittance (fund → **Calls** tab → the call → **Remittances** tab → the row), stay on its **Payments** tab and click [**New Payment**](/capital_remittance_payments/new). Enter the amount in the folio currency, the payment date, a reference number that is unique within the fund, notes and proof, then save. For many payments at once use **Upload / Download → Upload Payments** on the call's Remittances tab. See [Recording Investor Payments](#recording-investor-payments).
+Open the remittance (fund → **Cash Flows ▾ → Calls** → the call → **Remittances** tab → the row), stay on its **Payments** tab and click [**New Payment**](/capital_remittance_payments/new). Enter the amount in the folio currency, the payment date, a reference number that is unique within the fund, notes and proof, then save. For many payments at once use **Upload / Download → Upload Payments** on the call's Remittances tab. See [Recording Investor Payments](#recording-investor-payments).
 
 **How do I verify remittances, singly or in bulk?**
 Singly: open the remittance and choose **Actions → Verify** (it toggles to **Unverify** afterwards). In bulk: on an approved call's **Remittances** tab click **Verify Pending Remittances**, optionally pick remittances, and click **Verify Remittances**; it verifies unverified remittances with a collected amount above 0 in the background and leaves verified rows alone. The [remittance search page](/capital_remittances) **Bulk Actions → Toggle Verify** flips every filtered row instead. See [Bulk Actions on Remittances](#bulk-actions-on-remittances).
@@ -929,7 +935,7 @@ A call notice (drawdown notice) template is a Word file on the fund tagged **Cal
 Edit the Word file, then open the fund's **Documents** tab, open the **Call Template** document, click **Edit**, upload the new file and save. Keep the same name and **Document For**. Unapproved calls can then be regenerated with **Actions → Generate Documents**. For the email text instead, see [Custom Notification Templates](#custom-notification-templates).
 
 **What permission do I need to create or manage capital calls?**
-You need the **Funds** module enabled for your login and an access right on the fund with the relevant permission (**create** to add, **update** to edit, generate, verify and notify, **destroy** to delete); company admins have all of these automatically. A company admin grants access on the fund page's **Access** tab with **Grant Access**. **Approve** and **Unapprove** additionally need the **approver** user role, assigned on the user's page (Company menu → [**Users**](/users)). If **New Call** is missing, ask your company admin for update access on the fund.
+You need the **Funds** module enabled for your login and an access right on the fund with the relevant permission (**create** to add, **update** to edit, generate, verify and notify, **destroy** to delete); company admins have all of these automatically. A company admin grants access on the fund page's **Manage ▾ → Access** tab with **Grant Access**. **Approve** and **Unapprove** additionally need the **approver** user role, assigned on the user's page (Company menu → [**Users**](/users)). If **New Call** is missing, ask your company admin for update access on the fund.
 
 **Why should I run capital calls through CapHive instead of a spreadsheet?**
 Each call splits the drawdown across every folio using the commitment data already in the system, keeps fund-currency and folio-currency figures in step, produces and archives a personalised notice per investor, tracks payments and outstanding balances per remittance, and rolls called and collected totals up to the commitment and fund automatically. Investors see the same figures in their portal, so there is one audit trail rather than several files.
@@ -950,7 +956,7 @@ The call appears on the fund's **Calls** tab as unapproved. Unless the basis is 
 The changes save immediately. If you changed the percentage, total amount or fund closes, generation re-runs for any folio still missing a remittance; existing remittances are not recalculated, so use **Recompute Call** for those. If you changed the call date, a background job re-dates every remittance to the new date and then recomputes fees, sending you in-app progress alerts and an error email if any row fails. Investors are not notified of edits.
 
 **What happens when I click Generate Documents?**
-A background job builds one call notice per remittance from the fund's documents tagged **Call Template** (or the commitment's own template), replaces any earlier notice with the same template name, and stores the new notice unapproved on the remittance's **Documents** tab. Remittances whose investor KYC is not verified are skipped and the errors are reported to you. Investors receive nothing until you send the notification. See [Generating and Approving Call Notices](#generating-and-approving-call-notices).
+A background job builds one call notice per remittance from the fund's documents tagged **Call Template** (or the commitment's own template), replaces any earlier notice with the same template name, and stores the new notice unapproved on the remittance's **Documents** tab. Remittances whose investor KYC is not verified are skipped, unless the template has **Generate only when KYC is verified** unticked, and the errors are reported to you. Investors receive nothing until you send the notification. See [Generating and Approving Call Notices](#generating-and-approving-call-notices).
 
 **What happens when I approve a capital call?**
 Your company's validation rules run first: blockers stop the approval and warnings are added to the success message. If any generated notice is still unapproved, approval is refused. Otherwise the call is marked approved with your name, remittances become eligible for **Verify**, **Send Notification** and **Allocate Units** unlock, **Generate Documents** and **Approve** disappear, and the approved call becomes visible to investors in their portal. No email is sent. See [Approving the Capital Call](#approving-the-capital-call).
@@ -980,7 +986,7 @@ Every remittance matching the filter, on all pages, flips: unverified ones are v
 **Notification Sent** is set to Yes on every matching remittance, including other pages, so **Send Notification** on the call skips those investors — use it for investors notified outside CapHive. Nothing is emailed and the change is not written to the audit trail; **Mark Notification Unsent** reverses it.
 
 **What happens when I click Allocate Units?**
-A background job allocates fund units for every remittance on the call at the call's unit prices - for the full call amount if fully paid, otherwise for the amount collected so far - and alerts you in-app when it finishes. Units appear on each remittance's **Units** tab, on the commitment's **Units** tab and on the fund's **Fund Units** page; from then on the payments behind them cannot be deleted until the allocation is removed. Available only after approval and when unit prices are set. See [Allocating Fund Units](#allocating-fund-units).
+A background job allocates fund units for every remittance on the call at the call's unit prices - for the full call amount if fully paid, otherwise for the amount collected so far - and alerts you in-app when it finishes. Units appear on each remittance's **Units** tab, on the commitment's **Accounting ▾ → Units** tab and on the fund's **Financials ▾ → Units** tab; from then on the payments behind them cannot be deleted until the allocation is removed. Available only after approval and when unit prices are set. See [Allocating Fund Units](#allocating-fund-units).
 
 **What happens when I click Recompute Call?**
 A background job re-reads the charges behind each fee and recalculates fees, call amounts and statuses for every remittance, sending you in-app progress alerts. If any row fails you receive an email listing the errors. Investors are not notified, so if notices have already gone out decide whether to re-send them. See [Refreshing Fees After a Change](#refreshing-fees-after-a-change).
@@ -992,7 +998,7 @@ Only the approved flag and approver name are cleared; nothing downstream is undo
 The call is deleted together with its remittances, their payments, allocated units, generated documents and adjustments, and the called and collected totals on the commitments and fund are refreshed. No one is notified. The delete fails if any payment already has units allocated, so remove the allocation first.
 
 **What happens if a folio's investor has no verified KYC?**
-Generate Documents skips that remittance with the error "InvestorKyc not verified", so there is no notice to approve or attach. Approval still succeeds but warns that some investors have no generated notice, and Send Notification would email them without an attachment. Verify the KYC first (Sidebar → **Stakeholders → View Stakeholders**, open the stakeholder, **KYC** tab), then generate documents again.
+Generate Documents skips that remittance with the error "InvestorKyc not verified", so there is no notice to approve or attach. The exception is a template with **Generate only when KYC is verified** unticked, which works for any KYC, verified or not. Approval still succeeds but warns that some investors have no generated notice, and Send Notification would email them without an attachment. Verify the KYC first (Sidebar → **Stakeholders → View Stakeholders**, open the stakeholder, **KYC** tab), then generate documents again.
 
 **What happens automatically each night?**
 A daily job re-evaluates every Pending remittance whose call date has passed. Only verified remittances change: one that still owes money after the due date becomes **Overdue**. Unverified remittances stay Pending whatever the due date, so verify partial payments if you want the overdue list to be accurate. See [The Remittance Status Lifecycle](#the-remittance-status-lifecycle).
@@ -1048,6 +1054,9 @@ There is no undo button. Reverse **Toggle Verify** by running it again on the sa
 **Send Call Notification on a remittance is greyed out - why?**
 The tooltip lists the reason: the call is not approved, the call is set up not to send notices, the commitment has `skip_doc_gen` set to Yes, the generated notice for this remittance is still awaiting approval, or no contact at the investor is subscribed to Capital Call notifications (a CC address alone does not count). Fix the listed reason and the button becomes active.
 
+**How do I find out why an investor did not get a call notice, a remittance or units?**
+Ask in the **Need help? Ask Customer Support** chat on your dashboard, for example "Why didn't Ravi get the call notice for Drawdown 3?". It checks your own records, gives the reason and says what to do. It only explains; it never sends, approves or changes anything. You can also open the investor's remittance and hover over the greyed-out action.
+
 **The investor never received the payment confirmation - can I resend it?**
 There is no resend button. Open the payment, edit it and un-tick **Payment notification sent**, then **Unverify** and **Verify** the remittance again; the confirmation for that payment goes out once more (provided **Send Payment Notification** is on for the call). See [Investor Notifications](#investor-notifications).
 
@@ -1061,16 +1070,16 @@ Call Date is when the call is issued (and the default date for currency conversi
 It re-reads the charges in each fee's date range and recalculates every investor's fees, call amounts and statuses in the background. Use it after correcting or backdating fee figures. The entry stays available on approved calls, so check whether investors need a corrected notice afterwards.
 
 **How do I use my own email wording for call notices?**
-Open the fund's **Notifications** tab and choose **New Notification → New Call Notification** for a fund-wide default, or open the call's own **Notification** tab and choose **New Notification → New Call Notification** for a call-specific override. See [Custom Notification Templates](#custom-notification-templates).
+Open the fund's **Manage ▾ → Notifications** tab and choose **New Notification → New Call Notification** for a fund-wide default, or open the call's own **Notification** tab and choose **New Notification → New Call Notification** for a call-specific override. See [Custom Notification Templates](#custom-notification-templates).
 
 **How do I customise the call notification email (email template for call notices, reminders or payment confirmations)?**
-Fund → **Notifications** tab → **New Notification** → **New Call Notification** creates a default for every call in the fund; the call's **Notification** tab → **New Notification** → **New Call Notification** creates one for that call only, which wins over the default. In **For Notification** choose **Notify capital remittance**, **Reminder capital remittance** or **Notify capital remittance payment**, write the subject and body and save. See [Custom Notifications](custom_notifications_user_guide).
+Fund → **Manage ▾ → Notifications** tab → **New Notification** → **New Call Notification** creates a default for every call in the fund; the call's **Notification** tab → **New Notification** → **New Call Notification** creates one for that call only, which wins over the default. In **For Notification** choose **Notify capital remittance**, **Reminder capital remittance** or **Notify capital remittance payment**, write the subject and body and save. See [Custom Notifications](custom_notifications_user_guide).
 
 **Who gets notified when a call is sent, and can I check before sending?**
 Investors with an outstanding remittance who have not yet been notified and whose commitment is not set to `skip_doc_gen`. The Send Notification confirmation dialog includes a **View Who Gets Notified** link so you can check the list first; if Sandbox mode is on for your company the emails go to the sandbox addresses instead.
 
 **How do capital calls interact with commitments and fund units?**
-Each remittance is tied to one commitment (folio): the commitment's called and collected amounts are updated from its remittances, and its **Units** tab shows units allocated from those remittances. A call only covers commitments in the closes you selected. See [Allocating Fund Units](#allocating-fund-units).
+Each remittance is tied to one commitment (folio): the commitment's called and collected amounts are updated from its remittances, and its **Accounting ▾ → Units** tab shows units allocated from those remittances. A call only covers commitments in the closes you selected. See [Allocating Fund Units](#allocating-fund-units).
 
 ---
 
@@ -1091,6 +1100,9 @@ They are covering an excluded or capped investor's share because **Other investo
 
 **Why is an investor's call lower than everyone else's percentage?**
 On calls created since this feature was released, nobody is called above their undrawn commitment, so an investor who has almost drawn their full commitment is capped. The cut is shown on their remittance's breakdown card and on the call's **Allocation** tab.
+
+**Can a capital call ever ask an investor for more than their commitment?**
+Not when CapHive works out the amounts: each investor is capped at their undrawn commitment, which is their commitment less what their other calls have already asked for. **Upload** calls use the amounts in your sheet, so check those yourself. Fees come on top of the capped share, and calls created before the cap was released keep their old amounts.
 
 **Does capping at undrawn commitment change my existing calls?**
 No. Calls created before this feature was released keep exactly the amounts they had, even when you click **Recompute Call**. Only calls created since then are capped.

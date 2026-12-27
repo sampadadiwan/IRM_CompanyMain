@@ -313,6 +313,9 @@ Reload the board. If it persists, the move was rejected — drag it again and re
 **Why can't I complete a task from the edit form?**
 Completion is done from the list's checkbox or by dragging the card into **Done** on the board; the edit form covers the task's details rather than its state.
 
+**Do loan payments or covenants create tasks?**
+No. What borrowers owe is listed on the fund's **Dues** screen, and covenant results on the loan's **Credit** tab. If you want a reminder in **My Tasks**, create a task yourself. See [Managing Loans](managing_loans_user_guide).
+
 **The board says it is only showing the first 500 tasks.**
 That is the display limit, and it keeps the most urgent ones. Filter by assignee, stakeholder or tag to narrow it, or use the list view, which is paginated and shows everything.
 

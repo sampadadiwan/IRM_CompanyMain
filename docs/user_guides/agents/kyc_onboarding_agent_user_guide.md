@@ -2,7 +2,7 @@
 
 The KYC Onboarding Agent automatically reviews a completed investor KYC record and checks that it's complete, internally consistent, and not expired — before your team relies on it for capital calls, distributions, or AML clearance. It belongs to the **Onboarding** category and is used by Operations and Compliance teams as a final quality check on investor onboarding.
 
-> **Where to find it:** Run it on one KYC from Sidebar → [**Funds → KYCs**](/investor_kycs) → open the KYC → **KYC Actions → Run Kyc Onboarding Agent**, or on every completed KYC with **Run Now** under Company menu (house icon, top right) → [**Agents**](/support_agents). Needs the *KYC Onboarding Agent* support-agent flag (set by CapHive support), the **Company Admin** role, and an LLM key for the document checks.
+> **Where to find it:** Run it on one KYC from Sidebar → [**Funds → KYCs**](/investor_kycs) → open the KYC → **KYC Actions → Run Kyc Onboarding Agent**, or on every submitted, not yet verified KYC with **Run Now** under Company menu (house icon, top right) → [**Agents**](/support_agents). The agent's **KYC Dashboard** tab shows the results across all KYCs. Needs the *KYC Onboarding Agent* support-agent flag (set by CapHive support), the **Company Admin** role, and an LLM key for the document checks.
 
 ## Table of Contents
 
@@ -24,15 +24,15 @@ For every investor KYC record that the investor has marked complete, the agent w
 
 **What happens, in order, for each KYC record:**
 
-1. **Gets ready to check.** The agent only looks at KYC records the investor has marked as complete, and only if the agent itself is turned on for your entity. Records still in progress are skipped entirely.
+1. **Gets ready to check.** The agent only looks at KYC records the investor has marked as complete, and only if the agent itself is turned on for your entity. Records still in progress are skipped entirely, and **Run Now** and scheduled runs also leave out KYCs that are already verified.
 2. **Checks that all required information is filled in.** Every required field — both standard fields and any custom fields your entity has marked required — must actually have a value, and that value can't be a placeholder like "N/A," "TEST," or "--". Dropdown-style fields are also checked to make sure the selected value is actually one of the allowed options.
 3. **Checks that all required documents are uploaded.** Any field that calls for a document upload, plus any additional documents your entity requires, must have a matching file on the record.
-4. **Checks that each uploaded document is the right document.** The agent shows the AI each uploaded file along with its expected label (e.g. "Passport") and asks whether the file actually matches. Mismatches, unreadable files, and files that can't be downloaded are all flagged.
+4. **Checks that each uploaded document is the right document.** For each document you listed under [Document Verification Setup](#document-verification-setup) with **Check** ticked, the agent shows the AI the uploaded file and asks whether it is the right document. Mismatches, unreadable files, and files that can't be downloaded are all flagged.
 5. **Cross-checks document contents against the form.** For fields your entity has configured to be verified against a document (for example, comparing a typed-in ID number to the ID document itself), the agent reads the relevant value out of the matching document with AI and compares it to what's typed into the form, flagging any mismatch.
 6. **Checks expiry status.** The agent compares the KYC's expiry date to today and flags the record as expired (a blocker) or expiring soon (a warning), based on the warning windows you've configured.
 7. **Saves the report.** All findings are saved to the KYC record's report, which is marked either "ready" or "blocked."
 8. **Sends expiry reminder emails.** If **Send Reminder** is on and the KYC came up expired or expiring soon, the agent emails every active team member on the entity ("KYC Expiry Alert — <name>") — at most once per milestone (each warning threshold, plus expiry) and never twice on the same day.
-9. **Kicks off AML screening.** If there are no blocking issues from the field or document checks, the agent automatically starts an AML report, using the first active team member on the entity as the requestor.
+9. **Kicks off AML screening.** If there are no blocking issues from the field or document checks, **Trigger AML** is on and AML is enabled for your company, the agent starts an AML report in the name of the person who started the run (for a scheduled run, your first active employee). It does not screen the same details twice, and it never changes an AML status that somebody set by hand.
 
 ## 2. Inputs
 
@@ -56,6 +56,23 @@ Other things the agent looks at directly on the record (not configuration, just 
 
 > Note: Out of the box, only **Check KYC expiry status** and **Expiry warning thresholds (days)** show up as visible toggles on the agent's configuration form. Validate Fields, Validate Documents, Send Reminder, Trigger AML, and Required Docs are real settings the agent reads, but they don't have a visible form control by default. Because the agent treats anything other than an explicit "on" as "off," any of these left unset will silently behave as disabled.
 
+### Document Verification Setup
+
+On the agent's **Edit** page, **Document Verification Setup** says which documents the AI checks and what it compares.
+
+| Part | What it covers |
+|---|---|
+| **Standard Documents** | PAN / Tax ID against the PAN, Address Proof against the address, Correspondence Address Proof against the correspondence address |
+| One card per KYC form type | Your own rules: **+ Add Rule**, then choose the **Document** and the **Field to Verify** |
+
+| Setting on each row | What it does |
+|---|---|
+| **Check** | Ticked: the AI also confirms the file is the right kind of document. Unticked: that confirmation is skipped |
+| **Extraction prompt** | How the AI should read the field from the document |
+| **Validation prompt** | How the AI should decide that this is the right document |
+
+A document that is not in this setup is not read by the AI.
+
 ### Setup checklist and warnings
 
 Silent skips are now surfaced up front: the agent's **General** tab shows a yellow warning banner listing every one of the five toggles that has never been given a value, plus a blanked-out **Expiry warning thresholds (days)** field. An explicit "No" is respected as your choice and is not flagged.
@@ -75,7 +92,7 @@ Two things fix most banner items:
 
 **From the agent's own page:**
 1. Open the Company menu (house icon, top right) → [**Agents**](/support_agents) and open the KYC Onboarding agent card.
-2. On the **General** tab, click **Run Now**. This runs the agent against every completed KYC record in your entity in one batch (you won't see a step-by-step panel for an individual record this way).
+2. On the **General** tab, click **Run Now**. This runs the agent against every submitted, not yet verified KYC record in your entity in one batch (you won't see a step-by-step panel for an individual record this way).
 
 **From a single investor's KYC record (the more common path):**
 1. Open the investor's KYC record page.
@@ -100,8 +117,23 @@ One important gap: even though the agent's own description mentions it can run a
 
 - **The KYC record's own page** — once a report exists, a row of summary cards (Missing Fields, Missing Docs, Invalid Docs, Mismatched, AML Report) shows the latest results right on the record.
 - **The KYCs list** — **Onboarding Agent: Completed** and **Onboarding Agent: Failed** filters find KYCs by their latest agent result.
+- **The agent's KYC Dashboard tab** — every submitted KYC with its latest result; see [The KYC Dashboard](#the-kyc-dashboard).
 - **Agent's Execution History tab** — every past run, scheduled or manual.
 - **Email** — with **Send Reminder** on, a "KYC Expiry Alert — <name>" email goes to every active team member on the entity (or the entity's sandbox addresses when sandbox mode is on) when a run finds an expired or soon-to-expire KYC — once per milestone (each warning threshold, plus expiry), never twice on the same day, no matter how the run was triggered.
+
+### The KYC Dashboard
+
+Open the agent and click **KYC Dashboard**.
+
+| Part | What it shows |
+|---|---|
+| **KYC Form Status** | How many KYCs are Not Sent, Link Sent, Draft Saved, Completed and Verified. Click a card to open those KYCs |
+| **Agent Metrics** | For Individual and Non-Individual KYCs: how many are complete, how many are waiting for an agent run, and how many passed all checks or need attention. Click a figure to filter the table |
+| **Run Agent on All Pending** | Runs the agent on every KYC that has not been checked yet |
+| Table | One row per KYC: status, documents uploaded out of those required, when the agent ran, and a summary such as "8 of 12 items passed" |
+| Row actions | **View Details** (what each check found), **Re-run Agent**, and **Mark Verified** (once every check has passed) |
+
+Filter the table by name or PAN, KYC type, status and date.
 
 ## 7. Understanding the Report
 
@@ -109,13 +141,13 @@ The report groups its findings into three sections:
 
 - **Field issues** — completeness and expiry findings. These include invalid or placeholder field values (blocking), an expired KYC (blocking), a KYC expiring soon (warning), and informational notes when everything checks out (e.g. "All required attributes are valid").
 - **Document issues** — findings about presence, validity, and content matching. These include a missing required document (blocking), a document that doesn't match its expected label (blocking), a document the AI couldn't parse (warning), a document that couldn't be accessed (warning), a field that doesn't match its source document (blocking), and informational notes when everything checks out.
-- **AML report** — a short log of what happened with AML screening: either confirmation that it was triggered, or a reason it was skipped (KYC incomplete / has blocking issues, or no active team member was found to act as requestor).
+- **AML report** — a short log of what happened with AML screening: either confirmation that it was triggered, or a reason it was skipped (blocking issues, already screened with the same details, the status was set by hand, or no active team member was found to act as requestor).
 
 **Final status:** The record is marked **Blocked** if any field or document issue is blocking; otherwise it's marked **Ready**. Blocked means AML screening did **not** run this time — someone needs to resolve the blocking issue(s) and re-run the check before AML can proceed.
 
 ## 8. Where It Can Fail
 
-- **No active team member on the entity.** AML screening needs someone to act as the requestor, and the agent looks for the first active team member on your entity. If there isn't one, AML is skipped with a "no active employee found" note — even though every other check passed and the record shows "Ready." Check your entity's team/employee list if AML never seems to trigger.
+- **No active team member on the entity.** A scheduled run needs someone to act as the AML requestor, and the agent looks for the first active team member on your entity. If there isn't one, AML is skipped with a "no active employee found" note — even though every other check passed and the record shows "Ready." Check your entity's team/employee list if AML never seems to trigger.
 - **No AI key configured, but the agent is turned on.** The "document matches its label" and "compare field to document" steps both need an AI key. If none is configured, expect the AI call itself to fail outright rather than produce a tidy, per-document warning — this kind of configuration error isn't caught gracefully like a parsing error would be, so it can stop the whole run for that record rather than just flagging one document.
 - **The AI returns something it can't read as a result.** This is caught and recorded as a warning on that specific document — it doesn't stop the run, but it also doesn't confirm the document one way or the other. Worth a manual look.
 - **A document file can't be opened or downloaded.** Recorded as a warning, and that document's validity check is simply skipped — it isn't retried automatically.
@@ -133,13 +165,16 @@ The report groups its findings into three sections:
 ### Navigation and getting there
 
 **Where do I find the KYC Onboarding Agent in CapHive?**
-Open the Company menu (house icon, top right) → [**Agents**](/support_agents) and open the KYC Onboarding agent card in the **Onboarding** group. Its page has **General**, **Schedule** and **Execution History** tabs.
+Open the Company menu (house icon, top right) → [**Agents**](/support_agents) and open the KYC Onboarding agent card in the **Onboarding** group. Its page has **General**, **Schedule**, **Execution History** and **KYC Dashboard** tabs.
 
 **How do I run it on one KYC?**
 Sidebar → [**Funds → KYCs**](/investor_kycs) → open the KYC → **KYC Actions → Run Kyc Onboarding Agent**, then click **Run Kyc Onboarding Agent** in the modal. The check runs in the background; reload the KYC page for the result. See [Accessing and Running the Agent](#4-accessing-and-running-the-agent).
 
 **Where do I see the result for a KYC?**
 On the KYC page, a row of cards shows **Missing Fields**, **Missing Docs**, **Invalid Docs**, **Mismatched** and **AML Report** once the agent has produced a report. On the KYCs list, the **New KYC** menu has **Onboarding Agent: Completed** and **Onboarding Agent: Failed** filters.
+
+**Where do I see which KYCs passed and which need attention?**
+Open the agent and click **KYC Dashboard**. **Agent Metrics** splits your KYCs into **All checks passed** and **Needs attention**; click either to list them in the table below. Each row says how many checks passed, and **View Details** shows what each check found. See [The KYC Dashboard](#the-kyc-dashboard).
 
 **Why is Run Kyc Onboarding Agent greyed out with a lock?**
 The *KYC Onboarding Agent* flag is not enabled for your entity; the tooltip says "KYC Onboarding Agent is disabled. Contact support to enable it". Only CapHive support can enable it.
@@ -158,6 +193,15 @@ It is provisioned by CapHive support. **Setup All Agents** does not create it; o
 **How do I turn on the field and document checks?**
 Run **Setup All Agents** on Company menu → **Agents**, which sets **Validate Fields** and **Validate Documents** to Yes if they were never set. If a value was explicitly set to No and has no field on the Edit page, ask CapHive support to change it.
 
+**How do I choose which documents the AI checks?**
+On the agent's **Edit** page, use **Document Verification Setup**. The standard documents (PAN, address proof, correspondence address proof) are already listed; on the card for a KYC form type click **+ Add Rule** and pick the **Document** and the **Field to Verify**. Only documents listed there are read. See [Document Verification Setup](#document-verification-setup).
+
+**How do I stop the agent from rejecting a document as the wrong kind?**
+Untick **Check** on that document's row in **Document Verification Setup**, or improve its **Validation prompt** by describing what the document looks like. With **Check** unticked, the value in the document is still compared with the form.
+
+**How do I verify a KYC from the KYC Dashboard?**
+On the agent's **KYC Dashboard** tab click the tick, **Mark Verified**, on the KYC's row. It shows once every check has passed. It is the same as **Verify** on the KYC's page: you need to be a KYC approver, and a bank change you made yourself still needs another approver.
+
 **How do I turn on expiry reminder emails or automatic AML?**
 Set **Send Reminder** and **Trigger AML** to Yes on the **Edit** page if your agent form shows them, otherwise ask CapHive support. Setup never turns these on because they send email and start AML screening.
 
@@ -165,7 +209,7 @@ Set **Send Reminder** and **Trigger AML** to Yes on the **Edit** page if your ag
 Enter comma-separated days in **Expiry warning thresholds (days)**, for example "90,30", and save. A blank or non-numeric value falls back to 60, 30 and 15 days; set **Check KYC expiry status** to No to stop expiry checks.
 
 **How do I run it for all completed KYCs?**
-Click **Run Now** on the agent's **General** tab. It checks every KYC marked completed by the investor, as a batch, with one summary alert at the end.
+Click **Run Now** on the agent's **General** tab. It checks every KYC that has been submitted and is not yet verified, as a batch, with one summary alert at the end. To check only those the agent has never looked at, use **Run Agent on All Pending** on the **KYC Dashboard** tab.
 
 **How do I schedule it?**
 On the **Schedule** tab tick **Enable scheduled runs for this agent**, pick a frequency (daily, weekly, monthly, bimonthly, quarterly or half-yearly), **Run On**, **Run At** and **Timezone**, then **Save Schedule**. No schedule exists by default. See [Scheduling](#5-scheduling).
@@ -202,10 +246,13 @@ Nothing is checked. The agent only processes KYCs the investor has marked comple
 An expired KYC is a blocking issue and one inside a warning window is a warning. With **Send Reminder** on, all active employees get a "KYC Expiry Alert" email once per milestone (each window and expiry), not on every run; investors are not emailed.
 
 **What happens with AML when all checks pass?**
-With **Trigger AML** on and no blocking field or document issue, an AML report is generated in the background using your entity's first active employee as requestor, and the **AML Report** card shows "Triggered". With blocking issues, AML is skipped with a note.
+With **Trigger AML** on and AML enabled for your company, an AML report is started in the background in your name (for a scheduled run, in the name of your first active employee). The **AML Report** card then shows **Yes** with the date of the latest report. With blocking issues, AML is skipped with a note.
+
+**Does every run of the agent start a new AML check?**
+No. A KYC that was already screened is skipped, with the date and result of the earlier check, unless its name, PAN, year of birth or additional AML names changed. An AML status that somebody set by hand is never replaced. To screen again anyway, use **KYC Actions → Generate AML Report**.
 
 **Can I undo a run?**
-The agent's report is simply replaced on the next run. An expiry email already sent cannot be recalled, and an AML report it started stays on the KYC under **View AML Reports**.
+The agent's report is simply replaced on the next run. An expiry email already sent cannot be recalled, and an AML report it started stays on the KYC's **AML Reports** tab.
 
 ### Troubleshooting and edge cases
 
@@ -213,7 +260,7 @@ The agent's report is simply replaced on the next run. An expiry email already s
 **Validate Fields** or **Validate Documents** is probably unset or No, so those checks were skipped silently. The yellow banner on the **General** tab lists unset toggles; run **Setup All Agents** or ask CapHive support to set them.
 
 **The report says "Ready" but no AML report was generated. Why?**
-Look at the **AML Report** card. **Trigger AML** may be off, or no active employee exists to act as requestor; add or activate an employee for the entity.
+Open **View Details** on the **KYC Dashboard** for the reason. **Trigger AML** may be off, AML may not be enabled for your company, the KYC may already have been screened with the same details, or its AML status was set by hand. A scheduled run also needs at least one active employee.
 
 **A document I uploaded is being flagged as missing even though I can see it on the record.**
 The presence check matches the required document's label to the uploaded document's name exactly, including case and spacing. Rename the document or the required label so they match.
@@ -226,6 +273,9 @@ No. Despite the description, no upload or submission trigger is wired up. Use a 
 
 **Nothing happened after I clicked Run Kyc Onboarding Agent. Why?**
 The KYC is probably not marked completed by the investor, so the run had nothing to check. Confirm the KYC's completed status, then run it again.
+
+**Why is a verified KYC missing from the agent's batch run?**
+**Run Now** and scheduled runs cover KYCs that are submitted but not yet verified, because a verified KYC has already been reviewed. To check one again, open it and use **KYC Actions → Run Kyc Onboarding Agent**.
 
 **The run failed with an error instead of a report. Why?**
 A common cause is a missing LLM key: the AI call for the document checks raises an error that stops the run for that KYC, and you get an error alert. Add a key under **Agents → LLM Keys** and run the agent again.

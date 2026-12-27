@@ -2,7 +2,7 @@
 
 This guide explains how to transfer fund units between investors. It is written for fund managers and investor relations teams who need to record a secondary sale or transfer of a fund stake — no technical background required.
 
-> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Commitments** tab → open the seller's commitment → **Units** tab → **Transfer**. Needs the Units feature enabled for your company and update access on the fund (company admins have it automatically).
+> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Commitments** tab → open the seller's commitment → **Accounting ▾ → Units** → **Transfer**. Needs the Units feature enabled for your company and update access on the fund (company admins have it automatically).
 
 ---
 
@@ -54,6 +54,7 @@ Before starting the transfer, confirm the following:
 
 - [ ] **Both investors are already in the fund.** The buyer must have an existing folio (capital commitment record) in the same fund as the seller.
 - [ ] **Both investors hold the same unit class.** For example, if the seller holds Class A units, the buyer's folio must also be Class A. You cannot transfer Class A units to a Class B folio.
+- [ ] **Both folios are in the same currency.** Amounts are copied without conversion, so a transfer between folios in different currencies is refused.
 - [ ] **The buyer's folio has an earlier or equal commitment date.** The buyer's commitment date must be on or before the seller's. The buyer's folio is not created for you, so check its date; a later date makes the transfer fail.
 - [ ] **You know the agreed price and premium per unit.** These are typically set by the parties to the transaction (or determined by the fund's NAV at the transfer date).
 - [ ] **You know the transfer ratio.** This is the percentage of the seller's units being transferred (e.g. 50 means half, 100 means all).
@@ -62,7 +63,7 @@ Before starting the transfer, confirm the following:
 
 ## Step-by-Step: Running a Transfer
 
-1. Navigate to the **seller's Capital Commitment** (folio) page and open its **Units** tab.
+1. Navigate to the **seller's Capital Commitment** (folio) page and choose **Accounting ▾ → Units**.
 2. Click **Transfer**.
 3. Fill in the transfer form (see [Understanding the Transfer Form](#understanding-the-transfer-form) below).
 4. Click **Transfer**.
@@ -179,6 +180,7 @@ If the transfer cannot proceed, you will see one of the following error messages
 | **The `To-Commitment` commitment_date should be on or before the `From-Commitment`.** | The buyer's commitment date is later than the seller's. | Edit the buyer's commitment so its date is on or before the seller's, then retry. |
 | **Commitments are not from the same fund.** | The buyer's folio is in a different fund. | You can only transfer between folios in the same fund. Verify that the correct fund and folio are selected. |
 | **Commitments are not the same unit type.** | The buyer holds a different class of units than the seller. | Fund unit transfers require both parties to hold the same unit class (e.g. both Class A). If the buyer needs to hold a different class, contact your fund administrator. |
+| **Commitments are not in the same folio currency (…).** | The two folios are in different currencies; the message names both. | Pick a buyer's folio in the seller's currency, or add a commitment for the buyer in that currency first. |
 | **From commitment does not have enough units.** | The seller does not hold as many units as the transfer ratio implies. | Check that units have been generated for the seller's folio. If they have, reduce the transfer ratio or regenerate units before retrying. |
 
 ---
@@ -201,7 +203,7 @@ Once the transfer completes, verify the following:
 ### Navigation and getting there
 
 **Where do I start a fund unit transfer?**
-Sidebar → [**Funds → Funds**](/funds), open the fund, stay on the **Commitments** tab and open the seller's commitment. Click the commitment's **Units** tab and then the **Transfer** button above the unit list to open the transfer form. See [Step-by-Step: Running a Transfer](#step-by-step-running-a-transfer).
+Sidebar → [**Funds → Funds**](/funds), open the fund, stay on the **Commitments** tab and open the seller's commitment. Choose the commitment's **Accounting ▾ → Units** tab and then click the **Transfer** button above the unit list to open the transfer form. See [Step-by-Step: Running a Transfer](#step-by-step-running-a-transfer).
 
 **Is Transfer Fund Units in the commitment's Actions menu?**
 No. The commitment's **Actions** dropdown has statements, documents and advisor options only; the transfer is launched from the **Transfer** button on the commitment's **Units** tab.
@@ -221,7 +223,7 @@ There is no dedicated transfers screen. Each transfer's unit entries carry a rea
 Open the **Transfer** form from the seller's **Units** tab, enter **Transfer Ratio**, **Transfer Date**, **Price** and **Premium**, pick the buyer in **To Folio**, optionally tick **Transfer Account Entries** and fill **Account Entries Not pro-rated**, then click **Transfer**. See [Understanding the Transfer Form](#understanding-the-transfer-form).
 
 **How do I prepare the buyer's folio?**
-If the buyer is not yet in the fund, create a commitment for them first on the fund's **Commitments** tab (**New Commitment**) with the same unit type as the seller and a commitment date on or before the seller's. A zero committed amount is fine; the transfer adds the transferred commitment to it.
+If the buyer is not yet in the fund, create a commitment for them first on the fund's **Commitments** tab (**New Commitment**) with the same unit type and folio currency as the seller and a commitment date on or before the seller's. A zero committed amount is fine; the transfer adds the transferred commitment to it.
 
 **Can I edit a transfer after it is done?**
 No. There is no edit screen for a transfer. Individual records it created (unit entries, adjustments) can be opened and changed or deleted, but that does not re-split the other records, so correct a wrong transfer with a second transfer in the opposite direction or ask support.
@@ -233,7 +235,7 @@ There is no cancel or reversal action. If a transfer was made in error, run a re
 No. Transfers are one folio pair at a time through the form. For migrated history you can instead upload unit entries on the fund's **Fund Units** list (**Upload**), but that only moves units, not payments, distributions or commitment.
 
 **What permission do I need to transfer units?**
-Update access on the fund for both the seller's and the buyer's commitment (company admins have it automatically), plus the Units feature enabled for your company. A company admin grants fund access on the fund page's **Access** tab.
+Update access on the fund for both the seller's and the buyer's commitment (company admins have it automatically), plus the Units feature enabled for your company. A company admin grants fund access on the fund page's **Manage ▾ → Access** tab.
 
 ### Why use fund unit transfers
 
@@ -291,6 +293,9 @@ Yes, for distributions generated after the transfer on a commitment-percentage b
 
 **Can I transfer between investors who hold different unit classes?**
 No. Both the seller's and buyer's folio must have the same unit class. If they differ, the transfer will fail with "Commitments are not the same unit type."
+
+**Can I transfer units between folios in different currencies?**
+No. A transfer copies the seller's commitment, payments and distributions to the buyer as they are, so both folios must be in the same currency. Otherwise it fails with "Commitments are not in the same folio currency" and nothing changes. Add a commitment for the buyer in the seller's currency and transfer to that folio.
 
 **The transfer fails with a commitment date message - why?**
 The buyer's commitment date must be on or before the seller's; otherwise you get "The `To-Commitment` commitment_date should be on or before the `From-Commitment`." Edit the buyer's commitment so its date is on or before the seller's, then run the transfer again.

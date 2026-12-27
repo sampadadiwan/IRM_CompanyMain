@@ -11,7 +11,7 @@ This guide is written for company administrators. It covers where to find Form T
 1. Open the **Company menu** (the house icon at the top right of every page) and click **Customize Forms**. This opens the [**Form Types**](/form_types) list.
 2. Click the Form Type for the record you want to extend (for example **Investor**), or click **New Form Type** if none exists yet.
 3. Click **Edit**, then **Add Field**.
-4. Fill in **Name**, **Field type**, and (optionally) **Label**, **Step**, **Required**, **Show in Filter**, **Meta data** and **Help text**.
+4. Type a **Label**, choose a **Type**, and if you need them set **Help text**, **Choices**, **Required**, **Show in filter** and, under **When it shows**, the step.
 5. Click **Save**. The field now appears on every record of that kind.
 
 Details for each step are below.
@@ -194,7 +194,7 @@ Click a field in the list to open its settings on the right. They are in four se
 | | **Currency** | Money fields: an ISO code such as `USD`, to override the record's own currency. Blank uses the record's currency. |
 | | **Edit as text** | Shows the stored value as text (comma-separated choices, `2,comma`). A value the choices or number boxes can't show exactly always opens as text, so it is never rewritten. |
 | 3 · Rules | **Required** | The record can't be saved until the field is filled. |
-| | **Read only** | The field is shown but can't be changed. Turning it on turns *Required* off — a field can't be both. |
+| | **Read only** | Shown on the form, but nobody can change it. Turning it on turns *Required* off — a field can't be both. |
 | | **Show in filter** | Adds the field as a filter on the record's list page. Not available for File, Header, Grid Columns or Calculation fields. |
 | | **More checks** | Validation rules that fit the type: length, pattern and format for text; range for numbers, money and dates; number of picks for multi-select; *Unique*; a custom error message. |
 | 4 · When it shows | **On … of the form** | Which page of a multi-step form the field is on — Step 1, 2, 3, or Steps 4–9 (extra, KYC only). "Step 3 (Default)" puts it on the last fixed page. Single-page forms ignore this. |
@@ -206,18 +206,18 @@ Click a field in the list to open its settings on the right. They are in four se
 
 ## Field Types
 
-| Field type | What the user gets | Meta data |
+| Field type | What the user gets | Options (section 2) |
 |------------|--------------------|-----------|
 | **TextField** | Single-line free text (the default). | — |
 | **TextArea** | Multi-line free text. | — |
-| **NumberField** | A number, formatted on display. | Optional `precision,separator`, e.g. `2,comma`. |
-| **Money** | A monetary amount in the record's currency. | Optional ISO currency code to override, e.g. `USD`. |
+| **NumberField** | A number, formatted on display. | Optional **Number format**. |
+| **Money** | A monetary amount in the record's currency. | Optional **Currency** to override, e.g. `USD`. |
 | **DateField** | A date picker in the user's locale format. | — |
 | **CheckBox** | A yes/no tick box. | — |
-| **Select** | A dropdown with a single choice. | Required: the options, comma-separated. |
-| **Radio** | Radio buttons with a single choice. | Required: the options, comma-separated. |
-| **MultiSelect** | A dropdown allowing several choices. | Required: the options, comma-separated. |
-| **DataList** | A text box with suggested values; the user can type anything or pick a suggestion. | Required: the suggestions, comma-separated. |
+| **Select** | A dropdown with a single choice. | Required: the **Choices**. |
+| **Radio** | Radio buttons with a single choice. | Required: the **Choices**. |
+| **MultiSelect** | A dropdown allowing several choices. | Required: the **Choices**. |
+| **DataList** | A text box with suggested values; the user can type anything or pick a suggestion. | Required: the suggestions, under **Choices**. |
 | **File** | A file upload attached to the record. | — |
 | **Header** | Not an input — a section heading placed between fields to group them. | — |
 | **GridColumns** | Tabular data entry. Configured by CapHive support; hidden from the normal editor. | — |
@@ -310,9 +310,9 @@ For **Investor KYC** form types, the wizard can run up to nine pages. Any step (
 **To set up extra steps:**
 
 1. Edit the Investor KYC form type.
-2. Set each field's **Step** to the target step (Step 4 … Step 9).
+2. Click each field and, under **4 · When it shows**, set **On … of the form** to the target step (Step 4 … Step 9).
 3. Save.
-4. Optionally, open the Form Type page: once its fields span more than one step, a **Step Labels** section appears at the top. Click its **Edit** and give each step a meaningful title (e.g. "Beneficial Ownership", "FATCA Declarations"). Blank titles fall back to "Step 4", "Step 5", and so on. Labels are specific to your entity.
+4. Optionally, open the Form Type page and click **Edit** in the **Step Labels** section at the top. On a KYC form you can rename every step, including **Identity**, **Address & Bank** and **Documents & Other** (up to 40 characters, e.g. "Beneficial Ownership"). An extra step left blank is called **More details**. Labels are specific to your entity.
 
 The wizard then shows extra navigation steps and renders the pages in order, skipping any step that has no fields.
 
@@ -348,7 +348,8 @@ Buttons at the bottom of the page: **Edit** (the full editor, where you add fiel
 ## Required and Read-Only Fields
 
 - **Required** fields must be filled before the form can be submitted — including when editing existing records created before the field was made required (unless the field is hidden by its condition).
-- **Read-Only** fields are shown but can't be edited by investors.
+- **Read only** fields are shown but nobody can change them on the form.
+- On a KYC, required custom fields hold back only the investor's **Submit KYC**. Your own team can save and verify with them blank.
 - A field can't be both required and read-only.
 
 ---
@@ -374,6 +375,7 @@ Rules:
 
 - Conditions can be nested at most **two levels deep** — a conditional field can't depend on a field that is itself conditional on a third.
 - A hidden field is not validated as required.
+- While the controlling field is blank, the conditional field stays hidden, even with *is not*.
 
 ---
 
@@ -452,8 +454,8 @@ When you import records, any custom-field columns in the file are detected autom
 Adding a FATCA declaration to non-individual KYC, shown only for foreign entities:
 
 1. **Company menu → Customize Forms**, open the `NonIndividualKyc` Form Type (or **New Form Type** with Form Name `NonIndividualKyc` and a tag).
-2. Click **Edit → Add Field**: Name **Country of Tax Residence**, Field type **MultiSelect**, Meta data listing the countries, Step **Step 3**.
-3. **Add Field** again: Name **FATCA Reference**, Field type **TextField**, Step **Step 4 (Extra)**, and set **Show when field** = `country_of_tax_residence`, **Criteria** = `not_eq`, **Match value** = your home country, **Then** = `show`.
+2. Click **Edit → Add Field**: **Label** *Country of Tax Residence*, **Type** **Dropdown**, and the countries under **Choices**.
+3. **Add Field** again: **Label** *FATCA Reference*, a text **Type**, and under **4 · When it shows** put it on **Step 4** and complete *Only when [Country of Tax Residence] [is not] [your home country]*.
 4. Save, then on the Form Type page click **Edit** in the **Step Labels** section and set Step 4 to "FATCA Declarations".
 5. The KYC wizard now shows a "FATCA Declarations" page, and the FATCA Reference field appears only when a foreign tax residence is selected.
 
@@ -481,7 +483,19 @@ Company admins create, edit and delete Form Types and add fields in the full edi
 ### Creating, updating and managing custom fields
 
 **How do I add a custom field?**
-Company menu → [**Customize Forms**](/form_types) → open the Form Type for the record → **Edit** → **Add Field** → fill in Name and Field type → **Save**. See [Adding Custom Fields](#adding-custom-fields).
+Company menu → [**Customize Forms**](/form_types) → open the Form Type for the record → **Edit** → **Add Field** → type its **Label** and choose a **Type** → **Save**. See [Adding Custom Fields](#adding-custom-fields).
+
+**How do I make a custom field required only in some cases?**
+Tick **Required** and, under **4 · When it shows**, complete *Only when [field] [is] [value]*. The field is then required only while it is shown. For example, *Guardian name* can be required only when *Investor is a minor* is Yes. While the first field is still blank, the second stays hidden and is not asked for.
+
+**How do I check the format of a custom field, such as an email, PAN or IFSC?**
+Click the field and open **More checks** under **3 · Rules**. Text fields can have a minimum and maximum length and a format such as email, phone, PAN, GSTIN or IFSC; numbers and dates can have a lowest and highest value. You can also require a **Unique** value and write your own error message.
+
+**How do I move a custom field to another step of the KYC form?**
+Drag it under another step in the list on the left, or click it and change **On … of the form** under **4 · When it shows**. Then **Save**. Answers already given are kept.
+
+**How do I add longer guidance to a custom field?**
+Use **More information about this field** at the bottom of the field's settings. It shows when someone points at the ⓘ beside the label. For one short line under the field, use **Help text** instead.
 
 **How do I create a Form Type?**
 On the [**Form Types**](/form_types) list click **New Form Type**, choose the **Form Name** (record kind), keep or change the **Tag** (it defaults to `Default`), optionally add fields with **Add Field**, and **Save**. See [Creating a Form Type](#creating-a-form-type).
@@ -514,7 +528,7 @@ Both are shown only to company admins of the company that owns the list or recor
 On the [**Form Types**](/form_types) list, rows for Individual KYC, Non-Individual KYC and Investment Instrument Form Types have **Add Reporting Fields → SEBI** for company admins; confirm the prompt. Other environments (CRISIL, IFSC, MAS) are set up by CapHive support. See [Regulatory Fields](#regulatory-fields).
 
 **How do I label extra KYC steps?**
-Open the Investor KYC Form Type page; once its fields span more than one step, a **Step Labels** section appears at the top. Click its **Edit** and give steps 4–9 titles such as "Beneficial Ownership". Blank labels fall back to "Step 4", "Step 5" and so on. See [Extra KYC Steps (4–9)](#extra-kyc-steps-49).
+Open the KYC Form Type's page and click **Edit** in the **Step Labels** section at the top. You can rename every step of a KYC form, not only the extra ones, up to 40 characters each. An extra step with no label is called **More details**. See [Extra KYC Steps (4–9)](#extra-kyc-steps-49).
 
 ### Why use custom fields
 
@@ -550,6 +564,9 @@ The field appears immediately on every record of that kind; existing records sim
 **What happens when I make a field Required?**
 From then on a record of that kind cannot be saved from its form without a value in that field (unless the field is hidden by its condition). That includes editing existing records that were created before the field existed, so fill the value in or leave the field optional until your data is complete.
 
+**Does a required custom field stop my team from saving or verifying a KYC?**
+No. On a KYC only the investor is held to required fields, when they click **Submit KYC**. Your team sees the red star but can save and verify with the field blank. On other records, such as stakeholders and commitments, a required field must be filled before anyone can save.
+
 **What happens when I delete a custom field?**
 The definition is removed, but the stored values remain on each record — just no longer shown or editable through the form. There is no restore; add a field with exactly the same **Name** to show and edit the values again.
 
@@ -558,6 +575,9 @@ The Form Type and all its field definitions are deleted permanently; the values 
 
 **What happens when I import records with columns that are not custom fields yet?**
 Any extra column in the import file is added to the record kind's Form Type as a **TextField** labelled with the column header (a Form Type is created if none exists), so the imported values are visible and editable at once. Review and change the field types afterwards.
+
+**Are a custom field's rules checked when I import records?**
+Yes. Formats, lengths, ranges and unique values are checked, and a row that breaks a rule fails with the field's message in the results file. In a KYC import, only the values you filled in are checked; a required field left blank does not fail the row.
 
 **What happens when I upload custom field definitions?**
 Each spreadsheet row creates a new field or, if it carries an existing field's **Id**, updates that field in your Form Type. Rows that fail validation are reported in the import's results file. Existing record values are not changed.
@@ -600,11 +620,17 @@ Switch to **Tabs by Step** at the top of the page.
 **Saving a Form Type fails with "Duplicate names detected". Why?**
 Two fields normalise to the same stored name (for example "Tax ID" and "tax_id"). Stored names must be unique within a Form Type; change or remove one and save again. After a failed save your edits stay on the page, and the field that failed is opened and marked with a red dot in the list.
 
+**Why does my new custom field say it is already a standard field?**
+Its stored name is the same as a field CapHive already has on that record, so the form would show two boxes for one name. Give it a different name, for example *Tax PAN copy* instead of *PAN*. Older fields that clash keep working and show a warning.
+
+**Why is my conditional custom field never shown?**
+The field it depends on is blank, or its value is not exactly the one in *Only when*. A blank answer hides the field even when the condition is *is not*. When the first field is a dropdown, pick the value from the suggestions instead of typing it.
+
 **I get an error when saving a Select, Radio, DataList or MultiSelect field.**
-These types need at least one option under **Choices**. A **Money** field's Meta data, if set, must be a valid ISO currency code such as `USD`.
+These types need at least one option under **Choices**. A **Money** field's **Currency**, if set, must be a valid code such as `USD`.
 
 **Why can't I tick both Required and Read only?**
-A field that investors cannot edit cannot also be mandatory for them, so the combination is rejected. Use one or the other.
+A field that nobody can fill in on the form can't also be mandatory, so turning on **Read only** turns **Required** off. Use one or the other.
 
 **My Calculation field edit was rejected. Why?**
 Calculation fields (and adding them) are restricted to CapHive support users because their formulas run on every save of the record. Ask support to change the formula.

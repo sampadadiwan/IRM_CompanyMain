@@ -44,7 +44,7 @@ Saved keys are never displayed again on the page, which only shows **Configured*
 Open the top-bar [**Company menu → Agents**](/support_agents) and click **LLM Keys** at the top right. This opens the [**AI Provider Keys**](/support_agents/llm_keys) page. The keys are not on the Company Profile edit page.
 
 **The Agents item in the Company menu is locked. How do I reach the keys page?**
-The menu item is locked when no support agent is enabled for your entity. A company admin can still open the [**AI Provider Keys**](/support_agents/llm_keys) page directly; to unlock the menu, ask CapHive support to enable the agents you need.
+The menu item is locked when neither a support agent nor the Support Assistant is enabled for your entity. A company admin can still open the [**AI Provider Keys**](/support_agents/llm_keys) page directly; to unlock the menu, ask CapHive support to enable the agents you need.
 
 **Who can see and change the LLM keys?**
 Users with the **company_admin** role in your entity, and CapHive support. Other users do not see the **LLM Keys** button and cannot open the page.
@@ -53,7 +53,7 @@ Users with the **company_admin** role in your entity, and CapHive support. Other
 Open [**Company menu → Agents**](/support_agents), click the agent's card, then **Edit** on its **General** tab and change **AI Model**. See [Configuring LLM Keys](support_agents_user_guide#3-configuring-llm-keys) in the Support Agents guide.
 
 **Where do I choose the model used to score Customer Support Agent answers?**
-Open **Company menu → Company Profile**, click **Edit** and use **Judge Model** in the **CS Agent — Response Quality Judge** section. Leaving it blank uses the default shown next to the field.
+Open [**Company menu → Agents**](/support_agents), open the **Customer Support Agent**, click **Edit** and use **Judge Model** in the **Response Quality Judge** section. It is used only when **Enable LLM-as-Judge** is ticked. Leaving the model blank uses the default shown in the list.
 
 ### Adding, changing and removing keys
 
@@ -71,6 +71,12 @@ Tick **Remove** next to the provider's field and click **Save Keys**. The **Remo
 
 **How do I set the default model for my organisation?**
 On **AI Provider Keys**, pick a model in **Default LLM Model** and click **Save Keys**. Only models from providers with a saved key are listed; choose "No default (use agent setting)" to clear it.
+
+**Which models can I choose from?**
+Each provider card lists the models its key unlocks. OpenAI gives the GPT-5 family, Anthropic gives Claude Opus, Sonnet and Haiku, Google Gemini gives the Gemini 3, Gemini 4 and Helium models, and OpenRouter gives Kimi, Qwen, DeepSeek and MiniMax. CapHive updates the list, so check the page for the current names.
+
+**Which key should I add first?**
+**Google Gemini**. New agents are created with the **Gemini Helium** model, so with a Gemini key they work without changing anything. If you use another provider, add its key and then change **AI Model** on each agent's **Edit** page.
 
 **Can I see a key after I have saved it?**
 No. Saved keys are never shown again; the page only shows **Configured** or **Not set** per provider. The eye icon only reveals what you are typing before you save.

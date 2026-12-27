@@ -65,7 +65,7 @@ Most widgets accept **options** that customise their behaviour. On the widget fo
 {title: 'Performance Summary', months: 12, ratio_names: ['XIRR', 'TVPI'], chart: true}
 ```
 
-> Options entered through the form fields are always valid. A hand-edited or uploaded settings string with a syntax error does not fall back to defaults — the dashboard, the widget's page and its edit form raise an error. Fix it by re-uploading the row with corrected **Metadata**.
+> Options entered through the form fields are always valid. A hand-edited or uploaded settings string that is not plain values (text, numbers, true/false, lists) is refused: the form shows why, and an uploaded row fails with the same message while the other rows still save.
 
 ---
 
@@ -213,7 +213,7 @@ flowchart TB
 The widget only knows about contact you logged. Last contact is the date a note was last added for the investor, so a call or meeting with no note does not count. Add a note on the investor (or from **New Note** at the top of the dashboard) and the investor drops off the list on the next page load.
 
 **Why are portfolio companies not in Who to Contact Next?**
-Portfolio companies are stakeholders, not investors you raise money from, so the widget leaves out the **Portfolio Company** category. To list only some categories, open the widget's settings (the gear on the widget) and enter them in **Categories**, e.g. `LP, Lead Investor`. The **View all** button opens the stakeholder list with the same categories and days, so its count matches the widget's.
+Portfolio companies are stakeholders, not investors you raise money from, so the widget leaves out the **Portfolio Company** category. To list only some categories, open the widget's settings (the sliders icon on the widget) and enter them in **Categories**, e.g. `LP, Lead Investor`. The **View all** button opens the stakeholder list with the same categories and days, so its count matches the widget's.
 
 **Why does the Approvals awaiting LPs card scroll down the page instead of opening a list?**
 The approvals list has no filter for "published, not past its reply date, and some LP has not replied", so the card opens the **LP Approvals Awaiting Reply** widget lower on the same page, which lists exactly those approvals. Each row opens the approval, where you can see who has not replied.
@@ -223,6 +223,19 @@ A temporary bounce means the mailbox was full or unavailable, and later emails m
 
 **What happened to My Tasks, Upcoming Events, Investors No Interaction, Notes and Stuck Workflows?**
 On the IR Dashboard they became **My LP Follow-ups**, **Coming Up**, **Who to Contact Next** and **Recent Interactions**: the same data in short lists with a **View all** button, instead of the whole list page squeezed into the widget. A saved layout was renamed for you, so nothing disappeared. **Stuck Workflows** was removed from the dashboard. The Investor and Portfolio Company dashboards keep their own My Tasks, Upcoming Events and Notes widgets.
+
+### Insight widgets
+
+These ready-made widgets answer one question each. Add them to the dashboard named in the table. They only read data, and investors never see them.
+
+| Dashboard | Widgets you can add |
+|---|---|
+| **Fund Dashboard** | Remittance Ageing, NAV per Unit Trend, Hedge Expiries |
+| **Investor Dashboard** | Investor Pending Actions, Side-letter Obligations |
+| **Portfolio Company Dashboard** | KPI Movers, KPI Threshold Watch, Monitoring Status, Investment Timeline |
+| **Portfolio Dashboard** | Valuation Freshness, Winners & Losers, Sector Exposure |
+| **Aggregated Portfolio Dashboard** | Valuation Freshness, Peer KPI Comparison |
+| **FM Landing Page** | Needs Attention |
 
 ---
 
@@ -344,6 +357,9 @@ After you pick a **Widget Type**, the form loads one input per option under **Wi
 **How do I edit a widget?**
 On the [**Dashboard Widgets**](/dashboard_widgets) page click **Edit** on the row, or open the widget and click **Edit**. Change size, position, options, **Enabled**, **Show Title**, **Show Tags** or **Show Menu** and click **Save**.
 
+**How do I change a widget's settings without leaving the dashboard?**
+Click the sliders icon on the widget (**Change this widget's settings**). A panel opens at the right with that widget's settings and size. Change them and click **Save**: only that widget reloads, and your filters stay. The change applies to everyone in your firm who opens that dashboard.
+
 **How do I hide a widget without deleting it?**
 Edit the widget and untick **Enabled**. Disabled widgets are skipped on the dashboard and do not count towards the named dashboards in the selector; tick it again to bring the widget back with its settings intact.
 
@@ -351,13 +367,16 @@ Edit the widget and untick **Enabled**. Disabled widgets are skipped on the dash
 Open the widget, click **Delete** and confirm. There is no Delete button on the list rows.
 
 **How do I create a named dashboard such as "Board View"?**
-Create (or copy) the widgets you want and give each the same **Instance Name** (the form's label for the *Name* setting, max 20 characters), e.g. `Board View`. Widgets left at the default name belong to **Default**. See [Named Dashboards](#named-dashboards).
+Create (or copy) the widgets you want and give each the same **Instance Name** (the form's label for the *Name* setting, max 100 characters), e.g. `Board View`. Widgets left at the default name belong to **Default**. See [Named Dashboards](#named-dashboards).
 
 **How do I bulk create or copy widgets?**
 Click **Download** on the [**Dashboard Widgets**](/dashboard_widgets) page to get an Excel file of the current list, edit it, then click **Upload** (import type *DashboardWidget*, with a [sample file](/sample_uploads/dashboard_widgets.xlsx)). Rows whose **Id** matches a widget of your company update it; any other row creates a new widget.
 
 **How do I set a user's dashboard order and default?**
 In **Dashboard Preferences** on the user form, enter comma-separated names for each dashboard type, e.g. `Board View,Default`. The first name becomes that user's default view. See [Per-User Dashboard Preferences](#per-user-dashboard-preferences).
+
+**Which widget shows what needs my attention?**
+**Needs Attention** shows overdue tasks, KYCs to verify, overdue remittances and open e-sign requests, and each card opens its list. It is on the IR Dashboard, and you can add it to the **FM Landing Page**. Investors have their own list on **Investor Pending Actions**, which your team sees on an investor's dashboard.
 
 ### Why use dashboard widgets
 
@@ -381,6 +400,9 @@ The dashboard stops showing the built-in widget set and shows only your enabled,
 **What happens when I save or edit a widget?**
 The widget record is saved for your company and the change shows the next time anyone loads that dashboard. Position is managed as a list within the same dashboard, so other widgets' positions can shift to make room. No one is notified and no approval is needed.
 
+**What happens when I save settings on a dashboard that still shows the built-in widgets?**
+All the widgets on that dashboard are saved for your firm as they are now, with your change to the one you edited. Nothing disappears from the page. From then on you manage them on the [**Dashboard Widgets**](/dashboard_widgets) page.
+
 **What happens when I disable a widget?**
 It disappears from the dashboard and from the dashboard's quick-jump menu for everyone. If it was the only enabled widget for that dashboard name, the dashboard falls back to the full built-in widget set.
 
@@ -397,12 +419,18 @@ The page reloads with `name=` added to the address, showing only the widgets wit
 Only that user is affected: the selector lists their names first in the saved order, and the first name loads by default whenever the address has no `name=`. Names that no longer have enabled widgets are simply left out of the selector.
 
 **What happens if a widget's options are wrong?**
-Options entered through the form's fields are always valid. A hand-edited or imported settings string with a Ruby syntax error is not silently ignored: the dashboard, the widget's page and its edit form all raise an error when they read it. Fix it by re-uploading the row (same **Id**) with corrected **Metadata**.
+Options entered through the form's fields are always valid. An uploaded settings string may hold only plain values: text, numbers, true/false and lists. Anything else, such as a calculation or a missing bracket, fails that row with a message, and the other rows still save. Correct the **Metadata** and upload the row again with the same **Id**.
 
 ### Troubleshooting and edge cases
 
 **Why isn't my widget showing?**
 Check that **Enabled** is on, the **Dashboard name** and **Instance Name** match the dashboard you are viewing, and the **Tag List** (if set) matches a tag on the dashboard's owner or on your user. Widgets whose type does not belong to that dashboard are skipped.
+
+**Why don't I see the settings icon on a widget?**
+The icon shows only to users of the firm that owns the dashboard. Investors never see it. If you are looking at a dashboard another company shared with you, only that company can change its widgets.
+
+**Is there a dashboard widget for loans?**
+No. A debt fund's figures are on its own loan screens: open the fund and choose **Portfolio ▾ → Loans**. The **Overview** there shows what is lent, due and overdue. See [Managing Loans](managing_loans_user_guide).
 
 **How do I change the order of widgets?**
 Use the **Position** field; widgets sort ascending (1, 2, 3…). Other widgets on the same dashboard may be renumbered automatically when you move one.

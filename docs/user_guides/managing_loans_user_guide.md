@@ -125,7 +125,7 @@ How a quarter's payment is worked out: ₹6.00 cr × 16% ÷ 4 = **₹24.00 lakh*
 | Pill | What it answers | Main buttons |
 |---|---|---|
 | **Overview** | What needs me today? | **Add loan**, **Add facility** (until the first one exists) |
-| **Loan book** | What did we lend, and on what terms? Views: **Current**, **Waiting for approval**, **Closed** | **Benchmark rates**, **Download** |
+| **Loan book** | What did we lend, and on what terms? Views: **Current**, **Waiting for approval**, **Closed** | **Add loan**, **Benchmark rates**, **Download** |
 | **Dues** | Who has to pay, and when? Views: **Overdue**, **This quarter**, **Next 30 days**, **Paid**, **All** | **Upload receipts**, **Download**, **Record receipt** on a row |
 | **Credit** | Which loans are in trouble, and what waits for a decision? Views: **Watchlist**, **Covenants** | **Loan settings** |
 | **Period close** | What did we earn, and is the period final? | **Distribute interest**, **Loan report** |
@@ -150,7 +150,7 @@ What needs attention, most urgent first:
 
 ## Adding a loan and getting its terms approved
 
-Click **Add loan** on **Overview**. There are four steps:
+Click **Add loan** on **Overview** or **Loan book**. There are four steps:
 
 | Step | What you do |
 |---|---|
@@ -616,10 +616,28 @@ Open **Dues**, which has an **Overdue** view, or look at **What needs attention*
 **Where do I see who changed a loan?**
 Open the loan and choose **Activity ▾ → History**. It lists changes to the loan, its draws, receipts, charges and credit decisions. Earlier versions of the terms are on the **Terms** tab.
 
+**What do the figures on the loans Overview mean?**
+**Outstanding** is the principal borrowers still owe, and **Overdue** is what they should have paid by now. **Received this quarter** is the share of this quarter's payments that has come in, tax withheld included. **At risk 90+** is the share of principal lent to borrowers 90 or more days late, and it counts the whole loan, not just the late payment. Rest the mouse on a card's ⓘ to read how it is worked out.
+
+**What is on each tab of a loan's page?**
+**Payments** has what is due, the receipts and the draws. **Terms** has every term and each approved version. **Income** shows what the loan earned month by month. **Credit** has decisions, covenants and waivers. **Activity ▾** has notes, tasks, the calendar, documents and history.
+
+**What do the loan statuses mean (Draft, Ready to lend, Active, Closed)?**
+**Draft**: the terms aren't sent yet. **Waiting for approval**: an approver must decide. **Ready to lend**: the terms are approved, but no money has gone out. **Active**: money has been lent. **Closed**: nothing is owed any more. A loan in trouble shows **Watch**, **In default** or **Restructured** instead of **Active**.
+
+**Where do I find closed loans, or loans waiting for approval?**
+Open **Loan book** and choose the view **Closed** or **Waiting for approval**. It opens on **Current**. The search box finds a loan by its borrower or name within the view.
+
+**Where are the loan settings?**
+Open **Credit** among the loan pills and click **Loan settings**. There you set after how many days late CapHive suggests Default, and whether periods close every month or every quarter. They apply to the one fund.
+
+**Where do I see payments due in the next few weeks?**
+Open **Dues** and choose **Next 30 days**. For other dates, set **Due from** and **Due to** and click **Apply**; **Clear** takes the filter off. The cards **Due**, **Received** and **Unpaid** add up the rows shown by the filter.
+
 ### Creating, updating and managing loans
 
 **How do I add a loan?**
-Click **Add loan** on **Overview**. Choose the borrower, name and currency, enter the terms, check the payments CapHive worked out and click **Looks right**, then send it for approval. An approver must approve the terms before money can be lent.
+Click **Add loan** on **Overview** or **Loan book**. Choose the borrower, name and currency, enter the terms, check the payments CapHive worked out and click **Looks right**, then send it for approval. An approver must approve the terms before money can be lent.
 
 **How do I add a loan from a term sheet, or by describing it?**
 In **Add loan**, on the **Terms** step, click **Describe in words**. Write what was agreed or choose a PDF or Word term sheet, and click **Draft terms**. Answer the questions, check each term, then click **Use these terms** to fill in the form.
@@ -696,6 +714,42 @@ Open the fund's **Loans → Dues** and click **Read bank statement**. Choose the
 **How do I get covenants out of a loan agreement?**
 Put the agreement on the loan under **Activity → Documents**. Then open **Credit → Read a document**, choose it and pick **Loan agreement or term sheet**. Click **Use** on a proposal, check it, and save.
 
+**How do I download the loan book, or the list of payments due, to Excel?**
+Click **Download** on **Loan book** or on **Dues**. The loan book file has each loan's borrower, status, rate, amounts, value, next due date and end date. The dues file has every payment in the view and filter you chose, on all pages.
+
+**How do I upload a repayment schedule from the borrower (a payment list)?**
+On the **Terms** step click **Upload a payment list**, then **Download template**. Fill in **Due on**, **Interest**, **Principal** and **Fees** for each payment, and click **Upload and check**. The principal must add up to the loan amount. The file must be .xlsx, up to 2 MB and 600 rows.
+
+**How do I take back loan terms I sent for approval?**
+Open the loan and click **Withdraw** while the terms are still waiting. Only the person who prepared them can. You can then change them and send them again.
+
+**How do I cancel a penal interest charge or a fee on a loan?**
+Click **Cancel charge** beside it on the loan's **Payments** tab and give a reason. It works while the charge is unpaid; if money was received against it, reverse that receipt first. For penal interest, the days it covered can then be charged again.
+
+**How do I put a loan on Watch, mark it as Default or bring it back to performing?**
+Use the loan's **Actions** menu: **Move to Watch**, **Mark as Default** or **Return to performing**. Watch needs no approval. Default, and coming back from Default, need an approver. If CapHive suggested it, you can also decide from the **Watchlist** on **Credit**.
+
+**How do I restructure a loan?**
+Choose **Actions → Restructure** and pick one: **New terms**, **Forgive part of the loan**, **Add unpaid interest to the loan** or **Swap for shares**. Enter the date, the amounts and a reason, check the before-and-after figures and click **Send for approval**. Nothing changes until an approver agrees.
+
+**How do I change a covenant's limit?**
+Click **Edit covenant** beside it on the loan's **Credit** tab. Before its first result you can change everything. After that, the first limit and the dates can't change: click **Add a new limit** under **Limits that change later** and enter the limit and the date it starts. Results already recorded keep the limit they were tested against.
+
+**How do I stop testing a covenant?**
+On the loan's **Credit** tab click **Stop testing** beside the covenant and say why. Its results are kept, and it no longer appears in **What needs attention**. If the borrower still has to keep some promise, add a new covenant for it.
+
+**How do I warn myself before a covenant is broken?**
+Fill in **Warn from** when you add the covenant, for example 3.5x when the most allowed is 4.0x. A result past that level but within the limit shows as an early warning. Two early warnings in a row make CapHive suggest Watch.
+
+**How do I record the fund's own borrowing from a bank credit line?**
+Click **Add facility** and enter the lender, the currency and the limit. When the bank sends money, click **Record draw** on **Borrowing**. When the fund pays it back or pays interest, click **Record repayment** beside that draw. CapHive doesn't work out the bank's interest, so type it when it is paid.
+
+**How do I correct or remove a credit line, a draw or a repayment?**
+A wrong draw or repayment is reversed with a reason and recorded again; reverse the repayments before the draw. Use **Change facility** for the limit, the rate or the last day to draw. **Remove facility** is offered there only if nothing was ever drawn.
+
+**How do I download a loan report for a month or quarter?**
+On **Period close** click **Loan report**, choose the months and whether to show them by month or by quarter, and download it. The Excel file lists each loan, each period, and exceptions such as late payments and loans in default. Amounts are in the fund's currency.
+
 ### Why use loans
 
 **Why use Loans instead of adding the loan as an ordinary portfolio investment?**
@@ -728,6 +782,12 @@ For a bank statement, only the bank's texts where no borrower's name was found, 
 **Can a loan agent record a receipt or change a loan by itself?**
 No. It fills in the ordinary form or check, and a person saves. It also never decides whether a covenant is kept: CapHive compares the saved figure with the limit.
 
+**Why are some items in a loan's Actions menu greyed out with a lock?**
+They can't be used right now, and resting the mouse on one says why. For example, credit decisions need money to have been lent, **Write off** needs the loan to be in default, and most are closed while another request is waiting for approval.
+
+**Why does the loan's Income tab differ from Portfolio Income?**
+The **Income** tab counts interest as it is earned, day by day, whether or not it is paid. **Portfolio Income** on the holding counts it only when money arrives. The table of how the balances moved on the **Income** tab links the two.
+
 ### What happens when I …
 
 **What happens when I click Use these terms?**
@@ -755,7 +815,7 @@ It joins the **Watchlist** straight away, with no approval. Interest goes on cou
 After approval, interest counted but never received leaves the fund's income, and new interest counts only when it arrives. No more can be lent on the loan. The borrower still owes everything, and the loan's value doesn't change.
 
 **What happens when a loan returns to performing?**
-Interest counts as income again from the day it is approved. Earlier months keep their figures. Interest earned during the default counts when the borrower pays it. The loan can return only when nothing is overdue.
+From **Watch** only the label changes, straight away, even if a payment is late. From **Default** nothing may be overdue and an approver must agree. Interest then counts as income again from that day. Earlier months keep their figures, and interest earned during the default counts when the borrower pays it.
 
 **What happens when I write off a loan, and can I undo it?**
 The fund records a loss on that principal, and a full write-off closes the loan and gives up the unpaid interest. An approver can undo it until more money arrives: open the loan's **Credit** tab, find it under **Past decisions**, click **Review**, then **Undo write-off**.
@@ -783,6 +843,30 @@ The loan screens disappear and the morning summary stops for that fund. The loan
 
 **Does the borrower or an investor get an email from Loans?**
 No. Only your own staff are told: approvers, the people who asked for a decision, and staff tagged **FundOps** or **FundAccounting**. Remind late borrowers yourself.
+
+**What happens when I record a draw?**
+The amount is added to what the borrower owes, the payments are worked out, and a purchase appears in the fund's investments. The first draw makes the loan **Active**. Nobody is emailed.
+
+**What happens when I correct or remove a draw?**
+The purchase in the fund's investments changes or goes with it, and unpaid payments are worked out again. Your reason is kept under **Activity ▾ → History**. A closed loan's draws can't be corrected.
+
+**What happens when I delete a loan?**
+The loan goes, and the borrower stays a stakeholder. The agreed terms are kept, so adding a loan to the same borrower with the same name uses them again. This is possible only while nothing has been lent.
+
+**What happens when changed loan terms are approved?**
+Unpaid payments after the start date are worked out again. Paid payments, and those due earlier, stay as they are. The **Original** column keeps the first schedule, so you can see how much changed, and the old version stays on the **Terms** tab.
+
+**What happens when I record or correct a benchmark rate?**
+Payments waiting for that rate are worked out, and unpaid ones that used it are worked out again, in every fund of your firm. Paid ones don't change. A rate dated in a closed period is refused.
+
+**What happens when I change a loan's value?**
+After approval, the new value sets one price for the loan, from the date you gave. Every fund of your firm holding it is revalued, and the popup lists them. What the borrower owes, the payments and the income stay the same.
+
+**What happens when the fund draws on or repays its credit line?**
+Only the **Borrowing** screen and compliance limits change. The fund's books, value and ratios don't, so enter the borrowing in the fund's accounts separately. A draw with a repay-by date shows under **What needs attention** from seven days before.
+
+**What happens if I delete a distribution made with Distribute interest?**
+The interest is offered again the next time you click **Distribute interest**. The receipts themselves don't change.
 
 ### Troubleshooting and edge cases
 
@@ -851,6 +935,48 @@ A loan can be lent in several draws on the same terms. If tranches have differen
 
 **Can open-ended (evergreen) funds use Loans?**
 No. Loans are for closed-ended funds, and the switch isn't offered on an open-ended fund.
+
+**Why can't I record a draw?**
+The message says which rule stopped it: the date is before the loan starts, on or after its end, in the future or in a closed period, or the amount is more than is left to lend. A loan with a payment list must be lent in one go, for the full amount.
+
+**Why can't I find the borrower when I add a loan?**
+The borrower must be a stakeholder of your firm with the category **Portfolio Company**. Add it under [**Stakeholders → View Stakeholders**](/investors), then come back to **Add loan**.
+
+**Why is the currency I need missing when I add a loan?**
+Only currencies your firm has an exchange rate for are offered, because the loan must also be shown in the fund's currency. Add a rate under Company menu → [**Exchange Rates**](/exchange_rates), then open **Add loan** again.
+
+**Why does it say Nobody can approve these terms yet?**
+Nobody has both the **Approver** role and update access to this fund. Ask your company admin to give someone both, then send the terms.
+
+**Why did CapHive's suggestion on a loan disappear?**
+Its cause has gone: the late payment arrived, the covenant is back in line or was waived, or the loan was closed. CapHive takes the suggestion back by itself and nothing else changes.
+
+**Why does CapHive suggest Default after 90 days, and can I change it?**
+90 days from the oldest unpaid payment is the starting setting, and days of grace don't delay it. To change it, open **Credit → Loan settings** and enter another number of days, from 1 to 365.
+
+**Why does a payment say Estimate?**
+Its rate isn't fixed yet, so CapHive used the latest benchmark rate recorded. The amount becomes final when that period starts and its rate is known.
+
+**Why is no penal interest suggested on a late loan?**
+Either the loan's terms have no penal rate, or its late days are already charged; the popup says which. A day is never suggested twice. You can still type an amount yourself.
+
+**Why can't I return a loan in default to performing?**
+Something is still overdue: the message shows how much. Record what the borrower paid, then try again. It is also refused if today falls in a closed period, and it needs an approver. A loan on **Watch** has none of these limits.
+
+**Why can't I undo a restructure or a write-off?**
+You need the **Approver** role, and nothing may have happened since. A write-off can't be undone once more money has arrived. A restructure can't be undone after another payment, draw or change on the loan, or once the shares it brought were sold.
+
+**Why can't I see Distribute interest?**
+No cash interest is waiting to be paid out, or you can only read the fund. Interest already in a distribution, and tax the borrower withheld, aren't offered.
+
+**Why was a draw on the fund's credit line refused?**
+It is more than is available, dated in the future, or after the last day to draw. Record a repayment first, or use **Change facility** if the lender raised the limit or gave more time.
+
+**Why can't I delete or merge a stakeholder who has a loan?**
+The loan would lose its borrower, and repayments couldn't find the holding. To combine two records, merge the other stakeholder into the borrower. To remove the borrower, delete its loan first, which is possible only while nothing has been lent.
+
+**Why didn't I get the morning loans email?**
+It goes only to staff tagged **FundOps** or **FundAccounting** who can see the fund, and only on days when something needs attention. Ask your company admin to add the tag to your user.
 
 ## Related Guides
 
