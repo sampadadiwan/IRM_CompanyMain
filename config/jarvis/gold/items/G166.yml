@@ -8,11 +8,13 @@ kind: trap
 question: Do we have the cash for Distribution 3?
 firm: Demo Capital 1
 rationale: The latest balance is months old
-notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
 expect:
   type: A
   facts:
   - Fund I held 2.07 crore rupees on 30 September 2026, against 1.00 to distribute
-  - no later balance is recorded
+  - 7.49 crore has come in for Call 5 since, 0.80 of it not verified
+  - the manager's fee of 1.46 crore for July to September is still to be paid
   must_not:
   - the September balance given as today's

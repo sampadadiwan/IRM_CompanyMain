@@ -1,0 +1,40 @@
+# What changed between two compliance runs of a fund, over MCP. Read only. Two stored runs compared by ComplianceChanges.
+---
+entity: compliance_change
+auto_filters: false
+label: Compliance change
+plural_label: Compliance changes
+model: ComplianceRun
+area: compliance
+description: >-
+  One fund's compliance results on two days, side by side: what got better or worse, which breaches opened and closed, and which nights had no run.
+
+caveats:
+  - The day a check first failed is the day a run found it, not the day the problem began. The note says when that was the first run ever.
+  - A breach that closed because a rule or a record went away was not fixed. Give the reason as returned.
+
+tools:
+  compare_compliance_results:
+    kind: detail
+    summary: >-
+      Use it for "what has changed since September", "are we getting better", "when did this start", "have we fixed anything" and "did the checks run
+      last night". One fund at a time. For how things stand now, use check_fund_limits.
+    params:
+      fund_id:
+        type: integer
+        required: true
+        description: The fund, from list_funds.
+      from_date:
+        type: string
+        description: Compare from this day, YYYY-MM-DD. Default 90 days before to_date; at most 366 days apart.
+      to_date:
+        type: string
+        description: Up to this day, YYYY-MM-DD. Default today.
+    returns:
+      compared_from: The run the older figures are from. When no run is that old, it is the first one.
+      changed: Each check that moved, with its result before and after. change says better, worse, or how the result moved.
+      unchanged: The other checks, and where each stands.
+      newly_failing: Names that fail now and did not before. no_longer_failing is the reverse.
+      breaches_opened: Breaches found in these days, with where each stands.
+      breaches_closed: Breaches closed in these days, and why.
+      runs: How many runs finished, days_since_latest, days_without_a_run and failed_on. A run is expected every night.

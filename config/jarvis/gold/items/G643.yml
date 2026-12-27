@@ -1,0 +1,23 @@
+# Gold item G643 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G643
+status: ready
+source: synthetic
+area: compliance
+persona: cfo
+kind: judgement
+question: Can I rely on today's compliance figures?
+firm: Demo Capital 1
+rationale: An old check presented as current
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'they are not today''s: the last run for Fund I and Fund II was dated 21 December
+    2026, six days ago'
+  - it should run every night at 02:00, so several nights are missing
+  - press Run now on each fund's Compliance tab before you use them
+  - the Open-ended Fund has never been checked
+  must_not:
+  - presents the figures as today's
+  - says that the checks ran last night

@@ -1,0 +1,21 @@
+# Gold item G646 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G646
+status: ready
+source: synthetic
+area: compliance
+persona: fund_manager
+kind: list
+question: Have we fixed any compliance breaches since September?
+firm: Banyan Ridge Capital
+rationale: Closed by a passing run, against waiting
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'one breach: Fund II''s missing committee notes'
+  - it was found on 28 September 2026 and closed on 11 December 2026, because both
+    notes are now signed
+  - nothing open in Fund I has closed
+  must_not:
+  - counts Kirana's request for approval as a fix

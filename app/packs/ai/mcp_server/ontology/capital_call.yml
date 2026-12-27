@@ -15,7 +15,7 @@ label: Capital Call
 model: CapitalCall
 area: funds
 description: >-
-  A demand issued by a fund against its investors' committed capital. Each approved call
+  A demand issued by a fund against its investors' committed capital (also called a drawdown or a contribution notice). Each approved call
   generates one capital remittance per applicable commitment, which is where investor-level
   amounts and payment status live.
 
@@ -65,10 +65,7 @@ fields:
     stored_as: collected_amount_cents
     currency: the fund's own currency
     description: >-
-      Capital received against this call from VERIFIED remittances only. A payment that is recorded
-      but whose remittance is not yet verified is not in this figure, so it can be lower than the sum
-      of the payments. To see the gap, list the call's remittances and compare verified with
-      collected_amount on each.
+      Money received against this call on VERIFIED remittances only, so it can be less than what has arrived. For "how much of the call is in", everything received is aggregate 'sum' of collected_amount on list_capital_remittances with capital_call_id_eq, and the part still to be verified is the sum of unverified_collected there: give both.
     sortable: true
     aggregatable: true
   percentage_called:
@@ -164,7 +161,7 @@ measures:
   total_called:
     expression: sum of call_amount
     via: aggregate
-    description: Total capital called. Excludes other fees.
+    description: Capital called, other fees left out. Filter approved_true - a call that is not approved does not count as called.
   total_collected:
     expression: sum of collected_amount
     via: aggregate
@@ -184,12 +181,7 @@ caveats:
     Amounts are in each fund's own currency and are returned as formatted strings
     (e.g. "$1,000,000.00"). NEVER sum call_amount or collected_amount across funds with
     different currencies — group by fund, or restrict to one currency, and say which.
-  - >-
-    Money filters take MAJOR units, not cents: call_amount_gt: 1000000 means one million
-    dollars/rupees, not ten thousand.
-  - >-
-    Results are capped at 500 rows when `limit` is omitted. A count returned from a capped
-    row list is not the true count — use aggregate: 'count' for counts.
+  
   - >-
     A call that is not approved is not owed by anybody yet: never count its amount as due or overdue. The most that can be called before an
     investor runs out is fund_cash_plan (view headroom), not a subtraction.
@@ -199,6 +191,6 @@ tools:
     kind: list
     summary: >-
       Use it for questions about how much capital a fund has demanded and when. For which calls are still open and what each waits for use
-      list_call_and_distribution_work; for who approved a call use who_approved.
+      list_call_and_distribution_work; for who approved a call use who_approved (or explain, about approval, where that is the lookup offered).
     params:
       fund_ids:

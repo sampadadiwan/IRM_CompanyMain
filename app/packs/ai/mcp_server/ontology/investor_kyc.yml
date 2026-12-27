@@ -73,14 +73,14 @@ fields:
     type: money
     stored_as: call_amount_cents
     currency: the KYC's commitments' currency
-    description: Total called under this KYC.
+    description: Total called under this KYC, calls not approved yet included.
     sortable: true
     aggregatable: false
   collected_amount:
     type: money
     stored_as: collected_amount_cents
     currency: the KYC's commitments' currency
-    description: Total collected under this KYC.
+    description: Verified money received under this KYC.
     sortable: true
     aggregatable: false
   ckyc_state:
@@ -124,7 +124,7 @@ unavailable:
     reason: Personal details are never returned over MCP.
 
 caveats:
-  - Money filters take MAJOR units, not cents.
+  - PAN, bank account details, addresses and dates of birth are never returned here and cannot be filtered on. Say that the KYC page has them for those with access.
 
 tools:
   list_investor_kycs:

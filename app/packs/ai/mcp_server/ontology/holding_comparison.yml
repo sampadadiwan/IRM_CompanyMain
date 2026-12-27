@@ -17,7 +17,7 @@ caveats:
     Say which one you mean.
   - An IRR belongs to one holding, company or fund. Never add or average IRRs. Say the date it was worked out to (irr_as_of).
   - >-
-    "Not valued" is not a loss: say the value is not known. Never call it written off.
+    "Not valued" is not a loss: say the value is not known. Never call it written off. Value here is the companies only. What a fund is worth to its investors (net assets: the companies, bank and money due, less what it owes) is fund_ledger, view statement: asked what a fund is worth, say that this is the value of its holdings.
   - >-
     Shares are of everything the funds asked about hold, not of the rows shown. For a share of one fund, pass its fund_ids.
 

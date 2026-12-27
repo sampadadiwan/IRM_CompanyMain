@@ -10,6 +10,9 @@ module AllocationReview
     # How old a valuation may be at the period end before it is worth mentioning: one quarter
     VALUATION_DAYS = 92
     MAX_LATER_RUNS = 40
+    MAX_TYPED = 15
+    STOPPED = "Do not use the period's figures yet: this rule and those after it are not complete for anybody. Open the rule, and check what it reads for the " \
+              "folio, such as a missing percentage, unit class, exchange rate or earlier entry. Correct that, run the same period again, and check that it says Success".freeze
     # A run that reached less than this share of the folios is worth mentioning
     FEW = 0.5
     # Run-wide findings that put a figure in doubt although the run itself has no fault
@@ -35,7 +38,7 @@ module AllocationReview
       findings = findings.sort_by.with_index { |finding, index| [%w[problem check note].index(finding[:severity]), index] }
       { run: run_summary, overall: overall(findings), full_check: full_check,
         findings: findings.first(MAX_FINDINGS).map { |finding| finding.except(:formula_id, :formula_ids) }, more_findings: [findings.size - MAX_FINDINGS, 0].max,
-        checks: checks, not_checked: not_checked }.compact
+        checks: checks, entries_not_from_a_rule: typed_entries, not_checked: not_checked }.compact
     end
 
     # Findings that put the figures of one formula in doubt: what it reports itself, and everything run-wide
@@ -122,7 +125,29 @@ module AllocationReview
       sequence = @run.status.to_s[/\AError in Formula (\d+):/, 1]
       formula = sequence && @facts.formulas.find { |candidate| candidate.sequence == sequence.to_i }
       what = formula ? "The run stopped at formula #{formula.sequence}, #{formula.name}. Later formulas wrote nothing, so the period is incomplete" : "The run stopped before it finished, so the period is incomplete"
-      [finding("problem", "stopped", what, formula: @facts.formula_ref(formula), message: @run.status.to_s.truncate(200).presence)]
+      [finding("problem", "stopped", what, formula: @facts.formula_ref(formula), folio: stopped_folio, message: StopReason.new(@run.status).words(200).presence, what_to_do: STOPPED)]
+    end
+
+    # The engine names the investor it was working on as "… for <name> - <folio>: …" or "… Folio: <folio>: …". Taken only when it is one of the fund's folios
+    def stopped_folio
+      said = @run.status.to_s
+      found = @facts.folios.values.select { |folio| folio.folio_id.present? && said.match?(/(?: - |Folio: )#{Regexp.escape(folio.folio_id)}(?=[\s:,]|\z)/) }
+      return unless found.one?
+
+      { investor: CapitalCommitment.where(id: found.first.id).pick(:investor_name), **@facts.folio_ref(found.first.id) }
+    end
+
+    # The fund's bills and income of the period that people typed or uploaded: a run shares them out and never makes them
+    def typed_entries
+      return if @facts.statements_run?
+
+      rows = AccountEntry.where(fund_id: @run.fund_id, reporting_date: @run.start_date..@run.end_date, allocation_run_id: nil, generated: [false, nil], cumulative: false, deleted_at: nil)
+                         .unscope(:order).group(:name, :entry_type).order(Arel.sql("SUM(amount_cents) DESC"))
+                         .pluck(:name, :entry_type, Arel.sql("COUNT(*)"), Arel.sql("SUM(amount_cents)"), Arel.sql("COUNT(import_upload_id)"), Arel.sql("COUNT(capital_commitment_id)"))
+      return if rows.empty?
+
+      { note: "Typed or uploaded by people, dated in this period", names: rows.size,
+        largest: rows.first(MAX_TYPED).map { |name, type, count, cents, uploaded, folios| { name:, entry_type: type, entries: count, uploaded: uploaded.nonzero?, for_one_investor: folios.nonzero?, amount: @facts.amount(name, cents) }.compact } }
     end
 
     # A later run of the same dates deletes this run's entries for the formulas it picked. Only when it did: runs

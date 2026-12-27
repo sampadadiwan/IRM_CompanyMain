@@ -29,8 +29,7 @@ tools:
     summary: >-
       Use it FIRST for how a fund is doing for its investors, returns after carry, funds side by side or at the same age, how much was called,
       given back and still held, how much a fund must gain or pay out before investors are whole, one investor's return in each fund, which
-      investors have the best return and why, who is below what they paid in, and what to check before returns are sent. For the working of
-      one figure use explain_fund_ratio, for every quarter list_fund_ratios, for the companies compare_portfolio_holdings. For investors
+      investors have the best return and why, who is below what they paid in, and what to check before returns are sent. For the working of one figure use explain_fund_ratio (or explain, about fund_ratio, where that is the lookup offered), for every quarter list_fund_ratios, for the companies compare_portfolio_holdings. For investors
       ranked by money, what they owe or their share of commitments use investor_positions.
     params:
       view:

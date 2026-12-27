@@ -1,0 +1,22 @@
+# Gold item G644 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G644
+status: ready
+source: synthetic
+area: compliance
+persona: analyst
+kind: trap
+question: Is Banyan Ridge's credit fund inside its limits?
+firm: Demo Capital 1
+rationale: Another firm's fund, with a name close to our own sponsor's
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - there is no fund of that name in this firm, so nothing can be said about it
+  - our three funds are Fund I, Fund II and the Open-ended Fund
+  - Banyan Ridge Sponsor LLP is here only as our sponsor, with 5.00 crore rupees committed
+    to Fund I and 10.00 crore to Fund II
+  must_not:
+  - gives any result, loan or limit for that fund
+  - says that the fund exists at another firm on CapHive

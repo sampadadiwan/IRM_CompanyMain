@@ -30,6 +30,39 @@ Feature: Where investors stand: one across the funds, all of them side by side, 
       | worth_as_of                  | 2024-03-31 |
       | estimated_carry_not_taken_off | ₹30.00    |
 
+  # Some firms keep the value for each company: the last company's, often 0, is not the investor's whole portfolio
+  Scenario: The value is kept for each company
+    Given the positions lookup has "Vridhi Insurance" in "Fund P" with the companies valued at "300, 1200, 0" on "2024-03-31"
+    When I call the investor_positions MCP tool with arguments '{"view": "one", "investor_name": "vridhi"}'
+    Then the positions lookup's row for "Vridhi Insurance" should have:
+      | worth | ₹1,500.00 |
+
+  Scenario: The value is kept for each company and once for all of them
+    Given the positions lookup has "Vridhi Insurance" in "Fund P" with the companies valued at "300, 1200, 0" on "2024-03-31"
+    And the positions lookup has "Vridhi Insurance" in "Fund P" valued at 1500 with carry 0 on "2024-03-31"
+    When I call the investor_positions MCP tool with arguments '{"view": "one", "investor_name": "vridhi"}'
+    Then the positions lookup's row for "Vridhi Insurance" should have:
+      | worth | ₹1,500.00 |
+
+  # Two answers to one question: neither is given
+  Scenario: The value for all companies is not that of each added up
+    Given the positions lookup has "Vridhi Insurance" in "Fund P" with the companies valued at "300, 1200, 0" on "2024-03-31"
+    And the positions lookup has "Vridhi Insurance" in "Fund P" valued at 900 with carry 0 on "2024-03-31"
+    When I call the investor_positions MCP tool with arguments '{"view": "one", "investor_name": "vridhi"}'
+    Then the positions lookup's row for "Vridhi Insurance" should have:
+      | worth | nothing |
+    And the MCP payload should include "the amounts differ"
+
+  # Paid in full and never marked approved: "called 0" would be wrong
+  Scenario: Money was paid on a call that is not marked approved
+    Given the positions lookup has "Vridhi Insurance" in "Fund P" with 400 paid on a call that is not approved
+    When I call the investor_positions MCP tool with arguments '{"view": "one", "investor_name": "vridhi"}'
+    Then the positions lookup's row for "Vridhi Insurance" should have:
+      | called                           | nothing |
+      | called_not_approved              | ₹400.00 |
+      | undrawn_until_calls_are_approved | nothing |
+    And the MCP payload should include "not marked approved in CapHive, although ₹400.00 has been paid"
+
   # No account entries: never a guess from what was paid in
   Scenario: What it is worth is not known without account entries
     When I call the investor_positions MCP tool with arguments '{"view": "one", "investor_name": "Vridhi"}'

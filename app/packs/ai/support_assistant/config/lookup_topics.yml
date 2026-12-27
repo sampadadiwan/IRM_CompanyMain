@@ -12,10 +12,12 @@
 # decided by McpToolRegistry.for, never here. list_funds is always open and needs no topic.
 allocations:
   about: allocation runs, account entries (fees, expenses, balances per folio), fund formulas, fee rates, a feeder fund against its master fund;
-    management fees, GST on them, fund expenses and carry by investor, whether they agree with the terms and side letters, what is still owed
+    management fees, GST on them, fund expenses and carry by investor, whether they agree with the terms and side letters, what is still owed;
+    a fund's or investor's capital account from opening to closing balance, quarter, YTD and since inception, unfunded at a past date;
+    whether a fund's formulas are sound, reach every investor and holding, what the next run needs and what changed in them
   lookups: [list_account_entries, explain_account_entry, recompute_account_entry, diagnose_allocation_run, trace_allocation_figure,
             compare_allocation_runs, why_no_allocation_entry, compare_feeder_with_master, list_allocation_runs, list_fund_formulas,
-            explain_fund_formula, list_fee_rates, fund_fees]
+            explain_fund_formula, check_fund_formulas, list_fee_rates, fund_fees, investor_positions]
   record_types: [AllocationRun, FundFormula]
   paths: [allocation_runs, account_entries, fund_formulas]
   guides: [allocation_runs]
@@ -73,8 +75,8 @@ funds:
   guides: [fund_performance]
 
 notifications:
-  about: emails and notices sent, bounced emails, notice templates
-  lookups: [list_notifications, list_email_bounces, list_notice_templates, explain_notice_template]
+  about: emails and notices sent, why an investor did not get one, bounced emails, notice templates
+  lookups: [list_notifications, list_email_bounces, list_notice_templates, explain_notice_template, explain_notice_status]
   record_types: [CustomNotification]
   paths: [notifications, custom_notifications]
 
@@ -111,25 +113,27 @@ portfolio:
   guides: [portfolio_companies]
 
 deals:
-  about: deals, their pipeline and steps
+  about: deals, co-investments and fundraises, who is in and for how much against the target, who declined or went quiet, each investor's steps and the late ones, and who can see the deal
   lookups: [list_deals, list_deal_pipeline, list_deal_steps]
   record_types: [Deal, DealInvestor]
   paths: [deals, deal_investors]
 
 evergreen:
-  about: evergreen funds, NAV, dealing days, subscription and redemption orders
+  about: evergreen (open-ended) funds, NAV and unit price, dealing days, subscription and redemption orders, lock-up, notice, the redemption gate and exit fee terms
   lookups: [list_fund_navs, list_dealing_orders, list_dealing_days, get_evergreen_terms]
   record_types: [DealingOrder, DealingDate]
   paths: [dealing, dealing_orders, dealing_dates]
 
 statements:
-  about: fund ledger journals, financial statements and their checks
-  lookups: [list_ledger_journals, list_financial_statements, get_statement_checks]
+  about: >-
+    a fund's books and financial statements: trial balance, bank by the books, what moved through an account, journals and who may approve
+    them, the balance sheet, P&L and statement of changes, what is behind a line, whether a period is draft or locked and what stops the lock
+  lookups: [fund_ledger, list_ledger_journals, list_financial_statements, get_statement_checks]
   record_types: [FundLedgerJournal, FinancialStatement]
   paths: [fund_ledger_journals, financial_statements]
 
 sideletters:
-  about: side letters and their obligations
+  about: side letters and what they make the firm do, such as reports owed, fee discounts and equal treatment (MFN), and when each falls due
   lookups: [list_side_letters, list_side_letter_obligations]
   record_types: [SideLetterObligation]
   paths: [side_letters, side_letter_obligations]
@@ -150,7 +154,8 @@ loans:
 compliance:
   about: >-
     fund compliance: which rules a fund breaches, what is overdue or accepted until a date, who fails a check, room left
-    before a limit, filings and other duties, and requests waiting for approval
-  lookups: [list_compliance_items, get_compliance_item, list_compliance_limits, list_compliance_duties, list_compliance_requests]
+    before a limit, filings and other duties, requests waiting for approval, the rules a fund has and when they change, how
+    much more can go into a company, what changed since a day, and what was entered in Setup
+  lookups: [list_compliance_items, get_compliance_item, list_compliance_limits, list_compliance_duties, list_compliance_requests, list_compliance_rules, check_company_room, compare_compliance_results, get_compliance_setup]
   record_types: [ComplianceRegisterItem]
   paths: [compliance, fund_compliance_packs]

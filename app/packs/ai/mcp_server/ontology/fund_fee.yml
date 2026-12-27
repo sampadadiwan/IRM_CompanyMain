@@ -6,7 +6,7 @@ label: Fees, Expenses and Carry
 model: AccountEntry
 area: account_entries
 description: >-
-  What a fund charges its investors and what it spends. Every amount, total and difference is worked out for you: copy them as returned. A row
+  What a fund charges its investors and what it spends: management fee, tax on it, expenses and carry (carried interest, promote, performance share). Every amount, total and difference is worked out for you: copy them as returned. A row
   with row_type total is already the sum of the others: never add it to them.
 
 caveats:
@@ -19,6 +19,11 @@ caveats:
   - >-
     Whether a fee, a tax or a term is right in law or under the fund agreement is not recorded. Say what is recorded, and who decides.
 
+  - >-
+    A firm may store one fee under many names (the fee, a working figure, a copy for the quarter). Only the plain name is counted: say which name was
+    counted, and never add another. A row with row_type "not known" is one name of several and is not the charge or the carry: give the names and
+    amounts as they stand, say it is not known which is right, and never add or choose.
+
 tools:
   fund_fees:
     kind: detail
@@ -26,7 +31,7 @@ tools:
       Use it FIRST for management fees, GST or other tax on them, fund expenses, carry and exit fees: "what does each fund charge", "how much fee
       did each investor pay last quarter", "are we charging Vridhi the reduced fee", "are last quarter's fees right", "what did Fund I spend",
       "how much carry has built up", "have we paid the manager". Why one figure of a run is its amount is trace_allocation_figure; fees
-      collected inside a capital call are list_call_fees; returns after carry are fund_performance. It changes nothing.
+      collected inside a capital call are list_call_fees; returns after carry are fund_performance. The hurdle in money for one investor is not here: it is trace_allocation_figure with the carry's name and the folio_id. A catch-up or equalisation fee for a late joiner is view charged with its name: none found means none is recorded. It changes nothing.
     params:
       view:
         type: string
@@ -76,6 +81,7 @@ tools:
       performance_fee_percent: An open-ended class's own performance fee. It is not carry.
       in_force: Whether a side letter term has been reviewed.
       fee_with_tax: Fee and tax together. tax_on_fee is empty when none is recorded, and note says so.
+      recorded_as: The name an amount is stored under, when which name is the charge or the carry is not known. amount_recorded is its last day's only.
       charged_up_to: Last day a management fee was charged for in the period asked about.
       fee_check: What was looked at; result says what was found. Say what does not agree and what is waiting before what agrees. "Not compared" is not a pass.
       about_difference: >-
@@ -86,9 +92,11 @@ tools:
       fund_bill: The bill as entered. shared_with_investors is how much of the same bill the runs have charged to folios, and not_shared what is left.
       carry_built_up: >-
         An estimate on the values of as_at, not money received. Say so, and that XIRR, TVPI and RVPI are after fees and expenses but before carry.
+        Usually one total: when note says it is not split into realised and unrealised carry, say so and never give either as a figure.
       carry_paid_out: Empty when none is recorded; note says so.
       still_owed: >-
-        From the fund's ledger: the opening balance and what was charged after it, less approved payments. Not the bank statement.
+        The opening balance and what the account entries charged after it, less approved payments in the fund's ledger. Every bill entered counts, also
+        one with no ledger account, so it can be more than the balance sheet says is owed. Not the bank statement.
       paid_for_that_period: Paid since the last charge. last_paid is the last payment, which may be for an earlier period - note says so.
       booked_to: The ledger accounts of a payment not approved. What a person typed on it is not returned; its page has it.
       not_approved_amount: A payment entered and not approved. It has not been paid as far as the ledger says.

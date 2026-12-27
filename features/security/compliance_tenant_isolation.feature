@@ -427,3 +427,13 @@ Feature: Compliance — tenant isolation and maker–checker
     Then the lookup finds nothing for "Single-investee concentration"
     When "Dev" uses the lookup list_compliance_items with '{}'
     Then the lookup gives 0 rows
+    When "Vikram" asks check_company_room about "Horizon GIFT Opportunities" with '{}'
+    Then the lookup finds nothing
+    When "Dev" asks check_company_room about "Horizon Growth Fund I" with '{"company": "Acme"}'
+    Then the lookup finds nothing
+    When "Dev" asks compare_compliance_results about "Horizon Growth Fund I" with '{}'
+    Then the lookup finds nothing
+    When "Dev" uses the lookup list_compliance_rules for the fund "Horizon Growth Fund I"
+    Then the lookup finds nothing
+    When "Dev" uses the lookup get_compliance_setup for the fund "Horizon Growth Fund I"
+    Then the lookup finds nothing

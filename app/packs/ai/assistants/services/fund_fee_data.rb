@@ -74,8 +74,16 @@ class FundFeeData
   # fund id => the text of the rule that charges the management fee; only its words are read, it is never run
   def fee_rules
     @fee_rules ||= visible(::FundFormula).where(fund_id: funds.keys, enabled: true).unscope(:order).order(:sequence).pluck(:fund_id, :name, :formula)
-                                         .select { |_, name, _| fee?(name) }.group_by(&:first).transform_values { |rules| rules.first.last.to_s }
+                                         .select { |_, name, _| fee?(name) }.group_by(&:first).filter_map { |fund, rules| rule_of(fund, rules)&.then { |rule| [fund, rule.last.to_s] } }.to_h
   end
+
+  # The rule that writes the entries counted as the fee; before there are any, the one with a plain name
+  def rule_of(fund, rules)
+    return if choice.of(fund).unknown.any?
+
+    rules.find { |_, name, _| choice.counted?(fund, name) } || rules.find { |_, name, _| choice.plain?(fund, name) } || (rules.first if rules.one?)
+  end
+  private :rule_of
 
   # ---- Names -----------------------------------------------------------------------------------------------------------------------------
 
@@ -91,25 +99,54 @@ class FundFeeData
   end
 
   def all_names = names.values.flatten.uniq
-  def charge_names = @charge_names ||= all_names.select { |name| fee?(name) || tax?(name) }
+
+  # Which names are the management fee and its tax
+  def choice = @choice ||= FundFeeChoice.new(self)
+  def unknown_fee?(fund) = choice.of(fund).unknown.any?
+
+  # The names counted, over the funds asked about: each fund's entries are kept to its own names in fee_rows
+  def charge_names = @charge_names ||= asked_funds.flat_map { |fund| choice.of(fund).then { |own| own.fees + own.taxes } }.uniq
+
+  # What was charged for the management fee and its tax
+  # @param entries [ActiveRecord::Relation, nil] of the names counted; those of the folios asked about when none are given
+  # @return [Array<Array>] fund id, name, one value for each of `by`, cents
+  def fee_rows(dates, *by, entries: nil)
+    return [] if charge_names.empty?
+
+    grouped(entries || folio_entries(charge_names, dates), *by).select { |row| choice.counted?(row[0], row[1]) }
+  end
+
+  # What is stored under some names on the last day of each in the dates, never added up over days
+  # @param by_fund [Hash{Integer => Array<String>}]
+  # @return [Array<Array>] fund id, name, the last day, cents on it, how many days it is stored on
+  def last_figures(by_fund, dates, entries: method(:folio_entries))
+    wanted = by_fund.compact_blank
+    return [] if wanted.empty?
+
+    recent = [dates.begin, dates.end.months_ago(RECENT_MONTHS)].compact.max..dates.end
+    grouped(entries.call(wanted.values.flatten.uniq, recent).where(fund_id: wanted.keys), :reporting_date).group_by { |row| row.first(2) }
+                                                                                                          .select { |(fund, name), _| wanted[fund].any? { |known| known.casecmp?(name) } }
+                                                                                                          .map { |(fund, name), rows| rows.max_by { |row| row[2] }.then { |last| [fund, name, last[2].to_date, last[3], rows.size] } }
+  end
 
   # Names with these words in them that are charges, for a fee other than the management fee
   def names_like(words) = all_names.select { |name| name.downcase.include?(words.downcase.strip) && !name.match?(NOT_A_CHARGE) && !name.match?(CARRY_BALANCE) }
 
   # The last day a management fee was charged to in a fund, or nil; and whether tax was ever charged on it
-  def last_charged(fund) = (@last_charged ||= last_days(charge_names.select { |name| fee?(name) }))[fund]
-  def taxed?(fund) = (@last_taxed ||= last_days(charge_names.select { |name| tax?(name) || fee_with_tax?(name) })).key?(fund)
+  def last_charged(fund) = (@last_charged ||= last_days(asked_funds.index_with { |id| choice.of(id).fees }))[fund]
+  def taxed?(fund) = tax_inside?(fund) || (@last_taxed ||= last_days(asked_funds.index_with { |id| choice.of(id).taxes })).key?(fund)
+  def tax_inside?(fund) = choice.of(fund).fees.any? { |name| fee_with_tax?(name) } && last_charged(fund).present?
 
-  def tax_inside?(fund) = (@last_with_tax ||= last_days(charge_names.select { |name| fee_with_tax?(name) })).key?(fund)
-
-  # fund id => the last day an entry of these names is dated, up to a day. The recent ones first: most funds have one, and the rest are few
+  # fund id => the last day an entry of its names is dated, up to a day. The recent ones first: most funds have one, and the rest are few
+  # @param by_fund [Hash{Integer => Array<String>}] so that one fund's name is never read in another
   # @param entries [Method] which entries, given the names and dates
-  def last_days(entry_names, upto = today, entries: method(:of_folios))
-    return {} if entry_names.empty?
-
-    recent = entries.call(entry_names, upto.months_ago(RECENT_MONTHS)..upto).group(:fund_id).maximum(:reporting_date)
-    left = asked_funds - recent.keys
-    left.empty? ? recent : recent.merge(entries.call(entry_names, ..upto).where(fund_id: left).group(:fund_id).maximum(:reporting_date))
+  def last_days(by_fund, upto = today, entries: method(:of_folios))
+    by_fund.compact_blank.group_by(&:last).each_with_object({}) do |(own, pairs), found|
+      ids = pairs.map(&:first)
+      recent = entries.call(own, upto.months_ago(RECENT_MONTHS)..upto).where(fund_id: ids).group(:fund_id).maximum(:reporting_date)
+      left = ids - recent.keys
+      found.merge!(recent, left.empty? ? {} : entries.call(own, ..upto).where(fund_id: left).group(:fund_id).maximum(:reporting_date))
+    end
   end
 
   # ---- Totals ----------------------------------------------------------------------------------------------------------------------------
@@ -126,14 +163,7 @@ class FundFeeData
   # The fund's own entries, running totals too: a run marks the total it writes for the fund so
   def of_fund(entry_names, dates) = live_entries(entry_names, dates).where(capital_commitment_id: nil)
 
-  # @param by [Symbol] :capital_commitment_id or :reporting_date
-  # @return [Array<Array(Integer, String, Object, BigDecimal)>] fund id, name, key, cents
-  def sums(entry_names, dates, by)
-    return [] if entry_names.empty?
-
-    grouped(folio_entries(entry_names, dates), by)
-  end
-
+  # @return [Array<Array>] fund id, name, one value for each of `by`, cents
   def grouped(entries, *by)
     rows = entries.group(:fund_id, :name, *by, :rule_for).sum(:amount_cents).map { |key, cents| [*key, cents.to_d] }
     # A figure kept once for accounting and once more for reporting is one charge: the reporting copy counts only where there is no other
@@ -141,12 +171,15 @@ class FundFeeData
     rows.reject { |row| row[-2] == "reporting" && accounting.include?(row.first(2)) }.map { |row| row.values_at(0..-3, -1) }
   end
 
-  # Not running totals, and without what a run over part of a period left: it is in the whole period's own run too
+  # Not running totals, and without what a run over part of a period left on its last day: the whole period's own run made it again on its own last day.
+  # Its entries of other days stay, and so do its shares of a bill, which have the bill's day: a run deletes what is there before it writes the
+  # same, so those are the only ones
   def period_entries(entry_names, dates)
     runs.parts.reduce(live_entries(entry_names, dates).not_cumulative) do |kept, (fund, parts)|
       # (an old entry may not name its run, and generated is empty on some uploaded rows: those are people's and stay)
-      kept.where("NOT (account_entries.fund_id = ? AND (COALESCE(account_entries.allocation_run_id, 0) IN (?) OR (account_entries.allocation_run_id IS NULL " \
-                 "AND COALESCE(account_entries.generated, 0) = 1 AND account_entries.reporting_date IN (?))))", fund, parts.map(&:id), runs.part_days[fund])
+      kept.where("NOT (account_entries.fund_id = ? AND account_entries.reporting_date IN (?) AND COALESCE(account_entries.parent_type, '') <> 'AccountEntry' AND " \
+                 "(COALESCE(account_entries.allocation_run_id, 0) IN (?) OR (account_entries.allocation_run_id IS NULL AND COALESCE(account_entries.generated, 0) = 1 " \
+                 "AND account_entries.reporting_date IN (?))))", fund, parts.map(&:to).uniq, parts.map(&:id), runs.part_days[fund])
     end
   end
 

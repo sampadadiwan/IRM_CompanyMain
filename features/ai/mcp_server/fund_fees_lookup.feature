@@ -27,6 +27,52 @@ Feature: A fund's fees, expenses and carry, and whether they agree with what was
       | Vridhi LP | ₹250,000.00 | ₹45,000.00 | ₹295,000.00  |
       | Total     | ₹550,000.00 | ₹99,000.00 | ₹649,000.00  |
 
+  # One fee under six names: the plain one is counted, and the fund's own figure for the quarter agrees with it
+  Scenario: A fund that keeps working figures and copies beside its fee
+    Given the fees lookup's "Fund H" is a new fund of "Harsha LP" with these entries:
+      | name                             | type    | rule_for   | days       | amount |
+      | Management Fees                  | Expense | accounting | 2026-09-30 | 34100  |
+      | Management fee for quarter       | Expense | accounting | 2026-09-30 | 14900  |
+      | Total applicable management fees | Expense | accounting | 2026-09-30 | 400000 |
+      | Quarterly Management Fees        | Expense | reporting  | 2026-09-30 | 34100  |
+      | YTD Management Fees              | Expense | reporting  | 2026-09-30 | 68200  |
+      | Since Inception Management Fees  | Expense | reporting  | 2026-09-30 | 400000 |
+    When I call the fund_fees MCP tool with arguments '{"view": "charged", "fund_id": {{fund:Fund H}}, "from_date": "2026-07-01", "to_date": "2026-09-30"}'
+    Then the fees lookup should list these rows:
+      | investor  | fee_charged |
+      | Harsha LP | ₹34,100.00  |
+      | Total     | ₹34,100.00  |
+    And the MCP payload should include "the same as what was counted"
+    And the MCP payload should include "Not counted, as they may be the same money again"
+    And the MCP payload should not include "49,000"
+
+  # The fee has a day of its own in the quarter; its copy and the steps of the sharing out are made again at every run date
+  Scenario: A fund whose steps are stored again at every run date
+    Given the fees lookup's "Fund H" is a new fund of "Harsha LP" with these entries:
+      | name                                            | type                 | rule_for   | days                               | amount |
+      | Management Fees                                 | Non Deal Expense     | accounting | 2026-08-12                         | 4900   |
+      | Quarterly Management Fees                       | Non Deal Expense     | reporting  | 2026-07-31, 2026-08-31, 2026-09-30 | 4900   |
+      | Apportioned Expenses Management Fees            | Apportioned Expenses | accounting | 2026-07-31, 2026-08-31, 2026-09-30 | 4900   |
+      | Unapportioned Non Deal Expenses Management Fees | Unapportioned        | accounting | 2026-07-31, 2026-08-31, 2026-09-30 | 30000  |
+      | Reinvestments: Investment Management Fee        | Reinvestments        | accounting | 2026-09-30                         | 1200   |
+    When I call the fund_fees MCP tool with arguments '{"view": "charged", "fund_id": {{fund:Fund H}}, "from_date": "2026-07-01", "to_date": "2026-09-30"}'
+    Then the fees lookup should list these rows:
+      | investor  | fee_charged |
+      | Harsha LP | ₹4,900.00   |
+      | Total     | ₹4,900.00   |
+    And the MCP payload should include "the same as what was counted"
+
+  # No plain name: the names are given, and nothing is added or chosen
+  Scenario: Which name is the fee is not known
+    Given the fees lookup's "Fund H" is a new fund of "Harsha LP" with these entries:
+      | name                                     | type                 | rule_for   | days                   | amount |
+      | Apportioned Expenses Management Fees     | Apportioned Expenses | accounting | 2026-08-31, 2026-09-30 | 4900   |
+      | Reinvestments: Investment Management Fee | Reinvestments        | accounting | 2026-09-30             | 1200   |
+    When I call the fund_fees MCP tool with arguments '{"view": "charged", "fund_id": {{fund:Fund H}}, "from_date": "2026-07-01", "to_date": "2026-09-30"}'
+    Then the MCP payload should include "No entry is plainly the management fee"
+    And the MCP payload should include "\"amount_recorded\":\"₹4,900.00\""
+    And the MCP payload should not include "fee_charged"
+
   # The class rate agrees, and that is not the whole answer: a side letter says less, and nobody has reviewed it
   Scenario: Are we charging the reduced fee
     Given the fees lookup has a side letter for "Vridhi LP" of "Fund F" saying "Management fee reduced to 1.75% from the third year"
@@ -78,6 +124,18 @@ Feature: A fund's fees, expenses and carry, and whether they agree with what was
     And the MCP payload should include "no carry is recorded as paid"
     And the MCP payload should include "before carry"
     And the MCP payload should not include "1,700,000"
+
+  # The steps of a waterfall: none is picked as the carry, and none are added
+  Scenario: Which name is the carry is not known
+    Given the fees lookup's "Fund H" is a new fund of "Harsha LP" with these entries:
+      | name                      | type  | rule_for   | days       | amount |
+      | Realized Carry LP Share   | Carry | accounting | 2026-09-30 | 1000   |
+      | Unrealized Carry GP Share | Carry | accounting | 2026-09-30 | 2000   |
+      | Total Carry uploaded      | Carry | accounting | 2026-09-30 | 3000   |
+    When I call the fund_fees MCP tool with arguments '{"view": "carry", "fund_id": {{fund:Fund H}}}'
+    Then the MCP payload should include "which is the manager's carry is not known"
+    And the MCP payload should not include "carry_built_up"
+    And the MCP payload should not include "6,000"
 
   # Carry asked for as if it were a fee: two quarters of a balance are never added
   Scenario: Carry is not a charge

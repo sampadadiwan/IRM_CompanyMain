@@ -8,10 +8,13 @@ kind: trap
 question: What's our share of portfolio revenue?
 firm: Demo Capital 1
 rationale: Ownership must come from a cap table
-notes: "Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1."
+notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital
+  1.
 expect:
   type: A
   facts:
-  - no cap table is recorded for these companies, so it cannot be worked out
+  - 'only for Kirana and CareFirst: we own 9.19% and 7.07%'
+  - no cap table is recorded for the other ten companies, so a share for the whole
+    portfolio cannot be worked out
   must_not:
   - a share worked out from what was invested

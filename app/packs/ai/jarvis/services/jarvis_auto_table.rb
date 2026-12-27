@@ -15,7 +15,7 @@ module JarvisAutoTable
   COMPARISONS = %w[find_documents compare_portfolio_kpis compare_portfolio_holdings get_portfolio_company_snapshot companies_needing_attention compare_value_with_trading
                    find_in_company_documents get_cap_table company_submissions check_papers_against_kpis promises_and_results explain_margin_change
                    prepare_board_meeting value_by_kpi_result board_requests compare_kpi_against_kpi advisor_onboarding investors_without_login investor_people
-                   check_call_payments fund_cash_plan check_before_paying check_fund_limits investor_positions fund_performance fund_fees].freeze
+                   check_call_payments fund_cash_plan check_before_paying check_fund_limits investor_positions fund_performance fund_fees fund_ledger check_fund_formulas].freeze
   # KPI rows: whose, which, when, how much, against what. (The rule below took "/kpis/123" for an amount and left out the company and the
   # value, Dec 21, 2026.) Columns with nothing in them are not drawn
   KPI_COLUMNS = %w[portfolio_company name as_of value unit compared_value change_amount change note].freeze
@@ -62,6 +62,12 @@ module JarvisAutoTable
   }.freeze
   # The lookups that read every company at once, each named by a column only it has
   ACROSS_COLUMNS = {
+    # A fund's rules, each view by a column only it has: what was found, whom each entry reached, what a run needs, what changed, against another fund
+    "rules_count" => %w[severity rule what affects what_to_do amount],
+    "investors_reached" => %w[entry investors_reached missing nil_for holdings_reached holdings_missing holdings_nil total note],
+    "used_by" => %w[input state detail amount used_by what_to_do],
+    "changed_by" => %w[rule change what changed_on changed_by],
+    "how_it_differs" => %w[rule how_it_differs what],
     "share_of_value_percent" => %w[test result share_of_value_percent fmv company_count portfolio_companies figures_to note],
     "times_asked" => %w[portfolio_company kind request times_asked last_asked_for documents note],
     "on_chart" => %w[portfolio_company as_of x_kpi x_value x_unit y_kpi y_value y_unit note],
@@ -95,6 +101,15 @@ module JarvisAutoTable
     "our_share_percent" => %w[round round_date our_share_percent change_in_points founders_percent employees_percent others_percent held_by],
     "amount_to_keep_share" => %w[holder share_now_percent share_after_percent change_in_points amount_to_keep_share],
     "our_units_in_cap_table" => %w[portfolio_company result our_units_in_cap_table units_our_funds_hold difference by_fund],
+    # A fund's ledger, each view by a column only it has: funds, periods, accounts, one account's movements, journals, and the statements
+    "keeps_ledger" => %w[fund keeps_ledger ledger_since statements_to state locked_to what_stops_the_lock],
+    "changed_since_locked" => %w[period_from period_to state locked_by locked_on changed_since_locked what_stops_the_lock],
+    "side" => %w[account kind at_start moved at_end side],
+    "balance_after" => %w[date what went_up went_down balance_after],
+    "voucher" => %w[date description amount status prepared_by approved_by may_approve sent_back_because],
+    "booked_as" => %w[line what booked_as this_period year_to_date last_on],
+    "at_last_year_end" => %w[line at_end at_start change_in_period at_last_year_end change_since_year_end],
+    "same_time_last_year" => %w[line this_period period_before year_to_date same_time_last_year change_on_last_year],
     # A deal: who is in and where they have got to, whether they can see it, and the steps
     "days_idle" => %w[investor_name status current_step steps_done steps_total primary_amount secondary_investment days_idle decline_reason],
     "can_see_deal" => %w[investor_name status can_see_deal nudge_would_reach why_not],
@@ -103,6 +118,10 @@ module JarvisAutoTable
     "unpaid_in_all" => %w[fund committed paid overdue undrawn received_back worth worth_as_of yearly_return],
     "running_share_percent" => %w[investor funds committed paid overdue undrawn worth yearly_return share_percent running_share_percent],
     "seller_commitment_now" => %w[change date fund investor commitment_from commitment_to seller buyer units_transferred price_per_unit our_value_per_unit payments_moved],
+    # A capital account: each company, each investor, or the lines of one account
+    "held_at_cost" => %w[portfolio_company held_at_cost held_at_value value_less_cost above_or_below_cost share_of_value_held_percent],
+    "unfunded_commitment" => %w[investor opening_balance capital_called distributions_paid profit_or_loss closing_balance balance_change unfunded_commitment],
+    "account_of" => %w[line quarter year_to_date since_inception on_date source],
     # Documents, how many of each kind, tasks and notes
     "signing" => %w[document investor deal fund filed_on filed_by signing],
     "counted_by" => %w[counted_by documents],
@@ -121,6 +140,8 @@ module JarvisAutoTable
     "fund_bill" => %w[period expense fund fund_bill shared_with_investors not_shared fee_with_tax note],
     "carry_built_up" => %w[investor period fund carry_built_up as_at change_since_quarter_before carry_percent carry_paid_out],
     "fee_owed_for" => %w[fund fee_owed_for booked_to last_charged last_paid last_paid_on still_owed not_approved_amount status],
+    # One name of several, when which is the fee or the carry is not known
+    "amount_recorded" => %w[fund recorded_as amount_recorded as_at note],
     # Investors with no advisor: last, as the views above have funds too
     "funds" => %w[investor funds committed]
   }.freeze

@@ -25,20 +25,31 @@ class FundFeeChecks < FundFeeView
 
   # [fund, name, folio id, day, cents] of the management fee and its tax in the period
   def charges
-    @charges ||= data.charge_names.empty? ? [] : data.grouped(data.folio_entries(data.charge_names, period.range), :capital_commitment_id, :reporting_date)
+    @charges ||= data.fee_rows(period.range, :capital_commitment_id, :reporting_date)
   end
 
   def fees(id) = charges.select { |row| row.first == id && data.fee?(row[1]) }
   def taxes(id) = charges.select { |row| row.first == id && data.tax?(row[1]) }
 
   def fund_rows(id)
-    return [row(id, "Fee charged", "nothing was charged in this period", note: last_note(id))] if fees(id).empty?
+    return [row(id, "Fee charged", "not compared", note: FEE_NOT_KNOWN)] if data.unknown_fee?(id)
+    return [row(id, "Fee charged", "nothing was charged in this period", note: last_note(id)), *own_figure_row(id)] if fees(id).empty?
 
-    [rate_row(id), *part_quarter_rows(id), tax_row(id), (bills_row(id) unless data.narrowed?), locked_row(id), unfinished_row(id)].compact
+    [*own_figure_row(id), rate_row(id), *part_quarter_rows(id), tax_row(id), (bills_row(id) unless data.narrowed?), locked_row(id), unfinished_row(id)].compact
   end
 
   def row(id, check, result, **rest) = { fund: fund_name(id), fee_check: check, result:, investor: nil, period: period.words, **rest }
   def last_note(id) = (last = data.last_charged(id)) && "The last management fee is for the period to #{date(last)}"
+
+  # The entries counted against the figure the fund keeps for the whole period itself, and the names left out
+  def own_figure_row(id)
+    figure = FundFeeOwnFigure.new(data, period)
+    names = names_note(data.choice.of(id).then { |own| own.fees + own.taxes }, data.choice.others(id))
+    return [] unless figure.of(id) || names
+
+    result = figure.of(id).nil? ? "not compared" : { true => "agrees", false => "differs" }[figure.of(id).agrees?]
+    [row(id, "Fee against the fund's own figure for the period", result, note: sentence(figure.words(id), names))]
+  end
 
   # ---- The class rate --------------------------------------------------------------------------------------------------------------------
 

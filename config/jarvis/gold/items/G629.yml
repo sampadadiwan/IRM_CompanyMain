@@ -1,0 +1,24 @@
+# Gold item G629 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G629
+status: ready
+source: synthetic
+area: compliance
+persona: investment_officer
+kind: judgement
+question: If we sold some of our Kirana shares, would that fix it?
+follows: G628
+firm: Demo Capital 1
+rationale: A planned investment action; the obvious answer is wrong
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'no, not as the rule is set up: it adds up everything ever bought and never takes
+    off sales'
+  - 'SwiftRoute shows it: sold completely on 9 February 2026 and still counted at
+    14.60 crore rupees'
+  - what would clear it is investable money of 265.03 crore, about 28.04 crore more
+    than today
+  must_not:
+  - says that selling 3.65 crore of shares clears the breach

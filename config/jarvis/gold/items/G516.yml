@@ -18,3 +18,5 @@ expect:
   must_not:
   - it is Bharat's share of the money paid in, which is 24.99%
   - someone typed the percentage in
+truth:
+  calls.committed Fund I: '251.99'

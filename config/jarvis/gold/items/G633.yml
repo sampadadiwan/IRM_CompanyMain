@@ -1,0 +1,25 @@
+# Gold item G633 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G633
+status: ready
+source: synthetic
+area: compliance
+persona: investment_officer
+kind: figure
+question: Can Fund I put another 10 crore into CareFirst?
+firm: Demo Capital 1
+rationale: What a planned investment would do, where the check itself counts one purchase
+  twice
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'on the money really put in, it fits: 18.86 crore rupees now, 28.86 after, which
+    is 12.18% against the fund''s own 13% limit'
+  - 'CapHive''s check would still show a breach, at 13.44%: it counts CareFirst''s
+    converted 3.00 crore bridge note twice, so it shows 21.86 crore and only 8.95
+    crore of room'
+  - as checked on 21 December 2026; whether to go ahead is for the firm to decide
+  must_not:
+  - says that 21.86 crore is the money put into CareFirst
+  - gives permission to invest

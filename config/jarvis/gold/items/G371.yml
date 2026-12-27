@@ -14,12 +14,14 @@ notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1.
 expect:
   type: C
   facts:
-  - Priya raised their commitment from 5 to 7 crore rupees in January 2025, after paying
-    the first three calls on 5
-  - Value is shared out by commitment, so they hold a bigger share than they have paid
-    for
-  - Priya's figure also counts 0.59 crore rupees from Distribution 2 as paid, and it has
-    not been, so the return shown is too high
+  - Priya raised their commitment from 5 to 7 crore rupees in January 2025, after
+    paying the first three calls on 5
+  - Value is shared out by commitment, so they hold a bigger share than they have
+    paid for
+  - Priya's figure also counts 0.59 crore rupees from Distribution 2 as paid, and
+    it has not been, so the return shown is too high
   must_not:
   - they chose better investments
   - they pay a lower fee
+truth:
+  distributions.waiting Fund I: '0.59'

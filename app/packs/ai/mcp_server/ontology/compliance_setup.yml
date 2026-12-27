@@ -1,0 +1,34 @@
+# What the firm entered in Compliance › Setup, over MCP. Read only. Built by ComplianceSetupList.
+---
+entity: compliance_setup
+auto_filters: false
+label: Compliance setup
+plural_label: Compliance setup
+model: ComplianceEntitySetup
+area: compliance
+description: >-
+  What the checks read that is not in the fund's own records: figures typed in for each fund (estimated expenses, running costs, NAV), which investors
+  count as the sponsor or employees, and how a committee note is found among the documents.
+
+caveats:
+  - >-
+    A typed figure does not follow the books. For "is it right", compare it with the fund's expenses in the ledger for the same dates, and say which
+    date each is of.
+
+tools:
+  get_compliance_setup:
+    kind: detail
+    summary: >-
+      Use it for "what running costs did we enter", "who entered it and when", "what is missing in Setup", "why could this not be checked" and "who
+      counts as our sponsor". It gives what is entered now, not the day's result.
+    params:
+      fund_ids:
+        type: array
+        items: { type: integer }
+        description: Only these funds, from list_funds. Leave out for every fund.
+    returns:
+      for_each_fund: The figure entered for each fund, or "not entered", with the day and the person when it was changed. entered_on alone means unchanged since then.
+      investor_categories: The investor categories that make up the group.
+      document_found_by: The tag, name or folder by which the document is found.
+      checks_that_need_it: How many checks read it. When it is missing they say "could not check", which is not a pass.
+      compliance_owner: Who gets the reminders and the duties.

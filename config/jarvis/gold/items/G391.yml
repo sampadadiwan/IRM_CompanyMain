@@ -1,6 +1,6 @@
 # Gold item G391 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
 id: G391
-status: ready
+status: draft
 source: synthetic
 area: investors_kyc
 persona: fund_manager
@@ -8,8 +8,8 @@ kind: judgement
 question: Does Vridhi's lower fee mean we owe Bharat one too?
 firm: Demo Capital 1
 rationale: Promises to investors
-notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
-  answers move with the date.
+notes: 'Answer worked out on 27 December 2026 from the records of Demo Capital 1.
+  Several answers move with the date. Retired 27 December 2026: G468 asks the same.'
 expect:
   type: A
   facts:

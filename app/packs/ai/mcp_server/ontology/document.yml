@@ -6,7 +6,7 @@ model: Document
 area: documents
 description: >-
   A file filed against a portfolio company, one of its KPI reports or one of our investments in it — agreements, reports,
-  certificates, investment committee notes. Names and links; for what a company's paper says use find_in_company_documents. Not fund documents: an investor's agreement, KYC papers, call notice or distribution
+  certificates, investment committee notes. list_documents gives names and links only; find_in_company_documents quotes what a company's paper says. Not fund documents: an investor's agreement, KYC papers, call notice or distribution
   notice is filed on their commitment, KYC, remittance or distribution payment, and
   find_documents lists those.
 
@@ -149,17 +149,15 @@ scopes:
     esign_status_requested: E-signature requested but not yet completed.
 
 caveats:
-  - >-
-    What a document says is neither returned nor searched here. find_in_company_documents reads a portfolio company's papers.
-  - >-
-    This table is very large in production.
-    Always pass a limit, and filter by portfolio company first.
+  
 
 tools:
   list_documents:
     kind: list
     aggregatable: false
     summary: Use it to find what has been filed for a portfolio company.
+    notes:
+      - It neither returns nor searches what a document says. The table is very large, so always pass a limit.
     params:
       portfolio_company_id:
         required: true

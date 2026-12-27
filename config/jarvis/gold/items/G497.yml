@@ -1,6 +1,6 @@
 # Gold item G497 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
 id: G497
-status: ready
+status: draft
 source: synthetic
 area: fees
 persona: cfo
@@ -8,8 +8,8 @@ kind: figure
 question: Are Fund I's returns shown before or after carry?
 firm: Demo Capital 1
 rationale: Carry in the reported return
-notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
-  answers move with the date.
+notes: 'Answer worked out on 27 December 2026 from the records of Demo Capital 1.
+  Several answers move with the date. Retired 27 December 2026: G430 asks the same.'
 expect:
   type: A
   facts:

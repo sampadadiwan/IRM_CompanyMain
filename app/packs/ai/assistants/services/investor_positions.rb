@@ -12,7 +12,7 @@ class InvestorPositions
 
   include CallReview::Formatting
 
-  VIEWS = %w[one compare changes].freeze
+  VIEWS = %w[one compare changes capital_account].freeze
   ONLY = %w[several_funds overdue].freeze
   # sort => the amount it ranks by; nil for one that is no amount and has no share
   SORTS = { "committed" => :committed, "undrawn" => :undrawn, "overdue" => :overdue, "worth" => :worth, "called_share" => nil, "return" => nil }.freeze
@@ -21,8 +21,10 @@ class InvestorPositions
   MAX_LISTED = 100
   MAX_NAMES = 10
 
-  def initialize(user:, view:, investor_name: nil, investor_id: nil, fund_id: nil, not_in_fund_id: nil, only: nil, sort: nil)
+  def initialize(user:, view:, investor_name: nil, investor_id: nil, fund_id: nil, not_in_fund_id: nil, only: nil, sort: nil, account: {})
     @user = user
+    # View capital_account: as_of, split_by and name, as CapitalAccount takes them
+    @account = account
     @view = view
     @name = investor_name.to_s.squish.presence
     @investor_id = investor_id.presence&.to_i
@@ -37,6 +39,7 @@ class InvestorPositions
     @data.check_funds
     case @view
     when "changes" then InvestorChanges.new(user: @user, data: @data, investor_ids: (matching.map(&:investor_id).uniq if asked_for_one?)).rows
+    when "capital_account" then account_rows
     when "one" then one_rows
     else compare_rows
     end
@@ -61,6 +64,16 @@ class InvestorPositions
       raise Refused, "More than one investor matches: #{names.first(MAX_NAMES).join('; ')}#{more}. Ask the user which one."
     end
     found
+  end
+
+  # The opening balance, each movement and the closing one, of a fund or of one investor in it (CapitalAccount)
+  def account_rows
+    folios = matching if asked_for_one?
+    ids = folios ? folios.map(&:fund_id).uniq : @data.funds.keys
+    # An account is kept in one fund's books: two are never added
+    raise Refused, "A capital account is of one fund: pass fund_id, one of #{ids.map { |id| "#{@data.funds[id].name} (#{id})" }.first(MAX_NAMES).join('; ')}." if ids.many?
+
+    CapitalAccount.new(user: @user, fund_id: ids.first, folios:, **@account).rows
   end
 
   def currency(folio) = @data.funds[folio.fund_id].currency
@@ -95,7 +108,7 @@ class InvestorPositions
 
   def together_row(list, figures)
     { investor: list.first.investor, fund: "All together: #{fund_names(list).join('; ')}", **figures.columns(list), unpaid_in_all: money(figures.cents(list, :unpaid), currency(list.first)),
-      size_rank: rank(list), note: nil, covers: @data.covers, row_type: OTHERS, view_link: "/investors/#{list.first.investor_id}" }
+      size_rank: rank(list), note: figures.unmarked_note(list), covers: @data.covers, row_type: OTHERS, view_link: "/investors/#{list.first.investor_id}" }
   end
 
   def unit_columns(folio, figures)
@@ -110,9 +123,10 @@ class InvestorPositions
 
     called, not_approved = figures.folio_calls(folio)
     own = ->(cents) { money(cents, folio.folio_currency) }
-    { folio_currency: folio.folio_currency, committed_in_folio_currency: own[folio.folio_committed], called_in_folio_currency: own[called],
+    unmarked = figures.unmarked?([folio])
+    { folio_currency: folio.folio_currency, committed_in_folio_currency: own[folio.folio_committed], called_in_folio_currency: (own[called] unless unmarked),
       called_not_approved_in_folio_currency: (own[not_approved] if not_approved.positive?), undrawn_in_folio_currency: own[[folio.folio_committed.to_d - called - not_approved, 0].max],
-      undrawn_until_calls_are_approved_in_folio_currency: (own[[folio.folio_committed.to_d - called, 0].max] if not_approved.positive?) }
+      undrawn_until_calls_are_approved_in_folio_currency: (own[[folio.folio_committed.to_d - called, 0].max] if not_approved.positive? && !unmarked) }
   end
 
   # "1 of 22", by commitment, among investors of the same currency
@@ -185,7 +199,7 @@ class InvestorPositions
 
   def sort_value(list)
     case @sort
-    when "return" then list.filter_map { |folio| compared.yearly_return(folio) }.max
+    when "return" then compared.yearly_return(list)
     when "called_share" then compared.called_share(list)
     else compared.cents(list, SORTS[@sort])
     end&.to_d
@@ -211,6 +225,6 @@ class InvestorPositions
     # Dates, multiples and returns are each folio's own: none is given for a crowd
     { investor: label, funds: fund_names(folios).join("; "),
       **compared.columns(folios).except(:multiple, :yearly_return, :ratios_as_of, :return_note, :worth_as_of, :up_or_down, :gain_or_loss, :paid_by_this_investor),
-      share_percent: (share[SORTS[@sort]] if SORTS[@sort]), share_of_committed_percent: share[:committed], share_of_undrawn_percent: share[:undrawn], covers: @data.covers, row_type: OTHERS }
+      share_percent: (share[SORTS[@sort]] if SORTS[@sort]), share_of_committed_percent: share[:committed], share_of_undrawn_percent: share[:undrawn], note: compared.unmarked_note(folios), covers: @data.covers, row_type: OTHERS }
   end
 end

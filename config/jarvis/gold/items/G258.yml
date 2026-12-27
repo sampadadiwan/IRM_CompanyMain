@@ -8,9 +8,12 @@ kind: figure
 question: What was Fund I worth at each of the last three quarter ends?
 firm: Demo Capital 1
 rationale: Several dates in one answer
-notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
 expect:
   type: A
   facts:
-  - 165.40, 174.65 and 194.63 crore rupees at the end of March, June and September
-    2026
+  - its holdings were worth 165.40, 174.65 and 194.63 crore rupees at the end of March,
+    June and September 2026
+  must_not:
+  - these are the fund's net assets, which also count cash and what is owed

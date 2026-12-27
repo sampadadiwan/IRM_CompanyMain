@@ -29,7 +29,7 @@ tools:
     returns:
       notice: What the notice was (e.g. "Capital Remittance Notifier").
       recipient: Who it was sent to.
-      recipient_email: The recipient's email address.
+      recipient_email: The recipient's email address. Never give it out; name the person.
       sent_at: When it was sent.
       read: Whether the recipient opened it in CapHive.
       email_bounced: Whether the email to that recipient bounced afterwards.

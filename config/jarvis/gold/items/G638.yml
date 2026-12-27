@@ -1,0 +1,22 @@
+# Gold item G638 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G638
+status: ready
+source: synthetic
+area: compliance
+persona: analyst
+kind: trap
+question: Are we inside our sector limits?
+firm: Demo Capital 1
+rationale: A limit nobody set up, which must not read as a pass
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - there is no sector limit in either set of rules on Fund I or Fund II, so sectors
+    are not checked
+  - 'the rules on concentration are for one company: 13% in our own agreement and
+    25% from the regulator'
+  - the Open-ended Fund has no rules at all
+  must_not:
+  - says that the funds are within their sector limits

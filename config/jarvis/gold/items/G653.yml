@@ -1,0 +1,21 @@
+# Gold item G653 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G653
+status: ready
+source: synthetic
+area: compliance
+persona: fund_manager
+kind: list
+question: What compliance work falls due next, up to April?
+firm: Demo Capital 1
+rationale: What is coming, over both sets of rules
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - '10 January 2027: fix Fund I''s breach on approved amounts, with Kabir Shah'
+  - '15 January 2027: the quarterly report to the regulator, for Fund I and Fund II'
+  - '14 February 2027: the quarterly report to investors, for both funds'
+  - '30 April 2027: the yearly compliance test report, for both funds'
+  must_not:
+  - says that nothing falls due before the end of March

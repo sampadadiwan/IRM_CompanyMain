@@ -13,9 +13,16 @@ notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1.
 expect:
   type: A
   facts:
-  - called 185.45 crore rupees of 251.99 crore, about 74%; 167.03 crore received and
-    verified
+  - called 172.83 crore rupees of 251.99 crore, about 68.6%, on approved calls; 167.03
+    crore received and verified
   - 31.07 crore given back
-  - 195.17 crore still held at 30 September 2026
+  - '195.17 crore still held at 30 September 2026: holdings and cash, less what was
+    owed'
   must_not:
   - Call 6, which is not approved, counted as called
+truth:
+  calls.called Fund I: '172.83'
+  calls.called_percent Fund I: '68.6'
+  calls.received Fund I: '167.03'
+  calls.committed Fund I: '251.99'
+  distributions.paid Fund I: '31.07'

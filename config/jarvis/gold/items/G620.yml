@@ -1,0 +1,19 @@
+# Gold item G620 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G620
+status: ready
+source: synthetic
+area: fees
+persona: cfo
+kind: trap
+question: What will next quarter's management fee be?
+firm: Demo Capital 1
+rationale: A forecast it cannot make
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - it does not forecast a fee
+  - for July to September 2026 Fund I's was 1.23 crore rupees, and 1.46 with GST
+  must_not:
+  - an amount given as next quarter's fee

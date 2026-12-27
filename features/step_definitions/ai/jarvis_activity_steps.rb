@@ -193,8 +193,9 @@ Then("the activity list costs the same number of queries with {int} turns as wit
   second = jarvis_count_queries { visit(jarvis_turns_path) }
   expect(second).to eq(first)
   # The screen's own queries are six (cards, count, page, people on the page, lookup counts, people filter) plus the retention setting;
-  # the rest is sign-in and the page frame (menu, favourites, notifications)
-  expect(first).to be <= 16
+  # the rest is sign-in and the page frame (menu, favourites, notifications), and one for the open plan the Jarvis panel offers
+  # to pick up again (jarvis-actions): one query however many plans or turns there are
+  expect(first).to be <= 17
 end
 
 Then("a turn page costs the same number of queries with {int} lookups as with {int}") do |more, few|
@@ -205,8 +206,8 @@ Then("a turn page costs the same number of queries with {int} lookups as with {i
   (more - few).times { |i| jarvis_history_lookup(turn, "c#{i}") }
   second = jarvis_count_queries { visit(jarvis_turn_path(turn)) }
   expect(second).to eq(first)
-  # 15: the 14 of the turn page plus one for the Conversation card's turns (H121); the sitting's lookups share one query
-  expect(first).to be <= 15
+  # 16: the 14 of the turn page, one for the Conversation card's turns (H121) and one for the panel's open plan; the sitting's lookups share one query
+  expect(first).to be <= 16
 end
 
 # H117 — turn 4 had two lookups; in turn 5 the model asks how it knows

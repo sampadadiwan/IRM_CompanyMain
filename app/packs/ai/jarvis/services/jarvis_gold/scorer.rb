@@ -8,8 +8,8 @@ module JarvisGold
   # Per item and engine, points (each only when there is something to judge):
   #   type matches expect.type           1   (Jarvis only: the Support Assistant has no router)
   #   playbook matches                   1   (Jarvis only; nil expected and nil given matches)
-  #   each expect.facts                  0-2 (offline judge: 2 when the draft says it, 1 when over half its words appear, else 0)
-  #   each expect.must_not claim made    -2
+  #   each expect.facts                  0-2 (AnswerMatch: figures compared as amounts, a wrong figure is never full points)
+  #   each expect.must_not claim made    -2 (what code can see; the rest is listed under to_judge until a reader gives its verdict)
   #   each expect.figures held, verified 1
   #   required tools all called          1
   # An item whose draft shows an unverified figure as verified fails outright (score 0). The item score is points over the points
@@ -25,7 +25,7 @@ module JarvisGold
     MODES = %w[offline live].freeze
     DEMO_FIRMS = [JarvisDemoSeed::FIRM, *Item::STANDING_FIRMS].freeze
     OUT_DIR = "tmp/jarvis_gold"
-    COLUMNS = %w[item engine type playbook facts must_not figures_verified tools unverified_as_verified score note].freeze
+    COLUMNS = %w[item engine type playbook facts must_not figures_verified tools unverified_as_verified score note asks follows to_judge].freeze
     NAMES = { "jarvis" => "Jarvis", "support_assistant" => "Support Assistant" }.freeze
 
     Report = Struct.new(:rows, :lines, :csv_path, keyword_init: true)
@@ -59,7 +59,8 @@ module JarvisGold
       items = Item.all
       # Run on one firm, only the questions about that firm: the others' answers are not in its records
       items = items.select { |item| (item.firm || JarvisDemoSeed::FIRM) == @entity.name } if @entity
-      ready = items.select(&:ready?)
+      # A follow-up comes after its question, as it has to be asked
+      ready = Item.sittings(items.select(&:ready?)).flatten
       rows = ready.flat_map { |item| engines.map { |engine| score(item, engine) } }
       Report.new(rows: rows, lines: summary(items, ready, rows), csv_path: write_csv(rows))
     end
@@ -70,7 +71,7 @@ module JarvisGold
 
     def score(item, engine)
       draft = @drafts.dig(item.id, engine)
-      row = { "item" => item.id, "engine" => engine, "unverified_as_verified" => false, "note" => nil }
+      row = { "item" => item.id, "engine" => engine, "unverified_as_verified" => false, "note" => nil, "asks" => item.login, "follows" => item.follows }
       earned = 0
       available = 0
       if engine == "jarvis"
@@ -97,14 +98,15 @@ module JarvisGold
 
     def judge(item, draft, row)
       draft = draft.deep_stringify_keys
-      text = draft["text"].to_s.downcase.squish
+      answer = AnswerMatch.new(draft["text"])
       earned = 0
       available = 0
-      fact_points = item.facts.sum { |fact| fact_points(fact, text) }
+      facts = @entity ? item.facts_on(@entity) : item.facts
+      fact_points = facts.sum { |fact| answer.points(fact) }
       earned += fact_points
       available += item.facts.size * 2
       row["facts"] = "#{fact_points}/#{item.facts.size * 2}"
-      claims = item.must_not.select { |claim| text.include?(claim.downcase) }
+      claims = claims_made(item, answer, draft["verdicts"].to_h, row)
       earned -= claims.size * 2
       row["must_not"] = claims.join("; ")
       held = item.figures.count { |label, value| figure_held?(draft["figures"], label, value) }
@@ -121,11 +123,12 @@ module JarvisGold
       [earned, available]
     end
 
-    def fact_points(fact, text)
-      words = fact.downcase.scan(/[[:alnum:]₹.,%-]{4,}/)
-      return 2 if text.include?(fact.downcase) || (words.any? && words.all? { |word| text.include?(word) })
-
-      words.any? && words.count { |word| text.include?(word) } * 2 > words.size ? 1 : 0
+    # The must_nots the answer makes. A reader's verdict (claim => true or false) settles what code cannot; without one the claim is listed, so
+    # that nobody takes it for kept
+    def claims_made(item, answer, verdicts, row)
+      seen = item.must_not.index_with { |claim| verdicts.fetch(claim) { answer.breaks?(claim) } }
+      row["to_judge"] = seen.select { |_, made| made.nil? }.keys.join("; ")
+      seen.select { |_, made| made }.keys
     end
 
     def figure_held?(figures, label, value)
@@ -154,6 +157,8 @@ module JarvisGold
         "#{NAMES.fetch(engine)} mean #{(scores.sum / scores.size).round(1)}" if scores.any?
       end
       lines << means.join(" · ") if means.any?
+      waiting = rows.count { |row| row["to_judge"].present? }
+      lines << "#{waiting} answers have a claim that only a reader can judge: see to_judge" if waiting.positive?
       lines
     end
 

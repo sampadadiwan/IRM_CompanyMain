@@ -16,8 +16,7 @@ tools:
     summary: >-
       Use it first for "what is on my desk today", "which capital calls are still open", "which distributions can't be closed", "what is
       waiting for approval", "what is overdue across my funds". A row for each call and distribution not finished: the step it is on, how
-      long it has been there, and the money in it. For everything about ONE of them use diagnose_capital_call or
-      diagnose_capital_distribution.
+      long it has been there, and the money in it. For everything about ONE of them use diagnose_capital_call or diagnose_capital_distribution (or explain, about capital_call or capital_distribution, where that is the lookup offered).
     params:
       fund_id:
         type: integer
@@ -69,7 +68,7 @@ tools:
         A shared reference is NOT proof of a duplicate payment. Say who shares it and that the bank statement has to be checked.
       left_out: >-
         "on purpose" means the investor was excluded when the call was made: never call that a mistake. "no remittance" is for the fund to look into.
-      why_no_units: For no_units, the first thing to look at. The lookup why_no_units gives the reason for one investor.
+      why_no_units: For no_units, the first thing to look at. why_no_units gives the reason for one investor (or explain, about missing_units).
       still_owed: Money still owed. Different currencies are given side by side.
 
   fund_cash_plan:

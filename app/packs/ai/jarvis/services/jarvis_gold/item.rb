@@ -15,11 +15,14 @@ module JarvisGold
     TYPES = %w[A B C].freeze
     # Demo firms that already hold the records a question is about, so it needs no scenario built for it. Never a client's firm
     STANDING_FIRMS = ["Demo Capital 1", "Banyan Ridge Capital"].freeze
+    KINDS = %w[figure list why how_to judgement trap].freeze
+    PERSONAS_FILE = Rails.root.join("config/jarvis/gold/personas.yml").freeze
     ID_FORMAT = /\AG\d{2,4}\z/
 
     class Invalid < StandardError; end
 
-    ATTRIBUTES = %i[id status source ticket_ref question page type playbook facts must_not figures tools scenario firm notes].freeze
+    ATTRIBUTES = %i[id status source ticket_ref question page type playbook facts must_not figures tools scenario firm notes
+                    area persona login kind follows rationale truth].freeze
     attr_reader(*ATTRIBUTES)
 
     class << self
@@ -41,6 +44,17 @@ module JarvisGold
       # @return [Hash{String => Integer}] ready and draft items per expected type, e.g. {"A"=>7, "B"=>7, "C"=>16}
       def type_counts = all.group_by(&:type).transform_values(&:size).sort.to_h
 
+      # Items as they are asked: a follow-up ("and Fund II?") comes after the question it follows, in the same sitting
+      # @param items [Array<Item>]
+      # @return [Array<Array<Item>>] one list per sitting. A follow-up whose question is not among the items is left out: asked cold it means nothing
+      def sittings(items)
+        after = items.select(&:follows).group_by(&:follows)
+        items.reject(&:follows).map { |first| chain(first, after) }
+      end
+
+      # persona => the demo firm's user who asks: what an answer may hold depends on who is signed in
+      def personas = @personas ||= YAML.safe_load_file(PERSONAS_FILE).fetch("personas").freeze
+
       # @param path [String]
       # @return [Item]
       def load_file(path)
@@ -53,6 +67,10 @@ module JarvisGold
         highest = all.map { |item| item.id.delete("G").to_i }.max.to_i
         format("G%02d", highest + 1)
       end
+
+      private
+
+      def chain(item, after) = [item, *after.fetch(item.id, []).flat_map { |next_one| chain(next_one, after) }]
     end
 
     # @param data [Hash] the parsed YAML
@@ -75,6 +93,10 @@ module JarvisGold
       @scenario = data[:scenario].to_s
       @firm = data[:firm].presence
       @notes = data[:notes]
+      @area, @persona, @kind, @follows, @rationale = data.values_at(:area, :persona, :kind, :follows, :rationale)
+      # Whose login: the persona's, unless the question is about what somebody else may see
+      @login = data[:login] || self.class.personas.dig(@persona, "login")
+      @truth = data[:truth].to_h.transform_keys(&:to_s)
       validate!
     end
 
@@ -83,12 +105,27 @@ module JarvisGold
     # Asked of the records one of the standing demo firms already has
     def standing? = firm.present?
 
+    # The facts with today's figures: each one a truth method works out takes the place of the one typed
+    # @param entity [Entity] the firm the question is about
+    def facts_on(entity)
+      now = truth.to_h { |key, typed| [typed, Truth.call(key, entity:)] }
+      return facts if now.empty?
+
+      # All in one pass, so that a figure just put in is not taken for another typed one and changed again
+      typed_figures = /(?<![\d.,])(?:#{Regexp.union(now.keys).source})(?![\d.]*\d)/
+      facts.map { |fact| fact.gsub(typed_figures) { |typed| now.fetch(typed) } }
+    end
+
     def to_h
-      { id:, status:, source:, ticket_ref:, question:, page:, scenario:, firm:, notes:,
+      { id:, status:, source:, ticket_ref:, area:, persona:, login: own_login, kind:, question:, follows:, page:, scenario:, firm:, rationale:, notes:, truth:,
         expect: { type:, playbook:, facts:, must_not:, figures:, tools: }.compact_blank }.compact_blank.deep_stringify_keys
     end
 
     private
+
+    # Written to the file only when it is not the persona's
+    def own_login = (login unless login == self.class.personas.dig(persona, "login"))
+    def unknown_truth = truth.keys.reject { |key| Truth::METHODS.key?(key.split(" ", 2).first) }
 
     def validate!
       problems = []
@@ -99,6 +136,9 @@ module JarvisGold
       problems << "expect.type must be A, B or C" unless TYPES.include?(type)
       problems << "scenario is blank" if ready? && scenario.empty? && !standing?
       problems << "firm must be one of #{STANDING_FIRMS.join(', ')}" if standing? && STANDING_FIRMS.exclude?(firm)
+      problems << "kind must be one of #{KINDS.join(', ')}" if kind && KINDS.exclude?(kind)
+      problems << "persona must be one of #{self.class.personas.keys.join(', ')}" if persona && !self.class.personas.key?(persona)
+      problems << "truth names no known method: #{unknown_truth.join(', ')}" if unknown_truth.any?
       problems << "id does not match the file name" if @path && File.basename(@path, ".yml") != id
       raise Invalid, "#{@path ? File.basename(@path) : 'item'}: #{problems.to_sentence}" if problems.any?
     end

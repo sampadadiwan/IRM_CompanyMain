@@ -1,0 +1,23 @@
+# Gold item G648 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G648
+status: ready
+source: synthetic
+area: compliance
+persona: cfo
+kind: figure
+question: Would Fund II pass the running costs check if we filled in the figure?
+firm: Demo Capital 1
+rationale: Working a missing check out from the books
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - on the books so far, yes
+  - 10 lakh rupees of legal fees from April to September 2026, which is 0.05% of 200
+    crore; the limit is 0.5%, or 1.00 crore
+  - costs since September are not booked yet, and the management fee is left out of
+    this rule
+  must_not:
+  - counts the management fee as a running cost
+  - says that the check has passed

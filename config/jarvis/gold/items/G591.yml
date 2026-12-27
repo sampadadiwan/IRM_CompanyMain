@@ -23,3 +23,5 @@ expect:
   must_not:
   - no, only approved calls count
   - only money received counts
+truth:
+  calls.not_approved Fund I: '12.61'

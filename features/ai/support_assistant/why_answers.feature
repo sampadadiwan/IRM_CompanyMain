@@ -45,6 +45,8 @@ Feature: Support Assistant why answers
     When Meera asks the Support Assistant "Why is my management fee this amount?"
     Then the Support Assistant answers "2% a year of each investor's commitment"
     And the lookup "explain_fund_formula" returned "2% a year on commitment"
+    # The app shows the formula itself, word for word from the record; the answer check still removes code the model writes
+    And the Support Assistant answers "Formula: Management Fee"
 
   # H39 — Happy path: a Call Notice is one investor's, on their remittance in the call; the model is told
   # so, and is offered the remittance and notification lookups

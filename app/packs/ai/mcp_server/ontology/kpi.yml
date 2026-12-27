@@ -260,19 +260,13 @@ caveats:
     say their unit is unknown rather than assuming one.
   - >-
     Quote a figure with its unit ("revenue 93 crore", not "9,300"): use value with unit and currency on the row.
-  - >-
-    Different metrics share the `value` column with different units. Aggregating without
-    filtering on a single `name` produces a meaningless number.
-  - >-
-    A 12-month window is applied by default. Pass all_time_eq 'true', or your own
-    kpi_report_as_of filter, for older data.
+  
+  
   - >-
     The tool defaults to 'actuals' and falls back to an unscoped search when a default-scoped
     query finds nothing, so results may include periods you did not ask for. Pass an explicit
     scope when the period matters.
-  - >-
-    Date and period filters go through the report: kpi_report_as_of, kpi_report_period. The
-    bare as_of and period keys are output-only.
+  
 
 tools:
   list_portfolio_kpis:

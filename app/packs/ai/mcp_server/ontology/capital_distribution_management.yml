@@ -58,7 +58,7 @@ tools:
     kind: detail
     summary: >-
       Use it for "who hasn't got a notice", "who isn't paid yet", "whose bank account is missing", "who won't get the email".
-      Lists the payments of one distribution that one thing is missing for, by investor name, with the full count.
+      Lists the payments of one distribution that one thing is missing for, by investor name, with the full count. A KYC or bank account that is not verified, and calls an investor still owes, are check_before_paying.
     params:
       capital_distribution_id:
         type: integer

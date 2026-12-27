@@ -20,3 +20,5 @@ expect:
     the 3.34 that moved'
   must_not:
   - yes, the money collected is overstated
+truth:
+  calls.received Fund I: '167.03'

@@ -63,6 +63,7 @@ module McpToolRegistry
     ListEmailBouncesTool
     ListAllocationRunsTool
     ListFundFormulasTool
+    CheckFundFormulasTool
     ExplainFundFormulaTool
     ExplainAccountEntryTool
     RecomputeAccountEntryTool
@@ -97,6 +98,7 @@ module McpToolRegistry
     FundFeesTool
     ListCallFeesTool
     ExplainRemittanceFeesTool
+    FundLedgerTool
     ListLedgerJournalsTool
     ListFinancialStatementsTool
     GetStatementChecksTool
@@ -145,6 +147,10 @@ module McpToolRegistry
     ListComplianceLimitsTool
     ListComplianceDutiesTool
     ListComplianceRequestsTool
+    ListComplianceRulesTool
+    CheckCompanyRoomTool
+    CompareComplianceResultsTool
+    GetComplianceSetupTool
   ].freeze
 
   module_function

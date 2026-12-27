@@ -19,3 +19,7 @@ expect:
   - it grows as more is called
   must_not:
   - 195.17 crore, which is what is still held
+truth:
+  calls.received Fund I: '167.03'
+  distributions.paid Fund I: '31.07'
+  performance.still_out Fund I: '135.96'

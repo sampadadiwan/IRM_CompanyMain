@@ -46,7 +46,7 @@ returned_only:
     description: The rule's name.
   change:
     type: string
-    description: While it waits, today's setting and what it becomes, for example "25.00% → 20.00%". Once decided, what was asked for.
+    description: While it waits, today's setting and what it becomes, for example "25.00% → 20.00%". Once decided, what was asked for. "Breach → Explained" with no date means that no review date was set.
   reason:
     type: string
     description: Why the person asked.

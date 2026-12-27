@@ -124,7 +124,8 @@ module JarvisPageScope
 
       # fund_ids is forced; the model may still name another fund inside query (fund_id_in [367])
       base = key.to_s[/\A(\w+)_ids?\z/, 1]
-      asked = [args[key.to_s], *(base ? query.values_at("#{base}_id_eq", "#{base}_id_in") : [])]
+      # and beside it: a second record to compare with (other_fund_id) is outside the page too
+      asked = [args[key.to_s], *([args["other_#{base}_id"]] if base), *(base ? query.values_at("#{base}_id_eq", "#{base}_id_in") : [])]
       return true if asked.compact.flat_map { |given| Array(given) }.map(&:to_s).compact_blank.any? { |value| value != id.to_s }
     end
     forced[:query].each_key do |key|

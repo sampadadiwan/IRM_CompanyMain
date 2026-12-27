@@ -124,9 +124,7 @@ caveats:
   - >-
     Without latest_true you get the full history, so "the fund's TVPI" will come back as many
     rows. Always pin latest_true (or scope 'latest') for a current value.
-  - >-
-    Different metrics live in the same `value` column, so never aggregate without also
-    filtering on name.
+  
   - >-
     XIRR, TVPI and RVPI are after management fees and costs but before carry. Never call them net, or what investors get. The figure after
     carry is in fund_performance.

@@ -6,7 +6,9 @@ model: FundFormula
 area: funds
 description: >-
   One allocation rule of a fund — how a fee, expense, income or other amount is worked out and
-  spread across investors when an allocation run runs. Formulas run in sequence order.
+  spread across investors when an allocation run runs. Formulas run in sequence order: a figure a formula
+  reads must be typed, or made by a formula with a lower number. Also called a rule, an allocation rule, an
+  allocation key, the waterfall; all of a fund's are its rule book.
 
 relationships:
   fund:
@@ -37,13 +39,19 @@ fields:
     sortable: true
   enabled:
     type: boolean
-    description: Whether the formula runs.
+    description: Whether it is switched on. One that is off makes nothing; formulas that read its figure count it as nil, or stop the run.
     sortable: true
   sequence:
     type: integer
-    description: Order in which the formula runs within a run.
+    description: Its place in the run, lowest first. Two formulas may share a number; which of them runs first is then not certain.
     sortable: true
     aggregatable: false
+  roll_up:
+    type: boolean
+    description: >-
+      Whether it also keeps a running total since inception, under the same name. That total is not a second entry. On a balance (NAV, cash,
+      closing capital) the total means nothing.
+    sortable: true
   description:
     type: text
     description: The fund manager's description of the formula.
@@ -64,6 +72,9 @@ returned_only:
   view_link:
     type: string
     description: Relative CapHive URL for the formula.
+  runs_in:
+    type: string
+    description: Which runs it is part of. The financial statement lines are made only when the statements are.
 
 tools:
   list_fund_formulas:
@@ -76,8 +87,8 @@ tools:
   explain_fund_formula:
     kind: detail
     summary: >-
-      Use it after list_fund_formulas to see one formula's rule: its expression, the description and
-      the stored explanation, to explain in plain words how the amount is worked out.
+      Use it after list_fund_formulas for how one formula works out its amount. Give rule_in_words first. The formula
+      itself is returned as it is written. For what it gave one investor, use trace_allocation_figure.
     params:
       id:
         type: integer
@@ -91,6 +102,57 @@ tools:
       entry_type: Entry type produced.
       sequence: Run order.
       enabled: Whether it runs.
-      formula: The formula's expression as configured by the fund manager.
+      rule_in_words: The formula in words, as it worked at its newest entry. Empty when it has made no entry - then explain the formula in your own words.
+      formula: The formula itself, exactly as written. The user may see it.
+      shown_under_your_answer: Only in CapHive's own chat. true - the app shows the formula under the answer, so say that and do not type it. false - link it instead.
       description: The fund manager's description.
-      explanation: The stored plain-English explanation, when one was generated.
+      explanation: The stored plain-English explanation. Empty when none was written - say so, never make one up as if it were stored.
+  check_fund_formulas:
+    kind: detail
+    summary: >-
+      Use it FIRST for whether a fund's formulas (rules, waterfall) are sound - read in the wrong order, made twice, dividing by zero, a name or
+      rate typed in, calls counted before approval, a cost no rule shares, a stopped run; whether an entry reached every investor and holding;
+      whether everything is in for the next run; what breaks if a rule is switched off; what changed in the rules, or how two funds' rules
+      differ. One fund at a time. It reads the rules and stored entries, and runs or changes nothing. For one figure's working use
+      trace_allocation_figure, for one investor with no entry why_no_allocation_entry.
+    params:
+      fund_id:
+        type: integer
+        description: The fund. Resolve its name to an id first.
+        required: true
+      view:
+        type: string
+        enum: [health, coverage, inputs, changes]
+        description: >-
+          health - what is wrong or worth a look, worst first, and what was checked. coverage - for a finished period, whom and which holdings
+          each entry reached, nil amounts and why, costs nobody was charged. inputs - what the next run needs, such as typed entries, valuations,
+          rates, class settings, money not approved or not verified. changes - edits since the last lock, or against other_fund_id.
+        required: true
+      period_end:
+        type: string
+        description: Last day of the period, YYYY-MM-DD. Only for coverage (the last finished run when left out) and inputs (the next period).
+      name:
+        type: string
+        description: >-
+          One rule or entry, by its name as the user said it. For health it also says what the rule reads, what reads it and what happens without
+          it. For coverage and changes only that name. Not for inputs. An unknown name comes back with the names there are.
+      other_fund_id:
+        type: integer
+        description: Only for changes. The second fund to compare the rules with, as both stand today. Not with since.
+      since:
+        type: string
+        description: Only for changes in one fund, not with other_fund_id. From this day, YYYY-MM-DD. Left out, since the last locked run.
+    returns:
+      overall: The answer in one sentence. Say it first.
+      rows: >-
+        What was found, worst first. severity problem means figures would be wrong or a run would stop, check means a person should look, note is
+        good to know. sure "certain" is read from stored records, "likely" from the rule's text. In coverage a rule that is on and made no
+        entry has a row too, 0 of all investors.
+      findings_total: How many were found. left_out says which kinds have more than are listed.
+      checked: >-
+        What was looked at and found clean, no more than it says. not_checked is what could not be read or was not looked at - say it before
+        calling a fund's rules sound.
+      order: The rules in the order they run.
+      about: With name - what the rule makes, reads, who reads it (read_by), and without_it.
+      state: For inputs - in, not typed yet, older ones would be used, old, missing or would be counted.
+      nil_for: Investors whose amount is nil. They were reached; note says why when it is recorded.

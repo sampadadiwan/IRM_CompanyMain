@@ -91,20 +91,16 @@ unavailable:
 scopes:
   query_class: PortfolioAssistantDataManager::InvestorQuery
   descriptions:
-    portfolio_companies: Redundant here — the tool already restricts to portfolio companies.
-    not_portfolio_companies: Returns nothing from this tool, which pre-filters to portfolio companies.
-    advisors: Returns nothing from this tool, which pre-filters to portfolio companies.
-    rms: Returns nothing from this tool, which pre-filters to portfolio companies.
+    portfolio_companies: Not needed, every row is a portfolio company already.
+    not_portfolio_companies: Not for this lookup, it returns nothing.
+    advisors: Not for this lookup, it returns nothing.
+    rms: Not for this lookup, it returns nothing.
     without_investor_accesses: Portfolio companies with no portal users attached.
 
 caveats:
+  
   - >-
-    This tool always pre-filters to portfolio companies before applying `scope`, so the
-    scopes that select other kinds of investor (advisors, rms, not_portfolio_companies)
-    return an empty list rather than what their names suggest.
-  - >-
-    Money about a company lives on its investments and valuations, not on the company row.
-    Use get_portfolio_company_snapshot for a summary, or aggregate list_portfolio_investments.
+    No money is kept on the company row. What we hold in it, at cost and value, is compare_portfolio_holdings.
 
 tools:
   list_portfolio_companies:
@@ -120,7 +116,7 @@ tools:
       scope:
   get_portfolio_company_details:
     kind: detail
-    summary: Use it when you need the company's contact details, tags and total invested.
+    summary: Use it for the company's tags, city, total invested and the day of the last note about it.
     params:
       portfolio_company_id:
         required: true
@@ -128,7 +124,7 @@ tools:
       id: Portfolio company ID.
       name: Company name.
       category: Investor category.
-      primary_email: Primary contact address.
+      primary_email: Primary contact address. Never give it out; say it is on the company's page.
       tags: Comma-separated tags.
       city: City.
       amount_invested: Total invested in the company, formatted with its currency.

@@ -56,5 +56,4 @@ caveats:
   - >-
     Several rows can be "latest" for one pair — one per source (manual, market, derived). Say which source you are quoting.
   - >-
-    A rate is the firm's recorded rate, not a market quote, and may be old: always give its as_of date. Do not convert
-    amounts yourself with it unless asked; the holdings and KPI tools already return amounts in the fund's currency.
+    Do not convert amounts yourself with a rate unless asked; the holdings and KPI tools already return amounts in the fund's currency.

@@ -135,7 +135,7 @@ caveats:
   - >-
     One reference_no on two investors' payments is not proof of a duplicate. check_call_payments (view shared_references) finds them; only the
     bank statement can say whether it was one transfer.
-  - Money filters take MAJOR units, not cents.
+  
 
 tools:
   list_capital_remittance_payments:

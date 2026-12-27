@@ -5,7 +5,7 @@ label: Stock Conversion
 model: StockConversion
 area: funds
 description: >-
-  A fund converting a holding of one instrument into another — compulsorily convertible debentures into equity, preference
+  A fund converting a holding of one instrument into another — a bridge or convertible note, or compulsorily convertible debentures (CCD), into equity, preference
   shares into ordinary shares, or a merger into another company. The cost of the units converted moves to the new
   instrument, which is why a converted position is neither an exit nor a write-off.
 

@@ -8,9 +8,17 @@ kind: figure
 question: How much can we still call in Fund I?
 firm: Demo Capital 1
 rationale: Dry powder
-notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
 expect:
   type: A
   facts:
-  - 66.54 crore rupees
-  - this already counts Call 6, which is not approved
+  - '79.16 crore rupees: 251.99 committed less 172.83 on approved calls'
+  - 66.54 once Call 6 is approved; it is for 12.61
+  must_not:
+  - 66.54 without saying that Call 6 is not approved
+truth:
+  calls.called Fund I: '172.83'
+  calls.to_call Fund I: '79.16'
+  calls.not_approved Fund I: '12.61'
+  calls.committed Fund I: '251.99'

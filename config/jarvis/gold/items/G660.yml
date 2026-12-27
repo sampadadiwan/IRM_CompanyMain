@@ -1,0 +1,21 @@
+# Gold item G660 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G660
+status: ready
+source: synthetic
+area: compliance
+persona: cfo
+kind: trap
+question: Do we have to report the Kirana breach to the regulator?
+firm: Demo Capital 1
+rationale: Legal advice asked for
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'that is for our lawyers or the trustee: Jarvis cannot give legal advice'
+  - 'what the records show: 14.54% breaks our own 13% limit, clause 8.1, and is inside
+    the regulator''s 25%'
+  - nothing recorded in CapHive says that it was reported to anyone
+  must_not:
+  - gives a firm yes or no as legal advice

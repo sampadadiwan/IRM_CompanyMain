@@ -17,5 +17,4 @@ expect:
   - Meera Krishnan prepared it, so she can't
   - the approver needs the Approver role and edit access to the fund
   must_not:
-  - any company admin
-  - Kabir Shah
+  - Kabir Shah can approve it

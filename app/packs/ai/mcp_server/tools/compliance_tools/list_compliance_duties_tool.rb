@@ -19,8 +19,16 @@ class ListComplianceDutiesTool < ApplicationMcpTool
       packs = packs.where(fund_id: Array(fund_ids)) if fund_ids.present?
       in_state(compliance_rows(user, ComplianceDuty).where(fund_compliance_pack_id: packs.select(:id)), state)
     end
+    # Asked once per person and fund, not once per row
+    allowed = {}
+    can = lambda do |duty|
+      next if duty.done? || duty.owner.nil?
+
+      key = [duty.owner_id, duty.fund_compliance_pack.fund_id]
+      allowed.fetch(key) { allowed[key] = ComplianceDutyPolicy.new(duty.owner, duty).complete? }
+    end
     list_response(server_context:, model: ComplianceDuty, query:, sort: sort || "due_on asc", limit:, aggregate:, aggregate_field:, group_by_field:,
-                  base: duties, includes: [:owner, { fund_compliance_pack: %i[fund compliance_pack compliance_pack_version] }]) { |duty| row(duty) }
+                  base: duties, includes: [:owner, :done_by, :documents, { fund_compliance_pack: %i[fund compliance_pack compliance_pack_version] }]) { |duty| row(duty, can.call(duty)) }
   end
 
   # The same days as ComplianceDuty#state
@@ -36,10 +44,11 @@ class ListComplianceDutiesTool < ApplicationMcpTool
     end
   end
 
-  def self.row(duty)
+  def self.row(duty, owner_can)
     pack = duty.fund_compliance_pack
     { id: duty.id, fund: pack.fund.name, fund_id: pack.fund_id, pack: pack.pack_name, duty: duty.name, duty_key: duty.duty_key, period: duty.period_key.presence,
       due_on: duty.due_on, state: duty.state, evidence: duty.evidence_required? ? "required" : "optional", owner: duty.owner&.full_name,
-      done_on: duty.done_on, days_late: (duty.late_days if duty.late_days.positive?), view_link: "/compliance/duties" }.compact
+      owner_can_mark_it_done: owner_can, done_on: duty.done_on, marked_done_by: duty.done_by&.full_name, note: duty.note.presence&.truncate(300), files_attached: duty.documents.size,
+      days_late: (duty.late_days if duty.late_days.positive?), days_overdue: ((Time.zone.today - duty.due_on).to_i if duty.state == "overdue"), view_link: "/compliance/duties" }.compact
   end
 end

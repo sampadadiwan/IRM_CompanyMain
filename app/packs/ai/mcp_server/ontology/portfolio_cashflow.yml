@@ -53,5 +53,4 @@ caveats:
   - >-
     Amounts are in the FUND's currency. Totals are split by currency, so funds that report in different currencies are
     never added together.
-  - >-
-    Only the tag Actual feeds a holding's portfolio_income; a total over every tag is not "income received".
+  

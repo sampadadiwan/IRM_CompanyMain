@@ -67,8 +67,7 @@ fields:
     stored_as: net_payable_cents
     currency: the fund's currency
     description: >-
-      NET amount payable to this investor after fees. This is what the investor actually
-      receives, and the figure to sum for "distributed to investors".
+      NET amount payable to this investor after deductions (fees, and tax withheld such as TDS). It is received only once the payment is completed: for what investors have really been paid, sum it with scope completed.
     sortable: true
     aggregatable: true
   income:
@@ -215,7 +214,7 @@ caveats:
   - >-
     Money sums and group_by results are split by currency (the fund's; folio_* amounts by the folio's; tracking_* by
     the fund's tracking currency). Quote each currency separately and never add them together.
-  - Money filters take MAJOR units, not cents.
+  
   - This table is very large in production. Always filter and always pass a limit.
 
 tools:

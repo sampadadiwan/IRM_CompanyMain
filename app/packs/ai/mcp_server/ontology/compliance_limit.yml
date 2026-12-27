@@ -35,7 +35,7 @@ returned_only:
     description: For example "₹2.50 cr left", "₹4.50 cr over" or "₹0.00 cr above the minimum".
   close_to_limit:
     type: boolean
-    description: True when it passes but uses 90% or more of a maximum.
+    description: True when it passes but uses 90% or more of a maximum. A minimum is never flagged, so for "what is closest" read room_left on those too.
   result_of:
     type: date
     description: The day of the run. Give it with every answer.
@@ -45,6 +45,9 @@ returned_only:
 
 caveats:
   - >-
+    A one-company limit adds up everything ever bought. A sale does not reduce it, and a note that became shares is counted twice, so never
+    say that selling would clear a breach. Room is returned for the largest company only: check_company_room has the others.
+  - >-
     Never answer that a fund "is compliant". Say what was checked, on which day, what fails, what could not be checked, and
     which funds are not monitored.
 
@@ -53,8 +56,8 @@ tools:
     kind: detail
     summary: >-
       Use it for which checks are close to a limit, on every fund at once, and for which funds nothing is monitored. It gives
-      the latest result of each check, most urgent first. For whether one fund is inside its limits or can put more into a
-      company, and what the firm says about a breach, use check_fund_limits.
+      the latest result of each check, most urgent first, and with check_key the steps of one check, passed or not. For whether
+      one fund is inside its limits, and what the firm says about a breach, use check_fund_limits.
     notes:
       - For "is this fund compliant", call it for the fund without state or close_to_limit, and answer from everything it returns.
       - For who fails, take the breach's id from list_compliance_items and call get_compliance_item.
@@ -70,6 +73,9 @@ tools:
       close_to_limit:
         type: boolean
         description: true for only the checks that pass but use 90% or more of a maximum.
+      check_key:
+        type: string
+        description: Only this check, by the check_key of a row. Each row then has how_it_was_checked.
       limit:
         type: integer
         description: At most this many checks (default 50, at most 100).
@@ -77,9 +83,10 @@ tools:
       checks: One row for each check - fund, check, state, result in words, room_left, and the day of the run.
       room_left: >-
         How far the figure is from its limit, for example "₹2.50 cr left". When it is absent, no_room_because says why.
-      close_to_limit: True when it passes but uses 90% or more of a maximum.
+      close_to_limit: True when it passes but uses 90% or more of a maximum. A minimum is never flagged, so for "what is closest" read room_left on those too.
       result_of: The day of the run the result comes from. Give it with every answer.
       out_of_date: True when the fund has had no successful run for over 26 hours. Say so.
+      how_it_was_checked: The steps of the calculation and where each figure came from. Only with check_key.
       not_monitored: Funds with no rule pack. Nothing is checked for them; say "not monitored".
       no_results_yet: Funds with a pack whose first run hasn't happened.
       matching: How many checks match; limited is true when not all are listed.

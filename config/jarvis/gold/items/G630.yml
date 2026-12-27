@@ -1,0 +1,20 @@
+# Gold item G630 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G630
+status: ready
+source: synthetic
+area: compliance
+persona: fund_manager
+kind: figure
+question: How long has Kabir's request on Kirana been waiting, and who can clear it?
+firm: Demo Capital 1
+rationale: Waiting requests, and who can decide
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'six days: sent on 21 December 2026'
+  - Meera Krishnan or Arjun Rao can decide it; Kabir Shah cannot
+  - the breach was due to be fixed by 27 November 2026, so it is 30 days late
+  must_not:
+  - says the breach has been accepted

@@ -1,0 +1,9 @@
+# Who asks the gold questions (docs/modules/ai/jarvis/jarvis_evaluation_framework.md, Personas). `login` is the user of the demo firm to sign in as:
+# what an answer may hold depends on their roles. Both demo firms have the same three people. Kabir Shah, who is not an admin, asks only the questions
+# that say so.
+personas:
+  cfo: {name: CFO, login: Arjun Rao}
+  fund_manager: {name: Fund manager, login: Meera Krishnan}
+  investment_officer: {name: Investment officer, login: Meera Krishnan}
+  analyst: {name: Portfolio analyst, login: Meera Krishnan}
+  operations: {name: Operations, login: Meera Krishnan}

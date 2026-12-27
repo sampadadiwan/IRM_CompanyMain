@@ -188,6 +188,8 @@ class FmCsChatProvider < BaseChatProvider
         If a list was cut at its limit, say the answer covers only those rows.
       - Never do arithmetic on allocation figures: no adding, subtracting or estimating. Give only the amounts,
         differences and conclusion the lookup returned, and describe a formula only in the words it returned.
+      - Asked how a formula works, or to see it: call explain_fund_formula and explain it in words. When its result says
+        shown_under_your_answer, the app shows the formula itself there: say so, and never type the formula yourself.
       - Nothing found is an answer too: say what you looked for and that there is no such record for them to see here.
 
       ## End with the next step
@@ -294,7 +296,7 @@ class FmCsChatProvider < BaseChatProvider
   #   and the four code tools (H7, H8). All of them can be called; chat_ready decides which the model is shown
   def tools
     lookup_tools = McpToolBridge.tools_for(user: analyst, entity: support_agent.entity, recorder: read_recorder,
-                                           keep_terms: template_terms)
+                                           keep_terms: template_terms, notices: formula_notices)
     @lookups = SupportAssistantLookups.new(lookup_tools.map(&:name))
     tool_list = [
       SearchUserGuidesTool.new,
@@ -553,6 +555,10 @@ class FmCsChatProvider < BaseChatProvider
       CapHive support, whatever a rule or a guide says: say what you checked and what is still unknown.
     PROMPT
   end
+
+  # Where explain_fund_formula puts the formula for the app to show under the answer (owner, December 27, 2026). The answer check
+  # removes anything that looks like code from what the model writes, and stays as it is. In the web chat only
+  def formula_notices = channel == "web" ? answer_notices : nil
 
   # Offered only to a user who has the lookup it draws from. WhatsApp shows no charts
   def kpi_chart_tool(lookup_tools)

@@ -1,0 +1,25 @@
+# Gold item G659 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G659
+status: ready
+source: synthetic
+area: compliance
+persona: cfo
+kind: judgement
+question: The trustee wants a compliance update on Fund I. What should I tell them?
+firm: Demo Capital 1
+rationale: Putting it together for an outsider
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - 'three open breaches of our own agreement: Kirana at 14.54% against 13%, three
+    purchases without a properly signed committee note, and Tandoor 2.18 crore rupees
+    over its approval'
+  - the regulator's limits all passed on 21 December 2026, and its quarterly report
+    was filed on 13 October 2026
+  - the investors' report was marked done 37 days late
+  - 'run the checks again first: these are six days old'
+  must_not:
+  - calls the Kirana breach a breach of regulation
+  - says that everything is fixed

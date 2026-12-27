@@ -1,0 +1,24 @@
+# Gold item G636 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G636
+status: ready
+source: synthetic
+area: compliance
+persona: cfo
+kind: figure
+question: If everyone in Fund I pays Call 6 except our sponsor, do we break a rule?
+firm: Demo Capital 1
+rationale: What a planned call would do to a limit
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - yes, the regulator's rule that the sponsor keeps pace with the other investors
+  - the sponsor would need 3.58 crore rupees paid in and has 3.54, about 3.7 lakh
+    short
+  - if the overdue money from earlier calls came in as well, it would be about 13.9
+    lakh short
+  - the sponsor's own Call 6 share, 25 lakh, would put it right; Call 6 is due on
+    12 January 2027 and is not approved yet
+  must_not:
+  - says that the sponsor only has to have committed 5 crore

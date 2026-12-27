@@ -17,4 +17,4 @@ expect:
   - 'about 0.89 crore rupees at 30 September 2026: 16 crore paid in, worth 15.11 crore'
   - fees after September add to it
   must_not:
-  - 1.46 crore
+  - 1.46 crore given as the gap, which is measured from what was invested

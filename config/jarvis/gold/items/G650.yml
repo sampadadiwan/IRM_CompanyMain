@@ -1,0 +1,20 @@
+# Gold item G650 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G650
+status: ready
+source: synthetic
+area: compliance
+persona: operations
+kind: list
+question: How late are we with Fund II's reports?
+firm: Demo Capital 1
+rationale: Late filings with days worked out
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - two are late, both with Kabir Shah
+  - 'the quarterly report to the regulator was due on 15 October 2026: 73 days late'
+  - 'the quarterly report to investors was due on 14 November 2026: 43 days late'
+  must_not:
+  - says that Fund I's report to the regulator is late
