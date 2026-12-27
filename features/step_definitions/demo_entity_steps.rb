@@ -16,6 +16,14 @@ module DemoEntityWorld
     nil
   end
 
+  # A firm nobody seeded, with what the debt fund needs switched on
+  def own_firm
+    Entity.create!(name: "Own Firm Capital", entity_type: "Investment Fund", primary_email: "ops@own-firm.test", currency: "INR", units: "Crores").tap do |firm|
+      (Entity.permissions.keys - %i[enable_debt_funds enable_ckyc enable_unused enable_passkey_sudo]).each { |flag| firm.permissions.set(flag) }
+      firm.save!(validate: false)
+    end
+  end
+
   def demo_folio(folio_id) = @demo.fund_one.fund.capital_commitments.find_by!(folio_id:)
 
   def demo_remittance(folio_id, call)
@@ -103,6 +111,34 @@ Then('the written-off demo company is worth nothing and still has a cost') do
   expect(holding.cost_of_remaining_cents).to be_positive
 end
 
+# On the real screen, opened from the fund's own page, as Meera
+Then("the demo credit fund's loan book, as Meera sees it, is:") do |table|
+  @user = User.find_by!(entity: @demo.entity, first_name: "Meera")
+  log_in(@user)
+  visit fund_path(@demo.credit.fund, tab: "loans-tab")
+  expect(page).to have_text("Loan book", wait: 20)
+  badges = %w[current waiting].flat_map do |view|
+    visit fund_loans_path(@demo.credit.fund, view:)
+    find("#loan_views .nav-link.active", text: view == "current" ? "Current" : "Waiting for approval")
+    all("#loans tbody tr", minimum: 1).map { |row| row.first("td").text }
+  end
+  table.raw.each { |borrower, status| expect(badges).to include(/\A#{Regexp.escape(borrower)}\s+#{Regexp.escape(status)}/) }
+end
+
+Then('the demo credit fund has overdue money, a loss that was written off and a loan in {string}') do |currency|
+  loans = @demo.credit.fund_loans
+  expect(loans.sum(:overdue_cents)).to be_positive
+  expect(LoanCreditDecision.where(loan_id: loans.select(:id), kind: "write_off", status: "approved").sum(:amount_cents)).to be_positive
+  expect(loans.where(currency:).pluck(:status)).to eq(["active"])
+end
+
+Then('the demo credit fund is in {string}, with a loan in {string} and a floating loan on {string}') do |currency, foreign, benchmark|
+  loans = @demo.credit.fund_loans
+  expect(@demo.credit.fund.currency).to eq(currency)
+  expect(loans.distinct.pluck(:currency)).to contain_exactly(currency, foreign)
+  expect(BenchmarkRate.where(entity: @demo.entity).distinct.pluck(:benchmark)).to eq([benchmark])
+end
+
 Then('the demo KPIs show red, amber and green against budget') do
   expect(Kpi.where(entity_id: @demo.entity.id).filter_map(&:rag_status).uniq).to match_array(%w[red amber green])
 end
@@ -186,4 +222,47 @@ end
 
 Then('it has a {string} and a {string}') do |one, other|
   expect(SupportAgent.where(entity_id: @new_firm.id).pluck(:agent_type)).to include(one, other)
+end
+
+# ---------- ONLY=debt_fund ----------
+
+Given('a firm of its own with a fund, a repo rate and two people') do
+  @own_firm = own_firm
+  { "Asha" => %i[company_admin], "Dev" => %i[company_admin approver] }.each do |name, roles|
+    user = User.create!(entity: @own_firm, first_name: name, last_name: "Own", email: "#{name.downcase}@own-firm.test", password: "password", accept_terms: true,
+                        permissions: User.permissions.keys)
+    roles.each { |role| user.add_role(role) }
+  end
+  Fund.create!(entity: @own_firm, name: "Own Fund I", currency: "INR", unit_types: "Class A", start_date: 1.year.ago, first_close_date: 1.year.ago)
+  BenchmarkRate.create!(entity: @own_firm, benchmark: "Repo rate", rate_on: Date.new(2025, 3, 1), rate_pct: 7.25)
+end
+
+Given('a firm of its own without an approver') { @own_firm = own_firm }
+
+When('only the debt fund is added to that firm') do
+  @demo_out = StringIO.new
+  @demo_error = nil
+  builder = DemoEntity::DebtFundOnly.new(entity: @own_firm.reload, execute: true, out: @demo_out)
+  builder.run
+  @demo = builder
+rescue RuntimeError => e
+  @demo_error = e
+end
+
+Then("the added fund's floating loan follows {string} and the firm's repo rate is unchanged") do |benchmark|
+  followed = @demo.credit.fund_loans.filter_map { |loan| loan.latest_version.terms.dig("interest", "benchmark") }
+  expect(followed).to eq([benchmark])
+  expect(BenchmarkRate.where(entity: @own_firm, benchmark: "Repo rate").pluck(:rate_pct)).to eq([7.25])
+end
+
+Then("the firm's administrator sees {string} in the added fund's loan book") do |borrower|
+  @user = User.find_by!(entity: @own_firm, first_name: "Asha")
+  log_in(@user)
+  visit fund_loans_path(@demo.credit.fund, view: "current")
+  expect(page).to have_css("#loans tbody tr", text: borrower, wait: 20)
+end
+
+Then('that firm has no funds and loans are still off') do
+  expect(@own_firm.reload.funds).to be_none
+  expect(@own_firm.permissions.enable_debt_funds?).to be(false)
 end

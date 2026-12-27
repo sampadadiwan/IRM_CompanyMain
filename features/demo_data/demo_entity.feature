@@ -1,7 +1,7 @@
 @funds
 Feature: Demo fund manager rake task (irm:seed_demo_entity)
   Builds one complete fund manager from scratch — people, investors, KYCs, two closed-ended funds with a ledger and quarterly
-  statements, compliance rules, a portfolio with KPIs, side letters, custom notifications, every module and AI feature on — and lets the app work out units, fees, FMV, cash and ratios. The trouble real funds
+  statements, a debt fund with its loans, compliance rules, a portfolio with KPIs, side letters, custom notifications, every module and AI feature on — and lets the app work out units, fees, FMV, cash and ratios. The trouble real funds
   meet is planted on purpose. Dry run unless EXECUTE=1. Logic: lib/tasks/support/demo_entity.rb, docs/engineering/demo_entity.md
 
   # DE1 — Edge case: the dry run only prints the plan
@@ -29,6 +29,16 @@ Feature: Demo fund manager rake task (irm:seed_demo_entity)
     And the demo fund's TVPI is above 1 and the successor fund's is below 1
     And the written-off demo company is worth nothing and still has a cost
     And the demo KPIs show red, amber and green against budget
+    # The debt fund: good loans next to every kind of trouble a lender meets
+    And the demo credit fund's loan book, as Meera sees it, is:
+      | Nila Foods Pvt Ltd        | Active               |
+      | Kaveri Logistics Pvt Ltd  | Active               |
+      | Orion Textiles Ltd        | In default           |
+      | Tapti Packaging Pvt Ltd   | Watch                |
+      | Mandovi Hotels Pvt Ltd    | Restructured         |
+      | Sarayu Chemicals Ltd      | Waiting for approval |
+      | Palar Ceramics Pvt Ltd    | Draft                |
+    And the demo credit fund has overdue money, a loss that was written off and a loan in "USD"
     # The ledger and the quarter close work the same figures out by two routes; the statements compare them
     And the demo fund has several quarters of statements, all locked but the newest
     And the demo fund's newest statements show the bank difference and one unmapped entry
@@ -57,9 +67,28 @@ Feature: Demo fund manager rake task (irm:seed_demo_entity)
     When the demo entity task builds the firm in "USD"
     Then every demo entity check passes
     And the demo firm, its closed-ended funds and its ledger are in "USD" on a calendar year
+    And the demo credit fund is in "USD", with a loan in "SGD" and a floating loan on "SOFR"
     And the demo folio "BR1-001" commits 8400000 and "BR1-008" commits in "SGD"
     And the demo firm has no GST and no SEBI rules
     And the written-off demo company is worth nothing and still has a cost
+
+  # DE7 — Happy path: only the debt fund, in a firm that already works. Its own fund, rates and people stay as they were
+  Scenario: DE7 Debt fund added to a firm already there
+    Given a firm of its own with a fund, a repo rate and two people
+    When only the debt fund is added to that firm
+    Then every demo entity check passes
+    And the added fund's floating loan follows "SOFR" and the firm's repo rate is unchanged
+    And the firm's administrator sees "Nila Foods Pvt Ltd" in the added fund's loan book
+    # E — a second time under the same name is refused, and nothing is half built
+    When only the debt fund is added to that firm
+    Then the demo entity task fails with "already has a fund called"
+
+  # DE8 — Error case: a firm that lacks what the fund needs is told everything at once, and nothing is created
+  Scenario: DE8 Debt fund refused in a firm that isn't ready
+    Given a firm of its own without an approver
+    When only the debt fund is added to that firm
+    Then the demo entity task fails with "no active approver"
+    And that firm has no funds and loans are still off
 
   # DE4 — Regression: agent setup stopped for every new firm on the Presentation Analyst's "llm_model" field
   Scenario: DE4 Support agents can be set up for a new firm

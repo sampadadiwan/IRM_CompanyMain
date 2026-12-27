@@ -176,6 +176,8 @@ en:
       units: Units
       hints:
         ratios: Computed performance ratios
+        investments: Holdings, trades and values
+        loans: What was lent, on what terms, and what is due
         statements: Balance Sheet and P&L built from account entries
         units: Units allotted to each investor in this fund
         access: Who can see this fund
@@ -188,6 +190,8 @@ en:
       access: Access
       calendar: Calendar
       calls: Calls
+      investments: Investments
+      loans: Loans
       commitments: Commitments
       distributions: Distributions
       documents: Documents

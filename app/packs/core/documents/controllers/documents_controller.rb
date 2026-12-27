@@ -71,7 +71,7 @@ class DocumentsController < ApplicationController
                             CapitalCall CapitalCommitment CapitalDistribution CapitalDistributionPayment
                             CapitalRemittance CustomNotification Deal DealActivity DealInvestor Entity
                             ExchangeRate ExpressionOfInterest Fund FundLedgerJournal FundRatio IncomingEmail Interest
-                            IndividualKyc InvestmentOpportunity Investor InvestorKyc KpiReport
+                            IndividualKyc InvestmentOpportunity Investor InvestorKyc KpiReport Loan
                             NonIndividualKyc Offer OptionPool
                             PortfolioCashflow PortfolioInvestment PortfolioReport PortfolioReportTemplate
                             SecondarySale SupportAgent Task].freeze

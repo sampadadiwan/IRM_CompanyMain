@@ -95,6 +95,12 @@ class FmCsChatProvider < BaseChatProvider
     templates are filled in, the merge-field problems the Template Check reports, how to fix each in Word, and how to
     answer template questions.
   TEXT
+  # Added only for a user who has the loan lookups, so nothing changes for a firm without debt funds
+  LOANS_SKILL_DESCRIPTION = <<~TEXT.squish
+    loans — a debt fund's loans: who is overdue or in default, why a payment is its amount, what was received, what a loan
+    earned, why something can't be done on a loan or on a purchase it made, why a period of loans can't be closed, and
+    what the fund itself has borrowed.
+  TEXT
 
   # H1 — answers are written by a job and arrive on the conversation's stream
   def self.runs_in_background?
@@ -138,7 +144,7 @@ class FmCsChatProvider < BaseChatProvider
         yourself.
       - **Fund performance** (IRR, TVPI, DPI, RVPI, MOIC, a ratio that moved, an investor's ratio against the fund's, a
         missing ratio, NAV per unit): your first call is load_skill with fund_performance. Follow it. Do not work out a
-        ratio or an IRR from calls and distributions yourself, and do not add up input lines.
+        ratio or an IRR from calls and distributions yourself, and do not add up input lines.#{loans_prompt}
       - **What next**: get_workflow_status for the record, then the guide for the step it is on. Give the next one or
         two actions only.
       - **Several questions in one**: answer each part, in the order asked.
@@ -287,7 +293,7 @@ class FmCsChatProvider < BaseChatProvider
     tool_list = [
       SearchUserGuidesTool.new,
       # add-sablon-template-check H11 — the document templates guide, on demand
-      LoadSkillTool.new(skills_dir: SKILLS_DIR, description: SKILL_DESCRIPTION),
+      LoadSkillTool.new(skills_dir: SKILLS_DIR, description: [SKILL_DESCRIPTION, (LOANS_SKILL_DESCRIPTION if loan_lookups?)].compact.join(" ")),
       SearchPastMessagesTool.new(analyst_id: analyst.id, support_agent_id: support_agent.id, support_user_id: analyst.support_user_id),
       # Not under "Login as": it would be sent in the client's name
       *(EscalateToHumanTool.new(session: chat_session, user: analyst, entity: support_agent.entity) unless login_as?),
@@ -548,6 +554,24 @@ class FmCsChatProvider < BaseChatProvider
                                          pending: pending_template_fixes,
                                          # S-6 (Rule B) — an earlier model response of this turn got a lookup result
                                          earlier_results: ->(tool_call) { earlier_tool_result?(tool_call) })]
+  end
+
+  # Has this user the loan lookups? The same gate as McpToolRegistry.for: the firm's debt funds switch, the user's Funds
+  # access, and never an investor or an advisor (X-MA, X-MC, openspec/changes/debt-fund-management/phase7-assistant.md)
+  def loan_lookups?
+    analyst.present? && ListLoansTool.accessible_by?(analyst) && McpAreas.open?(analyst, ListLoansTool.area)
+  end
+
+  # One more kind of question for a firm with debt funds; for any other firm the prompt is unchanged
+  def loans_prompt
+    return unless loan_lookups?
+
+    "\n" + <<~PROMPT.strip
+      - **A loan the fund made** (who is overdue or in default, why a payment is its amount, what was received or earned,
+        why something can't be done on a loan or on a purchase it made, closing a period of loans, what the fund itself
+        borrowed): your first call is load_skill with loans. Follow it. Do not work out interest, days late or totals
+        yourself.
+    PROMPT
   end
 
   # The fix rules (card ⑧): preview only when asked, apply only after "yes, overwrite" in the next message

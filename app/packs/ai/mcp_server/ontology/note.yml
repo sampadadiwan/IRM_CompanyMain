@@ -62,7 +62,7 @@ tools:
     params:
       record_type:
         type: string
-        description: "Only notes about this kind of record (e.g. Investor, Deal)."
+        description: "Only notes about this kind of record (e.g. Investor, Deal, Loan)."
       record_id:
         type: integer
         description: That record's ID.

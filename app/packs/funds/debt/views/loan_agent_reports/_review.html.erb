@@ -1,0 +1,83 @@
+<%# H-GE: Monday's review of one fund. Every figure is as the loan screens had it that morning. Locals: result %>
+<%
+  figures = result.fields["figures"]
+  currency = figures["currency"]
+  totals = figures["totals"]
+  lists = figures.slice(*LoanReviewFigures::NEWS)
+%>
+<% if result.fields["summary"].present? %>
+  <div class="card shadow-sm border-0 mb-3" id="review_summary"><div class="card-body">
+    <h5 class="mb-2">Summary<%= loan_tip("Written by AI from the figures below. It is shown only when every number and name in it is one of them") %></h5>
+    <p class="mb-0"><%= result.fields["summary"] %></p>
+  </div></div>
+<% end %>
+<% if figures["missing"].any? %><div class="alert alert-warning" id="missing_rates">No <%= figures["missing"].to_sentence %> to <%= currency %> exchange rate, so loans in <%= figures["missing"].to_sentence %> are listed but left out of the totals.</div><% end %>
+<% if lists.values.all?(&:empty?) %><div class="alert alert-success" id="review_quiet"><i class="ti ti-circle-check"></i> Nothing is late, due or ending in this time.</div><% end %>
+
+<div class="card shadow-sm border-0 mb-3" id="review_late"><div class="card-body">
+  <h5 class="mb-3">Who is late<%= " · #{loan_money(totals["late"], currency)}" if figures["late"].any? %></h5>
+  <% if figures["late"].empty? %><p class="mb-0">Nobody.</p><% else %>
+    <div class="table-responsive"><table class="table table-bordered align-middle mb-0">
+      <thead><tr><th>Borrower</th><th class="text-end">Unpaid</th><th>Since</th><th class="text-end">Days late</th><th>Reminder<%= loan_tip("Words to copy into your own email. CapHive never writes to a borrower") %></th></tr></thead>
+      <tbody>
+        <% figures["late"].each do |row| %>
+          <tr id="review_late_<%= row["loan_id"] %>">
+            <td><%= link_to row["borrower"], loan_path(row["loan_id"]) %><div class="text-muted"><%= row["loan"] %></div></td>
+            <td class="text-end text-nowrap"><%= loan_money(row["cents"], row["currency"]) %><div class="text-muted"><%= pluralize(row["payments"], "payment") %></div></td>
+            <td class="text-nowrap"><%= loan_review_day(row["since"]) %></td>
+            <td class="text-end"><%= row["days"] %></td>
+            <td data-controller="clipboard">
+              <details><summary>Show the words</summary><p class="mt-2 mb-2" data-clipboard-target="source"><%= loan_review_reminder(row, @fund.name) %></p></details>
+              <button type="button" class="btn btn-sm btn-outline-secondary mt-1" data-action="clipboard#copy"><i class="ti ti-copy"></i> Copy</button></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table></div>
+  <% end %>
+</div></div>
+
+<div class="row">
+  <div class="col-lg-6"><div class="card shadow-sm border-0 mb-3" id="review_expected"><div class="card-body">
+    <h5 class="mb-3">Coming in by <%= loan_review_day(figures["until"]) %><%= " · #{loan_money(totals["expected"], currency)}" if figures["expected"].any? %></h5>
+    <% if figures["expected"].empty? %><p class="mb-0">No payment is due.</p><% else %>
+      <div class="table-responsive"><table class="table table-bordered align-middle mb-0"><thead><tr><th>Due on</th><th>Borrower</th><th class="text-end">Amount</th></tr></thead>
+        <tbody><% figures["expected"].each do |row| %><tr><td class="text-nowrap"><%= loan_review_day(row["due_on"]) %></td><td><%= link_to row["borrower"], loan_path(row["loan_id"]) %><div class="text-muted"><%= row["loan"] %></div></td><td class="text-end text-nowrap"><%= row["waiting"] ? "Waiting for rate" : loan_money(row["cents"], row["currency"]) %></td></tr><% end %></tbody></table></div>
+    <% end %>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card shadow-sm border-0 mb-3" id="review_out"><div class="card-body">
+    <h5 class="mb-3">May go out<%= loan_tip("The fund’s own repayments to its lenders, and money agreed with borrowers and not lent yet") %></h5>
+    <% if figures["repayments"].empty? && figures["undrawn"].empty? %><p class="mb-0">Nothing to repay or lend.</p><% else %>
+      <div class="table-responsive"><table class="table table-bordered align-middle mb-0"><thead><tr><th>Due on</th><th>To</th><th class="text-end">Amount</th></tr></thead>
+        <tbody>
+          <% figures["repayments"].each do |row| %><tr><td class="text-nowrap"><%= loan_review_day(row["due_on"]) %><%= " (late)" if row["late"] %></td><td><%= link_to row["lender"], fund_fund_facilities_path(@fund) %><div class="text-muted">The fund’s repayment</div></td><td class="text-end text-nowrap"><%= loan_money(row["cents"], row["currency"]) %></td></tr><% end %>
+          <% figures["undrawn"].each do |row| %><tr><td>When asked</td><td><%= link_to row["borrower"], loan_path(row["loan_id"]) %><div class="text-muted">Agreed, not lent yet</div></td><td class="text-end text-nowrap"><%= loan_money(row["cents"], row["currency"]) %></td></tr><% end %>
+        </tbody></table></div>
+    <% end %>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card shadow-sm border-0 mb-3" id="review_covenants"><div class="card-body">
+    <h5 class="mb-3">Covenants to look at</h5>
+    <% if figures["covenants"].empty? %><p class="mb-0">No breach, early warning or missing result.</p><% else %>
+      <div class="table-responsive"><table class="table table-bordered align-middle mb-0"><thead><tr><th>Borrower</th><th>Covenant</th><th>Result</th></tr></thead>
+        <tbody><% figures["covenants"].each do |row| %><tr><td><%= link_to row["borrower"], loan_path(row["loan_id"], tab: "credit-tab") %></td><td><%= row["covenant"] %><% if (against = loan_review_covenant(row)) %><div class="text-muted"><%= against %></div><% end %></td><td><%= loan_covenant_badge(row["state"], LoanReviewHelper::REVIEW_STATES.fetch(row["state"])) %><% if row["date"] %><div class="text-muted"><%= loan_review_day(row["date"]) %></div><% end %></td></tr><% end %></tbody></table></div>
+    <% end %>
+  </div></div></div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm border-0 mb-3" id="review_maturities"><div class="card-body">
+      <h5 class="mb-3">Loans ending in <%= LoanReviewFigures::ENDING_WITHIN %> days</h5>
+      <% if figures["maturities"].empty? %><p class="mb-0">None.</p><% else %>
+        <div class="table-responsive"><table class="table table-bordered align-middle mb-0"><thead><tr><th>Ends on</th><th>Borrower</th><th class="text-end">Still owed</th></tr></thead>
+          <tbody><% figures["maturities"].each do |row| %><tr><td class="text-nowrap"><%= loan_review_day(row["ends_on"]) %></td><td><%= link_to row["borrower"], loan_path(row["loan_id"]) %><div class="text-muted"><%= row["loan"] %></div></td><td class="text-end text-nowrap"><%= loan_money(row["cents"], row["currency"]) %></td></tr><% end %></tbody></table></div>
+      <% end %>
+    </div></div>
+    <% income = figures["income"] %>
+    <div class="card shadow-sm border-0 mb-3" id="review_income"><div class="card-body">
+      <h5 class="mb-3">Income from <%= loan_review_day(income["from"]) %> to <%= loan_review_day(income["to"]) %><%= loan_tip("As on the Income screen for these dates, in #{currency}") %></h5>
+      <table class="table table-bordered align-middle mb-0"><tbody>
+        <tr><td>Interest and fees earned</td><td class="text-end"><%= loan_money(income["earned"], currency) %></td></tr>
+        <tr><td>Fell due</td><td class="text-end"><%= loan_money(income["due"], currency) %></td></tr>
+        <tr><td>Received of that</td><td class="text-end"><%= loan_money(income["received"], currency) %></td></tr>
+        <tr><td>Earned and not received yet</td><td class="text-end"><%= loan_money(income["receivable"], currency) %></td></tr>
+      </tbody></table>
+    </div></div>
+  </div>
+</div>

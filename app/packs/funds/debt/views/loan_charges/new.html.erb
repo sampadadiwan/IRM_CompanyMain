@@ -1,0 +1,5 @@
+<%# The popup's body, in the frame of loans/_modals %>
+<%= turbo_frame_tag "loan_charge_frame" do %>
+  <div class="modal-header"><h5 class="modal-title mb-0">Add a charge: <%= @loan.borrower_name %></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <%= render "loan_charges/form", loan: @loan, sent: @sent, suggestion: @suggestion, errors: [] %>
+<% end %>

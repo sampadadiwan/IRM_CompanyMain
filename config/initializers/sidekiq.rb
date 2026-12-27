@@ -252,6 +252,9 @@ Sidekiq.configure_server do |config|
     Sidekiq::Cron::Job.create(name: 'PriceFeedJob', cron: '0 16 * * 1-5', class: 'PriceFeedJob')
     # fund-market-data: one reminder 5 business days before an open derivative contract expires
     Sidekiq::Cron::Job.create(name: 'DerivativeExpiryJob', cron: '30 3 * * *', class: 'DerivativeExpiryJob')
+    # debt-fund-management: refresh every loan's position (overdue, accrued) and send the morning summary, 07:00 LOCAL:
+    # in -> 01:30 UTC; us -> 11:00 UTC (06:00 in winter)
+    Sidekiq::Cron::Job.create(name: 'LoanDailyJob', cron: in_region ? '30 1 * * *' : '0 11 * * *', class: 'LoanDailyJob')
     # support-console: purge conversations 90 days after their last message (and their machine
     # transcripts), and close turns left running by a restart.
     Sidekiq::Cron::Job.create(name: 'SupportConsoleRetentionJob', cron: '0 21 * * *', class: 'SupportConsoleRetentionJob')

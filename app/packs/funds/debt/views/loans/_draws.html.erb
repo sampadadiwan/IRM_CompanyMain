@@ -1,0 +1,22 @@
+<%# What was lent, with Correct for a draw entered wrongly (H32) %>
+<% if @loan.loan_draws.any? %>
+  <% can_correct = policy(@loan).record? && @loan.status != "closed" %>
+  <div class="card shadow-sm border-0 mb-4"><div class="card-body">
+    <h5 class="mb-3">Draws<%= loan_tip("Money the fund has lent. Each draw is also a purchase in the fund's holding") %></h5>
+    <div class="table-responsive"><table class="table table-bordered align-middle mb-0" id="loan_draws">
+      <thead><tr><th>Lent on</th><th class="text-end">Amount</th><th>Recorded by</th><% if can_correct %><th></th><% end %></tr></thead>
+      <tbody>
+        <% @loan.loan_draws.each do |draw| %>
+          <tr id="<%= dom_id(draw) %>">
+            <td><%= l(draw.drawn_on) %></td>
+            <td class="text-end"><%= loan_money(draw.amount_cents, @loan.currency) %></td>
+            <td><%= draw.user.full_name %><% if draw.correction_reason.present? %><div class="text-muted">Corrected: <%= draw.correction_reason %></div><% end %></td>
+            <% if can_correct %>
+              <td class="text-end"><button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#correct_<%= dom_id(draw) %>"><i class="ti ti-edit"></i> Correct</button></td>
+            <% end %>
+          </tr>
+        <% end %>
+      </tbody>
+    </table></div>
+  </div></div>
+<% end %>

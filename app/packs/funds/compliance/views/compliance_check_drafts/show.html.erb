@@ -94,7 +94,7 @@
           <div class="col-md-1"><%= f.label :limit_unit, "Unit", class: "form-label" %>
             <%= f.select :limit_unit, [["%", "pct"], ["Amount", "amount"], ["Count", "count"]], { selected: d["limit_unit"] }, class: "form-select" %></div>
           <% measure_options = [["— describe a figure —", ""]] + version.measures.map { |m| [m["label"].presence || m["key"], m["key"]] } %>
-          <% source_options = ComplianceDataCatalog::SOURCES.keys.map { |s| [s.humanize, s] } %>
+          <% source_options = ComplianceDataCatalog.offered_to(ComplianceCheckDrafter.drafting_entity(version, @draft.user)).keys.map { |s| [s.humanize, s] } %>
           <% ComplianceCheckDraft::PARTS.each do |role| %>
             <% part = d[role].is_a?(Hash) ? d[role] : {} %>
             <% label = role == "figure" ? "Figure" : "Divided by" %>

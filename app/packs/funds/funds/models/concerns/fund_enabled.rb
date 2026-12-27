@@ -45,11 +45,18 @@ module FundEnabled
   # Off for every existing and new fund, so folio IDs stay hand-entered unless the fund opts in.
   COMMITMENT_FLAGS = %i[auto_folio_id].freeze
 
+  # Loans: a closed-ended debt fund's Loans screen, appended last (bit 14). Needs the firm's enable_debt_funds.
+  # Worked examples H1, E13, E14, X7 — openspec/changes/debt-fund-management/business-rules.md
+  LOAN_FLAGS = { enable_loans: :enable_debt_funds }.freeze
+
+  # Every fund flag that also needs an entity feature
+  ENTITY_GATED_FLAGS = MARKET_DATA_FLAGS.merge(LOAN_FLAGS).freeze
+
   # Switches a new fund starts with, matching the old column defaults (show_fund_units, enable_ai_commentary)
   NEW_FUND_DEFAULTS = %i[show_fund_units enable_ai_commentary].freeze
 
   included do
-    flag :features, LEGACY_FLAGS + %i[accept_market_rates accept_derived_rates accept_market_prices enable_derivatives use_own_fx_rates] + LP_PORTFOLIO_FLAGS + COMMITMENT_FLAGS
+    flag :features, LEGACY_FLAGS + %i[accept_market_rates accept_derived_rates accept_market_prices enable_derivatives use_own_fx_rates] + LP_PORTFOLIO_FLAGS + COMMITMENT_FLAGS + LOAN_FLAGS.keys
 
     after_initialize :apply_default_features, if: :new_record?
     after_commit :recompute_fair_values_on_source_change, on: :update
@@ -75,12 +82,12 @@ module FundEnabled
     end
   end
 
-  # True when the fund flag is on AND (for market-data flags) the entity feature it needs is on.
+  # True when the fund flag is on AND (for market-data and loan flags) the entity feature it needs is on.
   # A fund bit is kept when the entity feature is later switched off, and simply ignored (E10).
   def feature_enabled?(name)
     return false unless features.set?(name)
 
-    entity_flag = MARKET_DATA_FLAGS[name.to_sym]
+    entity_flag = ENTITY_GATED_FLAGS[name.to_sym]
     entity_flag.nil? || entity&.permissions&.send(:"#{entity_flag}?")
   end
 

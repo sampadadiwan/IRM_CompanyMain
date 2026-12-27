@@ -1,0 +1,21 @@
+<%# Someone asked for a credit decision (H49, H55–H57). The link needs sign-in %>
+<p>Dear <%= @user.full_name %>,</p>
+
+<p><strong><%= @decision.label %></strong> is waiting for approval on <strong><%= @loan.borrower_name %>: <%= @loan.name %></strong>.</p>
+
+<ul>
+  <li>Fund: <%= @loan.fund.name %></li>
+  <% if @decision.restructure? %><li>What was agreed: <%= @decision.restructure_words %></li><% elsif @decision.amount_cents %><li>Amount: <%= FundLedgerFormat.money(@decision.amount_cents, @loan.currency) %></li><% end %>
+  <li>Applies from: <%= l(@decision.effective_on) %></li>
+  <% if @decision.until_on %><li>Until: <%= l(@decision.until_on) %></li><% end %>
+  <li>Reason: <%= @decision.reason %></li>
+  <li>Asked for by: <%= @decision.requested_by&.full_name || "not recorded" %></li>
+</ul>
+
+<p><strong>What to do:</strong> open the loan’s Credit tab, choose Approve to see what it changes, then approve it or reject it with a reason. Nothing changes until it is approved. Nothing is sent to the borrower or investors.</p>
+
+<p><%= link_to "Open the loan", loan_url(@loan, tab: "credit-tab", subdomain: @entity.sub_domain) %></p>
+
+<p>You get this because you have the Approver role and can see this fund. Approving also needs edit access to it.</p>
+
+<p>Thank you,<br><%= @entity.name %> System</p>

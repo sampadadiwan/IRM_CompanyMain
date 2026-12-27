@@ -1,0 +1,1 @@
+<%= render layout: "fund_facilities/popup", locals: { title: "Reverse repayment: #{@borrowing.lender_name}" } do %><%= render "fund_borrowing_repayments/reversal_form", repayment: @repayment, reason: nil, errors: [] %><% end %>

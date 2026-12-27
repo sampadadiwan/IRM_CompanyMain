@@ -93,7 +93,11 @@
 <div class="associated_entity" data-controller="mobile-actions">
   <% if policy(@investment_instrument).edit? %>
     <%= link_to  t_common(:edit), edit_investment_instrument_path(@investment_instrument), {class: "btn btn-outline-primary ti ti-edit"} %>
-    <%= button_to t_common(:delete), @investment_instrument, method: :delete, class: "btn btn-outline-danger ti ti-trash", form_class: "deleteButton", data: {action: "click->confirm#popup", turbo:false, msg: "This will permanently delete this item and also all associated portfolio transactions across funds. Proceed?"}  %>
+    <% if LoanMadeRows.used_by_loan?(@investment_instrument) %>
+      <%= render "loan_draws/delete_blocked", id: "instrument_delete_blocked" %>
+    <% else %>
+      <%= button_to t_common(:delete), @investment_instrument, method: :delete, class: "btn btn-outline-danger ti ti-trash", form_class: "deleteButton", data: {action: "click->confirm#popup", turbo:false, msg: "This will permanently delete this item and also all associated portfolio transactions across funds. Proceed?"}  %>
+    <% end %>
   <% end %>
 </div>
 

@@ -1,5 +1,25 @@
 module UserGuideHelper
   USER_GUIDE_MAPPING = {
+    # Loans (openspec/changes/debt-fund-management)
+    'loans' => 'managing_loans_user_guide.md',
+    'loan_overviews' => 'managing_loans_user_guide.md',
+    'loan_dues' => 'managing_loans_user_guide.md',
+    'loan_receipts' => 'managing_loans_user_guide.md',
+    'loan_receipt_uploads' => 'managing_loans_user_guide.md',
+    'loan_incomes' => 'managing_loans_user_guide.md',
+    'loan_credits' => 'managing_loans_user_guide.md',
+    'loan_credit_decisions' => 'managing_loans_user_guide.md',
+    'loan_covenants' => 'managing_loans_user_guide.md',
+    'loan_period_closes' => 'managing_loans_user_guide.md',
+    'loan_agent_reports' => 'managing_loans_user_guide.md',
+    'loan_statement_readings' => 'managing_loans_user_guide.md',
+    'loan_document_readings' => 'managing_loans_user_guide.md',
+    'loan_settings' => 'managing_loans_user_guide.md',
+    'loan_terms_versions' => 'managing_loans_user_guide.md',
+    'fund_borrowings' => 'managing_loans_user_guide.md',
+    'fund_facilities' => 'managing_loans_user_guide.md',
+    'benchmark_rates' => 'managing_loans_user_guide.md',
+
     # Fundraising & Opportunities
     'investment_opportunities' => 'investment_opportunity_user_guide.md',
     'expression_of_interests' => 'investment_opportunity_user_guide.md',

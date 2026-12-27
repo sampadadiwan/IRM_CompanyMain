@@ -1,0 +1,28 @@
+<%# Loans that need watching, worst first (mock: credit.html, Watchlist). Locals: fund, loans %>
+<% rows = LoanWatchlist.new(loans).rows %>
+<div class="card shadow-sm border-0 mb-4" id="loan_watchlist"><div class="card-body">
+  <h5 class="mb-3">Watchlist<%= loan_tip("Loans on Watch, in default or restructured, those with a status to decide, and those with a covenant in breach") %></h5>
+  <% if rows.any? %>
+    <div class="table-responsive"><table class="table table-bordered align-middle mb-0">
+      <thead><tr>
+        <th>Borrower</th><th>Status<%= loan_tip("CapHive only suggests a status. A person decides") %></th><th>Why</th><th class="text-end">Outstanding<%= loan_tip("Principal still owed") %></th>
+        <th class="text-end">Value<%= loan_tip("Latest value of the fund’s holding, in #{fund.currency}") %></th><th>What to do next</th><th></th>
+      </tr></thead>
+      <tbody>
+        <% rows.each do |row| %>
+          <tr id="watchlist_<%= row.loan.id %>">
+            <td><%= link_to row.loan.borrower_name, loan_path(row.loan, tab: "credit-tab"), data: { turbo_frame: "_top" } %><div class="text-muted"><%= row.loan.name %></div></td>
+            <td><%= loan_watchlist_badge(row) %></td>
+            <td><%= loan_watchlist_why(row) %><% if row.decision&.suggested? && row.decision.reason.present? %><div class="text-muted"><%= row.decision.reason %></div><% end %></td>
+            <td class="text-end"><%= loan_money(row.loan.outstanding_cents, row.loan.currency) %></td>
+            <td class="text-end"><%= loan_money(row.value_cents, fund.currency) %><% if (share = loan_watchlist_share(row, fund)) %><div class="text-muted"><%= share %></div><% end %></td>
+            <td><%= loan_watchlist_next(row) %></td>
+            <td><div class="d-flex gap-2"><%= safe_join(loan_watchlist_actions(row)) %></div></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table></div>
+  <% else %>
+    <%= empty_state("No loan needs watching.", hint: "A loan appears here when a payment is 30 days late, a covenant is breached, or you move it to Watch.", icon: "eye-check", compact: true, id: "watchlist_empty") %>
+  <% end %>
+</div></div>

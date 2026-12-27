@@ -1,0 +1,21 @@
+<%# Replaced in place when the file has mistakes; nothing is saved until every row is right (X1, X2) %>
+<%= form_with url: upload_loan_terms_version_path(version), method: :post, multipart: true, id: "payment_list_form" do %>
+  <div class="modal-body">
+    <% if import && !import.ok? %>
+      <div class="alert alert-danger" id="payment_list_errors"><strong>Nothing was saved. Fix <%= pluralize(import.errors.size, "problem") %> and upload again.</strong><ul class="mb-0 mt-2"><% import.errors.each do |e| %><li><%= e %></li><% end %></ul></div>
+    <% end %>
+    <div class="mb-3"><%= link_to payment_list_template_loan_terms_versions_path, class: "btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1", data: { turbo: false } do %><i class="ti ti-download"></i> Download template<% end %><%= loan_tip("Use this when the borrower gave you dates and amounts. The file needs four columns: Due on, Interest, Principal, Fees") %></div>
+    <div class="mb-3"><%= label_tag "upload_issue_on", "First lent on", class: "form-label" %>
+      <%= date_field_tag "loan_terms_version[issue_on]", params.dig(:loan_terms_version, :issue_on) || version.terms["issue_on"], id: "upload_issue_on", class: "form-control" %></div>
+    <div class="mb-3"><%= label_tag "upload_face_value", "Loan amount (#{loan.currency})", class: "form-label" %><%= loan_tip("The file's principal must add up to this") %>
+      <%= number_field_tag "loan_terms_version[face_value]", params.dig(:loan_terms_version, :face_value) || version.terms.dig("principal", "face_value"), id: "upload_face_value", step: "0.01", min: "0.01", class: "form-control", required: true %></div>
+    <% if version.version_no > 1 %>
+      <div class="mb-3"><%= label_tag "upload_effective_from", "Applies from", class: "form-label" %><%= loan_tip("Unpaid payments due on or after this date are replaced by the list") %>
+        <%= date_field_tag "loan_terms_version[effective_from]", params.dig(:loan_terms_version, :effective_from) || version.effective_from, id: "upload_effective_from", class: "form-control" %></div>
+    <% end %>
+    <%= label_tag "payment_list_file", "File (.xlsx)", class: "form-label" %>
+    <%= file_field_tag :file, id: "payment_list_file", class: "form-control", accept: ".xlsx", required: true %>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+    <%= button_tag type: "submit", class: "btn btn-outline-primary", id: "upload_payment_list" do %><i class="ti ti-upload"></i> Upload and check<% end %></div>
+<% end %>

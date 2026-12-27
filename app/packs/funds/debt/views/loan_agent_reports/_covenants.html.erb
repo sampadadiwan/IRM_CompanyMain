@@ -1,0 +1,29 @@
+<%# H-GC, H-GD, E-GD: what one document says about the loan's covenants, each with its page and words. Locals: result %>
+<% can_use = @can_use && @loan.status != "closed" %>
+<div class="card shadow-sm border-0 mb-3"><div class="card-body">
+  <h5 class="mb-3">Proposed <span class="badge bg-info-subtle text-info">Nothing is saved yet</span><%= loan_tip("Use opens the ordinary form, filled in. Compare it with the words beside it, then save") %></h5>
+  <% if result.proposals.empty? %>
+    <%= empty_state("Nothing in this document can be proposed.", icon: "file-search", compact: true, hint: "Add a covenant or record a result yourself, on the loan’s Credit tab.") %>
+  <% else %>
+    <div class="table-responsive"><table class="table table-bordered align-middle mb-0" id="proposed_covenants">
+      <thead><tr><th>Kind</th><th>Covenant</th><th>Proposed</th><th>From the document</th><th><span class="visually-hidden">Action</span></th></tr></thead>
+      <tbody>
+        <% result.proposals.each do |proposal| %>
+          <tr id="proposal_<%= proposal["key"] %>">
+            <td><%= loan_agent_badge(*LoanAgentsHelper::PROPOSAL_BADGES.fetch(proposal["offer"])) %></td>
+            <td><strong><%= proposal["name"] %></strong><% if proposal["plain_words"] %><div class="text-muted"><%= proposal["plain_words"] %></div><% end %></td>
+            <td><%= loan_proposal_terms(proposal, @loan.currency) %>
+              <% if proposal["suggested_date"] %><%= loan_tip("The document gives no date, so this is the end of the current period") %><% end %>
+              <% if proposal["offer"] == "result" && proposal["test_on"].nil? %><div class="text-muted">The document doesn’t give the date. Check the date on the form</div><% end %>
+              <% if proposal["offer"].in?(%w[covenant clause]) && result.there_already?(proposal) %><div class="text-muted">The loan has a covenant with this name</div><% end %>
+              <% if proposal["offer"] == "result" && [proposal["covenant_id"], proposal["test_on"]].in?(result.results_since) %><div class="text-muted">A result is saved for this date already</div><% end %></td>
+            <td><% if proposal["page"] %><div class="text-muted">Page <%= proposal["page"] %></div><% end %>“<%= proposal["quote"] %>”</td>
+            <td class="text-end"><% if can_use && (path = loan_proposal_path(result.report, proposal)) %><%= loan_covenant_link("Use", "ti-pencil-check", path, id: "use_#{proposal["key"]}") %><% end %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table></div>
+  <% end %>
+  <% loan_left_out(result.fields).each do |line| %><div class="text-muted mt-3" data-left-out><%= line %></div><% end %>
+</div></div>
+<%= render "loan_covenants/modal" if can_use %>

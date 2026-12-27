@@ -1,0 +1,120 @@
+<%
+  t = version.terms.to_h
+  # Everything is named loan_terms_version[terms][…]; only LoanTerms::PERMITTED is read
+  name = ->(*path) { "loan_terms_version[terms]#{path.map { |k| "[#{k}]" }.join}" }
+  id = ->(*path) { "terms_#{path.join('_')}" }
+  value = ->(*path) { t.dig(*path.map(&:to_s)) }
+  number = lambda do |*path, label:, tip: nil, step: "0.0001", required: false, placeholder: nil|
+    label_tag(id.(*path), safe_join([label, (loan_tip(tip) if tip)].compact)) +
+      number_field_tag(name.(*path), value.(*path), id: id.(*path), step:, min: 0, class: "form-control", required:, placeholder:)
+  end
+  date = ->(*path, label:, tip: nil) { label_tag(id.(*path), safe_join([label, (loan_tip(tip) if tip)].compact)) + date_field_tag(name.(*path), value.(*path), id: id.(*path), class: "form-control") }
+  select = lambda do |*path, label:, choices:, tip: nil, blank: nil, data: {}|
+    pairs = choices.is_a?(Hash) ? choices.map { |k, v| [v, k] } : choices
+    label_tag(id.(*path), safe_join([label, (loan_tip(tip) if tip)].compact)) +
+      select_tag(name.(*path), options_for_select(pairs, value.(*path)), { id: id.(*path), class: "form-select", include_blank: blank, data: }.compact)
+  end
+  source = { conditional_visibility_target: "source", action: "conditional-visibility#toggle" }
+  less_common = t["fees"] || t["penal_rate_pct"] || t["moratorium"] || t["redemption_premium"] || t["recorded_only"] || value.("interest", "pik_rate_pct") || value.("interest", "steps") || version.security_note
+%>
+<div class="row" data-controller="loan-terms" data-loan-terms-preview-url-value="<%= preview_loan_terms_version_path(version) %>" data-action="input->loan-terms#changed change->loan-terms#changed">
+  <div class="col-lg-8">
+    <%= render FormCard.new(title: "What was agreed?") do %>
+      <div class="d-flex flex-wrap justify-content-end gap-2 mb-3">
+        <% if loan_describe_offered?(loan) %><button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#describe_modal" id="describe_in_words"><i class="ti ti-sparkles"></i> Describe in words</button><% end %>
+        <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#payment_list_modal" id="open_payment_list"><i class="ti ti-upload"></i> Upload a payment list</button>
+      </div>
+      <%= form_with(model: version, url: loan_terms_version_path(version), scope: :loan_terms_version, method: :patch, id: "loan_terms_form", data: { loan_terms_target: "form" }, html: { novalidate: true }) do |form| %>
+        <% if version.version_no > 1 %>
+          <div class="row"><div class="col-md-6 form-group">
+            <%= form.label :effective_from do %>Applies from<%= loan_tip("Interest before this date keeps the current terms. Payments already made never change") %><% end %>
+            <%= form.date_field :effective_from, class: "form-control" %>
+          </div></div>
+        <% end %>
+        <div class="row">
+          <div class="col-md-6 form-group"><%= number.("principal", "face_value", label: "Loan amount (#{loan.currency})", tip: "The amount to be repaid, in full, e.g. 80000000", step: "0.01") %></div>
+          <div class="col-md-6 form-group"><%= select.("interest", "frequency", label: "Interest is paid", choices: LoanTerms::FREQUENCY_LABELS.sort_by { |k, _| k == "quarterly" ? 0 : 1 }.to_h) %></div>
+          <div class="col-md-6 form-group"><%= date.("issue_on", label: "First lent on", tip: "Payment dates are counted from this day") %></div>
+          <div class="col-md-6 form-group"><%= date.("maturity_on", label: "Matures on") %></div>
+        </div>
+        <div data-controller="conditional-visibility">
+          <div class="row"><div class="col-md-6 form-group"><%= select.("interest", "type", label: "Rate type", choices: { "fixed" => "Fixed", "floating" => "Changes with a benchmark" }, data: source) %></div></div>
+          <fieldset data-conditional-visibility-target="conditional" data-show-when="fixed">
+            <div class="row"><div class="col-md-6 form-group"><%= number.("interest", "rate_pct", label: "Rate a year (%)") %></div></div>
+          </fieldset>
+          <fieldset data-conditional-visibility-target="conditional" data-show-when="floating">
+            <div class="row">
+              <div class="col-md-6 form-group"><%= select.("interest", "benchmark", label: "Benchmark", choices: BenchmarkRate::BENCHMARKS) %></div>
+              <div class="col-md-6 form-group"><%= number.("interest", "spread_pct", label: "Added to the benchmark (%)", tip: "The spread, e.g. 5.50 on top of SOFR") %></div>
+              <div class="col-md-6 form-group"><%= number.("interest", "floor_pct", label: "Floor (%)", tip: "The benchmark is never counted as less than this") %></div>
+              <div class="col-md-6 form-group"><%= number.("interest", "cap_pct", label: "Cap (%)", tip: "The whole rate never goes above this") %></div>
+            </div>
+          </fieldset>
+        </div>
+        <div data-controller="conditional-visibility">
+          <div class="row"><div class="col-md-6 form-group"><%= select.("repayment", "type", label: "Principal is repaid", choices: LoanTerms::REPAYMENTS, data: source) %></div></div>
+          <fieldset data-conditional-visibility-target="conditional" data-show-when="custom" class="mb-3">
+            <label class="mb-2">Repayments<%= loan_tip("They must add up to the loan amount") %></label>
+            <div data-loan-terms-target="rows" data-list="repayment">
+              <% Array(value.("repayment", "dates")).each_with_index do |row, i| %><%= render "loan_terms_versions/row_repayment", index: i, row: %><% end %>
+            </div>
+            <button type="button" class="btn btn-outline-primary btn-sm" data-action="loan-terms#addRow" data-loan-terms-list-param="repayment"><i class="ti ti-plus"></i> Add a repayment</button>
+          </fieldset>
+        </div>
+
+        <details class="mb-3" id="less_common" <%= "open" if less_common %>>
+          <summary class="mb-3 fw-bold">Less common terms</summary>
+          <div class="row">
+            <div class="col-md-6 form-group"><%= select.("interest", "method", label: "Interest method", choices: LoanTerms::METHODS, tip: "How each payment is worked out. Equal instalments divides a year's interest evenly") %></div>
+            <div class="col-md-6 form-group"><%= select.("interest", "charged_on", label: "Interest is charged on", choices: { "outstanding" => "What is still owed", "face" => "The full loan amount" }) %></div>
+            <div class="col-md-6 form-group"><%= number.("interest", "pik_rate_pct", label: "Interest added to the loan (PIK, % a year)", tip: "Not paid in cash: it grows the amount owed, and is repaid with it") %></div>
+            <div class="col-md-6 form-group"><%= number.("principal", "issue_price_pct", label: "Issue price (% of the loan)", tip: "Below 100 when the fund pays less than it will get back") %></div>
+            <div class="col-md-6 form-group"><%= number.("fees", "upfront", label: "Upfront fee", step: "0.01") %></div>
+            <div class="col-md-6 form-group"><%= number.("fees", "exit", label: "Exit fee", step: "0.01") %></div>
+            <div class="col-md-6 form-group"><%= select.("redemption_premium", "type", label: "Premium at the end", choices: LoanTerms::PREMIUM_TYPES, blank: "None") %></div>
+            <div class="col-md-6 form-group"><%= number.("redemption_premium", "value", label: "Premium: amount or %") %></div>
+            <div class="col-md-6 form-group"><%= date.("moratorium", "until", label: "No payments until", tip: "A payment pause at the start (moratorium)") %></div>
+            <div class="col-md-6 form-group"><%= select.("moratorium", "treatment", label: "Interest during the pause", choices: { "added" => "Added to the loan", "waived" => "Waived" }, blank: "No pause") %></div>
+            <div class="col-md-6 form-group"><%= number.("penal_rate_pct", label: "Penal rate on late payments (% a year)", tip: "Used to suggest a charge when a payment is late") %></div>
+            <div class="col-md-6 form-group"><%= number.("grace_days", label: "Days of grace", tip: "A late payment asks for attention after this many days", step: "1") %></div>
+            <div class="col-md-6 form-group"><%= select.("weekend_rule", label: "A payment date on a weekend", choices: { "keep" => "Stays on that date", "next_working_day" => "Moves to the next working day" }) %></div>
+            <div class="col-md-6 form-group"><%= form.label :seniority %><%= form.select :seniority, LoanTermsVersion::SENIORITIES, { include_blank: true }, class: "form-select" %></div>
+            <div class="col-md-6 form-group"><%= form.label :security_note, "Security" %><%= form.text_field :security_note, class: "form-control", maxlength: 250, placeholder: "First charge on plant" %></div>
+            <div class="col-md-6 form-group"><%= form.label :rating %><%= form.text_field :rating, class: "form-control", maxlength: 20, placeholder: "CARE A-" %></div>
+            <div class="col-md-6 form-group"><%= form.label :source_reference, "Where it is agreed" %><%= form.text_field :source_reference, class: "form-control", maxlength: 250, placeholder: "Loan agreement, clause 4.2" %></div>
+          </div>
+          <div class="mb-3">
+            <label class="mb-2">Rate changes on fixed dates<%= loan_tip("Step-up: the rate becomes this from the date. Leave the PIK rate empty if it stays the same") %></label>
+            <div data-loan-terms-target="rows" data-list="steps">
+              <% Array(value.("interest", "steps")).each_with_index do |row, i| %><%= render "loan_terms_versions/row_step", index: i, row: %><% end %>
+            </div>
+            <button type="button" class="btn btn-outline-primary btn-sm" data-action="loan-terms#addRow" data-loan-terms-list-param="steps"><i class="ti ti-plus"></i> Add a rate change</button>
+          </div>
+          <label class="mb-2">Also agreed (recorded, not calculated)<%= loan_tip("The loan is marked Partly modelled, so nobody relies on its payments alone") %></label>
+          <div class="row">
+            <% LoanTerms::RECORDED_ONLY.each do |key, label| %>
+              <div class="col-md-6"><div class="form-check">
+                <%= check_box_tag "loan_terms_version[terms][recorded_only][]", key, Array(t["recorded_only"]).include?(key), id: "recorded_#{key}", class: "form-check-input" %>
+                <%= label_tag "recorded_#{key}", label, class: "form-check-label" %>
+              </div></div>
+            <% end %>
+          </div>
+        </details>
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+          <%= link_to loan_path(loan), class: "btn btn-outline-secondary" do %><i class="ti ti-arrow-left"></i> Back<% end %>
+          <div class="d-flex gap-2">
+            <%= form.button "Save draft", type: "submit", name: "save_draft", value: "1", class: "btn btn-outline-secondary", id: "save_draft" %>
+            <%= form.button type: "submit", class: "btn btn-outline-primary", id: "terms_next" do %>Next <i class="ti ti-arrow-right"></i><% end %>
+          </div>
+        </div>
+      <% end %>
+      <%# Outside the form, so blank rows are never sent %>
+      <template data-loan-terms-target="template" data-list="steps"><%= render "loan_terms_versions/row_step", index: "NEW", row: {} %></template>
+      <template data-loan-terms-target="template" data-list="repayment"><%= render "loan_terms_versions/row_repayment", index: "NEW", row: {} %></template>
+    <% end %>
+  </div>
+  <div class="col-lg-4">
+    <div class="card shadow mb-4"><div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">In plain words</h6></div>
+      <div class="card-body" id="plain_words" data-loan-terms-target="words"></div></div>
+  </div>
+</div>

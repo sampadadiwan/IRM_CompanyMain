@@ -1,0 +1,29 @@
+<%# Step 3: every payment, before anyone is asked to approve %>
+<div class="container-fluid mw-100 p-3">
+  <%= render "loan_terms_versions/heading", version: @version, loan: @loan, current: :schedule %>
+  <div class="row mb-3">
+    <%= render NumberStatsComponent.new(path: nil, amount: loan_money(@lines.sum(&:interest), @loan.currency), subtitle: "Interest", progress_bar_color: "success", text_info: "percentage", fs_size: 4, tooltip: "Across #{pluralize(@lines.size, 'payment')}", css_class: "col-12 col-md-6 col-xl-3") %>
+    <%= render NumberStatsComponent.new(path: nil, amount: loan_money(@lines.sum(&:principal), @loan.currency), subtitle: "Principal", progress_bar_color: "primary", text_info: "cash", fs_size: 4, tooltip: "The loan coming back, with any interest that was added to it", css_class: "col-12 col-md-6 col-xl-3") %>
+    <%= render NumberStatsComponent.new(path: nil, amount: loan_money(@lines.sum(&:total), @loan.currency), subtitle: "Total received", progress_bar_color: "info", text_info: "sum", fs_size: 4, tooltip: "Interest, principal and fees", css_class: "col-12 col-md-6 col-xl-3") %>
+    <%= render NumberStatsComponent.new(path: nil, amount: (@yearly_return ? loan_pct(@yearly_return) : "–"), subtitle: "Yearly return if paid in full", progress_bar_color: "warning", text_info: "chart-line", fs_size: 4, tooltip: "Counts interest being reinvested, and assumes the whole loan is lent on the first day", css_class: "col-12 col-md-6 col-xl-3") %>
+  </div>
+  <div class="row"><div class="col-12"><div class="card shadow-sm border-0 mb-3"><div class="card-body">
+    <h5 class="mb-3">Every payment</h5>
+    <div class="table-responsive"><table class="table table-bordered align-middle mb-0" id="schedule_preview">
+      <thead><tr><th>#</th><th>Due on</th><th class="text-end">Interest</th><th class="text-end">Principal</th><th class="text-end">Fees</th><th class="text-end">Total</th></tr></thead>
+      <tbody><% @lines.each_with_index do |line, i| %>
+        <tr><td><%= i + 1 %></td>
+          <td><%= l(line.due_on) %><% if line.estimated && !line.waiting %> <span class="badge bg-info-subtle text-info">Estimate</span><% elsif line.waiting %> <span class="badge bg-warning-subtle text-warning">Waiting for rate</span><% end %>
+            <% if line.pik.positive? %><div class="text-muted"><%= loan_money(line.pik, @loan.currency) %> added to the loan</div><% end %></td>
+          <td class="text-end"><%= loan_amount(line.interest, @loan.currency) %></td><td class="text-end"><%= loan_amount(line.principal, @loan.currency) %></td>
+          <td class="text-end"><%= loan_amount(line.fee, @loan.currency) %></td><td class="text-end"><%= loan_amount(line.total, @loan.currency) %></td></tr>
+      <% end %></tbody>
+      <tfoot><tr class="fw-bold"><td colspan="2">Total</td><td class="text-end"><%= loan_amount(@lines.sum(&:interest), @loan.currency) %></td><td class="text-end"><%= loan_amount(@lines.sum(&:principal), @loan.currency) %></td>
+        <td class="text-end"><%= loan_amount(@lines.sum(&:fee), @loan.currency) %></td><td class="text-end"><%= loan_amount(@lines.sum(&:total), @loan.currency) %></td></tr></tfoot>
+    </table></div>
+  </div></div></div></div>
+  <div class="d-flex justify-content-between">
+    <%= link_to edit_loan_terms_version_path(@version), class: "btn btn-outline-secondary" do %><i class="ti ti-arrow-left"></i> Back<% end %>
+    <%= link_to finish_loan_terms_version_path(@version), class: "btn btn-outline-primary", id: "looks_right" do %>Looks right <i class="ti ti-arrow-right"></i><% end %>
+  </div>
+</div>

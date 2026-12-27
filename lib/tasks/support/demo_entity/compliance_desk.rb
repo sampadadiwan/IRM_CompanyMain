@@ -8,6 +8,8 @@ class DemoEntity
   #
   # No AI is called: the facts in the IC notes are entered by hand, which the app offers beside AI reading.
   class ComplianceDesk
+    include PdfPaper
+
     NOTE = FundBook::NOTE
     IST = "Asia/Kolkata".freeze
     SEBI_PACK = "SEBI — AIF".freeze
@@ -230,19 +232,6 @@ class DemoEntity
                "Decision: approved, subject to final documents."]
       with_pdf("Investment Committee Note", lines) do |file|
         Document.create!(entity: @entity, owner: purchase, user: @owner, name: "IC Note — #{instrument}", tag_list: "IC Note", orignal: true, send_email: false, file:)
-      end
-    end
-
-    # A one-page PDF, open for the length of the block. ASCII only: the built-in Helvetica has no rupee sign
-    def with_pdf(title, lines, &)
-      Dir.mktmpdir do |dir|
-        path = File.join(dir, "#{title.parameterize}.pdf")
-        HexaPDF::Composer.create(path, page_size: :A4, margin: 48) do |pdf|
-          pdf.style(:base, font: "Helvetica", font_size: 11, line_spacing: 1.5)
-          pdf.text(title, font_size: 18)
-          lines.each { |line| pdf.text(line) }
-        end
-        File.open(path, &)
       end
     end
 

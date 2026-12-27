@@ -1,0 +1,23 @@
+<%# A covenant result failed (H48). The link needs sign-in %>
+<p>Dear <%= @user.full_name %>,</p>
+
+<p><strong><%= @loan.borrower_name %>: <%= @loan.name %></strong> is outside a promise in its loan agreement (a covenant).</p>
+
+<ul>
+  <li>Fund: <%= @loan.fund.name %></li>
+  <li>Covenant: <%= @covenant.name %></li>
+  <li>Tested on: <%= l(@test.test_on) %></li>
+  <% if @test.value %>
+    <li>Result: <%= LoanCovenantLimit.text(@test.value, @covenant.unit, @loan.currency) %></li>
+    <li><%= @covenant.compare == "at_least" ? "Least" : "Most" %> allowed: <%= LoanCovenantLimit.text(@test.limit_used, @covenant.unit, @loan.currency) %></li>
+  <% end %>
+  <% if @test.fix_by %><li>To be fixed by: <%= l(@test.fix_by) %></li><% end %>
+</ul>
+
+<p><strong>What to do:</strong> open the loan’s Credit tab. Follow it up with the borrower, or ask for a waiver there. The loan’s status and interest don’t change by themselves, and nothing is sent to the borrower or investors.</p>
+
+<p><%= link_to "Open the loan", loan_url(@loan, tab: "credit-tab", subdomain: @entity.sub_domain) %></p>
+
+<p>You get this because you are tagged FundOps and can see this fund.</p>
+
+<p>Thank you,<br><%= @entity.name %> System</p>

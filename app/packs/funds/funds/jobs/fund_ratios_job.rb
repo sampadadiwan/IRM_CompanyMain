@@ -78,6 +78,9 @@ class FundRatiosJob < ApplicationJob
 
   def calc_fund_ratios(fund, capital_commitment, end_date, return_cash_flows, user_id)
     _delete_previous_fund_ratios(fund, capital_commitment, end_date)
+    # Before the ratios below, so the loan ratios are kept when one of those stops on a missing valuation (E53). The switch
+    # is read from the fund in memory: a fund without loans runs nothing extra
+    _create_loan_ratios(fund, end_date) if capital_commitment.nil? && fund.feature_enabled?(:enable_loans)
     # Use factory here to initialize the appropriate calculator based on whether we're calculating for a fund or capital commitment or KYC
     calc, owner = FundRatioCalcInitializer.call(fund, capital_commitment, end_date)
     # Every folio's calc reads the same formulas: look each one up once per run
@@ -102,6 +105,30 @@ class FundRatiosJob < ApplicationJob
   ensure
     # FP-G1: one insert for the owner's workings, also for the ratios made before an error
     _flush_workings
+  end
+
+  # The standard loan ratios of a debt fund (config/debt_ratios.yml), with the working of each. Whatever goes wrong here
+  # is reported and never stops the fund's other ratios.
+  # Worked examples H58, E53 — openspec/changes/debt-fund-management/business-rules.md#5-credit-covenants-and-ratios--phase-4
+  def _create_loan_ratios(fund, end_date)
+    return unless LoanPolicy.enabled?(fund)
+
+    @pending_workings = []
+    DebtRatioCalcs.call(fund, end_date).each { |result| _create_loan_ratio(fund, end_date, result) }
+  rescue StandardError => e
+    ErrorReport.notify(e, job: self, entity_id: fund.entity_id, fund_id: fund.id)
+  ensure
+    # Written now: the ratios that follow start their own list
+    _flush_workings
+  end
+
+  # The value stays empty, not 0, when there is none; notes then says what is missing. The label is what hides it from investors
+  def _create_loan_ratio(fund, end_date, result)
+    ratio = FundRatio.create!(owner: fund, entity_id: fund.entity_id, fund:, end_date:, name: result.definition.name, value: result.value,
+                              display_value: result.text, notes: result.reason, label: DebtRatioDefinitions::LABEL)
+    @pending_workings << { fund_ratio_id: ratio.id, working: result.working, inputs_fingerprint: nil, version: FundRatioWorking::CURRENT_VERSION }
+  rescue StandardError => e
+    ErrorReport.notify(e, job: self, entity_id: fund.entity_id, fund_id: fund.id, ratio: result.definition.key)
   end
 
   def _delete_previous_fund_ratios(fund, capital_commitment, end_date)

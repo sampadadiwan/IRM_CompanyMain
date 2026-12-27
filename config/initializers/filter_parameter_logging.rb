@@ -84,3 +84,7 @@ Rails.application.config.filter_parameters += [/\Alocal_part\z/]
 
 # Jarvis routing (add-jarvis-slow-brain, lld.md > Controllers): the question the user typed or said is posted as `text`; it never appears in logs.
 Rails.application.config.filter_parameters += [/\Atext\z/]
+
+# debt-fund-management (X31): a loan described in words, its corrections, and what went to the AI never appear in logs, exception
+# mail or #inspect. The whole form is filtered; a bare :description or :input would hide those keys everywhere else too.
+Rails.application.config.filter_parameters += [/\Aloan_terms_draft\z/, /\Asent_context\z/]

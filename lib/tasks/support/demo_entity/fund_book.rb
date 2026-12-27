@@ -243,7 +243,7 @@ class DemoEntity
     end
 
     def ratios(date = @last_close)
-      FundRatio.where(fund: @fund, capital_commitment_id: nil, end_date: date, owner_type: "Fund").order(:id).first(6)
+      DebtRatioDefinitions.without_loan_ratios(FundRatio.where(fund: @fund, capital_commitment_id: nil, end_date: date, owner_type: "Fund")).order(:id).first(6)
     end
 
     # Things that must hold after the build, as [what, ok?]. Each compares the app's output with the raw records by another route.

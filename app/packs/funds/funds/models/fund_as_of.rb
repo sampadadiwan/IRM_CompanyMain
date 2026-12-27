@@ -48,8 +48,9 @@ class FundAsOf
   end
   memoize :valuations
 
+  # Read by the call and distribution letters, so never a loan ratio (X37)
   def fund_ratios
-    fund.fund_ratios.where(end_date: ..as_of_date)
+    DebtRatioDefinitions.without_loan_ratios(fund.fund_ratios.where(end_date: ..as_of_date))
   end
   memoize :fund_ratios
 

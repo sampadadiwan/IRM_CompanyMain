@@ -101,8 +101,13 @@ class FundPortfolioCalcs < FundRatioCalcs
   end
 
   def net_current_assets_cents
-    @net_current_assets_cents ||= value_entry("Net Current Assets")&.amount_cents || 0
+    # Loan interest is a receivable of the fund, in no entry of its own. 0 without a closed loan period, so a fund without
+    # loans has the entry alone, as before
+    @net_current_assets_cents ||= (value_entry("Net Current Assets")&.amount_cents || 0) + loan_interest_cents
   end
+
+  # H69: interest receivable on the fund's loans, from its last closed period
+  def loan_interest_cents = @loan_interest_cents ||= LoanInterestInValue.cents(@fund, @end_date)
 
   def estimated_carry_cents
     @estimated_carry_cents ||= value_entry("Estimated Carry")&.amount_cents || 0

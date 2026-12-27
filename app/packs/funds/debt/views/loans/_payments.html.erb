@@ -1,0 +1,35 @@
+<% can_record = policy(@loan).record? && @loan.status == "active" %>
+<div class="card shadow-sm border-0 mb-4"><div class="card-body">
+  <h5 class="mb-3">Payments<%= loan_tip("Each payment the borrower owes under the terms in force, and any charge added, with the receipts that paid it") %>
+    <% if @version&.uploaded? %><span class="badge bg-info-subtle text-info">Uploaded schedule</span><% end %></h5>
+  <% if @dues.any? %>
+    <div class="table-responsive">
+      <table class="table table-bordered align-middle mb-0" id="loan_dues">
+        <thead><tr>
+          <th>Due on</th><th class="text-end">Interest</th><th class="text-end">Principal</th>
+          <% if @changed %><th class="text-end">Original<%= loan_tip("What the first approved schedule promised for this date") %></th><% end %>
+          <th class="text-end"><%= @changed ? "Latest" : "Due" %></th><th class="text-end">Received</th><th>Status</th>
+        </tr></thead>
+        <tbody>
+          <% @dues.each do |due| %>
+            <tr id="<%= dom_id(due) %>">
+              <td><%= l(due.due_on) %><% if due.kind == "charge" %><div><span class="badge bg-warning-subtle text-warning">Charge</span> <%= loan_charge_name(due) %></div><div class="text-muted"><%= due.charge_reason %></div><% elsif due.fee_cents.positive? %><div class="text-muted">With a fee of <%= loan_money(due.fee_cents, @loan.currency) %></div><% end %><% if due.pik_cents.positive? %><div class="text-muted"><%= loan_money(due.pik_cents, @loan.currency) %> added to the loan</div><% end %></td>
+              <td class="text-end"><%= loan_amount(due.interest_cents, @loan.currency) %></td>
+              <td class="text-end"><%= loan_amount(due.principal_cents, @loan.currency) %></td>
+              <% if @changed %><td class="text-end"><%= loan_amount(due.original_total_cents, @loan.currency) %></td><% end %>
+              <td class="text-end"><%= loan_amount(due.total_cents, @loan.currency) %></td>
+              <%# Each receipt under what it paid (H39) %>
+              <td class="text-end"><%= loan_amount(due.received_cents, @loan.currency) %><% due.live_matches.sort_by { |m| m.loan_receipt.received_on }.each do |m| %><div class="text-muted"><%= loan_money(m.total_cents, @loan.currency) %> <%= "#{loan_receipt_kind(m.loan_receipt).first.downcase_first} " if m.loan_receipt.non_cash? %>on <%= l(m.loan_receipt.received_on) %><%= ", #{m.loan_receipt.reference}" if m.loan_receipt.reference.present? %></div><% end %></td>
+              <td><%= loan_due_badge(due, lent: @loan.loan_draws.any?) %><% if due.state == "paid" && !due.settled_without_money? %><div class="text-muted"><%= loan_timing(due.due_on, due.settled_on) %></div><% end %>
+                <% if due.kind == "charge" && due.settled_cents.zero? && can_record %><div class="mt-1"><button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancel_<%= dom_id(due) %>"><i class="ti ti-ban"></i> Cancel charge</button></div><% end %>
+                <% if due.state == "waiting_for_rate" && due.period_from <= Time.zone.today %><div class="text-muted"><%= @version.terms.dig("interest", "benchmark") %>, <%= l(due.period_from) %></div><% end %>
+                <% if due.estimated && due.state != "waiting_for_rate" %><span class="badge bg-info-subtle text-info" data-bs-toggle="tooltip" title="Worked out with the latest rate recorded. It is fixed when the period starts">Estimate</span><% end %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <%= empty_state("No payments yet.", hint: "They are worked out when the terms are approved.", icon: "calendar", compact: true) %>
+  <% end %>
+</div></div>

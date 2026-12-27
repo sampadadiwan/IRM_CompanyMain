@@ -1,0 +1,85 @@
+# Ontology for LoanDue (a payment a borrower owes) as exposed over MCP.
+# openspec/changes/debt-fund-management/phase7-assistant.md § 4
+---
+entity: loan_payment
+label: Loan Payment
+model: LoanDue
+area: loans
+description: >-
+  One payment a borrower owes on a debt fund's loan, on one date: interest, principal, or a charge such as penal interest.
+  It is what is owed. The money that came in is list_loan_receipts.
+
+caveats:
+  - >-
+    Every amount is in major units with its currency beside it, which is the loan's. Never add amounts in different
+    currencies.
+  - Give the figures as returned. Don't work out interest or days late yourself.
+  - A payment due today is not late.
+
+tools:
+  list_loan_payments:
+    kind: detail
+    summary: >-
+      Use it for "what is due in April" and "what is late, and by how long": payments of one loan, one fund or all, as on
+      the Dues screen. Totals per currency cover every payment that matches, not only those shown.
+    params:
+      fund_id:
+        type: integer
+        description: Only this fund's loans. Find it with list_funds.
+      loan_id:
+        type: integer
+        description: Only this loan, from list_loans.
+      borrower:
+        type: string
+        description: Only loans to a borrower whose name contains this.
+      status:
+        type: string
+        description: "overdue, upcoming, paid or all. Without it, all."
+      from_date:
+        type: string
+        format: date
+        description: Due on or after this date, YYYY-MM-DD.
+      to_date:
+        type: string
+        format: date
+        description: Due on or before this date, YYYY-MM-DD.
+      limit:
+        type: integer
+        description: At most this many payments (default 50, at most 100).
+    returns:
+      total_count: How many payments match, shown or not.
+      totals: Due, received and still owed on every payment that matches, per currency.
+      due_on: When it is due.
+      what_for: Interest, principal, or the kind of charge.
+      state: Due, Part paid, Overdue, Paid or Waiting for rate, in the words of the Dues screen.
+      days_late: Days past the due date, or how late it was when it was paid.
+      total: The whole payment.
+      received: What came in for it.
+      still_owed: What is left.
+  explain_loan_payment:
+    kind: detail
+    summary: >-
+      Use it for "why is this payment this amount" and "why does this borrower owe that": what the interest is on, at
+      which rate and for which days, what changed part-way, and what was received.
+    params:
+      loan_id:
+        type: integer
+        description: The loan's ID, from list_loans.
+        required: true
+      due_on:
+        type: string
+        format: date
+        description: The day the payment is due, YYYY-MM-DD, from list_loan_payments.
+        required: true
+    returns:
+      payments: Each payment due that day. A charge can fall on the same day as a payment.
+      money_lent: What was owed when these days began, which the interest is on.
+      rate_a_year: The rate agreed.
+      interest_from: The first day of the interest.
+      interest_to: The day the interest runs to.
+      changed_part_way: >-
+        When something changed during these days, the parts that add up to the interest: the first is what it would have
+        been, each other one what a change added or took away from its day, and because of what.
+      first_agreed_total: What this payment was in the first terms, when it is different now.
+      received: Each receipt that paid part of it. nothing_received says there is none.
+      still_owed: What is left.

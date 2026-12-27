@@ -10,6 +10,7 @@
 #
 # The rule added here, on top of Sablon's own:
 #   - never call a method on a class or module (whatever it is named)
+#   - leave a fund's loan ratios out of any ratios it lists (X37, openspec/changes/debt-fund-management)
 #   - never take a hop in SafeAttributePath::CLASS_HOP_NAMES (class, klass, unscoped, default_scoped, connection, …)
 # Everything else resolves exactly as before, including relation readers such as `.all`, `.count`, `.first`.
 #
@@ -32,7 +33,9 @@ module SablonSafeLookup
           break nil
         end
 
-        local.public_send m if local.respond_to?(m)
+        # X37 (debt-fund-management) — loan ratios name late borrowers, so no document shows them, whichever record the
+        # template reached them through. Every other value is passed on as it was
+        DebtRatioDefinitions.for_documents(local.public_send(m)) if local.respond_to?(m)
       end
     end
   end

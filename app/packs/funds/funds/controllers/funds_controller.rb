@@ -755,7 +755,7 @@ class FundsController < ApplicationController
       result = FundFeatureGuard.call(@fund, params[:fund][:features])
       if result.refused.any?
         # X3 — Error case: direct submission of an unavailable switch
-        @fund.errors.add(:features, "#{result.refused.map { |f| FundFeatureGuard.label(f) }.to_sentence} is not available for this fund")
+        @fund.errors.add(:features, FundFeatureGuard.refusal(@fund, result.refused))
         return false
       end
 

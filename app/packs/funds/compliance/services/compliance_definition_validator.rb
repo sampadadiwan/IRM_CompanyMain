@@ -113,7 +113,9 @@ class ComplianceDefinitionValidator
   def validate_filter(src, filter)
     field, op, = filter
     @errors << "Unknown filter operation: #{op}" if ComplianceDataCatalog::FILTER_OPS.exclude?(op.to_s)
-    return if ComplianceDataCatalog::SPECIAL_FILTERS.include?(field.to_s) || ComplianceDataCatalog.field?(src, field)
+    # Loans and borrowing have no investor group or buy/sell to filter on
+    special = ComplianceDataCatalog::SPECIAL_FILTERS.include?(field.to_s) && !ComplianceDataCatalog.figures_only?(src)
+    return if special || ComplianceDataCatalog.field?(src, field)
 
     @errors << "Unknown field: #{field}"
   end
@@ -213,6 +215,7 @@ class ComplianceDefinitionValidator
   # X6: record-level document checks need a checks-from date
   def validate_document_check(check)
     @errors << "Unknown source: #{check['source']}" unless ComplianceDataCatalog.source?(check["source"].to_s)
+    @errors << "#{check['source'].to_s.humanize} can only be used in a limit check" if ComplianceDataCatalog.figures_only?(check["source"].to_s)
     @errors << "Checks from date is required" if check["checks_from"].blank?
     @errors << "Unknown input: #{check['document_input']}" if input_keys.exclude?(check["document_input"])
     Array(check["filters"]).each { |f| validate_filter(check["source"], f) }
@@ -243,6 +246,7 @@ class ComplianceDefinitionValidator
     @errors << "Unknown source: #{check['source']}" unless ComplianceDataCatalog.source?(check["source"].to_s)
     return unless ComplianceDataCatalog.source?(check["source"].to_s)
 
+    @errors << "#{check['source'].to_s.humanize} can only be used in a limit check" if ComplianceDataCatalog.figures_only?(check["source"].to_s)
     Array(check["filters"]).each { |f| validate_filter(check["source"], f) }
     return unless rule == "record_within_fact"
 

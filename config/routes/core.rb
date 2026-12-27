@@ -178,6 +178,119 @@ end
 resources :derivative_contracts, only: %i[show edit update] do
   post :record_event, on: :member
 end
+# Loans of a closed-ended debt fund — openspec/changes/debt-fund-management (LLD › Controllers)
+resources :funds, only: [] do
+  resources :loans, only: %i[index new create], shallow: true
+  resources :benchmark_rates, only: %i[index create], shallow: true
+  resource :loan_overview, only: %i[show]
+  resource :loan_credit, only: %i[show]
+  # One row per fund, or none while the defaults are used
+  resource :loan_setting, only: %i[edit update]
+  resources :loan_dues, only: %i[index]
+  # ⑨ A bank statement for the Loan Receipts agent to read
+  resources :loan_statement_readings, only: %i[new create]
+  # ⑦ The periods of a fund's loans: the list with the next one to close, its popups and the loan report
+  resources :loan_period_closes, only: %i[index new create] do
+    collection do
+      get :values
+      post :values, action: :save_values
+      get :report
+    end
+  end
+  # What the fund itself owes. `change`, not `update`: a plain fund_facility_path would be a link to a page that doesn't exist
+  resources :fund_facilities, only: %i[index new create edit], shallow: true do
+    post :change, on: :member
+    resources :fund_borrowings, only: %i[new create]
+  end
+  # A file of receipts: checked first, saved only when every row is right (H29, X21)
+  resource :loan_receipt_upload, only: %i[new create] do
+    get :template
+    post :preview
+  end
+end
+resources :fund_borrowings, only: [] do
+  member do
+    get :reversal
+    post :reverse
+  end
+  resources :fund_borrowing_repayments, only: %i[new create], shallow: true do
+    member do
+      get :reversal
+      post :reverse
+    end
+  end
+end
+# Every later step of a close: one popup and one action, `step` says which (LoanPeriodClosesController::STEPS)
+resources :loan_period_closes, only: [] do
+  get :review, on: :member
+  post :decide, on: :member
+end
+resources :loans, only: %i[show destroy] do
+  resources :loan_draws, only: %i[create], shallow: true do
+    # Not `update`: a plain loan_draw_path would make History show a draw's changes as a bare link
+    post :correct, on: :member
+  end
+  # Receipts and charges are never edited: a receipt is reversed and a charge cancelled
+  resources :loan_receipts, only: %i[new create], shallow: true do
+    post :preview, on: :collection
+    post :reverse, on: :member
+  end
+  resources :loan_charges, only: %i[new create], shallow: true do
+    post :cancel, on: :member
+  end
+  resource :loan_income, only: %i[show]
+  # ⑨ One of the loan's documents for the Loan Covenants agent to read
+  resources :loan_document_readings, only: %i[new create]
+  # The Credit tab of the loan page
+  get :credit, on: :member, to: "loan_credits#pane"
+  resources :loan_covenants, only: %i[new create edit update], shallow: true do
+    post :end, on: :member
+    resources :loan_covenant_tests, only: %i[new create]
+  end
+  # No plain address for one decision (as for draws): `review` is the popup that shows it and offers what can be done
+  resources :loan_credit_decisions, only: %i[new create], shallow: true do
+    member do
+      get :review
+      post :approve
+      post :reject
+      post :dismiss
+      post :withdraw
+      post :undo
+    end
+  end
+  resources :loan_terms_versions, only: %i[create], shallow: true
+  # Describe in words: a loan's first terms from a description or a term sheet
+  resources :loan_terms_drafts, only: %i[create show], shallow: true do
+    member do
+      post :ask
+      post :answer
+      post :confirm
+      post :change
+      post :figure
+      post :forget_figure
+      post :accept
+      post :decline
+      post :undo
+      post :use
+    end
+  end
+end
+# ⑨ What a run of a loan agent proposes
+resources :loan_agent_reports, only: %i[show]
+resources :loan_terms_versions, only: %i[edit update] do
+  collection { get :payment_list_template }
+  member do
+    # The live "In plain words" panel; saves nothing
+    post :preview
+    post :upload
+    get :schedule
+    get :finish
+    post :submit
+    post :withdraw
+    post :approve
+    post :reject
+  end
+end
 resources :corporate_action_suggestions, only: %i[index] do
   patch :confirm, on: :member
   patch :dismiss, on: :member

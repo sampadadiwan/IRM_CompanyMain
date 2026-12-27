@@ -34,6 +34,13 @@
       Each obligation and its due date is on the <%= link_to "Obligations", support_agent_path(support_agent, tab: "obligations"), data: { turbo_frame: "_top" } %> tab.
     </div>
   </div>
+<% in [*, _] if LoanAgentService::TYPES.include?(support_agent.agent_type) %>
+  <%# A loan agent's proposals have a page of their own, for those who may see the fund's loans %>
+  <% if LoanAgentReportPolicy.new(current_user, report).show? %>
+    <%= link_to loan_agent_report_path(report), class: "btn btn-sm btn-outline-primary", data: { turbo_frame: "_top" } do %><i class="ti ti-external-link"></i> Open the report<% end %>
+  <% else %>
+    <div class="p-2">Only people who can see this fund's loans can open this report.</div>
+  <% end %>
 <% else %>
   <% if report.steps.any? %>
     <%= render "support_agents/progress_panel", report: report, support_agent: support_agent, target: report.owner,

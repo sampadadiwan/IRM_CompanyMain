@@ -2,6 +2,7 @@ class Investor < ApplicationRecord
   include WithCustomField
   include Trackable.new
   include UpdateInvestor
+  include KeptWhileLent
   include WithFolder
   include WithFriendlyId
   include WithIncomingEmail

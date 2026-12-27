@@ -1,0 +1,75 @@
+<%# Four steps to close the period, with what is missing named and linked (H63, X38). After it is sent, figures are the saved ones %>
+<%
+  label = LoanPeriodClose.label(@period.first, @period.last)
+  valued, owed = loan_close_valued(@figures)
+  sent = @close&.submitted?
+  blockers = @built&.blockers.to_a
+  ready = blockers.empty?
+  no_value, others = loan_close_problems(blockers)
+  # Each step's state: only payments can be "Check", as CapHive can't know of money nobody recorded
+  states = [sent || @totals[:due] <= @totals[:received] ? :done : :check, valued == owed ? :done : :blocked,
+            if sent then :done elsif ready then :now elsif others.any? then :blocked else :later end, sent ? :now : :later]
+  done = states.count(:done)
+  person = policy(@close || LoanPeriodClose.new(fund: @fund, entity_id: @fund.entity_id))
+  # A feeder's page only looks at its master's loans
+  editor = loan_editor?
+%>
+<div class="card mb-3" id="loan_close_checklist"><div class="card-body">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-2">
+    <h5 class="mb-0">Checklist</h5>
+    <div class="d-flex align-items-center gap-2" id="close_progress">
+      <span class="text-muted"><%= done %> of 4 done</span>
+      <div class="progress bg-secondary-subtle" style="width: 120px; height: 6px" role="progressbar" aria-label="Checklist progress" aria-valuenow="<%= done * 25 %>" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-success" style="width: <%= done * 25 %>%"></div></div>
+    </div>
+  </div>
+  <% if @close&.draft? && @close.rejection_reason.present? %><div class="alert alert-warning" id="close_sent_back"><strong>Sent back:</strong> <%= @close.rejection_reason %></div><% end %>
+
+  <%# The buttons at the right of each step %>
+  <% dues = link_to(fund_loan_dues_path(@fund, from: @period.first.iso8601, to: @period.last.iso8601, view: "all", **loan_screen_params), class: "btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1", data: { turbo_frame: params[:embedded].present? ? "loans_screen_frame" : "_top" }) do %><i class="ti ti-calendar-dollar"></i> Open Dues<% end %>
+  <% if editor && !sent && (valued < owed || @figures.any?(&:value_typed)) %>
+    <% values = loan_close_link(valued < owed ? "Enter values" : "Change values", values_fund_loan_period_closes_path(@fund, period_to: @period.last.iso8601), icon: "ti-pencil", style: "btn-sm btn-outline-primary", id: "enter_values") %>
+  <% end %>
+  <% if editor && sent && person.prepare? %>
+    <% send_on = loan_close_link("Take back", review_loan_period_close_path(@close, step: "withdraw"), icon: "ti-arrow-back-up", style: "btn-sm btn-outline-secondary", id: "withdraw_close") %>
+  <% elsif editor && ready && person.prepare? %>
+    <% send_on = loan_close_link("Submit for approval", new_fund_loan_period_close_path(@fund, period_to: @period.last.iso8601), icon: "ti-send", style: "btn-sm btn-outline-primary", id: "submit_close") %>
+  <% end %>
+  <% decide = capture do %>
+    <% if editor && person.approve? %>
+      <% if sent %>
+        <div class="d-inline-flex flex-wrap gap-2">
+          <%= loan_close_link("Send back", review_loan_period_close_path(@close, step: "reject"), icon: "ti-x", style: "btn-sm btn-outline-danger", id: "reject_close") %>
+          <%= loan_close_link("Approve", review_loan_period_close_path(@close, step: "approve"), icon: "ti-check", style: "btn-sm btn-outline-success", id: "approve_close") %>
+        </div>
+      <% else %>
+        <%# X38: greyed out, and it says why %>
+        <span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" data-bs-title="<%= blockers.first&.text || "Send it for approval first" %>" id="approve_close_disabled"><button type="button" class="btn btn-sm btn-outline-success" disabled><i class="ti ti-check"></i> Approve</button></span>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <ul class="list-group list-group-flush">
+    <%= loan_close_step_row(1, "Every payment that came in is recorded", states[0], id: "close_step_payments", actions: dues) do %>
+      <div class="text-muted"><%= loan_close_received(@totals, @fund.currency) %></div>
+    <% end %>
+    <%= loan_close_step_row(2, "Loans are valued", states[1], id: "close_step_values", actions: values, tip: "A loan needs a value dated in this period. An older one doesn't count") do %>
+      <div class="text-muted"><%= valued %> of <%= owed %> valued for <%= label %></div>
+      <% if no_value.any? %><div class="text-muted" id="close_missing_values"><%= loan_close_missing_values(no_value) %></div><% end %>
+    <% end %>
+    <%= loan_close_step_row(3, "Check the figures and send them for approval", states[2], id: "close_step_figures", actions: send_on) do %>
+      <% if sent %><div class="text-muted">Sent by <%= @close.submitted_by&.full_name %> on <%= l(@close.submitted_at.to_date) %></div>
+      <% elsif ready %><div class="text-muted">Compare the table below with your own records</div>
+      <% elsif others.empty? %><div class="text-muted">Value the loans first</div><% end %>
+      <% if others.any? %><%= render "loan_period_closes/problems", problems: others, id: "close_blockers", icon: "ti-alert-circle text-danger", editor: %><% end %>
+    <% end %>
+    <%= loan_close_step_row(4, "An approver closes the period", states[3], id: "close_step_approval", actions: decide.presence) do %>
+      <div class="text-muted">Anyone with the Approver role who can edit this fund, also whoever sent it. Then dates to <%= l(@period.last) %> are locked</div>
+      <% if sent && (refusal = person.approve_refusal) %><div class="text-muted" id="close_approve_refusal"><i class="ti ti-lock"></i> <%= refusal %></div><% end %>
+    <% end %>
+  </ul>
+  <% if @built&.warnings.present? %>
+    <div class="alert alert-warning mt-3 mb-0" id="close_warnings"><strong>Look at these first. They don’t stop the close.</strong>
+      <%= render "loan_period_closes/problems", problems: @built.warnings, id: nil, icon: "ti-alert-triangle", editor: %>
+    </div>
+  <% end %>
+</div></div>

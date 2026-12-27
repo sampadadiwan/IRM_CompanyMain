@@ -1,0 +1,36 @@
+<%# A period that is closed, waits to be reopened, or was reopened: who did it, its journal and what can be done now (H65, H66, E55) %>
+<% person = policy(@close) %>
+<% latest = @close.closed? && loan_editor? ? LoanCloseApprover.reopen_problems(@close).first : nil %>
+<div class="card mb-3" id="loan_close_done"><div class="card-body">
+  <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
+    <div>
+      <% if @close.reopened? %>
+        <p class="mb-1"><strong><%= @close.label %> was reopened</strong> by <%= @close.reopened_by&.full_name %> on <%= l(@close.reopened_at.to_date) %>. Reason: <%= @close.reopen_reason %></p>
+        <p class="mb-1 text-muted">The figures below are those it was closed with. They no longer count in the fund's value. <%= link_to "Open the period as it is now", fund_loan_period_closes_path(@fund, period_to: @close.period_to.iso8601), data: { turbo_frame: "_top" } %></p>
+      <% else %>
+        <p class="mb-1"><strong><%= @close.label %> is closed.</strong> Sent by <%= @close.submitted_by&.full_name %>, approved by <%= @close.closed_by&.full_name %> on <%= l(@close.closed_at.to_date) %>.</p>
+        <p class="mb-1 text-muted">Dates to <%= l(@close.period_to) %> are locked. Use <%= l(@close.period_to + 1) %> or later for receipts, charges, draws, new terms and credit decisions.</p>
+      <% end %>
+      <% if @close.reopen_requested? %><div class="alert alert-warning mt-2 mb-1" id="close_reopen_asked"><strong><%= @close.reopen_requested_by&.full_name %> asked to reopen it:</strong> <%= @close.reopen_reason %></div><% end %>
+      <p class="mb-0" id="close_journal">
+        <% if @close.fund_ledger_journal_id %>
+          Journal <%= link_to "##{@close.fund_ledger_journal_id}", fund_ledger_journal_path(@close.fund_ledger_journal_id), data: { turbo_frame: "_top" } %><% if @close.reversal_journal_id %>, reversed by <%= link_to "##{@close.reversal_journal_id}", fund_ledger_journal_path(@close.reversal_journal_id), data: { turbo_frame: "_top" } %><%= " once reopening is approved" if @close.reopen_requested? %><% end %>
+        <% else %>No journal was posted: the fund has no ledger running on that date, or there was nothing to post.<% end %>
+      </p>
+    </div>
+    <% if loan_editor? %>
+      <div class="d-flex flex-wrap gap-2">
+        <% if @close.reopen_requested? && person.approve? %>
+          <%= loan_close_link("Keep closed", review_loan_period_close_path(@close, step: "reject_reopen"), icon: "ti-x", style: "btn-outline-danger", id: "reject_reopen") %>
+          <%= loan_close_link("Approve reopening", review_loan_period_close_path(@close, step: "approve_reopen"), icon: "ti-lock-open", style: "btn-outline-success", id: "approve_reopen") %>
+        <% elsif @close.reopen_requested? %><span class="text-muted"><%= person.approve_refusal %></span>
+        <% elsif @close.closed? && latest %>
+          <%# E56 %>
+          <span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" data-bs-title="<%= latest %>" id="reopen_close_disabled"><button type="button" class="btn btn-outline-primary" disabled><i class="ti ti-lock-open"></i> Reopen</button></span>
+        <% elsif @close.closed? && person.reopen? %>
+          <%= loan_close_link("Reopen", review_loan_period_close_path(@close, step: "reopen"), icon: "ti-lock-open", id: "reopen_close") %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div></div>

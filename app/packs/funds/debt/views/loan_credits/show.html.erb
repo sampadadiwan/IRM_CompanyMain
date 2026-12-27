@@ -1,0 +1,60 @@
+<%# Credit: which loans need watching, and the promises borrowers made. Inside the fund page's Loans tab (embedded) or a
+    page of its own — debt-fund-management, card ⑤ and the Credit mock %>
+<% f = @figures %>
+<%= render layout: "loans/shell", locals: { current: "credit" } do %>
+  <div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">Credit<%= loan_tip("Which loans need watching, and the promises borrowers made. CapHive only suggests a status; a person decides") %></h1>
+    <% if loan_editor? %>
+      <%= link_to edit_fund_loan_setting_path(@fund), class: "btn btn-outline-secondary d-inline-flex align-items-center gap-1", id: "loan_settings", data: { turbo_frame: "loan_credit_decision_frame" } do %><i class="ti ti-settings"></i> Loan settings<% end %>
+    <% end %>
+  </div>
+
+  <div class="row mb-3" id="loan_credit_cards">
+    <% card = "col-12 col-md-6 col-xl-3" %>
+    <%= render NumberStatsComponent.new(path: nil, amount: f.in_default.size, subtitle: "In default", progress_bar_color: "danger", text_info: "alert-octagon", fs_size: 4, css_class: card,
+                                        tooltip: "Loans someone has marked as Default. Their interest counts only when it is received") %>
+    <%= render NumberStatsComponent.new(path: nil, amount: f.suggestions.size, subtitle: "Suggested by CapHive", progress_bar_color: "info", text_info: "bulb", fs_size: 4, css_class: card,
+                                        tooltip: "Changes of status CapHive suggests, from late payments and covenant results. Nothing happens until a person agrees") %>
+    <%= render NumberStatsComponent.new(path: nil, amount: f.breaches.size, subtitle: "Covenants breached", progress_bar_color: "warning", text_info: "file-alert", fs_size: 4, css_class: card,
+                                        tooltip: "Covenants (promises in the loan agreement) whose latest result failed and isn’t waived") %>
+    <%= render NumberStatsComponent.new(path: nil, amount: f.waiting.size, subtitle: "Waiting for approval", progress_bar_color: "primary", text_info: "hourglass", fs_size: 4, css_class: card,
+                                        tooltip: "Decisions someone asked for, listed below. New loan terms are on the Overview") %>
+  </div>
+
+  <% if f.waiting.any? %>
+    <div class="card shadow-sm border-0 mb-4" id="credit_waiting"><div class="card-body">
+      <h5 class="mb-3">Waiting for approval (<%= f.waiting.size %>)<%= loan_tip("Oldest first. Anyone with the Approver role who can edit this fund can approve them") %></h5>
+      <div class="table-responsive"><table class="table table-bordered align-middle mb-0" id="credit_requests">
+        <thead><tr><th>Borrower</th><th>Decision</th><th>Reason</th><th>Asked for by</th><% if loan_editor? %><th><span class="visually-hidden">Action</span></th><% end %></tr></thead>
+        <tbody>
+          <% f.waiting.each do |decision| %>
+            <tr id="<%= dom_id(decision) %>">
+              <td><%= link_to decision.loan.borrower_name, loan_path(decision.loan, tab: "credit-tab") %><div class="text-muted"><%= decision.loan.name %></div></td>
+              <td><%= decision.label %><div class="text-muted"><%= loan_decision_what(decision, decision.loan.currency) %></div></td>
+              <td><%= decision.reason %></td>
+              <td><%= decision.requested_by&.full_name %><div class="text-muted"><%= l(decision.requested_at.to_date) if decision.requested_at %></div></td>
+              <% if loan_editor? %><td class="text-end"><%= loan_decision_button(decision, return_to: "credit") %></td><% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table></div>
+    </div></div>
+  <% end %>
+
+  <ul class="nav nav-pills mb-3 gap-1" id="loan_credit_views">
+    <% counts = { "watchlist" => f.watchlist.size, "covenants" => f.covenants_count } %>
+    <% LoanCreditsController::VIEWS.each do |key, label| %>
+      <%# Inside the fund page the pill swaps the Loans screen; on its own page it opens an ordinary page %>
+      <li><%= link_to fund_loan_credit_path(@fund, view: key, **loan_screen_params), class: "nav-link #{'active' if @view == key}", id: "credit_view_#{key}", data: { turbo_frame: params[:embedded].present? ? "loans_screen_frame" : "_top" } do %>
+        <%= label %> <span class="badge rounded-pill bg-info-subtle text-info lh-1 px-2 py-1"><%= counts[key] %></span>
+      <% end %></li>
+    <% end %>
+  </ul>
+
+  <% if @view == "covenants" %>
+    <%= render "loan_covenants/fund_panel", fund: @fund, loans: f.loans %>
+  <% else %>
+    <%= render "loan_credits/watchlist", fund: @fund, loans: f.loans %>
+  <% end %>
+  <%= render "loan_credit_decisions/modal" if loan_editor? %>
+<% end %>

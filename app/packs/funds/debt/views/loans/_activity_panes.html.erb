@@ -1,0 +1,15 @@
+<%# Notes, tasks, meetings and documents on the loan, as on an investor's page (investors/_activity_panes) — H14, H15 %>
+<div id="notes-tab" class="tab-pane fade"><div id="notes" class="associated_entity">
+  <%= turbo_frame_tag "notes_frame", target: "_top", src: notes_path(owner_id: loan.id, owner_type: "Loan"), loading: :lazy do %><%= render "/layouts/loading" %><% end %>
+</div></div>
+<div id="tasks-tab" class="tab-pane fade"><div id="tasks" class="associated_entity">
+  <%= turbo_frame_tag "task_list", target: "_top", src: tasks_path(owner_id: loan.id, owner_type: "Loan"), loading: :lazy do %><%= render "/layouts/loading" %><% end %>
+</div></div>
+<div id="calendar-tab" class="tab-pane fade"><div class="associated_entity">
+  <%= turbo_frame_tag "events_calendar", loading: :lazy, src: events_path(owner_type: "Loan", owner_id: loan.id, embedded: 1) do %><%= render "/layouts/loading" %><% end %>
+</div></div>
+<% if current_user.enable_documents %>
+  <div id="docs-tab" class="tab-pane fade"><div id="docs" class="associated_entity">
+    <%= turbo_frame_tag "documents_tree_frame", target: "_top", loading: :lazy, src: record_documents_path(loan) do %><%= render "/layouts/loading" %><% end %>
+  </div></div>
+<% end %>

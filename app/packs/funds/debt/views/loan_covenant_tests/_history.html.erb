@@ -1,0 +1,23 @@
+<%# Every result of one covenant, newest first. A replaced one stays, marked so. Locals: covenant, loan, tests, can_correct %>
+<div class="table-responsive mt-2"><table class="table table-bordered align-middle mb-0" id="results_<%= dom_id(covenant) %>">
+  <thead><tr><th>Test date</th><th>Result</th><% if covenant.kind == "figure" %><th>Figure</th><th>Limit then<%= loan_tip("The limit in force on the test date. It doesn’t change when the agreement’s limit does") %></th><% end %><th>Note and evidence</th><th>Recorded by</th><% if can_correct %><th></th><% end %></tr></thead>
+  <tbody>
+    <% tests.each do |test| %>
+      <tr id="<%= dom_id(test) %>">
+        <td><%= l(test.test_on) %></td>
+        <td><%= loan_covenant_test_badge(covenant, test) %><% unless test.current %> <span class="badge bg-secondary-subtle text-secondary">Replaced</span><% end %>
+          <% if test.fix_by %><div class="text-muted">Fix by <%= l(test.fix_by) %></div><% end %></td>
+        <% if covenant.kind == "figure" %>
+          <td><%= loan_covenant_figure(covenant, test.value, loan.currency) %></td>
+          <td><%= test.limit_used ? loan_covenant_limit(covenant, test.limit_used, loan.currency) : "–" %></td>
+        <% end %>
+        <td><%= test.note %>
+          <% if test.document && policy(test.document).show? %><div><i class="ti ti-file"></i> <%= link_to test.document.name, document_path(test.document) %></div><% end %>
+          <%# Named to everyone who sees the loan's result; the report itself opens only for those who may see KPIs %>
+          <% if test.kpi_report %><div><i class="ti ti-chart-bar"></i> <% if policy(test.kpi_report).show? %><%= link_to "KPI report for #{l(test.kpi_report.as_of)}", kpi_report_path(test.kpi_report) %><% else %>From a KPI report<% end %></div><% end %></td>
+        <td><%= test.user ? test.user.full_name : "CapHive" %><div class="text-muted"><%= l(test.created_at.to_date) %></div></td>
+        <% if can_correct %><td><% if test.current %><%= loan_covenant_link(test.result == "missing" ? "Record result" : "Correct", "ti-pencil", new_loan_covenant_loan_covenant_test_path(covenant, test_on: test.test_on.iso8601), colour: "secondary") %><% end %></td><% end %>
+      </tr>
+    <% end %>
+  </tbody>
+</table></div>

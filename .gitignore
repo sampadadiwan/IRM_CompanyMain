@@ -6,12 +6,13 @@
 
 # Ignore bundler config.
 /.bundle
-# Local Claude Code state stays out of git — except the client-onboarding skill, whose tools anyone with the repo runs
+# Local Claude Code state stays out of git — except the skills below, whose tools anyone with the repo runs
 .claude/*
 !.claude/skills/
 .claude/skills/*
 !.claude/skills/client-onboarding/
 !.claude/skills/dr-drill/
+!.claude/skills/debt-fund-walkthrough/
 .gitnexus/
 app/.tmp
 app/.gitnexus

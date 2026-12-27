@@ -187,8 +187,10 @@ class LpQueryScope
     # H5-R — the same two investor rules FundRatioPolicy::Scope applies on the LP's ratio screens:
     # only funds that show ratios to LPs, and never Scenario Studio what-ifs. IS NULL OR <> because a
     # plain <> drops every row whose context is NULL (all real ratios).
-    rows.where(entity_id: @entity_id, fund_id: ratio_fund_ids)
-        .where("fund_ratios.computation_context_type IS NULL OR fund_ratios.computation_context_type <> ?", "FundScenario")
+    shown = rows.where(entity_id: @entity_id, fund_id: ratio_fund_ids)
+                .where("fund_ratios.computation_context_type IS NULL OR fund_ratios.computation_context_type <> ?", "FundScenario")
+    # X37 — and never a loan ratio, whose notes can name a borrower
+    DebtRatioDefinitions.without_loan_ratios(shown)
   end
 
   # The LP's funds whose "show fund ratios" switch is on — a handful of ids, read once

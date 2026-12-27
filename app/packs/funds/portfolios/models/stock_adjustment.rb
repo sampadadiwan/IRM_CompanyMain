@@ -10,6 +10,9 @@ class StockAdjustment < ApplicationRecord
   validates :category, length: { maximum: 10 }, allow_blank: true
   validates :sub_category, length: { maximum: 100 }, allow_blank: true
 
+  # A loan's units follow the money lent, so they can't be split or combined (X20 — debt-fund-management)
+  validate(on: :create) { errors.add(:base, LoanMadeRows::ADJUST_REFUSED) if investment_instrument && LoanMadeRows.used_by_loan?(investment_instrument) }
+
   after_create_commit :apply_stock_adjustment
 
   def apply_stock_adjustment

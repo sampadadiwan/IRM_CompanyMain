@@ -68,7 +68,10 @@ class DevPiiScrubber
     # Bank feed deposits: the bank's narration carries investor names and account numbers (plaid-bank-feed, item 21)
     "bank_feed_deposits" => { "description" => :empty, "counterparty_name" => :empty },
     # What an AI agent wrote to an investor: the note can name people and situations (add-jarvis-outbox, E249)
-    "agent_outbox_messages" => { "note" => :empty }
+    "agent_outbox_messages" => { "note" => :empty },
+    # A loan described in words: borrowers' terms, their sentences and every correction (debt-fund-management, X31)
+    "loan_terms_drafts" => { "description" => :blank_text, "sources" => :empty, "questions" => :empty, "sent_context" => :empty },
+    "loan_terms_rounds" => { "input" => :empty, "changes_offered" => :empty, "terms_before" => :empty }
   }.freeze
 
   # Tables whose json_fields (custom fields) may hold identity numbers
@@ -113,6 +116,7 @@ class DevPiiScrubber
     JSON_FIELD_TABLES.each { |table| counts["#{table}.json_fields"] = scrub_json_fields(table) }
     counts["audits"] = scrub_audits
     counts["webauthn_credentials"] = delete_passkeys
+    counts["support_agent_reports (loans)"] = clear_loan_agent_reports
     counts.each { |name, n| @logger.info("[pii_scrub] #{name}: #{n}") }
     counts
   end
@@ -134,6 +138,18 @@ class DevPiiScrubber
     return 0 unless @connection.table_exists?("webauthn_credentials")
 
     @connection.exec_delete("DELETE FROM #{@connection.quote_table_name('webauthn_credentials')}")
+  end
+
+  # debt-fund-management (phase9-agents.md section 8): what the loan agents read holds bank texts, borrowers' names and
+  # quotes. Emptied, and marked failed so the page shows the reason instead of a report without figures. Only these agents'
+  # reports: other agents' stay as they were.
+  def clear_loan_agent_reports
+    return 0 unless @connection.table_exists?("support_agent_reports")
+
+    agents = SupportAgent.where(agent_type: LoanAgentService::TYPES).select(:id)
+    cleared = { "problem" => "This report was cleared in a development copy" }
+    # update_all, like the raw SQL above, fires no callback
+    SupportAgentReport.where(support_agent_id: agents).in_batches(of: 500).update_all(json_fields: cleared, status: "failed")
   end
 
   # Refuse anything that isn't a development / test database on this machine

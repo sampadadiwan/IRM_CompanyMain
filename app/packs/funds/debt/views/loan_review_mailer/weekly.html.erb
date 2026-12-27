@@ -1,0 +1,30 @@
+<%# Monday's review of one fund (H-GE). Links need sign-in; amounts in full, dates by the email format %>
+<%
+  host = { subdomain: @entity.sub_domain }
+  loan_link = ->(row) { link_to("#{row['borrower']}: #{row['loan']}", loan_url(row["loan_id"], **host)) }
+  # Title => rows of [what, detail, amount]
+  sections = {
+    "Late payments" => @figures["late"].map { |r| [loan_link.(r), "Unpaid since #{loan_review_day(r['since'])}, #{pluralize(r['days'], 'day')} late", loan_review_money(r)] },
+    "Coming in by #{loan_review_day(@figures['until'])}" => @figures["expected"].map { |r| [loan_link.(r), "Due on #{loan_review_day(r['due_on'])}", r["waiting"] ? "Waiting for rate" : loan_review_money(r)] },
+    "The fund must repay" => @figures["repayments"].map { |r| [link_to(r["lender"], fund_fund_facilities_url(@fund, **host)), "Due on #{loan_review_day(r['due_on'])}#{', late' if r['late']}", loan_review_money(r)] },
+    "Covenants to look at" => @figures["covenants"].map { |r| [loan_link.(r), "#{r['covenant']}: #{LoanReviewHelper::REVIEW_STATES.fetch(r['state']).downcase_first}#{", #{loan_review_covenant(r)}" if loan_review_covenant(r)}", nil] },
+    "Loans ending in #{LoanReviewFigures::ENDING_WITHIN} days" => @figures["maturities"].map { |r| [loan_link.(r), "Ends on #{loan_review_day(r['ends_on'])}", loan_review_money(r)] }
+  }.reject { |_, rows| rows.empty? }
+%>
+<p>Dear <%= @user.full_name %>,</p>
+
+<p>This is the loan review of <strong><%= @fund.name %></strong> on <strong><%= loan_review_day(@figures["on"]) %></strong>.</p>
+<% if @report.json_fields["summary"].present? %><p><%= @report.json_fields["summary"] %></p><% end %>
+
+<% sections.each do |title, rows| %>
+  <p><strong><%= title %></strong></p>
+  <table border="1" cellpadding="6" cellspacing="0" style="border-collapse: collapse; width: 100%;">
+    <tbody><% rows.each do |what, detail, amount| %><tr><td><%= what %></td><td<%= " colspan=2".html_safe unless amount %>><%= detail %></td><% if amount %><td align="right"><%= amount %></td><% end %></tr><% end %></tbody>
+  </table>
+<% end %>
+
+<p><%= link_to "Open the review", loan_agent_report_url(@report, **host) %></p>
+
+<p>You get this because you are tagged FundOps or FundAccounting and can see this fund. It is sent once a week, only when there is something to report. Nothing is sent to borrowers or investors.</p>
+
+<p>Thank you,<br><%= @entity.name %> System</p>

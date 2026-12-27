@@ -100,7 +100,11 @@ class FundRatioMultiFundCalcs < FundRatioCalcs
   end
 
   def net_current_assets_cents
-    @net_current_assets ||= sum_account_entries("Net Current Assets")
+    # Each fund's loan interest too, as in the fund's own ratios (H69). Nothing for funds without loans
+    @net_current_assets ||= @funds.reduce(sum_account_entries("Net Current Assets")) do |total, fund|
+      interest = LoanInterestInValue.cents(fund, @end_date)
+      interest.zero? ? total : total + convert_to_base_currency(Money.new(interest, fund.currency))
+    end
     @net_current_assets.cents
   end
 

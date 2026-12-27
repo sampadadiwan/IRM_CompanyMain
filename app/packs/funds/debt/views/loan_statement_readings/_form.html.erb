@@ -1,0 +1,13 @@
+<%# Locals: fund, problem %>
+<%= form_with url: fund_loan_statement_readings_path(fund), method: :post, multipart: true, id: "statement_form", data: { controller: "tooltip modal-form", turbo_frame: "_top", action: "turbo:submit-end->modal-form#close" } do %>
+  <div class="modal-body">
+    <% if problem %><div class="alert alert-danger" id="statement_problem"><%= problem %></div><% end %>
+    <div class="mb-3">
+      <%= label_tag "statement_file", "Bank statement (.xlsx or .csv)", class: "form-label" %><%= loan_tip("As downloaded from the bank, in #{fund.currency}. It needs a column each for the date, the details and the money coming in. Up to 2 MB and 1,000 rows") %>
+      <%= file_field_tag :file, id: "statement_file", class: "form-control", accept: LoanStatementReader::EXTENSIONS.join(","), required: true %>
+    </div>
+    <%= loan_statement_summary %>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+    <%= button_tag type: "submit", class: "btn btn-outline-primary", id: "read_statement" do %><i class="ti ti-file-search"></i> Read statement<% end %></div>
+<% end %>

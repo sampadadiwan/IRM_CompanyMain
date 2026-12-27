@@ -28,6 +28,8 @@ module McpRecordLookup
     "PortfolioInvestment" => { model: "PortfolioInvestment", area: "funds" },
     "Valuation" => { model: "Valuation", area: "funds" },
     "FundRatio" => { model: "FundRatio", area: "funds" },
+    # Debt funds: LoanPolicy leaves out investors and advisors (X-MB, phase7-assistant.md)
+    "Loan" => { model: "Loan", area: "loans" },
     "Investor" => { model: "Investor", area: "investors" },
     "InvestorAccess" => { model: "InvestorAccess", area: "investors" },
     "InvestorKyc" => { model: "InvestorKyc", area: "kycs" },

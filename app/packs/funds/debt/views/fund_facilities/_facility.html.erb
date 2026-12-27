@@ -1,0 +1,32 @@
+<%# One facility and its draws. Locals: row (FundBorrowingFigures::Row) %>
+<% facility = row.facility %>
+<% money = ->(cents) { loan_money(cents, facility.currency) } %>
+<div class="card shadow-sm border-0 mb-4" id="<%= dom_id(facility) %>"><div class="card-body">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <h5 class="mb-1"><%= facility.lender_name %></h5>
+      <div class="text-muted"><%= [("#{loan_pct(facility.rate_pct)} a year" if facility.rate_pct), ("last day to draw #{l(facility.ends_on)}" if facility.ends_on)].compact.join(", ").upcase_first.presence || "No rate or last day to draw recorded" %>
+        <% if facility.ended? %><span class="badge bg-secondary-subtle text-secondary ms-1">Ended</span><% end %></div>
+    </div>
+    <% if loan_editor? %>
+      <div class="d-flex flex-wrap gap-2">
+        <% if row.available.positive? %><%= fund_borrowing_link("Record draw", new_fund_facility_fund_borrowing_path(facility), icon: "ti-plus", id: "draw_#{dom_id(facility)}") %><% end %>
+        <%= fund_borrowing_link("Change facility", edit_fund_facility_path(facility), icon: "ti-pencil", id: "edit_#{dom_id(facility)}", colour: "secondary") %>
+      </div>
+    <% end %>
+  </div>
+  <div class="row g-2 mb-3 facility-figures">
+    <% { "Limit" => facility.limit_cents, "Drawn" => row.drawn, "Available" => row.available }.each do |label, cents| %>
+      <div class="col-12 col-sm-4"><div class="text-muted"><%= label %></div><div class="fw-semibold" data-figure="<%= label.downcase %>"><%= money.(cents) %></div></div>
+    <% end %>
+  </div>
+  <% if row.draws.any? %>
+    <div class="table-responsive"><table class="table table-bordered align-middle mb-0" id="draws_<%= dom_id(facility) %>">
+      <thead><tr><th>Drawn on</th><th class="text-end">Amount</th><th>Repay by</th><th>Repaid</th><th class="text-end">Still owed</th>
+        <th class="text-end">Days used<%= loan_tip("From the day it was drawn to the day all of it was repaid, or to today") %></th><th>Status</th><% if loan_editor? %><th><span class="visually-hidden">Action</span></th><% end %></tr></thead>
+      <tbody><% row.draws.each do |draw| %><%= render "fund_borrowings/row", draw: %><% end %></tbody>
+    </table></div>
+  <% else %>
+    <%= empty_state("Nothing drawn yet.", icon: "building-bank", compact: true, hint: ("Record draw when the lender sends the fund money." if loan_editor?)) %>
+  <% end %>
+</div></div>

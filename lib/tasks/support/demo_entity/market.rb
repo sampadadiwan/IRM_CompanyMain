@@ -34,6 +34,13 @@ class DemoEntity
       "SwiftRoute Logistics" => "Relay Freight", "SwiftRoute" => "Relay Freight",
       "CareFirst Clinics Pvt Ltd" => "Northside Health Clinics Inc.", "CareFirst Clinics" => "Northside Health Clinics", "CareFirst" => "Northside",
       "SkillSprout EdTech" => "BrightPath Learning", "SkillSprout" => "BrightPath", "Meridian Robotics Pvt Ltd" => "Halcyon Robotics Inc.",
+      # Borrowers of the debt fund (CreditDesk) and its bank
+      "Nila Foods Pvt Ltd" => "Bluefield Foods Inc.", "Nila Foods" => "Bluefield Foods", "Vela Solar Pvt Ltd" => "Sunridge Solar LLC", "Vela Solar" => "Sunridge Solar",
+      "Kaveri Logistics Pvt Ltd" => "Pinewood Logistics Inc.", "Kaveri Logistics" => "Pinewood Logistics", "Orion Textiles Ltd" => "Orion Textiles Inc.",
+      "Tapti Packaging Pvt Ltd" => "Cedar Packaging Inc.", "Tapti Packaging" => "Cedar Packaging", "Mira Hospitals Ltd" => "Mercy Lane Hospitals Inc.",
+      "Mandovi Hotels Pvt Ltd" => "Harbour View Hotels LLC", "Mandovi Hotels" => "Harbour View Hotels", "Sarayu Chemicals Ltd" => "Fairmont Chemicals Inc.",
+      "Sarayu Chemicals" => "Fairmont Chemicals", "Palar Ceramics Pvt Ltd" => "Ridgeway Ceramics LLC", "Palar Ceramics" => "Ridgeway Ceramics",
+      "Narmada Bank" => "Hudson Valley Bank",
       "New Delhi" => "Boston", "Mumbai" => "New York", "Varanasi" => "Chicago", "Chennai" => "Dallas", "Gurugram" => "Denver",
       "Bengaluru" => "San Francisco", "Hyderabad" => "Atlanta", "Coimbatore" => "Austin", "Ooty" => "Seattle", "Bhiwandi" => "Newark",
       # Advisors on the deals (DealDesk), all invented

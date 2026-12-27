@@ -6,12 +6,15 @@ class DocumentTextPages
   MAX_PAGES = 40
   MAX_CHARS = 60_000
 
-  def self.call(document)
-    new(document).call
+  # Other readers may allow a longer document (LoanDocumentPages)
+  def self.call(document, max_pages: MAX_PAGES, max_chars: MAX_CHARS)
+    new(document, max_pages:, max_chars:).call
   end
 
-  def initialize(document)
+  def initialize(document, max_pages: MAX_PAGES, max_chars: MAX_CHARS)
     @document = document
+    @max_pages = max_pages
+    @max_chars = max_chars
   end
 
   def call
@@ -34,9 +37,9 @@ class DocumentTextPages
     case ext
     when ".pdf"
       require "pdf-reader"
-      PDF::Reader.new(path).pages.first(MAX_PAGES).map(&:text)
+      PDF::Reader.new(path).pages.first(@max_pages).map(&:text)
     when ".txt", ".md"
-      File.read(path, encoding: "UTF-8").split("\f").first(MAX_PAGES)
+      File.read(path, encoding: "UTF-8").split("\f").first(@max_pages)
     else
       []
     end
@@ -46,7 +49,7 @@ class DocumentTextPages
   def trim(pages)
     return [] if pages.all? { |p| p.to_s.strip.empty? }
 
-    budget = MAX_CHARS
+    budget = @max_chars
     pages.map do |p|
       text = p.to_s.first([budget, 0].max)
       budget -= text.length

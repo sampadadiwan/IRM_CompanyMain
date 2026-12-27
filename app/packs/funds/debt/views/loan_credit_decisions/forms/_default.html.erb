@@ -1,0 +1,10 @@
+<%# Default: the date interest stops counting. Locals: form, loan, decision. The figures below are redrawn as it changes %>
+<p id="default_now"><%= loan.borrower_name %> is <strong><%= loan.credit_label %></strong>.
+  <% if loan.overdue_cents.positive? %><%= loan_money(loan.overdue_cents, loan.currency) %> has been overdue since <%= l(loan.oldest_unpaid_on) %>, <%= pluralize(loan_days_late(loan), "day") %>.<% else %>Nothing is overdue.<% end %></p>
+<div class="row" data-controller="loan-credit-preview" data-loan-credit-preview-url-value="<%= new_loan_loan_credit_decision_path(loan, kind: "default") %>" data-loan-credit-preview-summary-value="loan_default_summary"
+     data-action="input->loan-credit-preview#changed change->loan-credit-preview#changed">
+  <div class="col-sm-6 mb-3">
+    <%= label_tag "credit_effective_on", "Interest stops counting from", class: "form-label" %><%= loan_tip("The last day interest counts is the day before. Usually the day the payment became 90 days late. It can’t be in the future or in a closed period") %>
+    <%= form.date_field :effective_on, value: decision.effective_on || Time.zone.today, id: "credit_effective_on", class: "form-control" %>
+  </div>
+</div>

@@ -1,0 +1,22 @@
+<%# One run of a loan agent: its progress, then what it proposes — debt-fund-management, phase9-agents.md › 6. Screens %>
+<% result = @result %>
+<%= turbo_stream_from LoanAgentService.stream(@report) if @report.running? %>
+<div class="container-fluid mw-100 p-3" id="loan_agent_report">
+  <div class="d-sm-flex align-items-center justify-content-between mb-3">
+    <div>
+      <h1 class="h3 mb-1"><%= result.title %>: <%= @loan ? "#{@loan.borrower_name}, #{@loan.name}" : @fund.name %></h1>
+      <div class="text-muted ps-2" id="report_about"><%= [result.input["name"], ("read" if result.input["name"]), ("on #{l(@report.run_at.to_date)}" if @report.run_at), ("by #{result.asked_by}" if result.asked_by)].compact.join(" ").upcase_first %></div>
+    </div>
+    <%= render "loan_agent_reports/back", result: %>
+  </div>
+
+  <% if @report.running? || !result.ready? %>
+    <%= render "support_agents/progress_panel", report: @report, support_agent: @report.support_agent, target: @report.owner, collapsed: false %>
+  <% end %>
+  <% if !@report.running? && !result.ready? %>
+    <div class="alert alert-warning" id="report_problem"><i class="ti ti-alert-triangle"></i> <%= @report.cancelled? ? "This was cancelled. Nothing was changed." : "#{result.problem.to_s.delete_suffix(".")}." %></div>
+  <% elsif result.ready? %>
+    <% if result.fields["note"].present? %><div class="alert alert-info" id="report_note"><i class="ti ti-info-circle"></i> <%= result.fields["note"] %></div><% end %>
+    <%= render({ "LoanReceiptsAgent" => "loan_agent_reports/receipts", "LoanCovenantsAgent" => "loan_agent_reports/covenants", "LoanReviewAgent" => "loan_agent_reports/review" }.fetch(result.type), result:) %>
+  <% end %>
+</div>

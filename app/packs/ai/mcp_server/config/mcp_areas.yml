@@ -28,6 +28,12 @@ units:
   user_flag: enable_funds
   entity_flags: [enable_units]
 
+# Fund › Loans tab: the user's Funds access and the firm's debt funds switch (LoanPolicy). Whether one fund has loans is
+# checked per fund, and investors and advisors are left out by the lookups themselves (McpLoanSupport#accessible_by?)
+loans:
+  user_flag: enable_funds
+  entity_flags: [enable_debt_funds]
+
 # KpiPolicy / KpiReportPolicy: user.enable_kpis
 kpis:
   user_flag: enable_kpis

@@ -1,0 +1,3 @@
+<%# After a receipt saved from a Dues row: the cards, the counts and the rows are drawn again in place, with the user's
+    filters and page kept %>
+<%= turbo_stream.action(:reload_frame, "loan_dues_frame") %>

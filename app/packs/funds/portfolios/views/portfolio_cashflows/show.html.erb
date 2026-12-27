@@ -1,3 +1,19 @@
+<%# Why Edit and Delete are missing on income a loan made (X20 — debt-fund-management) %>
+<% maker = LoanMadeRows.maker_of(@portfolio_cashflow) %>
+<% if maker %>
+  <div class="container-fluid px-3 pt-3">
+    <% if policy(maker.loan).show? %>
+      <%= render "loan_draws/locked", loan: maker.loan, id: "loan_income_note",
+                 title: "This income was created by a loan receipt, so it can't be edited or deleted here" do %>
+        CapHive added it for interest or fees paid by <%= maker.loan.borrower_name %> on <%= l(maker.received_on) %>, with any tax withheld.
+        If it were changed here, the loan would show one amount as received while the fund's income showed another.
+        <strong>To undo it, open the loan and choose Reverse beside the receipt.</strong> Reverse undoes the whole receipt: its income, any sale it made, and the payments it settled.
+      <% end %>
+    <% else %>
+      <%= render "loan_draws/locked_unopened", fund: @portfolio_cashflow.fund %>
+    <% end %>
+  </div>
+<% end %>
 <%= render FormCard.new(title: "Portfolio Income : #{@portfolio_cashflow.investment_instrument}") do %>
 
 <table class="table table-bordered dataTable">

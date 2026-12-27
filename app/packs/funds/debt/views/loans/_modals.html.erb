@@ -1,0 +1,71 @@
+<% if can_draw %>
+  <div class="modal fade" id="loan_draw_modal" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title mb-0">Record draw: <%= loan.borrower_name %></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <%= render "loan_draws/form", loan:, draw: LoanDraw.new(client_token: SecureRandom.uuid), errors: [] %>
+  </div></div></div>
+<% end %>
+<% if version_policy.approve? %>
+  <div class="modal fade" id="loan_approve_modal" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
+    <%= form_with url: approve_loan_terms_version_path(version), method: :post do %>
+      <div class="modal-header"><h5 class="modal-title mb-0"><i class="ti ti-check"></i> Approve these terms?</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body"><%= loan_approve_summary(version, loan) %></div>
+      <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+        <%= button_tag type: "submit", class: "btn btn-outline-success", id: "approve_confirm" do %><i class="ti ti-check"></i> Approve<% end %></div>
+    <% end %>
+  </div></div></div>
+  <div class="modal fade" id="loan_reject_modal" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
+    <%= form_with url: reject_loan_terms_version_path(version), method: :post do %>
+      <div class="modal-header"><h5 class="modal-title mb-0"><i class="ti ti-x"></i> Reject these terms?</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body"><div class="mb-3"><%= loan_reject_summary(@preparers[version.id]) %></div>
+        <%= label_tag :rejection_reason, "Reason (the preparer sees this)", class: "form-label" %>
+        <%= text_area_tag :rejection_reason, nil, class: "form-control", rows: 2, minlength: 5, maxlength: 500, required: true, placeholder: "e.g. Maturity should be 2030" %></div>
+      <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+        <%= button_tag type: "submit", class: "btn btn-outline-danger", id: "reject_confirm" do %><i class="ti ti-x"></i> Reject<% end %></div>
+    <% end %>
+  </div></div></div>
+<% end %>
+<% if policy(loan).destroy? %>
+  <div class="modal fade" id="loan_delete_modal" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
+    <%= form_with url: loan_path(loan), method: :delete do %>
+      <div class="modal-header"><h5 class="modal-title mb-0"><i class="ti ti-trash"></i> Delete this loan?</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body"><%= fs_action_summary([["red", "ti-trash", "The loan leaves the Loan book", "With its payment plan. No money was lent, so no holding changes"],
+                                                     ["grey", "ti-building", "#{loan.borrower_name} stays", "As a portfolio company of your firm"],
+                                                     ["blue", "ti-file-text", "The agreed terms are kept", "Adding a loan with the same name uses them again"]], intro_action: "Delete") %></div>
+      <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+        <%= button_tag type: "submit", class: "btn btn-outline-danger", id: "delete_confirm" do %><i class="ti ti-trash"></i> Delete<% end %></div>
+    <% end %>
+  </div></div></div>
+<% end %>
+<% if policy(loan).record? && loan.status != "closed" %>
+  <% loan.loan_draws.each do |draw| %>
+    <div class="modal fade" id="correct_<%= dom_id(draw) %>" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title mb-0">Correct draw: <%= loan.borrower_name %></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <%= render "loan_draws/correct_form", draw:, errors: [], reason: nil %>
+    </div></div></div>
+  <% end %>
+<% end %>
+<%# Change terms: what it does and doesn't do, before a draft is started (H34) %>
+<% if policy(loan).update? && loan.active_version && !version.submitted? %>
+  <div class="modal fade" id="change_terms_modal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg"><div class="modal-content">
+    <%= render "loans/change_terms_form", loan:, prefix: "", note: nil %>
+  </div></div></div>
+<% end %>
+<%# Receipts and charges: the forms load when asked for; Reverse and Cancel charge are here, one per row (H23, H28) %>
+<% if policy(loan).record? && loan.loan_draws.any? %>
+  <%= render "loan_receipts/modal" %>
+  <div class="modal fade" id="loan_charge_modal" tabindex="-1" aria-hidden="true" data-controller="loan-popup" data-action="turbo:frame-load->loan-popup#open">
+    <div class="modal-dialog"><div class="modal-content"><%= turbo_frame_tag "loan_charge_frame" %></div></div>
+  </div>
+  <% @receipts.select { |r| r.live? && !r.non_cash? }.each do |receipt| %>
+    <div class="modal fade" id="reverse_<%= dom_id(receipt) %>" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title mb-0">Reverse this receipt?</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <%= render "loan_receipts/reverse_form", receipt:, errors: [], reason: nil %>
+    </div></div></div>
+  <% end %>
+  <% @dues.select { |d| d.kind == "charge" && d.settled_cents.zero? }.each do |due| %>
+    <div class="modal fade" id="cancel_<%= dom_id(due) %>" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title mb-0">Cancel this charge?</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <%= render "loan_charges/cancel_form", due:, loan:, errors: [], reason: nil %>
+    </div></div></div>
+  <% end %>
+<% end %>

@@ -1,0 +1,14 @@
+wb = xlsx_package.workbook
+wb.add_worksheet(name: "Loans") do |sheet|
+  date = sheet.styles.add_style(format_code: "dd/mm/yyyy")
+  styles = ([nil] * 9) + [date, date]
+  sheet.add_row ["Borrower", "Loan", "Status", "Rate", "Currency", "Loan Amount", "Outstanding", "Left To Lend", "Value (#{@fund.currency})", "Next Due", "Matures"]
+  # Amounts in full units, as numbers, so the file can be added up
+  units = ->(cents) { cents.to_d / 100 }
+  @loans.each do |loan|
+    terms = @terms[loan.investment_instrument_id]
+    sheet.add_row [loan.borrower_name, loan.name, loan.status_label, loan_rate(terms), loan.currency, units.call(loan.commitment_cents), units.call(loan.outstanding_cents),
+                   units.call(loan_undrawn(loan)), units.call(loan.aggregate_portfolio_investment&.fmv_cents), loan.next_due_on, terms&.maturity_on],
+                  style: styles, escape_formulas: true
+  end
+end

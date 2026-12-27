@@ -121,3 +121,14 @@ sideletters:
   lookups: [list_side_letters, list_side_letter_obligations]
   record_types: [SideLetterObligation]
   paths: [side_letters, side_letter_obligations]
+
+loans:
+  about: >-
+    a debt fund's loans to borrowers: which are overdue, in default or on watch, terms, draws, payments due and why a
+    payment is its amount, receipts, income by month, covenants, what needs attention, why something can't be done on a
+    loan, closing a period, and what the fund itself has borrowed
+  lookups: [list_loans, get_loan, list_loan_payments, explain_loan_payment, list_loan_receipts, get_loan_income,
+            list_loan_attention, get_loan_period_close, get_fund_borrowing, why_no_loan_action]
+  record_types: [Loan]
+  paths: [loans, loan_overview, loan_dues, loan_credit, loan_period_closes, loan_covenants, benchmark_rates, fund_facilities]
+  guides: [loans]

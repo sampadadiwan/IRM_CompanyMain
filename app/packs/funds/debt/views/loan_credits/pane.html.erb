@@ -1,0 +1,52 @@
+<%# The Credit tab of the loan page: how the loan is doing, what waits for a decision, its covenants, and every decision %>
+<% can_change = policy(@loan).record? %>
+<%= turbo_frame_tag "loan_credit_frame", target: "_top" do %>
+  <div class="card shadow-sm border-0 mb-4" id="loan_credit_status"><div class="card-body">
+    <h5 class="mb-3">Credit status<%= loan_tip("How the loan is doing. Only a person changes it: CapHive suggests, from late payments and covenant results") %></h5>
+    <p class="mb-0"><strong><%= @loan.credit_label %></strong>. <%= LoanCreditHelper::CREDIT_MEANING[@loan.credit_status] %></p>
+    <% if (from, = @loan.non_accrual_periods.find { |_, to| to.nil? }) %><p class="mb-0 mt-2" id="non_accrual_from">Interest has not counted since <%= l(from) %>.<%= loan_tip("Accountants call this non-accrual: interest the borrower hasn’t paid is left out of the fund’s income") %></p><% end %>
+    <% if @loan.written_off_cents.positive? %><p class="mb-0 mt-2" id="written_off"><%= loan_money(@loan.written_off_cents, @loan.currency) %> of principal has been written off.</p><% end %>
+    <% if can_change && LoanCreditDecider.loan_refusal(@loan).nil? %><p class="text-muted mb-0 mt-2">To change the status or the value, or to write off money, use Actions at the top of this page.</p><% end %>
+  </div></div>
+
+  <% open, closed = @decisions.partition(&:open?) %>
+  <% if open.any? %>
+    <div class="card shadow-sm border-0 mb-4" id="loan_open_decisions"><div class="card-body">
+      <h5 class="mb-3">To be decided (<%= open.size %>)</h5>
+      <% open.each do |decision| %>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border rounded p-3 mb-2" id="<%= dom_id(decision) %>">
+          <div><strong><%= "CapHive suggests " if decision.suggested? %><%= decision.label %></strong> <%= loan_decision_badge(decision) %>
+            <div><%= decision.reason %></div>
+            <div class="text-muted"><%= loan_decision_origin(decision) %>, <%= loan_decision_what(decision, @loan.currency) %></div>
+            <% if can_change && decision.requested? && (refusal = policy(decision).approve_refusal) %><div class="text-muted"><%= refusal %></div><% end %></div>
+          <% if can_change %><%= loan_decision_button(decision) %><% end %>
+        </div>
+      <% end %>
+    </div></div>
+  <% end %>
+
+  <%= render "loan_covenants/loan_panel", loan: @loan %>
+
+  <div class="card shadow-sm border-0 mb-4" id="loan_decisions_card"><div class="card-body">
+    <h5 class="mb-3">Past decisions<%= loan_tip("Every suggestion and request that was decided, newest first. They are never deleted") %></h5>
+    <% if closed.any? %>
+      <div class="table-responsive"><table class="table table-bordered align-middle mb-0" id="loan_decisions">
+        <thead><tr><th>Decision</th><th>Result</th><th>Reason</th><th>Decided</th><th><span class="visually-hidden">Action</span></th></tr></thead>
+        <tbody>
+          <% closed.each do |decision| %>
+            <tr id="<%= dom_id(decision) %>">
+              <td><%= decision.label %><div class="text-muted"><%= loan_decision_what(decision, @loan.currency) %></div></td>
+              <td><%= loan_decision_badge(decision) %></td>
+              <td><%= decision.reason %><% if decision.decision_note.present? %><div class="text-muted">Note: <%= decision.decision_note %></div><% end %></td>
+              <td><%= loan_decision_outcome(decision) %><div class="text-muted"><%= loan_decision_origin(decision) %></div></td>
+              <%# The way to Undo, which the popup offers to approvers (H57) %>
+              <td class="text-end"><% if decision.approved? && decision.kind.in?(%w[write_off restructure]) %><%= loan_decision_button(decision) %><% elsif can_change && loan_send_again?(decision) %><%= loan_credit_link("Change and send again", new_loan_loan_credit_decision_path(@loan, kind: "restructure", again_id: decision.id), icon: "ti-pencil", id: "send_again_#{decision.id}") %><% end %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table></div>
+    <% else %>
+      <%= empty_state("Nothing has been decided about this loan yet.", icon: "gavel", compact: true) %>
+    <% end %>
+  </div></div>
+<% end %>

@@ -1,0 +1,4 @@
+<%# Beside where Record receipt was, once a write-off closed the loan (H57). Local: loan %>
+<% if policy(loan).record? && LoanReceiptPoster.recovers?(loan) %>
+  <%= link_to new_loan_loan_receipt_path(loan), class: "btn btn-outline-primary d-inline-flex align-items-center gap-1", id: "record_recovery", data: { turbo_frame: "loan_receipt_frame" } do %><i class="ti ti-receipt"></i> Record recovery<% end %>
+<% end %>

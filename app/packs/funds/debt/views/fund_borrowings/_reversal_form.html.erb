@@ -1,0 +1,4 @@
+<%# Locals: borrowing, reason, errors %>
+<%= render "fund_facilities/reversal", url: reverse_fund_borrowing_path(borrowing), what: "#{loan_money(borrowing.amount_cents, borrowing.currency)} drawn on #{l(borrowing.drawn_on)}",
+           summary: fund_draw_reversal_summary(borrowing), note: "Reverse only a draw that was typed wrongly or never happened. If the fund paid the money back, close this and use Record repayment.",
+           button: "Reverse draw", reason:, errors: %>

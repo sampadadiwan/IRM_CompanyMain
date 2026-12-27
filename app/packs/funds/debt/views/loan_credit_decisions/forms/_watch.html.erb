@@ -1,0 +1,3 @@
+<%# Watch: nothing to fill in but the reason, which the popup asks for. Locals: form, loan, decision %>
+<p id="watch_now"><%= loan.borrower_name %> is <strong><%= loan.credit_label %></strong><%= loan_tip("Watch marks a loan that needs a closer look. It is a label for your team, and investors don’t see it") %>.
+  <% if loan.overdue_cents.positive? %><%= loan_money(loan.overdue_cents, loan.currency) %> has been overdue since <%= l(loan.oldest_unpaid_on) %>.<% else %>Nothing is overdue.<% end %></p>

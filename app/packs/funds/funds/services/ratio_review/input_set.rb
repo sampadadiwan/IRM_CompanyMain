@@ -160,7 +160,7 @@ module RatioReview
       when "distributions" then distributions
       when "fmv" then fmv
       when "cash_in_hand" then entries("Cash In Hand", @parts.cash_in_hand_cents)
-      when "net_current_assets" then entries("Net Current Assets", @parts.net_current_assets_cents)
+      when "net_current_assets" then entries("Net Current Assets", @parts.net_current_assets_cents - @parts.loan_interest_cents)
       when "folio_value" then folio_value
       when "committed" then committed
       when "formula" then formula

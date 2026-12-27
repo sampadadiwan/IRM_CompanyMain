@@ -69,7 +69,9 @@ module CapHive
         # jarvis_review_pack/ is the JarvisReviewPack:: namespace (JarvisReviewPack::CapitalCall) in the jarvis pack - docs/modules/ai/jarvis/jarvis_reviews_design.md
         path_str.match?(%r{/jarvis_review_pack(/|$)}) ||
         # jarvis_brief/ is the JarvisBrief:: namespace (JarvisBrief::OverdueCalls, ::Context) in the jarvis pack - docs/modules/ai/jarvis/jarvis_brief_me_design.md
-        path_str.match?(%r{/jarvis_brief(/|$)})
+        path_str.match?(%r{/jarvis_brief(/|$)}) ||
+        # loan_credit_effects/ is the LoanCreditEffects:: namespace (LoanCreditEffects::WriteOff) in the debt pack - openspec/changes/debt-fund-management
+        path_str.match?(%r{/loan_credit_effects(/|$)})
     end.map(&:to_s)
     config.autoload_paths += Rails.root.glob('app/packs/**/controllers/concerns/').map(&:to_s)
     # Strings, not Pathnames: view_component >= 4.17 hands autoload_paths to
@@ -101,7 +103,7 @@ module CapHive
 
     config.paths['app/views'].unshift("#{Rails.root}/app/packs/misc/views")
 
-    funds_view_paths = %w[funds evergreen investor_onboardings capital_calls capital_commitments capital_distributions portfolios capital_distribution_payments capital_remittances investment_opportunities fund_reports side_letters financial_statements market_data derivatives compliance maker_checker payout_files]
+    funds_view_paths = %w[funds evergreen investor_onboardings capital_calls capital_commitments capital_distributions portfolios capital_distribution_payments capital_remittances investment_opportunities fund_reports side_letters financial_statements market_data derivatives debt compliance maker_checker payout_files]
 
     funds_view_paths.each do |view_path|
       config.paths['app/views'].unshift("#{Rails.root}/app/packs/funds/#{view_path}/views")

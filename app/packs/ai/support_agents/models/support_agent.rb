@@ -14,7 +14,7 @@ class SupportAgent < ApplicationRecord
   include WithFolder
   include SupportAgentHelper
 
-  AGENT_TYPES = %w[KycOnboardingAgent KycDocExtractorAgent PortfolioCompanyAgent FundStatsAgent PortfolioReportAgent CallNoticeAgent CashFlowAssistantAgent DistributionReadinessAgent EsignMonitorAgent DataQualityAgent LpAssistantAgent PortfolioAssistantAgent PortfolioScoringAgent NoteSummarizerAgent DealsReportAgent PresentationAnalystAgent CustomerSupportAgent RtaReconciliationAgent DealManagementAgent SideLetterObligationAgent TemplateFixAgent RemittanceReconciliationAgent CpCsExtractionAgent SupportConsoleAgent].freeze
+  AGENT_TYPES = %w[KycOnboardingAgent KycDocExtractorAgent PortfolioCompanyAgent FundStatsAgent PortfolioReportAgent CallNoticeAgent CashFlowAssistantAgent DistributionReadinessAgent EsignMonitorAgent DataQualityAgent LpAssistantAgent PortfolioAssistantAgent PortfolioScoringAgent NoteSummarizerAgent DealsReportAgent PresentationAnalystAgent CustomerSupportAgent RtaReconciliationAgent DealManagementAgent SideLetterObligationAgent TemplateFixAgent RemittanceReconciliationAgent CpCsExtractionAgent SupportConsoleAgent LoanSetupAgent LoanReceiptsAgent LoanCovenantsAgent LoanReviewAgent].freeze
   CATEGORIES = %w[Ops Finance Portfolio Onboarding Other].freeze
 
   # N8 — the record types a run may name as its target (support_agents#run / #run_with_steps / #status and
@@ -40,6 +40,10 @@ class SupportAgent < ApplicationRecord
   # Matches the fallback used by db/migrate/archive/20260514100003_backfill_llm_model_for_support_agents.rb
   attribute :llm_model, :string, default: "gemini-helium"
 
+  # Agents whose switch turns an AI feature of the app on or off for the whole firm: each change is a security event
+  SWITCH_RECORDED = %w[LoanSetupAgent LoanReceiptsAgent LoanCovenantsAgent LoanReviewAgent].freeze
+  after_commit :record_switch, if: -> { agent_type.in?(SWITCH_RECORDED) }
+
   scope :enabled, -> { where(enabled: true) }
   scope :for_user, lambda { |user|
     joins(entity: :entity_setting).where(
@@ -50,6 +54,16 @@ class SupportAgent < ApplicationRecord
   }
 
   private
+
+  # debt-fund-management X30. A row that is created on, or deleted while on, is a switch too
+  def record_switch
+    before = destroyed? ? enabled : enabled_before_last_save
+    before = false if previously_new_record?
+    after = enabled && !destroyed?
+    return if before.present? == after
+
+    SecurityEvents.record(after ? "loan_agent_on" : "loan_agent_off", entity_id:, details: { name: })
+  end
 
   # Override WithCustomField's generic fallback which uses `.last` and picks the wrong form type.
   # Always resolve by the agent_type tag so each agent type gets its own isolated custom fields.
@@ -138,6 +152,12 @@ class SupportAgent < ApplicationRecord
     # Step 2: the chat provider that answers for it
     provider = BaseChatProvider.provider_class_for(self)
     provider::LONG_DESCRIPTION if provider.const_defined?(:LONG_DESCRIPTION, false)
+  end
+
+  # Where to use an agent that isn't run from its own page, or nil for one that is
+  def run_now_note
+    agent_class = agent_type.to_s.safe_constantize
+    agent_class.run_now_note if agent_class.respond_to?(:run_now_note)
   end
 
   # Returns the list of starter questions surfaced as clickable chips in the

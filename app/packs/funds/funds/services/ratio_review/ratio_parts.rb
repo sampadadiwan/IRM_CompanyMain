@@ -264,6 +264,10 @@ module RatioReview
 
     delegate :net_current_assets_cents, to: :calc
 
+    # The part of net_current_assets_cents that comes from the fund's loans, not from an entry: 0 for a folio or an
+    # investor, and for a fund without a closed loan period (debt funds, H69)
+    def loan_interest_cents = calc.respond_to?(:loan_interest_cents) ? calc.loan_interest_cents : 0
+
     delegate :committed_cents, to: :calc
 
     # --- ratio formulas -------------------------------------------------------------------------------------

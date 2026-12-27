@@ -1,0 +1,8 @@
+<%# Tells the fund manager why a loan's purchase is view-only on the investment screens, and where to go (X20) %>
+<div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-3" id="<%= id %>">
+  <div>
+    <strong><i class="ti ti-lock"></i> <%= title %></strong>
+    <div class="mt-1"><%= yield %></div>
+  </div>
+  <%= link_to loan_path(loan), class: "btn btn-outline-primary" do %><i class="ti ti-building-bank"></i> Open loan<% end %>
+</div>

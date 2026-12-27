@@ -88,7 +88,8 @@ class ComplianceRegisterUpdater
       model = ComplianceDataCatalog.model(@check["source"].presence || "portfolio_investments")
       return model.where(id: ids).none?
     end
-    if w["failing_groups"].present?
+    # Borrowers and draws are not investors with commitments: the figure itself came back within the limit
+    if w["failing_groups"].present? && !LoanComplianceRows.read_by?(@check, @result.compliance_pack_version)
       ids = w["failing_groups"].pluck("id")
       return CapitalCommitment.where(fund_id: fp.fund_id, investor_id: ids).none?
     end

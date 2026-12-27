@@ -1,0 +1,28 @@
+<%# What the loans without a price in the period are worth on its last day (X38). Locals: fund, period, rows, errors %>
+<% to = l(period.last) %>
+<%= form_with url: values_fund_loan_period_closes_path(fund), method: :post, id: "loan_close_values",
+              data: { controller: "tooltip modal-form", turbo_frame: "_top", action: "turbo:submit-end->modal-form#close" } do %>
+  <%= hidden_field_tag :period_to, period.last.iso8601, id: nil %>
+  <div class="modal-body">
+    <% if errors.any? %><div class="alert alert-danger" id="close_errors"><ul class="mb-0"><% errors.each do |e| %><li><%= e %></li><% end %></ul></div><% end %>
+    <% if rows.any? %>
+      <table class="table table-bordered align-middle" id="close_values">
+        <thead><tr><th>Loan</th><th class="text-end">Principal owed</th><th>Value on <%= to %><%= loan_tip("In full units of the loan's currency, without interest receivable. Leave it empty to decide later") %></th></tr></thead>
+        <tbody>
+          <% rows.each do |row| %>
+            <tr><td><%= label_tag "value_#{row.loan.id}", row.loan.borrower_name, class: "mb-0" %><div class="text-muted"><%= row.loan.name %></div></td>
+              <td class="text-end"><%= loan_money(row.outstanding, row.loan.currency) %></td>
+              <td><div class="input-group"><span class="input-group-text"><%= row.loan.currency %></span><%= number_field_tag "values[#{row.loan.id}]", (row.value.to_d / 100 if row.value), id: "value_#{row.loan.id}", min: 0, step: "any", class: "form-control" %></div></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% else %><p>Every loan has a value dated in this period.</p><% end %>
+    <%= fs_action_summary([
+          ["purple", "ti-pencil", "Kept with this close", "They count in its figures from now. The loans' own values don't change yet"],
+          ["green", "ti-scale", "On approval they become prices", "Dated #{to}, for every fund of the firm that holds the same instrument"],
+          ["grey", "ti-alert-triangle", "For a loan worth much less", "Use Change value on the loan's page instead. It keeps the reason and has its own approval"]
+        ], intro_action: "Save values") %>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+    <% if rows.any? %><%= button_tag type: "submit", name: nil, class: "btn btn-outline-primary", id: "save_close_values" do %><i class="ti ti-check"></i> Save values<% end %><% end %></div>
+<% end %>

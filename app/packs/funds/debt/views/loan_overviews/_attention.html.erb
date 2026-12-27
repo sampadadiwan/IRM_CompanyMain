@@ -1,0 +1,54 @@
+<%# What needs attention: most urgent first, one reason, one amount and one button a row %>
+<div class="card mb-3" id="loan_attention"><div class="card-body">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h5 class="mb-0">What needs attention (<span id="loan_attention_count"><%= f.attention.size %></span>)<%= loan_tip("Most urgent first. A row goes by itself once its cause is dealt with. A loan in default is counted under both Payments and Credit") %></h5>
+    <% if f.attention.any? %>
+      <ul class="nav nav-pills gap-1" id="loan_attention_kinds">
+        <% { nil => "All", **LoanOverviewHelper::ATTENTION_PILLS }.each do |key, label| %>
+          <% count = key ? @kind_counts[key] : f.attention.size %>
+          <%# A kind with nothing in it isn't offered, unless it is the one open (its last row may just have gone) %>
+          <% next if key && count.zero? && key != @kind %>
+          <li><%= link_to fund_loan_overview_path(@fund, kind: key, **loan_screen_params), class: "nav-link #{'active' if @kind == key}", data: { turbo_frame: "loan_overview_frame" } do %><%= label %> <span class="badge rounded-pill bg-info-subtle text-info lh-1 px-2 py-1"><%= count %></span><% end %></li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+  <% if @rows.any? %>
+    <ul class="list-group list-group-flush" id="loan_attention_rows">
+      <% @rows.each do |item| %>
+        <%# E63: the fund's own borrowing has no loan to link to %>
+        <% if item.borrowing %><%= render "fund_borrowings/attention_row", item: %><% next %><% end %>
+        <li class="list-group-item px-0 py-3" id="<%= item.loan ? [dom_id(item.loan, "attention_#{item.kind}"), item.key].compact.join("_") : "attention_#{item.kind}" %>" data-kind="<%= item.kind %>">
+          <div class="row align-items-center g-2">
+            <div class="col-12 col-md-3"><% if item.loan %><%= link_to item.loan.borrower_name, loan_path(item.loan), class: "fw-semibold" %><div class="text-muted"><%= item.loan.name %></div><% else %><span class="fw-semibold">Period close</span><div class="text-muted"><%= @fund.name %></div><% end %></div>
+            <div class="col-12 col-md-4"><%= item.title %><%= " · #{loan_money(item.amount_cents, item.currency)}" if item.amount_cents.to_d.positive? %><div class="text-muted"><%= loan_attention_detail(item) %></div></div>
+            <div class="col-6 col-md-3"><%= loan_attention_badge(item) %></div>
+            <div class="col-6 col-md-2 text-end">
+              <% if item.kind.in?(%w[overdue due_soon]) && loan_editor? %>
+                <%= loan_receipt_button(item.loan, return_to: "overview") %>
+              <% elsif item.loan.nil? %>
+                <%= link_to loan_feeder ? "Open" : item.action[:label], loan_feeder ? fund_loan_period_closes_path(@fund, **loan_screen_params) : item.action[:path], class: "btn btn-sm btn-outline-primary text-nowrap" %>
+              <% else %>
+                <%# From a feeder nothing can be changed, so every row only opens its loan %>
+                <%= link_to loan_feeder ? "Open loan" : item.action[:label], loan_feeder ? loan_path(item.loan) : item.action[:path], class: "btn btn-sm btn-outline-primary text-nowrap" %>
+              <% end %>
+            </div>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+    <% if @more.positive? %>
+      <div class="mt-3" id="loan_attention_more"><%= link_to "and #{@more} more", fund_loan_overview_path(@fund, kind: @kind, all: 1, **loan_screen_params), data: { turbo_frame: "loan_overview_frame" } %></div>
+    <% end %>
+  <% elsif f.loans.empty? %>
+    <%= empty_state("No loans yet.", icon: "building-bank", compact: true, hint: ("Add loan records the borrower, the terms and every payment due." if loan_editor?)) %>
+  <% else %>
+    <% coming = f.next_due %>
+    <% hint = coming ? "Next payment: #{loan_money(coming.cents, @fund.currency)} from #{coming.loans.map(&:borrower_name).uniq.first(3).to_sentence}#{' and others' if coming.loans.size > 3}, due on #{l(coming.date)}." : "No payment is due yet." %>
+    <%= empty_state(@kind ? "Nothing here needs attention." : "Nothing needs attention", icon: "circle-check", compact: true, hint: (hint unless @kind)) %>
+  <% end %>
+  <%# Otherwise Overdue would show an amount with no row to explain it (E19) %>
+  <% if f.in_grace.any? %>
+    <div class="text-muted mt-3" id="loans_in_grace"><i class="ti ti-info-circle"></i> <%= f.in_grace.map(&:borrower_name).uniq.first(3).to_sentence %><%= " and others" if f.in_grace.size > 3 %> <%= f.in_grace.one? ? "is" : "are" %> late but still within the grace days in the terms. Counted under Overdue, and listed here once those days are over.</div>
+  <% end %>
+</div></div>
