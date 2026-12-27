@@ -31,6 +31,9 @@ Scenario Outline: Transfer keeps every source record and adds one "out" unit
   And no distribution payment of the from or the to commitment carries a share working
   And the from commitment gains exactly one fund unit
   And the to commitment gains a copy of every from commitment remittance, payment and distribution payment
+  # The units moved in one block. Allocate Units and Redeem Units, pressed again later, must not issue or redeem them a second time
+  And allocating and redeeming units again changes nothing for either commitment
+  And only what the to commitment pays after the transfer is given units
 
 Examples:
   | transfer                                                                                      |

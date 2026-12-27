@@ -304,6 +304,9 @@ The list shows every folio in the fund. Make sure you pick the buyer's folio; ch
 **Can I see a record of all past transfers?**
 Each unit entry created by a transfer has a reason "Transfer from [seller folio] to [buyer folio]. transfer_id: …" and a negative quantity on the seller or positive on the buyer. You can view these on the **Units** tab of either folio. The split remittances, payments, distribution payments and account entries also carry notes with the original amounts and the transfer reference.
 
+**What happens if I press Allocate Units or Redeem Units on a call or distribution after a transfer?**
+The transferred units are not issued or redeemed a second time. The buyer's copied remittances show "Units already came with a transfer", because their units arrived with the transfer itself. If the buyer pays more on one of those calls after the transfer, **Allocate Units** gives units for the new money only.
+
 **Should I regenerate fund ratios after a transfer?**
 Yes. If your fund uses ratio or performance calculations (XIRR, DPI, TVPI, RVPI), regenerating them after a transfer ensures the figures reflect the updated ownership structure.
 
