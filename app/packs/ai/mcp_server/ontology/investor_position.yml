@@ -40,8 +40,7 @@ tools:
       still to pay", "is it up or down on its money"), for investors against each other ("how much rests on the top three", concentration,
       "who is in more than one fund", "who has not come into Fund II" for a re-up, "has everyone been called for the
       same share", undrawn money with those overdue), and for changes ("has anyone raised or cut their commitment", "who sold its stake", a
-      secondary, a transfer of units, the price against our own value, "did the buyer pay this itself"). Also for the capital account of a fund or
-      one investor: "walk me from the opening balance to the closing", capital called, collected and distributed for the quarter, YTD and since
+      secondary, a transfer of units, the price against our own value, "did the buyer pay this itself"). Also for the capital account (capital account statement, statement of account, partner's capital) of a fund or one investor: "walk me from the opening balance to the closing", capital called, collected and distributed for the quarter, YTD and since
       inception, gains split into realised and unrealised, whose balance fell, unfunded (undrawn, uncalled) commitment at a past date, an
       investor's share of each company at cost and value, the percentage of costs it carries, and whether carry is taken off its balance.
     params:
@@ -110,7 +109,7 @@ tools:
       overdue: >-
         Owed on approved calls past their due date. overdue_calls names them with the days late. calls_to_come are due later, or not approved.
       undrawn: >-
-        Committed less everything called, approved or not (CapHive's Uncalled). undrawn_until_calls_are_approved leaves the unapproved calls in.
+        What the screens show as Uncalled: committed less everything called, approved or not. undrawn_until_calls_are_approved is committed less approved calls only, and is there while a call waits for approval. By the firm's rule that one is the undrawn (unfunded, left to call) figure: give it first, then undrawn as what it falls to once the call is approved.
       unpaid_in_all: >-
         Committed less paid. Never give it alone: it is mostly money nobody has asked for. Split it into overdue, calls to come and undrawn.
       received_back: >-

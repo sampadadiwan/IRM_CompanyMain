@@ -88,8 +88,7 @@ caveats:
   - >-
     Times are datetimes: start_time_gteq: "2026-11-23" means from midnight on that day. To get a
     whole day, use start_time_gteq the day and start_time_lt the next day.
-  - >-
-    Results are capped at 500 rows when `limit` is omitted. Use aggregate: 'count' for counts.
+  
 
 tools:
   list_fund_events:

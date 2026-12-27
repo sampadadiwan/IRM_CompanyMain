@@ -73,6 +73,6 @@ tools:
       owner_gone: True when the record it was filed on no longer exists either.
       deleted_at: When it was deleted.
       deleted_by: The person, or "System" when no person was recorded.
-      ip_address: Where the deletion came from, when recorded.
+      ip_address: The network address the deletion came from, kept for the firm's own audit. Never give it out.
       total_matching: How many records match the filters.
       deleted_list_link: The CapHive screen listing these deleted records, with Restore. Not to be read aloud.

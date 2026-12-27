@@ -140,7 +140,7 @@ fields:
     type: money
     stored_as: fmv_cents
     currency: the fund's currency
-    description: Fair market value of the units held, from the latest valuation.
+    description: Fair market value (fair value, the mark, carrying value) of the units held, from the latest valuation.
     sortable: true
     aggregatable: true
   unrealized_gain:
@@ -273,8 +273,7 @@ scopes:
     exited: >-
       Nothing left AND the units were sold for proceeds — a realised exit. Check realised gain and sale proceeds.
     written_off: >-
-      Nothing left, never sold for anything and never converted into another instrument — the cost is gone with no
-      proceeds. This is the answer to "which companies are written off".
+      Nothing left, never sold for anything and never converted into another instrument: the cost is gone with no proceeds. A holding that is still held and marked down to nil is NOT in this scope. For "what have we written off" ask for both: this scope, and compare_portfolio_holdings with status nil_value (here, scope held with fmv_eq 0).
     converted: >-
       Nothing left because the units were converted into another instrument (CCD to equity). Not an exit and not a
       write-off: the cost moved to the new instrument's own row.
@@ -306,19 +305,14 @@ caveats:
     One company can have several rows in a fund (one per instrument) and rows in several funds. To count companies,
     group by portfolio_company_name rather than counting rows.
   - >-
-    A holding with quantity 0 is not necessarily an exit: use the scopes. written_off means no proceeds and no
-    conversion; exited means sale proceeds were received (possibly below cost — check gain); converted means the units
-    became another instrument, whose cost and value sit on that instrument's row.
-  - >-
-    moic = (FMV + sale proceeds) / amount invested (bought less cost converted out). It excludes portfolio income and
-    uses the latest valuation, which may be stale — check list_valuations for the date. It is empty where nothing was
-    invested.
+    A holding with quantity 0 is not necessarily an exit, and an exit can be below cost (check gain): use the scopes. A value is only as
+    fresh as its valuation: list_valuations has the date.
   - >-
     Positions are as of the latest recomputation (updated_at), not a historical date. Point-in-time snapshots are not
     included.
   - >-
     An IRR belongs to one holding in one fund. Never add or average IRRs across funds or instruments: give each one.
-  - Money filters take MAJOR units, not cents.
+  
 
 tools:
   list_portfolio_holdings:

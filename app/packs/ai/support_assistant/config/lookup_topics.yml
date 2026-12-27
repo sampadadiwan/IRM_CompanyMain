@@ -75,8 +75,8 @@ funds:
   guides: [fund_performance]
 
 notifications:
-  about: emails and notices sent, bounced emails, notice templates
-  lookups: [list_notifications, list_email_bounces, list_notice_templates, explain_notice_template]
+  about: emails and notices sent, why an investor did not get one, bounced emails, notice templates
+  lookups: [list_notifications, list_email_bounces, list_notice_templates, explain_notice_template, explain_notice_status]
   record_types: [CustomNotification]
   paths: [notifications, custom_notifications]
 
@@ -113,13 +113,13 @@ portfolio:
   guides: [portfolio_companies]
 
 deals:
-  about: deals, their pipeline and steps
+  about: deals, co-investments and fundraises, who is in and for how much against the target, who declined or went quiet, each investor's steps and the late ones, and who can see the deal
   lookups: [list_deals, list_deal_pipeline, list_deal_steps]
   record_types: [Deal, DealInvestor]
   paths: [deals, deal_investors]
 
 evergreen:
-  about: evergreen funds, NAV, dealing days, subscription and redemption orders
+  about: evergreen (open-ended) funds, NAV and unit price, dealing days, subscription and redemption orders, lock-up, notice, the redemption gate and exit fee terms
   lookups: [list_fund_navs, list_dealing_orders, list_dealing_days, get_evergreen_terms]
   record_types: [DealingOrder, DealingDate]
   paths: [dealing, dealing_orders, dealing_dates]
@@ -133,7 +133,7 @@ statements:
   paths: [fund_ledger_journals, financial_statements]
 
 sideletters:
-  about: side letters and their obligations
+  about: side letters and what they make the firm do, such as reports owed, fee discounts and equal treatment (MFN), and when each falls due
   lookups: [list_side_letters, list_side_letter_obligations]
   record_types: [SideLetterObligation]
   paths: [side_letters, side_letter_obligations]

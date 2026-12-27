@@ -179,7 +179,7 @@ caveats:
   - >-
     Amounts are in each fund's currency. Sums are currency-resolved on this entity (they are
     grouped by the fund's currency), so a multi-currency total comes back split by currency.
-  - Money filters take MAJOR units, not cents.
+  
 
 tools:
   list_account_entries:

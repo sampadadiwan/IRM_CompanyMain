@@ -14,7 +14,7 @@ class ListAllocationRunsTool < ApplicationMcpTool
     same = {}
     list_response(server_context:, model: AllocationRun, fund_ids:, query:, sort:, limit:, aggregate:, aggregate_field:,
                   group_by_field:, includes: %i[fund user], base: RUNS_THE_USER_MAY_SEE, prepare: ->(runs) { same.merge!(finished_like(runs)) }) do |run|
-      { id: run.id, fund: run.fund&.name, what_it_did: what_it_did(run), run_by: run.user&.full_name, start_date: run.start_date, end_date: run.end_date, status: run.status.to_s.truncate(300),
+      { id: run.id, fund: run.fund&.name, what_it_did: what_it_did(run), run_by: run.user&.full_name, start_date: run.start_date, end_date: run.end_date, status: AllocationReview::StopReason.new(run.status).words(300),
         locked: run.locked, template_name: run.template_name, tag_list: run.tag_list, created_at: run.created_at,
         finished_runs_like_this: same[like(run)].to_i, view_link: "/allocation_runs/#{run.id}" }
     end

@@ -70,8 +70,7 @@ fields:
     type: reference
     target: capital_commitment
     description: >-
-      The commitment. Set by the tool from commitment_id; it was not ransackable until
-      recently, so the scoping was silently dropped and every unit the user could see came back.
+      The commitment. Prefer the commitment_id parameter.
     sortable: false
   fund_id:
     type: reference
@@ -119,7 +118,7 @@ caveats:
     arrived by a transfer from another investor: filter reason_cont "Transfer" for those.
   - >-
     Money sums and group_by results are split by the fund's currency. Never add the currencies together.
-  - Money filters take MAJOR units, not cents.
+  
 
 tools:
   list_fund_units:

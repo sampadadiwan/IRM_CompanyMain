@@ -5,7 +5,7 @@ label: Deal
 model: Deal
 area: deals
 description: >-
-  A fundraise or investment round the firm runs with a pipeline of investors (e.g. "Nova Robotics
+  A fundraise, co-investment or investment round the firm runs with a pipeline of investors (e.g. "Nova Robotics
   Series B"): its target amount, status and dates.
 
 fields:

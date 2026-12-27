@@ -5,7 +5,7 @@ label: Capital Commitment
 model: CapitalCommitment
 area: funds
 description: >-
-  One investor's commitment to one fund, identified by a folio ID. It is the account against
+  One investor's commitment to one fund (also called a subscription or an LP's ticket), identified by a folio ID. It is the account against
   which capital is called, remitted and distributed, and it carries that investor's running
   committed / called / collected / distributed totals.
 
@@ -103,8 +103,7 @@ fields:
     stored_as: committed_amount_cents - call_amount_cents
     currency: the fund's currency
     description: >-
-      Commitment not yet called from this investor (committed_amount - call_amount). Filter, sort and sum it directly;
-      also returned on every row. Users also say "undrawn", "unfunded", "dry powder" or "left to call".
+      What the screens show as Uncalled: committed_amount less call_amount, so a call that is not approved yet is already taken off. Users also say undrawn, unfunded, dry powder or left to call. While a call waits for approval the firm's figure is committed less approved calls: undrawn_until_calls_are_approved in investor_positions. Filter, sort and sum it; also returned on every row.
     sortable: true
     aggregatable: true
   collected_amount:
@@ -149,7 +148,7 @@ fields:
     aggregatable: false
   esign_emails:
     type: string
-    description: Signatory addresses configured on the commitment.
+    description: Signatory addresses set on the commitment. Filter by one only when the user gives it; never give an address out.
     sortable: false
   fund_id:
     type: reference
@@ -250,11 +249,7 @@ measures:
   uncalled:
     expression: sum of uncalled
     description: >-
-      Undrawn commitment, shown on screen as "Uncalled" and never below zero. Users also say
-      "unfunded" or "undrawn" for it: committed less called, never less paid. At a past date use investor_positions, view
-      capital_account. A different figure, "pending" (committed_amount -
-      collected_amount), is commitment not yet paid in: say which one you are giving. Available as
-      the `uncalled` field (filter, sort, sum, group_by fund_id).
+      The screen's Uncalled, never below zero: committed less called, never less paid, with unapproved calls counted as called. On approved calls only, or at a past date, use investor_positions. "Pending" (committed_amount - collected_amount) is another figure, commitment not yet paid in: say which one you give.
 
 caveats:
   - >-
@@ -271,11 +266,7 @@ caveats:
     fund's currency). committed_amount, call_amount and uncalled are in the FUND's currency, folio_* amounts in the
     folio's. Money sums and group_by results come back split by the currency each amount is stored in: quote each
     separately and never add them together.
-  - >-
-    Money filters take MAJOR units, not cents.
-  - >-
-    To see one investor's position across every fund, pass folio_ids alone and no fund_ids.
-    Calling this repeatedly, once per fund, for the same folio is the wrong shape.
+  
 
 tools:
   list_capital_commitments:

@@ -125,7 +125,7 @@ module AllocationReview
       sequence = @run.status.to_s[/\AError in Formula (\d+):/, 1]
       formula = sequence && @facts.formulas.find { |candidate| candidate.sequence == sequence.to_i }
       what = formula ? "The run stopped at formula #{formula.sequence}, #{formula.name}. Later formulas wrote nothing, so the period is incomplete" : "The run stopped before it finished, so the period is incomplete"
-      [finding("problem", "stopped", what, formula: @facts.formula_ref(formula), folio: stopped_folio, message: @run.status.to_s.truncate(200).presence, what_to_do: STOPPED)]
+      [finding("problem", "stopped", what, formula: @facts.formula_ref(formula), folio: stopped_folio, message: StopReason.new(@run.status).words(200).presence, what_to_do: STOPPED)]
     end
 
     # The engine names the investor it was working on as "… for <name> - <folio>: …" or "… Folio: <folio>: …". Taken only when it is one of the fund's folios

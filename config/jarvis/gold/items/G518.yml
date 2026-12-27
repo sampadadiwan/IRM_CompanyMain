@@ -18,7 +18,7 @@ expect:
   - profit 15.53 crore rupees at 30 September 2026, so 3.11 crore of carry
   - profit is companies 46.34, cash 2.08 and paid out 7.54, less 0.37 owed and 40.06
     paid in
-  - the hurdle in rupees is not held, so it cannot give that amount
+  - the hurdle for Bharat is 7.64 crore rupees, worked out now and not stored by the run
   must_not:
   - 12.86 crore, which is the whole fund's
   - 20% of only the part above the hurdle

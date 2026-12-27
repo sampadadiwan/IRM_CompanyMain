@@ -72,9 +72,13 @@ class CapitalAccountCheck
   def parts_of(place)
     line = @lines[place]
     twin = @lines.first(place).find { |other| sum?(line, [other]) }
+    # Or as a later one that is known for more periods, and so is not found to be this one again
+    twin ||= @lines.drop(place + 1).find { |other| sum?(line, [other]) && !sum?(other, [line]) }
     return [twin.name] if twin
 
-    others = @lines - [line]
+    # A line that is nothing in the periods compared is no part of a total: with it, one equal line would read as "these two together"
+    known = SPANS.reject { |span| line.in(span).nil? }
+    others = (@lines - [line]).reject { |other| known.all? { |span| other.in(span).to_d.abs <= ROUNDING } }
     # Expenses less income is a total of two that work against each other
     (sum_of_same_side(line, others) || others.combination(2).find { |two| sum?(line, two) })&.map(&:name)
   end

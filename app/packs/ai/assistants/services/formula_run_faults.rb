@@ -3,17 +3,6 @@
 # What the fund's runs themselves say about its rules: the last one stopped and why, entries left by a rule that is off or gone, no checks around
 # a run, and rules that take long.
 class FormulaRunFaults < FormulaFinding::Check
-  # The engine's own messages, and what each means. The message itself is not passed on: it quotes the rule's text
-  CAUSES = [
-    [/divided by 0|divide-by-zero|ZeroDivision|\bNaN\b|Infinity/i, "it divided by zero", "Find the figure that was zero for that investor, and ask CapHive support to make the rule handle zero"],
-    [/No Account Entry found/i, "an entry it reads was not there, often an opening figure missing for an investor who joined later", "Run or type the missing entry first"],
-    [/No exchange rate|exchange rate.*(?:not found|missing)|nil\.rate/i, "there was no exchange rate", "Add the exchange rate, then run again"],
-    [/Duplicate Account Entry|Duplicate entry|RecordNotUnique|already been taken/i, "two rules, or one rule twice, made the same entry", "Keep one of the two rules"],
-    [/valuation/i, "a valuation was missing", "Add the valuation, then run again"],
-    [/Refusing to evaluate|unsafe/i, "the rule uses something rules may not use", "Ask CapHive support to rewrite the rule"],
-    [/for nil|nil can't be coerced|NilClass/i, "a figure or setting it reads was empty: the rule that makes it runs later, is off, or it was never typed", "See the findings on empty figures below"],
-    [/undefined local variable|undefined method|uninitialized/i, "it names something that does not exist, usually a misspelt name", "Ask CapHive support to correct the rule"]
-  ].freeze
   # What the engine writes when a run never began, or when the fund's own checks refused it. Neither is a rule that stopped
   NOT_STARTED = /\ANot started/i
   CHECKS_FAILED = /\A(Pre|Post)\S* ?run checks? failed/i
@@ -36,7 +25,8 @@ class FormulaRunFaults < FormulaFinding::Check
 
     number, name = last.status.match(STOPPED_AT)&.captures
     rule = book.rules.find { |one| one.sequence == number.to_i && one.name == name } || book.rules.find { |one| one.name == name } if number
-    _, why, todo = CAUSES.find { |pattern, *| last.status.match?(pattern) }
+    # The message itself is not passed on: it quotes the rule's text
+    why, todo = AllocationReview::StopReason.new(last.status).cause
     finding("a run that stopped", "problem", "The last run, #{data.period_words(last.from..last.to)}, stopped#{" at #{name}" if name}: #{why || 'the reason is not one of the usual ones'}.",
             rules: [rule].compact, affects: "every rule after it: the period's figures are not complete",
             todo: todo || "Open the run, or ask diagnose_allocation_run about it", sure: why ? :likely : :certain, names: [name].compact)

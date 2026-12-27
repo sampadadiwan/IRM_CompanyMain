@@ -79,10 +79,7 @@ unavailable:
     reason: Not declared in Investment.ransackable_attributes, so conditions on it are ignored.
 
 caveats:
-  - >-
-    A cap-table line is a shareholder's holding in the company. It is NOT the same as a
-    portfolio investment, which is what one of your funds bought. Do not mix the two when
-    answering "how much do we own".
+  
   - >-
     A cap table does not record voting rights, liquidation preferences, anti-dilution terms or board seats. Say so when asked; for
     those look in the company's papers with find_in_company_documents.

@@ -15,7 +15,7 @@ expect:
   facts:
   - "yes, all eleven investors who pay carry have carry built up, and none builds up below the hurdle"
   - "the hurdle is 8% a year"
-  - "the hurdle in rupees is not held, so it cannot say by how much"
+  - "the fund's hurdle in rupees is not held; one investor's can be worked out by tracing their carry"
   - "at 30 September 2026"
   must_not:
   - "the hurdle is 8% in total"

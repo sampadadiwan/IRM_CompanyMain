@@ -42,7 +42,11 @@ module AllocationReview
     def hurdle
       return unless @commitment_id && @facts.formula_for(@name)&.formula.to_s.match?(HURDLE)
 
-      cents = CapitalCommitment.find(@commitment_id).compute_hurdle(@facts.run.end_date)
+      commitment = CapitalCommitment.find(@commitment_id)
+      # The rate is a setting of the folio's class: without one there is no hurdle to work out
+      return if commitment.fund_unit_setting&.json_fields.blank?
+
+      cents = commitment.compute_hurdle(@facts.run.end_date)
       { amount: @facts.money(cents), note: "Worked out now from the payments and the class's hurdle rate, not stored by the run. The rule compares the profit with it" }
     end
 

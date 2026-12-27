@@ -5,7 +5,7 @@ label: Valuation
 model: Valuation
 area: funds
 description: >-
-  A per-share valuation struck for a portfolio company on a date. Valuations drive the FMV of
+  A per-share valuation (a mark, fair value or FMV price) struck for a portfolio company on a date. Valuations drive the FMV of
   every holding in that company, so a stale valuation quietly makes every derived number stale.
 
 relationships:
@@ -137,15 +137,13 @@ caveats:
     per_share_value is in the row's `currency` — the instrument's own currency, which can differ from the fund's. Never
     compare or add valuations in different currencies, and never read a per-share value as being in the fund's currency;
     the holding's FMV in the fund's currency is on list_portfolio_holdings.
-  - >-
-    Synthetic valuations are hidden by a model-level default scope. Filtering synthetic_true
-    without scope 'with_synthetic' returns an empty list, not the synthetic rows.
+  
   - >-
     per_share_value is per share of one instrument. Averaging it across instruments or
     companies produces a number with no meaning.
   - >-
     There is no "latest" flag — the current valuation is whichever has the greatest
-    valuation_date. Rows come newest first unless you sort.
+    valuation_date. Rows come newest first unless you sort. No approver or sign-off is recorded for a valuation: say so when asked who approved one.
 
 tools:
   list_valuations:

@@ -254,7 +254,7 @@ caveats:
     almost never what a question means — apply a scope first.
   - >-
     Proforma rows are projections, not transactions. They are left out unless you use the 'proforma' scope.
-  - Money filters take MAJOR units, not cents.
+  
 
 tools:
   list_portfolio_investments:

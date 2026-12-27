@@ -6,7 +6,7 @@ label: Fees, Expenses and Carry
 model: AccountEntry
 area: account_entries
 description: >-
-  What a fund charges its investors and what it spends. Every amount, total and difference is worked out for you: copy them as returned. A row
+  What a fund charges its investors and what it spends: management fee, tax on it, expenses and carry (carried interest, promote, performance share). Every amount, total and difference is worked out for you: copy them as returned. A row
   with row_type total is already the sum of the others: never add it to them.
 
 caveats:
@@ -31,7 +31,7 @@ tools:
       Use it FIRST for management fees, GST or other tax on them, fund expenses, carry and exit fees: "what does each fund charge", "how much fee
       did each investor pay last quarter", "are we charging Vridhi the reduced fee", "are last quarter's fees right", "what did Fund I spend",
       "how much carry has built up", "have we paid the manager". Why one figure of a run is its amount is trace_allocation_figure; fees
-      collected inside a capital call are list_call_fees; returns after carry are fund_performance. It changes nothing.
+      collected inside a capital call are list_call_fees; returns after carry are fund_performance. The hurdle in money for one investor is not here: it is trace_allocation_figure with the carry's name and the folio_id. A catch-up or equalisation fee for a late joiner is view charged with its name: none found means none is recorded. It changes nothing.
     params:
       view:
         type: string
