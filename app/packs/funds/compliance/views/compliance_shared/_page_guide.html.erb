@@ -1,0 +1,14 @@
+<%# "How this page works" (H19), in the remote modal. Someone who can't edit is told who can (E48). Locals: guide %>
+<%= render layout: "compliance_shared/modal", locals: { id: "pageGuideModal", icon: :help, title: t("compliance.help.title", page: guide.name), help: true } do %>
+  <div class="modal-body" id="page_guide_<%= guide.key %>">
+    <% unless ComplianceAccess.editor?(current_user) || guide.key == "onboarding" %>
+      <%= cmp_explainer(t("compliance.help.read_only", names: cmp_editor_names), id: "guide_read_only") %>
+    <% end %>
+    <%= render "compliance_shared/guide_body", guide: %>
+  </div>
+  <div class="modal-footer">
+    <%= link_to user_guide_path(ComplianceGuidanceHelper::GUIDE, anchor: guide.anchor), target: "_blank", rel: "noopener", id: "guide_user_guide_link",
+                class: "btn btn-outline-primary" do %><%= cmp_icon(:pack) %><%= t("compliance.help.user_guide") %><% end %>
+    <button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal">Close</button>
+  </div>
+<% end %>

@@ -9,7 +9,7 @@ class ComplianceEntitySetupsController < ApplicationController
     authorize @setup
     @inputs = ComplianceInputs.for(current_user.entity)
     # ⑩ Getting started steps 1 and 4 land here: owner choices and the lists the attached checks read
-    @owner_choices = User.where(entity_id: current_user.entity_id, active: true).order(:first_name).select { |u| ComplianceAccess.viewer?(u) }
+    @owner_choices = owner_choices
     @list_keys = (ComplianceGettingStarted.new(current_user.entity, current_user).needed_lists + @setup.reference_lists_hash.keys).uniq
     # The Compliance hub's lazy Setup pane (R170): this page's content inside the hub frame
     render_hub_pane(:setup, "compliance_entity_setups/show") if hub_frame_request?(:setup)
@@ -22,7 +22,7 @@ class ComplianceEntitySetupsController < ApplicationController
       redirect_to compliance_entity_setup_path, notice: result.notice
     else
       @inputs = ComplianceInputs.for(current_user.entity)
-      @owner_choices = User.where(entity_id: current_user.entity_id, active: true).order(:first_name).select { |u| ComplianceAccess.viewer?(u) }
+      @owner_choices = owner_choices
       @list_keys = (ComplianceGettingStarted.new(current_user.entity, current_user).needed_lists + @setup.reference_lists_hash.keys).uniq
       flash.now[:alert] = result.error
       render :show, status: :unprocessable_content
@@ -30,6 +30,11 @@ class ComplianceEntitySetupsController < ApplicationController
   end
 
   private
+
+  # Staff who can see Compliance. Roles and entity are preloaded: viewer? reads both for each user
+  def owner_choices
+    User.where(entity_id: current_user.entity_id, active: true).includes(:roles, :entity).order(:first_name).select { |u| ComplianceAccess.viewer?(u) }
+  end
 
   def set_setup
     @setup = ComplianceEntitySetup.for(current_user.entity)

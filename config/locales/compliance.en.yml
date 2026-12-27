@@ -16,6 +16,14 @@ en:
         status: "Status (open, in_progress, pending_approval, explained, closed)"
         assignee: "Assigned to"
         fund: "Fund"
+        reopened_reason: "Reopened because (new_name, worse, review_due)"
+        review_on: "Review on"
+      compliance_request:
+        check_key: "Check"
+        created_at: "Asked on"
+        decided_at: "Decided on"
+        kind: "Kind (explanation, override, disable, detach, classification, early_adoption)"
+        requested_by: "Asked by"
       compliance_duty:
         done_on: "Done on"
         due_on: "Due on"
@@ -56,7 +64,7 @@ en:
       open: "The check is failing and nobody has picked it up yet."
       in_progress: "Assigned to someone who is working on it."
       pending_approval: "An explanation was sent; a different approver must accept or reject it."
-      explained: "An approver accepted this breach with a reason. It reopens if the figure gets worse."
+      explained: "An approver accepted this breach with a reason. It is not fixed. It reopens if a new name fails, an accepted one gets worse, or the review date arrives."
       closed: "The episode ended — usually a passing run (Cleared by data), or the check was removed, disabled or detached."
       breach: "The figure is outside the limit. A register item opens with a fix-by date."
       pass: "Within the limit on the run date."
@@ -70,7 +78,14 @@ en:
       getting_started: "The setup steps, ticked off from your own data. A step reopens if your setup changes."
       whats_next: "What you can do now about the record on this page, given your role."
       monitoring: "When on, every attached fund is checked every night at 02:00. Off, nothing runs on schedule (Run now still works)."
+    # Why a check shows no room (ComplianceRoom)
+    room:
+      missing: "%{missing} is missing, so the last run couldn’t work it out."
+      something: "Something this check needs"
+      per_name: "This check tests each name on its own, so there is no single room left. Open it to see who fails."
+      not_a_limit: "This check looks at records or documents, not a figure against a limit."
     intros:
+      approvals: "Requests that need a second person. Open one to see what it would change, then approve or reject it."
       home: "Every fund is checked every night against the rule packs attached to it. Start with Getting started, then come back each morning for what changed."
       register: "One row per breach episode. Assign each one, fix the data, or ask an approver to accept it with a reason."
       register_item: "One breach episode, from the first failing run until a run passes. Below: what the check tests, how we checked, and what to do."
@@ -195,6 +210,8 @@ en:
       could_not_check: "Map %{missing} in Setup — the next run checks again."
       needs_review: "Confirm the facts waiting for this check, or open the records below."
       approve: "Approve or reject %{requester}'s explanation."
+      explained: "An approver accepted this breach. It comes back on %{date}, or sooner if a name changes."
+      explained_no_date: "An approver accepted this breach. It has no review date; it comes back if a name changes."
       waiting: "Waiting for an approver (%{names}) — you'll be told the decision."
       overdue: "Overdue since %{date} — the owner and approvers have been told."
       duty_due: "Upload the evidence, then Mark done."

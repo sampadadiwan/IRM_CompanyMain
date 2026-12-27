@@ -1,0 +1,14 @@
+<% if turbo_frame_request? %>
+  <%= render layout: "compliance_shared/modal", locals: { id: "reviewRequestModal", icon: :approvals, title: "Review request — #{@request.kind_label}" } do %>
+    <div class="modal-body"><%= render "compliance_requests/review", request: @request %></div>
+    <% if policy(@request).decide? %><%= render "compliance_requests/decide_form", request: @request, in_modal: true %><% end %>
+  <% end %>
+<% else %>
+  <div class="container-fluid mw-100 p-3">
+    <%= render layout: "compliance_shared/header", locals: { intro: :approvals, title: @request.kind_label, icon: :approvals } do %>
+      <%= cmp_header_link "Approvals", compliance_requests_path, icon: :approvals %>
+      <% if @request.explanation? && @request.target %><%= cmp_header_link "Register item", compliance_register_item_path(@request.target), icon: :register %><% end %>
+    <% end %>
+    <%= render "compliance_requests/page", request: @request %>
+  </div>
+<% end %>

@@ -1,0 +1,38 @@
+<%# One tab's rows in its own frame; search and pages stay inside it. Locals: tab, requests (targets preloaded) %>
+<% frame = "approvals_#{tab}_frame" %>
+<% waiting = tab == "waiting" %>
+<% columns = [["Request", "What the person wants to change", "text-col"], ["Fund", "The fund it applies to", "text-col"],
+              [waiting ? "Now → after" : "Change", waiting ? "Today’s setting, and what it becomes if approved" : "What was asked for", "text-col"],
+              ["Asked by", "The person who asked. They can’t approve it themselves", "text-col"]] %>
+<% columns += if waiting
+                [["Waiting", "Days since it was asked", "num-col"], ["Actions", "Review shows the effect before you decide", "action-col"]]
+              else
+                [["Decision", "What was decided, by whom and when", "text-col"], ["Reason", "Why it was rejected or is no longer needed", "text-col"]]
+              end %>
+<%= turbo_frame_tag frame, target: "_top" do %>
+  <%= render SearchComponent.new(data_source: compliance_requests_path(params: params.to_unsafe_h.except("controller", "action", "page")), turbo_frame: frame) %>
+  <% if requests.empty? %>
+    <%= empty_state(waiting ? "No requests are waiting. Approvers get an email when someone asks." : "No decisions yet.", icon: "circle-check", compact: true) %>
+  <% else %>
+    <div class="table-responsive">
+      <table class="table table-bordered dataTable action_table hover" id="approvals_<%= tab %>">
+        <thead>
+          <tr>
+            <% columns.each do |label, help, css| %>
+              <th class="<%= css %>"><%= label %> <i class="ti ti-info-circle ms-1" data-bs-toggle="tooltip" title="<%= help %>" aria-label="<%= help %>"></i></th>
+            <% end %>
+          </tr>
+        </thead>
+        <tbody>
+          <% requests.each do |request| %>
+            <%= render "compliance_requests/row", request:, waiting: %>
+          <% end %>
+        </tbody>
+      </table>
+      <div class="d-flex justify-content-between align-items-center">
+        <%= raw pagy_info(@pagy) %>
+        <%= raw pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="#{frame}" data-remote="true")) %>
+      </div>
+    </div>
+  <% end %>
+<% end %>

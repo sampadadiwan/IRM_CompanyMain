@@ -3,12 +3,14 @@
 <div id="<%= dom_id(item) %>">
   <%= cmp_stats([
     { stat: item.closed? ? (item.closed_label || "Closed") : ComplianceUiHelper::CMP_ITEM_STATUSES.dig(item.status, 0), subtitle: "Status",
-      colour: item.closed? ? "success" : "danger", icon: :register,
-      tooltip: "Open → In progress (assigned) → Pending approval (explanation sent) → Explained; Closed when a run passes or the check is removed" },
+      colour: item.closed? ? "success" : (item.explained? ? "secondary" : "danger"), icon: :register,
+      tooltip: "Open → In progress (assigned) → Pending approval (explanation sent) → Explained (accepted); Closed when a run passes or the check is removed" },
     { stat: item.last_result ? ComplianceUiHelper::CMP_OUTCOMES.dig(item.last_result.outcome, 0) : "—", subtitle: "Latest result", colour: "info", icon: :result,
       tooltip: "What the most recent nightly run found for this check" },
+    item.explained? ? { stat: item.review_on ? l(item.review_on) : "No review date", subtitle: "Comes back on", colour: "secondary", icon: :calendar,
+                        tooltip: "The accepted breach goes back to the open list that morning, or sooner if a name changes" } :
     { stat: item.fix_by ? l(item.fix_by) : "—", subtitle: item.overdue? ? "Fix by — overdue" : "Fix by", colour: item.overdue? ? "danger" : "secondary",
-      icon: :overdue, tooltip: "Opened date + the check's time to fix. Past it, the owner and approvers are told once" },
+      icon: :overdue, tooltip: "The day it opened, or came back, plus the check's time to fix. Past it, the owner and approvers are told once" },
     { stat: pluralize((Time.zone.today - item.opened_on).to_i, "day"), subtitle: "Open for", colour: "secondary", icon: :calendar,
       tooltip: "Days since the first failing run of this episode" }
   ], id: "item_stats") %>
@@ -16,7 +18,18 @@
   <div class="row">
     <div class="col-lg-8">
       <%# ⑩ E186 / E187: approve or reject for an approver; "waiting for an approver" for the requester %>
+      <% if item.explained? && item.approved_result_id %>
+        <div class="alert alert-secondary d-flex align-items-start gap-2" id="accepted_note"><%= cmp_icon(:approve, "fs-5 flex-shrink-0") %>
+          <div>Accepted for: <%= ComplianceFailures.new(item.approved_result, item.check).rows.first(10).map(&:label).join(", ").presence || "the figure on that day" %>.
+            It comes back<%= " on #{l(item.review_on)}, or" if item.review_on %> as soon as another name fails or one of these gets worse.</div></div>
+      <% elsif item.reopened_reason && item.needs_action? %>
+        <div class="alert alert-danger d-flex align-items-start gap-2" id="reopened_note"><%= cmp_icon(:reopened, "fs-5 flex-shrink-0") %>
+          <div><span class="fw-semibold">Reopened. <%= item.reopened_text %></span><br>An approver had accepted this breach. What changed since is not covered by that.</div></div>
+      <% end %>
       <%= render "compliance_shared/whats_next", record: item %>
+      <%# H15: the names behind the breach, once; the working below leaves its own lists out %>
+      <% named = item.open? && item.last_result && ComplianceFailures.new(item.last_result, item.check).rows.any? %>
+      <%= render "compliance_register_items/failing_names", item: item if named %>
       <%# H91: About this check (R158) %>
       <%= render "compliance_shared/about_check", check: (item.last_result&.compliance_pack_version || item.fund_compliance_pack.compliance_pack_version)&.check(item.check_key) %>
       <div class="card shadow-sm border-0 mb-4">
@@ -27,7 +40,7 @@
         </div>
         <div class="card-body" id="item_working">
           <% if item.last_result %>
-            <%= render "compliance_shared/working", working: item.last_result.working_hash, outcome: item.last_result.outcome, fund: item.fund %>
+            <%= render "compliance_shared/working", working: item.last_result.working_hash, outcome: item.last_result.outcome, fund: item.fund, names_shown: named %>
             <%= link_to compliance_result_path(item.last_result), class: "btn btn-outline-primary mt-2 d-inline-flex align-items-center" do %>
               <%= cmp_icon(:result) %>Open the result
             <% end %>
@@ -44,7 +57,7 @@
         </div>
         <% req = item.pending_explanation %>
         <% rows = [["Fund", link_to(item.fund.name, fund_path(item.fund, tab: "compliance-tab"))], ["Pack", item.fund_compliance_pack.pack_name],
-                   ["Check", item.check_name], ["First seen", l(item.opened_on)], ["Fix by", item.fix_by ? l(item.fix_by) : "—"],
+                   ["Check", item.check_name], ["First seen", l(item.opened_on)], (item.explained? ? ["Comes back on", item.review_on ? l(item.review_on) : "No review date"] : ["Fix by", item.fix_by ? l(item.fix_by) : "—"]),
                    ["Assigned to", item.assignee&.full_name || "—"], ["Status", item.closed? ? item.closed_label : item.status.humanize]] %>
         <ul class="list-group list-group-flush" id="item_details">
           <% rows.each do |key, value| %>
@@ -55,7 +68,7 @@
               <span class="fw-bold text-end" id="<%= { 'Assigned to' => 'item_assignee', 'Status' => 'item_status' }[key] %>"><%= value %>
                 <%= render "events/remind_me_link", fund: item.fund, date: item.fix_by, source: "compliance_register_item",
                            title: t("events.deadlines.register_item", name: item.check_name) if key == "Fix by" && !item.closed? %>
-                <%= cmp_badge("Worsened since approval", "danger", :warning) if key == "Status" && item.reopened_worse %></span>
+                <%= cmp_reopened_badge(item) if key == "Status" %></span>
             </li>
           <% end %>
           <% if req %>
@@ -78,20 +91,16 @@
       <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#assignItemModal" id="register_item_assign_btn">
         <%= cmp_icon(:assign) %>Assign
       </button>
-      <% unless item.status == "pending_approval" %>
+      <% unless %w[pending_approval explained].include?(item.status) %>
         <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#explainItemModal" id="register_item_explain_btn">
           <%= cmp_icon(:explain) %>Request explanation
         </button>
       <% end %>
     <% end %>
-    <% if (req = item.pending_explanation) && policy(req).approve? %>
-      <%= button_to approve_compliance_request_path(req), method: :patch, class: "btn btn-outline-success", form_class: "d-inline", id: "register_item_approve_btn",
-                    data: { bs_toggle: "tooltip", bs_title: "Accept the breach with this reason. It reopens if the figure gets worse" } do %>
-        <%= cmp_icon(:approve) %>Approve explanation
-      <% end %>
-      <%= button_to reject_compliance_request_path(req), method: :patch, class: "btn btn-outline-danger", form_class: "d-inline", id: "register_item_reject_btn",
-                    data: { bs_toggle: "tooltip", bs_title: "Send it back: the item returns to In progress" } do %>
-        <%= cmp_icon(:reject) %>Reject explanation
+    <% if (req = item.pending_explanation) && policy(req).decide? %>
+      <%= link_to compliance_request_path(req), class: "btn btn-outline-success", id: "register_item_review_btn",
+                  data: { turbo_frame: "remote_modal", bs_toggle: "tooltip", bs_title: "See what would be accepted, then approve or reject" } do %>
+        <%= cmp_icon(:view) %>Review explanation
       <% end %>
     <% end %>
     <div class="btn-group">

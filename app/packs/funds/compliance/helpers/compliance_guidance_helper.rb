@@ -5,14 +5,11 @@
 module ComplianceGuidanceHelper
   GUIDE = "compliance_monitoring_user_guide".freeze
 
-  # Which section bar pill is active, and which guide section the page's guide icon opens (H89, H90)
-  PAGE_GUIDE = {
-    "compliance_home" => [:home, "compliance-home"], "fund_compliance_packs" => [:home, "fund-packs"],
-    "compliance_results" => [:register, "how-to-read-a-result"], "compliance_register_items" => [:register, "the-register"],
-    "compliance_duties" => [:duties, "duties"], "document_facts" => [:facts, "facts-to-confirm"],
-    "compliance_packs" => [:packs, "packs-and-versions"], "compliance_pack_versions" => [:packs, "packs-and-versions"],
-    "compliance_check_drafts" => [:packs, "describe-a-check-in-words"], "compliance_entity_setups" => [:setup, "setup"],
-    "compliance_onboarding" => [nil, "getting-started"]
+  # Which section bar pill is active (H89). The page's guide is ComplianceHelp::PAGES
+  PAGE_SECTIONS = {
+    "compliance_home" => :home, "fund_compliance_packs" => :home, "compliance_results" => :register, "compliance_register_items" => :register,
+    "compliance_requests" => :approvals, "compliance_duties" => :duties, "document_facts" => :facts, "compliance_packs" => :packs,
+    "compliance_pack_versions" => :packs, "compliance_check_drafts" => :packs, "compliance_entity_setups" => :setup
   }.freeze
 
   # H89: counts on the section bar — open items, duties due or overdue, facts waiting. Memoised per request.
@@ -21,7 +18,8 @@ module ComplianceGuidanceHelper
       today = Time.zone.today
       fp_ids = policy_scope(FundCompliancePack).select(:id)
       {
-        open: policy_scope(ComplianceRegisterItem).open_items.count,
+        open: policy_scope(ComplianceRegisterItem).needs_action.count,
+        approvals: compliance_requests_to_decide.count,
         due: ComplianceDuty.where(entity_id: current_user.entity_id, fund_compliance_pack_id: fp_ids, done_on: nil)
                            .where(due_on: ..(today + ComplianceDuty::REMINDER_DAYS)).count,
         facts: DocumentFact.where(document_reading_id: policy_scope(DocumentReading).select(:id)).where.not(status: "confirmed").count
@@ -29,20 +27,53 @@ module ComplianceGuidanceHelper
     end
   end
 
+  def compliance_requests_to_decide
+    ComplianceAccess.to_decide(current_user, policy_scope(ComplianceRequest))
+  end
+
   # H88: the info-circle tooltip with the glossary's wording for a term
   def cmp_term(key)
     cmp_tip(t("compliance.glossary.#{key}"))
   end
 
-  # H90: the standard user-guide button (user_guide_info_icon's look), opening the guide at this page's section
-  def cmp_guide_icon(anchor)
-    return nil if current_user&.curr_role == "investor"
+  # H19, E46, E47: "How this page works", beside every page title. Opens the page's guide in the remote modal
+  def cmp_guide_button(page = nil)
+    page ||= ComplianceHelp.page_for(controller_name, action_name)
+    cmp_help_link(page, t("compliance.help.button"), id: "guide_btn_#{page}") if page
+  end
 
-    link_to user_guide_path(GUIDE, anchor:), target: "_blank", rel: "noopener", id: "page_guide_icon",
-                                             'data-bs-toggle': "tooltip", title: "User guide — this page",
-                                             class: "btn btn-info p-0 rounded-circle d-inline-flex align-items-center justify-content-center",
-                                             style: "width: 35px; height: 35px;" do
-      tag.i(class: "ti ti-info-circle fs-5", style: "margin: 0 !important;")
+  # H21: "What do these mean?" beside a list with results or statuses (list: one of ComplianceHelp::MEANINGS)
+  def cmp_meanings_button(list)
+    cmp_help_link(list, t("compliance.help.meanings_button"), id: "meanings_btn_#{list}")
+  end
+
+  # The popup shows the same badges as the page it explains
+  def cmp_meaning_badge(list, meaning)
+    return cmp_badge(meaning.label, *ComplianceUiHelper::CMP_DUTY_STATES.fetch(meaning.key).drop(1)) if list == "duty_states"
+    return cmp_badge(meaning.label, ComplianceUiHelper::CMP_ITEM_STATUSES.fetch(meaning.key).last) if list == "statuses"
+    return cmp_outcome_badge(meaning.key) if ComplianceUiHelper::CMP_OUTCOMES.key?(meaning.key)
+
+    cmp_badge(meaning.label, *(meaning.key == "close" ? ["info", :room] : ["secondary", :approve]))
+  end
+
+  # H22: the data a button needs to say what it will do before it does it (confirm#popup with action-summary cards).
+  # http_method is the button's own: the popup sends the form again, as a delete unless told otherwise
+  def cmp_confirm(key, http_method:, **vars)
+    words = ComplianceHelp.confirm(key, **vars)
+    { action: "click->confirm#popup", title: words.title, method: http_method, msg: action_summary(words.cards, action: words.button) }
+  end
+
+  # E48: who can make changes, for someone who can only read
+  def cmp_editor_names
+    editors = User.where(entity_id: current_user.entity_id, active: true).includes(:roles, :entity).order(:id).select { |u| ComplianceAccess.editor?(u) }
+    names = editors.first(5).map(&:full_name)
+    names << "#{editors.size - 5} more" if editors.size > 5
+    names.to_sentence.presence || "nobody yet"
+  end
+
+  def cmp_help_link(page, label, id:)
+    link_to compliance_help_path(page), id:, class: "btn btn-sm btn-outline-primary d-inline-flex align-items-center text-nowrap", data: { turbo_frame: "remote_modal" } do
+      safe_join([cmp_icon(:help), label])
     end
   end
 
@@ -122,6 +153,13 @@ module ComplianceGuidanceHelper
     last = runs.where(status: "succeeded").order(:created_at, :id).last
     failed = last.present? && runs.where(status: "failed").exists?(["created_at > ?", last.created_at])
     cmp_timing_banner(ComplianceEntitySetup.for(current_user.entity), last_success: last, failed_since: failed)
+  end
+
+  # "The next run is on 28/12/2026 at 02:00 IST." (H18)
+  def cmp_next_run_sentence
+    now = Time.current.in_time_zone(ComplianceEntitySetup.for(current_user.entity).time_zone.presence || "Asia/Kolkata")
+    date = now.hour < ComplianceScheduleJob::RUN_HOUR ? now.to_date : now.to_date + 1
+    "The next run is on #{l(date)} at #{format('%02d:00', ComplianceScheduleJob::RUN_HOUR)} #{now.strftime('%Z')}."
   end
 
   # "tonight at 02:00 IST" for empty states (E188)

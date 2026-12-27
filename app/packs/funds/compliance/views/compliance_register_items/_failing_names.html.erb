@@ -1,0 +1,72 @@
+<%# ② Every name that fails, by how much, whether an approver has accepted it, and where to fix it. Locals: item %>
+<% failures = ComplianceFailures.new(item.last_result, item.check) %>
+<% accepted = item.approved_result ? ComplianceFailures.new(item.approved_result, item.check) : nil %>
+<% changes = accepted && failures.changes_since(item.approved_result) %>
+<% fresh = Array(changes&.new_rows).to_set(&:key) %>
+<% worse = Array(changes&.worse_rows).to_set(&:key) %>
+<%# H16: new names first, then those that got worse, then the ones already accepted %>
+<% rows = failures.rows.sort_by { |r| [fresh.include?(r.key) ? 0 : (worse.include?(r.key) ? 1 : 2), r.label.to_s] } %>
+<% links = ComplianceFixLinks.new(current_user, item.fund, rows, working: item.last_result.working_hash) %>
+<% documents = rows.any?(&:code) %>
+<% first_page = 20 %>
+<div class="card shadow-sm border-0 mb-4" id="failing_names">
+  <div class="card-header border-bottom py-3">
+    <h5 class="mb-0 fw-bold"><%= cmp_icon(:breach, "me-2 text-danger") %>Who fails <span class="badge bg-danger-subtle text-danger"><%= ComplianceFormat.count(failures.total) %></span>
+      <%= cmp_tip("Every name past the limit on the latest run. The next run looks again") %></h5>
+  </div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-bordered dataTable action_table hover mb-0" id="failing_names_table">
+        <thead>
+          <tr>
+            <th class="text-col">Name <%= cmp_tip(accepted ? "New names are first" : "Who or what fails") %></th>
+            <% if documents %>
+              <th class="text-col">Problem <%= cmp_tip("What is wrong with this record’s document") %></th>
+            <% else %>
+              <th class="num-col">Figure <%= cmp_tip("What the latest run worked out for this name") %></th>
+              <th class="num-col">Off by <%= cmp_tip("How far the figure is from the limit") %></th>
+            <% end %>
+            <% if accepted %><th class="text-col">Since the approval <%= cmp_tip("Whether an approver has already accepted this name") %></th><% end %>
+            <th class="action-col">Fix <%= cmp_tip("Opens the record behind the figure") %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% rows.each_with_index do |row, i| %>
+            <tr class="<%= 'collapse failing-more' if i >= first_page %>">
+              <td class="text-col"><%= row.label %><%= " (#{l(Date.parse(row.date))})" if row.date.present? %></td>
+              <% if documents %>
+                <td class="text-col"><%= row.text %></td>
+              <% else %>
+                <td class="num-col"><%= row.text %></td>
+                <td class="num-col"><%= row.short || "—" %></td>
+              <% end %>
+              <% if accepted %>
+                <td class="text-col">
+                  <% if fresh.include?(row.key) %><%= cmp_badge("New", "danger", :new, title: "Wasn’t failing when the breach was accepted") %>
+                  <% elsif worse.include?(row.key) %><%= cmp_badge("Worse", "danger", :breach, title: "Accepted before, and further from the limit now") %>
+                  <% else %><%= cmp_badge("Accepted", "secondary", :approve, title: "An approver accepted this name") %><% end %>
+                </td>
+              <% end %>
+              <td class="action-col">
+                <% if links.deleted?(row) %>
+                  <span class="text-muted">Deleted since this run</span>
+                <% elsif (link = links.for(row)) %>
+                  <%= link_to link.path, class: "btn btn-outline-primary d-inline-flex align-items-center text-nowrap",
+                              data: { turbo_frame: link.modal ? "remote_modal" : "_top", bs_toggle: "tooltip", bs_title: link.tip } do %><i class="ti ti-<%= link.icon %> me-1"></i><%= link.label %><% end %>
+                <% else %>
+                  <span class="text-muted">—<%= cmp_tip("You don’t have access to this record. Ask someone who does") %></span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <% if rows.size > first_page %>
+      <button type="button" class="btn btn-outline-primary mt-3" id="show_all_failing" data-bs-toggle="collapse" data-bs-target=".failing-more" aria-expanded="false">
+        <%= cmp_icon(:view) %>Show all <%= ComplianceFormat.count(rows.size) %>
+      </button>
+    <% end %>
+    <% if failures.cut? %><p class="text-muted small mt-2 mb-0">The first <%= ComplianceFormat.count(rows.size) %> of <%= ComplianceFormat.count(failures.total) %> names are listed.</p><% end %>
+  </div>
+</div>

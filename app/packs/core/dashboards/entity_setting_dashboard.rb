@@ -80,7 +80,7 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     ),
     jarvis_voice_enabled: JarvisToggleField.with_options(hint: "Off: Jarvis answers by typing only and needs no Gemini key. On is the default."),
     # JarvisChanges: the firm's switch for Jarvis making changes; super admins only
-    jarvis_changes_allowed: JarvisToggleField.with_options(hint: "Off: Jarvis only answers questions. It can't suggest plans, distribution changes or Outbox reminders for this firm, and open cards can't be approved. On is the default."),
+    jarvis_changes_allowed: JarvisToggleField.with_options(hint: "Off: Jarvis only answers questions. It can't suggest plans, distribution changes or Outbox reminders for this firm, and open cards can't be approved. Off is the default."),
     jarvis_slow_brain_model: LabelledSelectField.with_options(
       collection: ->(field) { [["Default (Gemini Helium, then the next model the firm has a key for)", ""]] + field.resource.available_llm_models.flat_map { |_label, models| models } },
       include_blank: false

@@ -11,5 +11,15 @@ When(/^(\w+) sets Jarvis making changes to (on|off) for "([^"]*)" on the admin p
   jarvis_submit_admin
 end
 
+# As it is before anyone touches the switch, with a settings row and without one
+Then("a firm that has just been given Jarvis does not let it make changes") do
+  firm = FactoryBot.create(:entity)
+  firm.permissions.set(:enable_jarvis)
+  setting = firm.entity_setting || firm.create_entity_setting!
+  expect([setting.reload.jarvis_changes_allowed, JarvisChanges.on?(firm)]).to eq([false, false])
+  firm.association(:entity_setting).target = nil
+  expect(JarvisChanges.on?(firm)).to be(false)
+end
+
 Then("{string} lets Jarvis make changes") { |firm| expect(jarvis_setting(firm).reload.jarvis_changes_allowed).to be(true) }
 Then("{string} does not let Jarvis make changes") { |firm| expect(jarvis_setting(firm).reload.jarvis_changes_allowed).to be(false) }

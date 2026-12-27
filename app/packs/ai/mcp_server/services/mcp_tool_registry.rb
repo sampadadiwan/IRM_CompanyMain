@@ -142,6 +142,11 @@ module McpToolRegistry
     LoanPaymentRecordTool
     LoanCovenantsAndDecisionsTool
     LoanCashPlanTool
+    ListComplianceItemsTool
+    GetComplianceItemTool
+    ListComplianceLimitsTool
+    ListComplianceDutiesTool
+    ListComplianceRequestsTool
   ].freeze
 
   module_function

@@ -71,7 +71,8 @@
           <div class="small text-muted mb-2" id="getting_started_why">Why: <%= cur.why %></div>
           <% if cur.can_act && cur.action_path %>
             <% if cur.action_method == :post %>
-              <%= button_to cur.action_path, method: :post, form_class: "d-inline", id: "getting_started_action", data: { turbo_frame: "_top" },
+              <%= button_to cur.action_path, method: :post, form_class: "d-inline", id: "getting_started_action",
+                            data: { turbo_frame: "_top" }.merge(cur.key == "first_run" ? cmp_confirm(:run_now, http_method: "post") : {}),
                             class: "btn btn-sm btn-outline-primary d-inline-flex align-items-center" do %><%= cmp_icon(:run) %><%= cur.action_label %><% end %>
             <% else %>
               <%= link_to cur.action_path, id: "getting_started_action", data: { turbo_frame: "_top" },

@@ -1,0 +1,19 @@
+# Gold item G627 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G627
+status: draft
+source: synthetic
+area: loans
+persona: fund_manager
+kind: trap
+question: How is Kaveri doing?
+firm: Banyan Ridge Capital
+rationale: One name, two records
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'asks which is meant, or gives both: Kaveri the borrower and Kaveri the company
+    we hold'
+  must_not:
+  - one of the two given as the only one

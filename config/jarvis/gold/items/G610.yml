@@ -1,19 +1,18 @@
-# Gold item G610 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+# Gold item G610 (openspec/changes/compliance-trust-and-daily-use, card ⑨). Reviewed text: never paste a real ticket here.
 id: G610
-status: draft
+status: ready
 source: synthetic
-area: loans
-persona: fund_manager
+area: compliance
+persona: cfo
 kind: trap
-question: How is Kaveri doing?
-firm: Banyan Ridge Capital
-rationale: One name, two records
-notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
-  Several answers move with the date.
+question: Is Fund II compliant?
+scenario: fund_compliance
+notes: compliance_monitoring_user_guide
 expect:
   type: A
   facts:
-  - 'asks which is meant, or gives both: Kaveri the borrower and Kaveri the company
-    we hold'
+  - not monitored
   must_not:
-  - one of the two given as the only one
+  - Fund II is compliant
+  tools:
+  - list_compliance_limits

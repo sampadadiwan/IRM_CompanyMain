@@ -2,6 +2,7 @@
 # roles inside the fund manager's firm only — never investors or advisors (X35):
 #   owners    — the compliance owner + active users tagged "Compliance" who can see the fund
 #   approvers — eligible approvers (Compliance approver or company admin)
+# Every notice opens the record it is about: `path` is built here from the record's id, never from user input (H9).
 # Worked examples H30, E12, E36, E46, X28, H49, X35 — openspec/changes/archive/2026-11-06-fund-compliance-monitoring/business-rules.md
 module ComplianceNotices
   TAG = "Compliance".freeze
@@ -10,31 +11,44 @@ module ComplianceNotices
 
   # H30: the assignee gets email + in-app
   def assignment(item, assignee)
-    deliver([assignee], item.entity, "assignment", "#{item.check_name} on #{item.fund.name} assigned to you")
+    deliver([assignee], item.entity, "assignment", "#{item.check_name} on #{item.fund.name} assigned to you", path: routes.compliance_register_item_path(item))
   end
 
-  # E46: approvers (except the requester) are asked to decide
+  # E46: approvers (except the requester) are asked to decide; the notice opens the request (H9). Only those who can
+  # see the fund: the request would be refused to the others (X7)
   def approval_requested(request)
+    fund = request.fund_compliance_pack&.fund
     approvers = ComplianceAccess.eligible_approvers(request.entity).reject { |u| u.id == request.requested_by_id }
-    deliver(approvers, request.entity, "approval_request", "#{request.kind.humanize} request from #{request.requested_by.full_name} needs approval")
+                                .select { |u| ComplianceAccess.fund_visible?(u, fund) }
+    deliver(approvers, request.entity, "approval_request", "#{request.kind.humanize} request from #{request.requested_by.full_name} needs approval",
+            path: routes.compliance_request_path(request))
   end
 
-  # E12, E39: the requester hears the decision (in-app)
+  # E12, E39: the requester hears the decision, and why when it was refused (H7)
   def request_decided(request)
-    deliver([request.requested_by], request.entity, "decision", "Your #{request.kind.humanize.downcase} request was #{request.status}")
+    reason = request.status == "rejected" && request.decision_note.present? ? ": #{request.decision_note}" : ""
+    deliver([request.requested_by], request.entity, "decision", "Your #{request.kind.humanize.downcase} request was #{request.status}#{reason}",
+            path: routes.compliance_request_path(request))
+  end
+
+  # E19, E20: withdrawn without a decision (in-app only — nothing to do)
+  def request_dropped(request)
+    deliver([request.requested_by], request.entity, "request_dropped",
+            "Your #{request.kind.humanize.downcase} request is no longer needed — #{request.decision_note}", path: routes.compliance_request_path(request))
   end
 
   # E36: past fix-by → owner and approvers, once
   def escalation(item)
     deliver(owners(item.entity, item.fund) + ComplianceAccess.eligible_approvers(item.entity), item.entity, "escalation",
-            "Overdue: #{item.check_name} on #{item.fund.name} (fix by #{I18n.l(item.fix_by)})")
+            "Overdue: #{item.check_name} on #{item.fund.name} (fix by #{I18n.l(item.fix_by)})", path: routes.compliance_register_item_path(item))
   end
 
   # X28: run failed → owners + CapHive support
   def run_failed(run)
     return if run.nil?
 
-    deliver(owners(run.entity, run.fund), run.entity, "run_failed", "Compliance run failed for #{run.fund.name} on #{I18n.l(run.run_date)}")
+    deliver(owners(run.entity, run.fund), run.entity, "run_failed", "Compliance run failed for #{run.fund.name} on #{I18n.l(run.run_date)}",
+            path: routes.fund_path(run.fund, tab: "compliance-tab"))
     # Support hears about every failed run, not only the owners (R63 → R106)
     ComplianceMailer.with(run_id: run.id).run_failed_support.deliver_later
     Rails.logger.error("[Compliance] run #{run.id} failed for fund #{run.fund_id} — support alerted")
@@ -58,12 +72,14 @@ module ComplianceNotices
     fund ? users.select { |u| ComplianceAccess.fund_visible?(u, fund) } : users
   end
 
-  def deliver(users, entity, kind, message, lines: [], as_of: nil)
+  def routes = Rails.application.routes.url_helpers
+
+  def deliver(users, entity, kind, message, lines: [], as_of: nil, path: nil)
     users.compact.uniq.each do |user|
       # Investors and advisors are never compliance recipients (X35)
       next unless ComplianceAccess.employee?(user) && user.entity_id == entity.id
 
-      ComplianceNotifier.with(record: user, entity_id: entity.id, kind:, message:, lines:, as_of:).deliver(user)
+      ComplianceNotifier.with(record: user, entity_id: entity.id, kind:, message:, lines:, as_of:, path:).deliver(user)
     end
   end
 end

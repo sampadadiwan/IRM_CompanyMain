@@ -46,7 +46,7 @@ fields:
     description: >-
       What the deadline is: capital_call (due date), distribution (distribution date),
       obligation (side letter or portfolio investment obligation), compliance_duty (compliance duty due date),
-      register_item (compliance register item fix-by date).
+      register_item (compliance register item fix-by date; a breach an approver accepted is not a deadline until it comes back).
     sortable: false
   state:
     type: enum

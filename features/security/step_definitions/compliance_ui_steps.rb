@@ -177,3 +177,55 @@ end
 Then('the latest Growth Fund I result still exists') do
   expect(ComplianceResult.exists?(@result.id)).to be true
 end
+
+# ── Approvals (openspec/changes/compliance-trust-and-daily-use/business-rules.md — X7, X8, X9) ───────────────
+Given('Vikram may approve but cannot see {string}') do |fund_name|
+  user = cmp_user("Vikram")
+  user.extended_permissions.set(:compliance_approve)
+  user.save!
+  expect(ComplianceAccess.fund_ids(user)).not_to include(cmp_fund(fund_name).id)
+end
+
+Given('{string} asked to detach the fund agreement pack from {string}') do |user, fund_name|
+  submit = ComplianceRequestSubmit.call(user: cmp_user(user), kind: "detach", target: cmp_fund_pack(fund_name, "Horizon — fund agreement limits"),
+                                        reason: "Not needed for this fund")
+  expect(submit.error).to be_nil
+end
+
+When('I load the waiting approvals') do
+  cmp_frame_visit("approvals_waiting_frame", compliance_requests_path(status: "waiting"))
+  expect(page.status_code).to eq(200)
+end
+
+When('I open the latest compliance request by URL') do
+  visit compliance_request_path(ComplianceRequest.order(:id).last)
+end
+
+# ── Fix links and help (openspec/changes/compliance-trust-and-daily-use/business-rules.md — X13, X16) ─────────
+Given('the failing name of {string} is a loan') do |check|
+  result = cmp_item(check).last_result
+  investment = cmp[:investments].fetch("Acme Foods")
+  # Written directly: the terms don't matter here, only that the loan exists and loans are off for the fund
+  instrument = InvestmentInstrument.new(entity_id: horizon.id, portfolio_company_id: investment.portfolio_company_id, name: "Term loan", currency: "INR")
+  instrument.save!(validate: false)
+  loan = Loan.new(fund: investment.fund, entity_id: horizon.id, name: "Term loan to Acme", borrower_name: "Acme Foods", currency: "INR",
+                  portfolio_company_id: investment.portfolio_company_id, investment_instrument_id: instrument.id)
+  loan.save!(validate: false)
+  failure = { "type" => "loans", "id" => loan.id, "label" => loan.name, "text" => "₹72.00 cr" }
+  result.update_columns(subject_id: nil, working: result.working_hash.merge("failures" => [failure], "failing_count" => 1))
+end
+
+Then('who fails lists {string} without a link, because {string}') do |name, why|
+  row = find("#failing_names_table tbody tr", text: name)
+  expect(row).to have_no_css("a")
+  expect(row.find("[data-bs-title]")["data-bs-title"]).to include(why)
+end
+
+When('I request the compliance help page {string}') do |name|
+  visit compliance_help_path(name)
+end
+
+# ── Assistant lookups (X18) ───────────────────────────────────────────────────────────────
+Given('{string} works at Horizon without Compliance') do |name|
+  cmp_user!(horizon, name, viewer: false)
+end

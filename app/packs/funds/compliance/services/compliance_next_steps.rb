@@ -7,7 +7,8 @@
 class ComplianceNextSteps
   MAX_ACTIONS = 3
 
-  # kind: :link (GET), :button (button_to with method), :modal (opens a modal already on the page)
+  # kind: :link (GET), :button (button_to with method), :modal (opens a modal already on the page),
+  # :remote (loads a popup into the page's remote_modal frame)
   Action = Struct.new(:label, :path, :http_method, :kind, :target, :icon, :colour, :id, keyword_init: true)
   Panel = Struct.new(:message, :actions, :note, keyword_init: true)
 
@@ -87,6 +88,7 @@ class ComplianceNextSteps
 
     req = item.pending_explanation
     return pending_panel(req) if req
+    return Panel.new(message: t(item.review_on ? "explained" : "explained_no_date", date: item.review_on && I18n.l(item.review_on))) if item.explained?
 
     actions = []
     if item.open? && allowed?(item, :assign?)
@@ -107,13 +109,10 @@ class ComplianceNextSteps
 
   def pending_panel(req)
     eligible = ComplianceAccess.eligible_approvers(req.entity)
-    can_decide = allowed?(req, :approve?) && (req.requested_by_id != @user.id || eligible.size == 1)
-    if can_decide
+    # H8: the decision is made in the review popup, which shows what would be accepted first
+    if allowed?(req, :decide?)
       Panel.new(message: t("approve", requester: req.requested_by.full_name),
-                actions: [Action.new(label: "Approve", path: routes.approve_compliance_request_path(req), http_method: :patch, kind: :button,
-                                     icon: :approve, colour: "success", id: "next_approve"),
-                          Action.new(label: "Reject", path: routes.reject_compliance_request_path(req), http_method: :patch, kind: :button,
-                                     icon: :reject, colour: "danger", id: "next_reject")])
+                actions: [Action.new(label: "Review", path: routes.compliance_request_path(req), kind: :remote, icon: :view, colour: "success", id: "next_review")])
     else
       names = eligible.reject { |u| u.id == req.requested_by_id }.map(&:full_name).to_sentence(two_words_connector: " or ", last_word_connector: " or ")
       Panel.new(message: t("waiting", names: names.presence || "another approver"))

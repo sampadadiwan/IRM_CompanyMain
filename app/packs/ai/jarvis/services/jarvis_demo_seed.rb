@@ -90,7 +90,7 @@ class JarvisDemoSeed
   SCENARIO_BUILDERS = {
     "demo_base" => nil, "kotak_side_letter_fee" => :scenario_kotak, "nair_no_contact" => :scenario_nair, "arora_unverified_payment" => :scenario_arora,
     "arora_balance" => :scenario_arora, "iyer_bounce" => :scenario_iyer, "call5_unapproved" => :scenario_call5, "mehta_call" => :scenario_mehta,
-    "call6_unapproved" => :scenario_call6
+    "call6_unapproved" => :scenario_call6, "fund_compliance" => :scenario_compliance
   }.freeze
 
   # @param key [String] one of SCENARIO_BUILDERS
@@ -107,6 +107,8 @@ class JarvisDemoSeed
       users
       send(builder) if builder
     end
+    # After the transaction: a compliance run opens its own snapshot, which MySQL refuses inside another one
+    JarvisComplianceDemo.call(@entity, fund("Fund VII")) if key.to_s == "fund_compliance"
     true
   end
 
@@ -259,6 +261,13 @@ class JarvisDemoSeed
                                            payment_date: Date.new(2026, 12, 10), reference_no: "ARORA-0412")
     payment.save!(validate: false)
     payment.update_columns(amount_cents: 850_000_000, folio_amount_cents: 850_000_000)
+  end
+
+  # Fund VII, ₹100 crore from seven investors, two of them below ₹1 crore. JarvisComplianceDemo adds the rules and runs them
+  def scenario_compliance
+    fund_seven = fund("Fund VII")
+    { "Anil Kulkarni" => 240_000_000, "Bhavna Shah" => 230_000_000, "Chetan Rao" => 220_000_000, "Deepa Menon" => 210_000_000,
+      "Esha Kapoor" => 89_000_000, "Gita Nair" => 6_000_000, "Kavita Desai" => 5_000_000 }.each { |name, amount| commitment(fund_seven, name, amount) }
   end
 
   # Iyer Ventures: the Call 4 notice email bounced, mailbox full

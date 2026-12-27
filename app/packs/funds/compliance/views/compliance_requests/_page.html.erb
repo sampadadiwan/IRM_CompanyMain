@@ -1,0 +1,7 @@
+<%# The request's own page (opened from a notice); replaced in place once decided. Local: request %>
+<div class="card shadow-sm border-0 mb-4" id="<%= dom_id(request, :page) %>">
+  <div class="card-body">
+    <%= render "compliance_requests/review", request: %>
+    <% if policy(request).decide? %><%= render "compliance_requests/decide_form", request:, in_modal: false %><% end %>
+  </div>
+</div>

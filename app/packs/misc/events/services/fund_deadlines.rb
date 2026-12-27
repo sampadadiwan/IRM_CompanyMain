@@ -169,8 +169,10 @@ class FundDeadlines
     end
   end
 
+  # Open breaches by their fix-by date. An accepted one is not a deadline (E16 in
+  # openspec/changes/compliance-trust-and-daily-use/business-rules.md)
   def register_items(from, to)
-    relation = Pundit.policy_scope!(@user, ComplianceRegisterItem).open_items.where(fix_by: from..to)
+    relation = Pundit.policy_scope!(@user, ComplianceRegisterItem).needs_action.where(fix_by: from..to)
                      .where(fund_id: compliance_fund_ids)
                      .includes(:fund, :first_result, fund_compliance_pack: :compliance_pack_version)
     relation = relation.where(assignee_id: @user.id) if @mine

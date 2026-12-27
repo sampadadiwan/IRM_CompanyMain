@@ -14,10 +14,13 @@
       { stat: "#{s[:monitored]} of #{s[:funds]}", subtitle: "Funds monitored", colour: "info", icon: :compliance,
         tooltip: "Funds in this list with at least one rule pack attached. A fund with none is Not monitored — never shown as compliant" },
       { stat: s[:breach], subtitle: "Breaches", colour: "danger", icon: :breach, path: compliance_register_items_path,
-        tooltip: "Checks whose latest result is a breach, across the funds in this list" },
+        tooltip: "Checks that fail and still need work, across the funds in this list. Accepted ones are left out" },
       { stat: s[:needs_review], subtitle: "Needs review", colour: "info", icon: :needs_review,
         tooltip: "Checks a person must look at — e.g. a document that seems to concern another company" }
     ]
+    if s[:close].positive?
+      cards.insert(2, { stat: s[:close], subtitle: "Close to limit", colour: "info", icon: :room, tooltip: "Checks that pass but use 90% or more of a maximum" })
+    end
     if s[:could_not_check].positive?
       cards << { stat: s[:could_not_check], subtitle: "Could not check", colour: "secondary", icon: :could_not_check,
                  tooltip: "Checks that could not be computed because something is missing (an input, a rate, a date). Never counted as a pass" }
@@ -37,7 +40,7 @@
     <table class="table table-bordered dataTable action_table hover" id="compliance_funds">
       <thead>
         <tr>
-          <th class="text-col">Fund</th>
+          <th class="text-col">Fund <%= cmp_tip("Click a name to open its Compliance tab") %></th>
           <% if grid.packs.empty? %>
             <th class="text-col">Packs <%= cmp_tip("The rule packs attached to the fund, with its classification and version") %></th>
           <% else %>
@@ -45,8 +48,8 @@
               <th class="text-col"><%= p.name %> <%= cmp_tip("This fund's classification and version under #{p.name}, and that pack's latest results. — means not attached") %></th>
             <% end %>
           <% end %>
-          <th class="num-col">Open items <%= cmp_tip("Open register items for this fund — each is one breach episode") %></th>
-          <th class="action-col">Actions</th>
+          <th class="num-col">Open items <%= cmp_tip("Breaches that still need work. Accepted ones aren’t counted") %></th>
+          <th class="action-col">Actions <%= cmp_tip("Attach adds a rule pack. View opens the fund") %></th>
         </tr>
       </thead>
       <tbody>
@@ -82,6 +85,8 @@
                         <% parts = [] %>
                         <% parts << tag.span(pluralize(o["breach"], "breach"), class: "text-danger") if o["breach"].to_i.positive? %>
                         <% parts << tag.span("#{o['needs_review']} needs review", class: "text-info") if o["needs_review"].to_i.positive? %>
+                        <% parts << tag.span("#{o['close']} close to limit", class: "text-info") if o["close"].to_i.positive? %>
+                        <% parts << tag.span("#{o['explained']} explained", class: "text-secondary") if o["explained"].to_i.positive? %>
                         <% parts << tag.span("#{o['could_not_check']} could not check", class: "text-secondary") if o["could_not_check"].to_i.positive? %>
                         <%= parts.any? ? safe_join(parts, " · ") : tag.span("All #{o['pass']} pass", class: "text-success") %>
                       <% end %>
