@@ -231,7 +231,8 @@ Then("the reason is the one on the loan's Actions menu") do
   ln_sign_in("Meera")
   visit loan_path(ln_loan_of("Kaveri Logistics"))
   find("#loan_actions").click
-  expect(find("#credit_write_off_unavailable")).to have_text(@mln_answer["reasons"].first)
+  find("#credit_write_off_unavailable").hover
+  expect(page).to have_css(".tooltip", text: @mln_answer["reasons"].first)
 end
 
 Then('no loan lookup changed anything') do

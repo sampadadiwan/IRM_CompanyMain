@@ -338,7 +338,7 @@ A waiver covers one result only. If Kaveri's breach is waived to 30/06/2027 and 
 | You agree the borrower never has to pay part of it | [Restructure](#restructuring-a-loan) | Yes |
 | Everything overdue is paid | **Return to performing** | From Default yes; from Watch no |
 
-These are under **Actions** on the loan's page. One that can't be used is greyed out and says why.
+These are under **Actions** on the loan's page. One that can't be used is greyed out with a lock: rest the mouse on it to see why.
 
 **CapHive suggests; you decide**
 

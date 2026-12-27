@@ -193,7 +193,9 @@ end
 Then('Restructure is greyed out, because {string}') do |reason|
   ln_visit
   find("#loan_actions").click
-  expect(page).to have_css("#credit_restructure_unavailable", text: reason)
+  # The reason is in the tooltip, not printed inside the menu
+  find("#credit_restructure_unavailable", exact_text: "Restructure").hover
+  expect(page).to have_css(".tooltip", text: reason)
 end
 
 Then('I can only read why the restructure is not possible: {string}') { |text| expect(page).to have_css("#restructure_blocked", text:) }
