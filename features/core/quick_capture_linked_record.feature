@@ -1,6 +1,6 @@
 @core
-Feature: Quick Capture - add a task, a note or an event to the record on screen with one key — which record the item is linked to
-  Press T, N or E (or use the breadcrumb "+" Quick menu, or Ctrl+K) on any page: a small popup
+Feature: Quick Capture - add a task, a note or an event to the record on screen with one shortcut — which record the item is linked to
+  Press Alt+T, Alt+N or Alt+E (or use the breadcrumb "+" Quick menu, or Ctrl+K) on any page: a small popup
   opens, already linked to the page's record; type it, Ctrl+Enter, and you are still on the same page.
   Worked examples: openspec/changes/quick-capture-notes-tasks-events/design.md#worked-examples
 
@@ -16,7 +16,7 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
     Given my firm has the investor "Kotak LP" with a note "Met at the AGM"
     And the investor has the contact "Rahul Mehta"
     When I open the contact page of "Rahul Mehta"
-    And I press the key "n"
+    And I press the key "Alt+n"
     And I clear the linked record
     Then the popup should not say it is with "Rahul Mehta"
     When I type the quick note "Book the dentist"
@@ -47,7 +47,7 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
   # E22 — Edge case: the company page links the company itself; the message names it
   Scenario: E22 A task on my company's page
     When I open my company's page
-    And I press the key "t"
+    And I press the key "Alt+t"
     Then the quick capture popup should be linked to the company
     When I type the quick task "Renew the SEBI registration"
     And I press "Ctrl+Enter" in the popup
@@ -58,14 +58,14 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
   Scenario: H4 A capital call page links the capital call
     Given the fund has the capital call "Q3 2026 Drawdown"
     When I open the capital call's own page
-    And I press the key "t"
+    And I press the key "Alt+t"
     Then the quick capture popup should open with the chip "Q3 2026 Drawdown"
 
   # H5 — Happy path: the chip switches to the fund from the capital call's breadcrumb trail
   Scenario: H5 Switch the linked record to the fund in the breadcrumb trail
     Given the fund has the capital call "Q3 2026 Drawdown"
     When I open the capital call's own page
-    And I press the key "t"
+    And I press the key "Alt+t"
     And I change the linked record to "Alpha AIF I"
     And I type the quick task "Ask the fund accountant for the call notice"
     And I click "Add task" in the popup
@@ -85,7 +85,7 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
   # H10 — Happy path: clearing the chip saves a personal task
   Scenario: H10 Clear the link to save a task just for me
     When I visit the fund page
-    And I press the key "t"
+    And I press the key "Alt+t"
     And I clear the linked record
     Then the quick capture popup should open with the chip "Just for me"
     When I type the quick task "Book travel for the LPAC"
@@ -96,7 +96,7 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
   # E6 — Edge case: a list page has no single record, so the task is personal
   Scenario: E6 On a list page the popup is just for me
     When I open the funds list
-    And I press the key "t"
+    And I press the key "Alt+t"
     Then the quick capture popup should open with the chip "Just for me"
     When I press "Escape" in the popup
     And I open the Quick menu
@@ -106,19 +106,19 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
   Scenario: E7 A page whose record is not attachable offers the breadcrumb fund
     Given I have a task on the fund called "Old follow-up"
     When I open the page of my task on the fund
-    And I press the key "t"
+    And I press the key "Alt+t"
     Then the quick capture popup should open with the chip "Just for me"
     And the change list should offer "Alpha AIF I"
 
   # E8 — Edge case: a record's edit page links that record
   Scenario: E8 The fund edit page links the fund
     When I open the fund edit page
-    And I press the key "t"
+    And I press the key "Alt+t"
     Then the quick capture popup should open with the chip "Alpha AIF I"
 
   # E9 — Edge case: a name with HTML in it shows as text
   Scenario: E9 A record name with HTML shows as text in the chip
     Given the fund is called "<b>Bold</b> Fund"
     When I visit the fund page
-    And I press the key "t"
+    And I press the key "Alt+t"
     Then the quick capture popup should open with the chip "<b>Bold</b> Fund"

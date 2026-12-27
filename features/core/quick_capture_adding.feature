@@ -1,6 +1,6 @@
 @core
-Feature: Quick Capture - add a task, a note or an event to the record on screen with one key — adding a task, note or event
-  Press T, N or E (or use the breadcrumb "+" Quick menu, or Ctrl+K) on any page: a small popup
+Feature: Quick Capture - add a task, a note or an event to the record on screen with one shortcut — adding a task, note or event
+  Press Alt+T, Alt+N or Alt+E (or use the breadcrumb "+" Quick menu, or Ctrl+K) on any page: a small popup
   opens, already linked to the page's record; type it, Ctrl+Enter, and you are still on the same page.
   Worked examples: openspec/changes/quick-capture-notes-tasks-events/design.md#worked-examples
 
@@ -12,9 +12,9 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
     And my firm has the employee "Arjun"
 
   # H1 — Happy path: T on a fund page, Tomorrow, assigned to Arjun, Ctrl+Enter; the page is not reloaded
-  Scenario: H1 Add a task to a fund with the T key
+  Scenario: H1 Add a task to a fund with Alt+T
     When I visit the fund page
-    And I press the key "t"
+    And I press the key "Alt+t"
     Then the quick capture popup should open with the chip "Alpha AIF I"
     When I type the quick task "Chase Kotak for signed side letter"
     And I click the due chip "Tomorrow"
@@ -29,9 +29,9 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
     Then I should see the task "Chase Kotak for signed side letter"
 
   # H2 — Happy path: N on a fund page saves a note on the fund, dated today
-  Scenario: H2 Add a note to a fund with the N key
+  Scenario: H2 Add a note to a fund with Alt+N
     When I visit the fund page
-    And I press the key "n"
+    And I press the key "Alt+n"
     Then the quick capture popup should open with the chip "Alpha AIF I"
     And the "Note" tab should be open
     When I type the quick note "LPAC wants the Q3 valuation memo before the meeting"
@@ -40,10 +40,10 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
     And I should still be on that fund page
     And a note "LPAC wants the Q3 valuation memo before the meeting" dated today should be saved on "the fund"
 
-  # H6 — Happy path: pressed T but meant a note - the text moves to the Note tab
+  # H6 — Happy path: pressed Alt+T but meant a note - the text moves to the Note tab
   Scenario: H6 Switching tabs keeps what was typed
     When I visit the fund page
-    And I press the key "t"
+    And I press the key "Alt+t"
     And I type the quick task "Call Meera re LPAC"
     And I switch to the "Note" tab
     Then the "Note" tab should be open
@@ -65,7 +65,7 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
   Scenario: H20 Pick a tag from the note tags dropdown
     Given the fund has a note "Earlier LPAC prep" tagged "LPAC, Valuation"
     When I visit the fund page
-    And I press the key "n"
+    And I press the key "Alt+n"
     And I type the quick note "LPAC agenda agreed"
     And I pick the tag "LPAC" from the note tags dropdown
     Then the note tags box should read "LPAC"
@@ -76,7 +76,7 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
   # H17 — Happy path: More options on the Note tab opens the full note form linked to the fund (D11)
   Scenario: H17 More options carries a fund note to the full note form
     When I visit the fund page
-    And I press the key "n"
+    And I press the key "Alt+n"
     And I type the quick note "Waterfall question from the LP"
     And I click "More options" in the popup
     Then the full note form should open linked to "Fund · Alpha AIF I" with "Waterfall question from the LP"
@@ -84,9 +84,9 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
     Then a note "Waterfall question from the LP" dated today should be saved on "the fund"
 
   # H3 — Happy path: E on a fund page, 15:00 for one hour → 15:00–16:00 on the fund's calendar
-  Scenario: H3 Add an event to a fund with the E key
+  Scenario: H3 Add an event to a fund with Alt+E
     When I visit the fund page
-    And I press the key "e"
+    And I press the key "Alt+e"
     Then the quick capture popup should open with the chip "Alpha AIF I"
     And the "Event" tab should be open
     When I fill the quick event "LPAC call" in 6 days at "15:00"
@@ -105,22 +105,22 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
     And the "Task" tab should be open
 
   # H16 — Happy path: the keyboard shortcuts help lists the Quick add keys
-  Scenario: H16 The shortcuts help lists T, N, E, D and Ctrl+Enter
+  Scenario: H16 The shortcuts help lists Alt+T, N, E, D and Ctrl+Enter
     When I visit the fund page
     And I open the keyboard shortcuts help
-    Then the keyboard shortcuts help should list "Quick add, Add a task to this page's record, Add a note to this page's record, Add an event to this page's record, Add a document to this page's record, Save (in the Quick add popup"
+    Then the keyboard shortcuts help should list "Quick add, Alt T, Alt N, Alt E, Alt D, Add a task to this page's record, Add a note to this page's record, Add an event to this page's record, Add a document to this page's record, Save (in the Quick add popup"
 
   # H7 — Happy path: "Next week" means Monday of next week
   Scenario: H7 The Next week chip picks next Monday
     When I visit the fund page
-    And I press the key "t"
+    And I press the key "Alt+t"
     And I click the due chip "Next week"
     Then the due date field should show "next Monday"
 
   # H8 — Happy path: More options opens the full form with everything typed so far
   Scenario: H8 More options carries the text, date, assignee and record to the full task form
     When I visit the fund page
-    And I press the key "t"
+    And I press the key "Alt+t"
     And I type the quick task "Review the Q3 valuation memo"
     And I click the due chip "Tomorrow"
     And I assign the quick task to "Arjun"
@@ -132,12 +132,12 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
     Given the fund has the capital call "Q3 2026 Drawdown"
     And the fund has 5 open tasks and 0 done tasks
     When I open the capital call's own page
-    Then pressing "t" on the capital call page runs at most 40 database queries
+    Then pressing "Alt+t" on the capital call page runs at most 40 database queries
 
   # E10 — Edge case: a long task text moved to the Event tab is cut to the title's 100 characters
   Scenario: E10 Text moved to the event title is cut to 100 characters
     When I visit the fund page
-    And I press the key "t"
+    And I press the key "Alt+t"
     And I type a 140 character task
     And I switch to the "Event" tab
     Then the event title should hold its first 100 characters
@@ -145,18 +145,18 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
   # E11 — Edge case: Esc closes and discards what was typed
   Scenario: E11 Esc discards the popup
     When I visit the fund page
-    And I press the key "t"
+    And I press the key "Alt+t"
     And I type the quick task "Never mind"
     And I press "Escape" in the popup
     Then the quick capture popup should not open
-    When I press the key "t"
+    When I press the key "Alt+t"
     Then the quick capture popup should open with the chip "Alpha AIF I"
     And no task "Never mind" should be saved
 
   # E12 — Edge case: a double Ctrl+Enter saves once
   Scenario: E12 Pressing Ctrl+Enter twice saves one task
     When I visit the fund page
-    And I press the key "t"
+    And I press the key "Alt+t"
     And I type the quick task "Only once please"
     And I press "Ctrl+Enter" twice quickly in the popup
     Then the popup should close and the page should say "Task added to Alpha AIF I"
@@ -165,7 +165,7 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
   # E16 — Edge case: a task due today is not shown as delayed
   Scenario: E16 The Today chip saves a task due today
     When I visit the fund page
-    And I press the key "t"
+    And I press the key "Alt+t"
     And I type the quick task "Sign the drawdown notice"
     And I click the due chip "Today"
     And I press "Ctrl+Enter" in the popup
@@ -176,7 +176,7 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
   Scenario: X1 A view-only fund refuses the task and says how to save it instead
     Given I am signed in as an employee who can only view the fund
     When I visit the fund page
-    And I press the key "t"
+    And I press the key "Alt+t"
     And I type the quick task "Chase the custodian"
     And I press "Ctrl+Enter" in the popup
     Then the popup should stay open showing "You can view Alpha AIF I but can't add tasks to it. Pick Just for me in the Linked to menu to save it for yourself."
@@ -189,14 +189,14 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
   # X4 — Error case: empty text is refused inside the popup
   Scenario: X4 An empty task is refused
     When I visit the fund page
-    And I press the key "t"
+    And I press the key "Alt+t"
     And I press "Ctrl+Enter" in the popup
     Then the popup should stay open showing "Please type the task."
 
   # X8 — Error case: an event that ends before it starts is refused inside the popup
   Scenario: X8 An event ending before it starts is refused
     When I visit the fund page
-    And I press the key "e"
+    And I press the key "Alt+e"
     And I fill the quick event "Backwards call" in 3 days at "15:00"
     And I set the quick event to end at "14:00"
     And I click "Add event" in the popup

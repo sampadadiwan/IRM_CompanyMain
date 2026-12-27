@@ -8,7 +8,7 @@ module QuickCaptureHelper
   # A breadcrumb link to a record's own page: /funds/383, /capital_calls/412
   CRUMB_RECORD_PATH = %r{\A/([a-z_]+)/(\d+)\z}
 
-  # The tabs the popup offers, in order; each one's key is its first letter (T, N, E, D)
+  # The tabs the popup offers, in order; each one's key is Alt + its first letter (Alt+T, N, E, D)
   QUICK_CAPTURE_TABS = %w[task note event document].freeze
 
   # Each type's Bootstrap theme colour, shared by the popup's key badges, the Quick menu's key
@@ -16,17 +16,22 @@ module QuickCaptureHelper
   QUICK_CAPTURE_COLORS = { "task" => "primary", "note" => "warning", "event" => "success",
                            "document" => "info" }.freeze
 
-  # The tab's key (T, N, E, D) as a subtle pill in its type's colour; `extra` adds spacing classes.
+  # "Alt+T" - the shortcut that opens the popup on `tab` (app_palette_controller.js QUICK_CAPTURE_KEYS)
+  def quick_capture_key(tab)
+    "Alt+#{tab.first.upcase}"
+  end
+
+  # The tab's key (Alt+T, N, E, D) as a subtle pill in its type's colour; `extra` adds spacing classes.
   # Decorative only (aria-hidden) - the link/tab carries aria-keyshortcuts.
   def quick_capture_key_badge(tab, extra: "ms-1")
     # The type's colour, as a tinted pill with a matching border (like the sidebar's count pills)
     color = QUICK_CAPTURE_COLORS.fetch(tab)
-    tag.span(tab.first.upcase, aria: { hidden: true },
-                               class: "badge rounded-pill bg-#{color}-subtle text-#{color} border border-#{color}-subtle " \
-                                      "fw-normal py-0 px-2 #{extra}")
+    tag.span(quick_capture_key(tab), aria: { hidden: true },
+                                     class: "badge rounded-pill bg-#{color}-subtle text-#{color} border border-#{color}-subtle " \
+                                            "fw-normal py-0 px-2 #{extra}")
   end
 
-  # E13 — fund-side users get the Quick menu and the T key; investors keep the plain events menu
+  # E13 — fund-side users get the Quick menu and the Alt+T key; investors keep the plain events menu
   def quick_capture_available?
     current_user.present? && !current_user.curr_role_investor?
   end

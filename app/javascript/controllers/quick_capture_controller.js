@@ -80,7 +80,7 @@ export default class extends Controller {
     ;(this.editorIn(form) || this.titleIn(form) || form?.querySelector(".uppy-FileInput-btn, input[name='document[name]']"))?.focus()
   }
 
-  // H6 — show another tab; what was typed moves with the user (pressed T but meant N)
+  // H6 — show another tab; what was typed moves with the user (pressed Alt+T but meant Alt+N)
   switchTab(event) {
     const tab = event.params.tab
     if (tab === this.tabValue) return

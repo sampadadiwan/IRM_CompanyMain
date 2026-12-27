@@ -64,7 +64,7 @@ $content-loading-bars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2
   animation: content-loading-appear 0.25s 0.15s both;
 }
 
-// The + menu's Quick view and Add task / note / event (keys Q, T, N, E) open from layout frames that are empty
+// The + menu's Quick view and Add task / note / event (keys Q, Alt+T, Alt+N, Alt+E) open from layout frames that are empty
 // until the response arrives, so there was no sign the key had worked. Show the page-load tile meanwhile: the
 // frame is fetching (Turbo's `busy`) and has no popup or panel open. A save or reload inside an
 // open panel is left alone. ::before is the tile, ::after the bars on it.
