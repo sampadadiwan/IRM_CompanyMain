@@ -44,7 +44,8 @@ class PortfolioHoldingFigures
 
   Price = Struct.new(:id, :date, :cents, :source, :company_cents, keyword_init: true)
 
-  attr_reader :funds, :instruments
+  # lots: every purchase and sale read, for the lookups about single deals (PortfolioPriceCheck)
+  attr_reader :funds, :instruments, :lots
 
   # @param user [User]
   # @param fund_ids [Array<Integer>] only these funds; empty for every fund the user can see
@@ -101,6 +102,14 @@ class PortfolioHoldingFigures
     current = holdings.transform_values { |holding| price_for(holding.fund_id, holding.instrument_id, holding.company_id, date) }
     earlier = prices_before(current)
     holdings.to_h { |id, holding| [id, [current[id], (previous_price(holding, earlier[[holding.instrument_id, current[id].date]]) if current[id])]] }
+  end
+
+  # Was the holding valued in these days, by a valuation its fund accepts? A purchase made since does not undo it, though its price is newer
+  # @param days [Range<Date>]
+  def valued_in?(holding, days)
+    @valued_in ||= {}
+    @valued_in[days] ||= valuations.where(valuation_date: days).where.not(source: "cost").distinct.pluck(:investment_instrument_id, :owner_id, :source).group_by { |row| row.first(2) }
+    @valued_in[days].fetch([holding.instrument_id, holding.company_id], []).any? { |row| policy(holding.fund_id).price_sources.include?(row.last) }
   end
 
   # The price each holding was valued at on a day of its own: two reads for all of them, not two for each day

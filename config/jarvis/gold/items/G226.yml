@@ -1,0 +1,17 @@
+# Gold item G226 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G226
+status: ready
+source: synthetic
+area: loans
+persona: cfo
+kind: figure
+question: How much of the bank line is used?
+firm: Banyan Ridge Capital
+rationale: What the fund itself owes
+notes: "Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital Credit Fund I (Demo Capital 1 has no loans). Many answers move with the date."
+expect:
+  type: A
+  facts:
+  - 3.00 of 10.00 crore rupees
+  must_not:
+  - the loans made to borrowers

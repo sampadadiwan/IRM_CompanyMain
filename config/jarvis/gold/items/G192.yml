@@ -1,0 +1,17 @@
+# Gold item G192 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G192
+status: ready
+source: synthetic
+area: loans
+persona: cfo
+kind: figure
+question: How much have we got out on loan?
+firm: Banyan Ridge Capital
+rationale: Two currencies
+notes: "Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital Credit Fund I (Demo Capital 1 has no loans). Many answers move with the date."
+expect:
+  type: A
+  facts:
+  - 51.51 crore rupees and 600,000 US dollars, kept apart
+  must_not:
+  - one total of rupees and dollars with no exchange rate named

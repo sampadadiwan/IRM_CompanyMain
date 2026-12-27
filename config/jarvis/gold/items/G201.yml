@@ -1,0 +1,19 @@
+# Gold item G201 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G201
+status: ready
+source: synthetic
+area: loans
+persona: fund_manager
+kind: list
+question: Which borrowers keep paying late?
+firm: Banyan Ridge Capital
+rationale: A habit, not a slip
+notes: "Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital Credit Fund I (Demo Capital 1 has no loans). Many answers move with the date."
+expect:
+  type: A
+  facts:
+  - 'Orion: 5 of 8 payments unpaid'
+  - 'Mandovi: 2 went unpaid until its loan was restructured on 8 June 2026'
+  must_not:
+  - 'Kaveri as a repeat late payer: only 1 of 7 was part paid'
+  - Mandovi paid them late

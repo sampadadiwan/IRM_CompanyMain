@@ -1,0 +1,15 @@
+# Gold item G261 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G261
+status: ready
+source: synthetic
+area: holdings
+persona: cfo
+kind: figure
+question: What exchange rate is Aster valued at?
+firm: Demo Capital 1
+rationale: Which rate, from which day
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - 88.04 rupees to the dollar, from 1 December 2026

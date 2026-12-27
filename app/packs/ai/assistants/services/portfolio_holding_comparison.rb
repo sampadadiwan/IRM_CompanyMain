@@ -29,12 +29,16 @@ class PortfolioHoldingComparison
   # Columns that are money in the row's currency, and in the instrument's: the Jarvis runner writes them as money
   MONEY = %w[unrealized_gain_from_price unrealized_gain_from_currency still_held_cost still_held_value invested cost_of_remaining fmv realized_gain unrealized_gain total_gain sale_proceeds cost_of_sold price_effect currency_effect realized_price_effect
              realized_currency_effect opening_value purchases converted_in converted_out value_change closing_value total_change converted_cost what_if_value what_if_change
-             income_received total_gain_with_income planned_purchases planned_sales cost_after value_after].freeze
-  INSTRUMENT_MONEY = %w[value_in_instrument_currency average_cost_per_unit price_per_unit previous_price company_valuation].freeze
+             income_received total_gain_with_income planned_purchases planned_sales cost_after value_after change_since_date_before].freeze
+  INSTRUMENT_MONEY = %w[value_in_instrument_currency average_cost_per_unit price_per_unit previous_price company_valuation
+                        deal_price valued_at_before valued_at_after valued_at_latest].freeze
   TOTAL = "total"
   # Where the total is named: the column the rows are named by
   TOTAL_IN = { "fund" => :fund, "sector" => :sector }.freeze
   DEFAULT_ROWS = 50
+  # For another service that cuts the list itself (PortfolioHoldingHistory); never something a caller of the lookup can pass
+  EVERY_ROW = :every_row
+  MOST_ROWS = PortfolioHoldingFigures::MAX_LOTS
   # Funds named on a row that spans several
   MAX_NAMED = 3
   IRR_NAMES = { "holding" => %w[AggregatePortfolioInvestment IRR], "company" => %w[Investor IRR], "fund" => ["Fund", "Gross Portfolio IRR"] }.freeze
@@ -54,9 +58,17 @@ class PortfolioHoldingComparison
     def fund_ids = holdings.map(&:fund_id).uniq
   end
 
+  # 3, "3" and 3.0 are all three: JSON does not tell them apart. 3.5 and "three" are not whole numbers
+  def self.whole(given)
+    number = Float(given.to_s, exception: false)
+    number.to_i if number&.finite? && number == number.to_i
+  end
+
   def initialize(user:, view: nil, by: nil, fund_ids: nil, portfolio_company_ids: nil, sector: nil, status: nil, as_of: nil, from: nil, sort: nil, limit: nil,
-                 price_older_than_months: nil, what_if_change_percent: nil, what_if_multiple: nil)
+                 price_older_than_months: nil, what_if_change_percent: nil, what_if_multiple: nil, figures: nil)
     @user = user
+    # Read once by PortfolioHoldingHistory for the same funds, and used for each of its days
+    @figures = figures
     @view = view.presence || "returns"
     @by = by.presence || "holding"
     @given = { fund_ids:, portfolio_company_ids:, limit:, price_older_than_months:, what_if_change_percent:, what_if_multiple: }
@@ -75,8 +87,7 @@ class PortfolioHoldingComparison
     read_numbers
     check_dates
     check_combination
-    figures = PriceResolver.with_cache { PortfolioHoldingFigures.new(user: @user, fund_ids: @fund_ids) }
-    @figures = figures
+    figures = @figures ||= PriceResolver.with_cache { PortfolioHoldingFigures.new(user: @user, fund_ids: @fund_ids) }
     check_found
     groups = grouped(figures.holdings.values.select { |holding| asked_for?(holding) })
     rows = groups.filter_map { |group| row(group) if shown?(group) }
@@ -108,7 +119,7 @@ class PortfolioHoldingComparison
   def read_numbers
     @fund_ids = ids(:fund_ids)
     @company_ids = ids(:portfolio_company_ids)
-    @limit = (whole_number(:limit, 1) || DEFAULT_ROWS).clamp(1, 200)
+    @limit = @given[:limit] == EVERY_ROW ? MOST_ROWS : (whole_number(:limit, 1) || DEFAULT_ROWS).clamp(1, 200)
     @older_than = whole_number(:price_older_than_months, 1)
     @what_if_percent = decimal(:what_if_change_percent)
     @what_if_multiple = decimal(:what_if_multiple)
@@ -126,11 +137,7 @@ class PortfolioHoldingComparison
     number && number >= least ? number : raise(Refused, "#{name} must be a whole number from #{least}.")
   end
 
-  # 3, "3" and 3.0 are all three: JSON does not tell them apart. 3.5 and "three" are not whole numbers
-  def whole(given)
-    number = Float(given.to_s, exception: false)
-    number.to_i if number&.finite? && number == number.to_i
-  end
+  def whole(given) = self.class.whole(given)
 
   def decimal(name)
     given = @given[name]

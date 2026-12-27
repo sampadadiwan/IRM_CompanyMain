@@ -39,19 +39,19 @@ class CapTableReading
     [*ordered(groups.map { |same| row(same, lines) }), total(lines)]
   end
 
-  private
-
-  def table = @table ||= GenerateHorizontalCapTable.call(params: { portfolio_company_id: @company.id })[:model]
-
   # In the screen's order: investment rounds by date, then uploads as they came
   def rounds = table[:funding_rounds]
 
   # The last column of the screen
-  def latest_lines
+  def latest_lines = lines_as_at(rounds.last)
+
+  # One column of the screen: who held what once that round was done
+  # @return [Array<Line>]
+  def lines_as_at(round)
     names = table[:investors_by_category].values.flatten.index_by { |holder| [holder.category, holder.investor_name] }
     table[:table_data].flat_map do |category, holders|
       holders.filter_map do |name, cells|
-        cell = cells[rounds.last]
+        cell = cells[round]
         next unless cell
 
         # A cell an upload wrote over keeps the unrounded share of the line it replaced: the share on screen is the right one
@@ -61,6 +61,13 @@ class CapTableReading
       end
     end
   end
+
+  # Whether that column has units, or only percentages typed in on upload
+  def units_in?(round) = !!table.dig(:round_data, round, :fully_diluted_is_quantity)
+
+  private
+
+  def table = @table ||= GenerateHorizontalCapTable.call(params: { portfolio_company_id: @company.id })[:model]
 
   # By holder, category and instrument, as the screens group it: by fewer, an upload keeps only the last line of each group
   def lines_of(names)

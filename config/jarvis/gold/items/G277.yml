@@ -1,0 +1,16 @@
+# Gold item G277 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G277
+status: ready
+source: synthetic
+area: holdings
+persona: investment_officer
+kind: list
+question: Who are Kirana's biggest shareholders?
+firm: Demo Capital 1
+rationale: Who has a say
+notes: "Answer worked out on 27 December 2026 from the cap tables designed for Kirana and CareFirst (rake irm:seed_demo_entity ONLY=cap_tables). They must be in the demo data before this is asked."
+expect:
+  type: A
+  facts:
+  - the two founders, 53.78% together
+  - Palm Grove Capital 12.23% and Neem Tree Seed Fund 11.06%

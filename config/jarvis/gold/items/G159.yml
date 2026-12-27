@@ -1,0 +1,16 @@
+# Gold item G159 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G159
+status: ready
+source: synthetic
+area: calls
+persona: operations
+kind: list
+question: Did anyone overpay?
+firm: Demo Capital 1
+rationale: Money that may have to go back
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - Seshadri Family Trust and Nilgiri Holdings, 1.2 lakh rupees each on Call 3
+  - Vikram Bose, 3,360 rupees on Call 5

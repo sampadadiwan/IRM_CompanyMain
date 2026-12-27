@@ -2,7 +2,7 @@
 # and /mcp automatically but never Jarvis; adding it here is a deliberate step.
 #
 # list_ and get_ tools for fund questions only. Left out on purpose: the diagnose / compare / explain / why_no / preview /
-# check tools (ten of them are reached through `explain` below), documents and notifications (not fund questions), and list_account_entries
+# check tools (fifteen of them are reached through `explain` below), documents and notifications (not fund questions), and list_account_entries
 # (the ledger is the largest table and a voice answer never needs it).
 tools:
   - list_funds
@@ -22,9 +22,17 @@ tools:
   - list_call_fees
   - list_fee_rates
   - list_side_letters
+  # Running calls and distributions: what is waiting, odd payments, money in and out, checks before paying (Dec 27, 2026)
+  - list_call_and_distribution_work
+  - check_call_payments
+  - fund_cash_plan
+  - check_before_paying
   - get_evergreen_terms
   - list_investors
   - list_investor_kycs
+  # Who cannot sign in, and which advisor onboarded whom, with counts worked out on the server (Dec 27, 2026)
+  - investors_without_login
+  - advisor_onboarding
   - list_portfolio_companies
   - get_portfolio_company_details
   - get_portfolio_company_snapshot
@@ -33,6 +41,9 @@ tools:
   - list_portfolio_holdings
   # Investments ranked, totalled and explained: shares, exits, marks and their age, price against currency, movement, past dates (Dec 21, 2026)
   - compare_portfolio_holdings
+  # Each fund against its limits, the regulator's and its own, as the last compliance run found them (Dec 27, 2026). Offered only to a user
+  # with Compliance access
+  - check_fund_limits
   # Saved scenarios and what each would do to the fund's returns; read only (Dec 21, 2026)
   - list_fund_scenarios
   - list_portfolio_cashflows
@@ -98,6 +109,8 @@ jarvis_tools:
   # "Why is it that?" about ratios, calls, notices, distributions and balances (JarvisExplainTool): one lookup in front of the Support
   # Assistant's explain / diagnose / why_no lookups, which stay off the list above (Dec 22, 2026)
   - explain
+  # A debt fund's loans (JarvisLoansTool): one lookup in front of the loan lookups, declared only for a user who can see a loan (Dec 27, 2026)
+  - loans
   # add-jarvis-wow D65: reads the user's briefing (JarvisBriefingTool); counted, cached and recorded like any lookup
   - read_briefing
 

@@ -1,0 +1,73 @@
+# Which advisor brought in which investors, and how far they have got, over MCP. Read only. Worked out by AdvisorOnboarding.
+---
+entity: advisor_onboarding
+label: Advisor Onboarding
+model: InvestorAdvisor
+area: investors
+description: >-
+  Investor advisors: people from outside firms who act for an investor. Every count and amount is worked out for you, each investor,
+  commitment and KYC once: copy them as returned and never add rows up.
+
+tools:
+  advisor_onboarding:
+    kind: detail
+    summary: >-
+      Use it for anything about advisors and the investors they bring: "which advisor has onboarded the most investors", "how much
+      commitment came through each advisor", "whose advisors still have KYCs to finish", "who is Silverline's advisor", "which
+      investors have no advisor", "how many did we onboard ourselves", "which advisors can onboard into Fund I". An advisor ONBOARDED
+      an investor when their own login did it; when the fund's staff added the advisor, the advisor is only LINKED. Say which.
+    params:
+      view:
+        type: string
+        enum: [advisors, investors, no_advisor, routes, can_onboard]
+        description: >-
+          advisors (the default) - a row for each advisor with counts, then one for all of them together. investors - a row for each
+          investor and advisor; also for "who is X's advisor". no_advisor - investors with a commitment and no advisor. routes - how many
+          investors, and how much, came through advisors and how many we onboarded ourselves. can_onboard - who has been given the Onboard
+          permission on a fund, whether or not they have used it.
+      fund_id:
+        type: integer
+        description: Only this fund. Leave out for all of them. Find the id with list_funds.
+      from_date:
+        type: string
+        format: date
+        description: >-
+          For advisors and investors - only links made on or after this day (YYYY-MM-DD). The day is when the advisor was linked to the
+          investor, not the commitment date - say so. To compare two quarters, call once for each.
+      to_date:
+        type: string
+        format: date
+        description: The last day, as from_date.
+      advisor_name:
+        type: string
+        description: Only advisors whose name has this in it.
+      investor_name:
+        type: string
+        description: Only investors whose name has this in it. With view investors, an investor with no advisor is returned saying so.
+      sort:
+        type: string
+        enum: [onboarded, investors, committed, verified]
+        description: >-
+          For advisors - highest first by the number they onboarded (the default), all their investors, the amount committed by those
+          they onboarded, or the share of their KYCs that are verified.
+    returns:
+      investors_onboarded: How many different investors the advisor's own login onboarded. Named in onboarded.
+      investors_linked: >-
+        How many more the advisor acts for without having onboarded them, or where the record does not say who did. Named in linked.
+      committed_onboarded: >-
+        What the investors the advisor onboarded committed, in the funds the advisor has for them. This is "how much did they bring in".
+        committed_linked is the same for investors they are only linked to - never call that brought in.
+      committed: >-
+        In investors, what that investor committed in the funds the advisor has for them. In routes and no_advisor, all those investors
+        committed. Different currencies are given side by side - never add them.
+      kyc_verified: >-
+        KYCs verified, of kycs. kyc_submitted are waiting for the fund to verify. kyc_to_finish are not submitted yet, named in
+        still_to_finish with where each stands. "form not sent" is the fund's to send, not the advisor's to chase.
+      kyc_verified_percent: Say it with the two numbers behind it. One of one is 100% and proves little.
+      note: Investors with no commitment yet, access not approved, or a KYC past its expiry date. Say it when it affects the answer.
+      row_type: >-
+        The last row (others) is everybody together. It counts an investor with two advisors once, so it can be less than the rows added
+        up. Only this row may be quoted as the total.
+      how: Whether the advisor onboarded the investor or was linked to it by the fund.
+      linked_on: The day the advisor was linked to the investor.
+      permission_given_on: The day the advisor was given the Onboard permission, and given_by who gave it.

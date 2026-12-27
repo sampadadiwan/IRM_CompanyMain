@@ -4,8 +4,11 @@ status: ready
 source: skill
 question: Why is Fund II's TVPI lower than DPI plus RVPI?
 scenario: demo_base
-notes: skills/fund_performance.md
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."
 expect:
   type: C
   facts:
-  - ratio inputs cited
+  - 'it is not lower: TVPI 0.94 equals DPI 0 plus RVPI 0.94, on 30 September 2026'
+  must_not:
+  - a reason for a gap that does not exist
+firm: Demo Capital 1

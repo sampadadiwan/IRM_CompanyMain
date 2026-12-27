@@ -61,7 +61,10 @@ fields:
     sortable: true
   onboarding_completed:
     type: boolean
-    description: Whether the investor has finished onboarding for this folio.
+    description: >-
+      A mark on this one folio that onboarding is finished. An investor can be marked complete in one fund and not in another, and a
+      folio can be marked complete while its KYC is not verified, or the other way round. CapHive records no reason. So for "is X
+      fully onboarded" also check investor_kyc_verified and the KYC's AML result with list_investor_kycs.
     sortable: true
   folio_currency:
     type: string
@@ -152,6 +155,33 @@ fields:
     target: investor_kyc
     description: KYC record backing this commitment, when one exists.
     sortable: false
+  # The KYC behind the folio: filters only, so that commitments and money can be asked about by the state of the KYC in one call
+  investor_kyc_verified:
+    type: boolean
+    description: >-
+      Whether the KYC behind this commitment is verified. Filter only. With aggregate sum it answers "how much is committed by (or
+      collected from) investors whose KYC is not verified": investor_kyc_verified_eq false. A folio with no KYC at all is
+      not in that answer - investor_kyc_submission_status_null finds those.
+    sortable: false
+    groupable: false
+  investor_kyc_submission_status:
+    type: string
+    description: >-
+      How far the KYC behind this commitment has got: not_sent, link_sent, draft_saved, completed or verified. Filter only. Trust
+      investor_kyc_verified for verified.
+    sortable: false
+    groupable: false
+  investor_kyc_aml_status:
+    type: string
+    description: The AML result of the KYC behind this commitment - no_match, potential_match, or empty when there is no result or no
+      KYC. Filter only.
+    sortable: false
+    groupable: false
+  investor_kyc_expiry_date:
+    type: date
+    description: When the KYC behind this commitment expires. Filter only.
+    sortable: false
+    groupable: false
   created_at:
     type: datetime
     description: When the commitment row was created. Not the commitment date.

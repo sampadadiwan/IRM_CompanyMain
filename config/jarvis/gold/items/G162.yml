@@ -1,0 +1,20 @@
+# Gold item G162 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G162
+status: ready
+source: synthetic
+area: calls
+persona: operations
+kind: list
+question: Who paid but has no units?
+firm: Demo Capital 1
+rationale: Units are the last step and easily forgotten
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - Iyer Family Office on Call 5, whose payment is not verified
+  - Anita Desai, 0.25 crore rupees on the 1 January settlement, which is not processed
+    yet
+  must_not:
+  - Nilgiri, whose units for Calls 1 to 4 came with a transfer
+  - Malhotra or Vridhi for Call 5, who have not paid

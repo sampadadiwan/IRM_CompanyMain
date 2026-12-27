@@ -72,6 +72,8 @@ end
 
 Given("the gold folder holds the 30 seed items") do
   gold_folder(JarvisSlowBrainSteps::SEED_IDS)
+  # Some of the real files are drafts (their answers moved to Demo Capital 1); these scenarios need all 30 copies ready
+  JarvisSlowBrainSteps::SEED_IDS.each { |id| gold_set_status(id, "ready") }
 end
 
 Given("the gold folder holds the items {string}") do |ids|

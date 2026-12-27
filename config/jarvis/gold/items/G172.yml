@@ -1,0 +1,17 @@
+# Gold item G172 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G172
+status: ready
+source: synthetic
+area: distributions
+persona: operations
+kind: list
+question: Has anyone's bank account been verified?
+firm: Demo Capital 1
+rationale: Having a number is not having it checked
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - none of the 18 KYCs is marked bank verified
+  must_not:
+  - 16 are verified

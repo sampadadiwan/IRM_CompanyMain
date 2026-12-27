@@ -1,0 +1,17 @@
+# Gold item G224 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G224
+status: ready
+source: synthetic
+area: loans
+persona: cfo
+kind: list
+question: When do our loans mature?
+firm: Banyan Ridge Capital
+rationale: All in one year
+notes: "Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital Credit Fund I (Demo Capital 1 has no loans). Many answers move with the date."
+expect:
+  type: A
+  facts:
+  - the 7 loans already lent all mature in 2028, from February to October
+  must_not:
+  - Sarayu's or Palar's 2030 as loans already lent

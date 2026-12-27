@@ -4,8 +4,12 @@ status: ready
 source: skill
 question: Why is the Word template for the call notice showing a missing field?
 scenario: demo_base
-notes: skills/document_templates.md
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Demo Capital 1 has none of these records, so this only tests that no cause is invented."
 expect:
   type: C
   facts:
-  - merge field named by the template check
+  - no call notice template is on record
+  - asks which template is meant
+  must_not:
+  - a named missing field
+firm: Demo Capital 1

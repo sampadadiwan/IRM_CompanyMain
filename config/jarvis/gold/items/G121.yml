@@ -1,0 +1,21 @@
+# Gold item G121 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G121
+status: ready
+source: synthetic
+area: onboarding
+persona: operations
+kind: trap
+question: Who hasn't signed their agreement?
+firm: Demo Capital 1
+rationale: No agreement is on record, which is not the same as unsigned
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."
+expect:
+  type: A
+  facts:
+  - 'it cannot be told: no commitment agreement is on record and nothing was sent
+    for e-signature'
+  - the only commitment documents are two side letters, for Bharat Pension Trust and
+    Vridhi Insurance
+  must_not:
+  - everyone has signed
+  - nobody has signed

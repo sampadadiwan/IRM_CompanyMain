@@ -4,8 +4,12 @@ status: ready
 source: faq
 question: Show me every commitment above ₹5 crore in Fund II.
 scenario: demo_base
-notes: capital_commitments_user_guide
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."
 expect:
   type: A
   facts:
-  - commitments over ₹5,00,00,000.00
+  - 'all four: Bharat Pension Trust 80, Vridhi Insurance 60, Silverline 50 and Banyan
+    Ridge 10 crore rupees'
+  must_not:
+  - commitments in Fund I
+firm: Demo Capital 1

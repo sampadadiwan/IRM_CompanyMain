@@ -1,6 +1,6 @@
 # Gold item G55 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
 id: G55
-status: draft
+status: ready
 source: synthetic
 area: kpis
 persona: analyst
@@ -8,7 +8,7 @@ kind: list
 question: Which KPIs does Meridian send us, and what's missing?
 firm: Demo Capital 1
 rationale: Coverage of one company's submission
-notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+notes: "Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1."
 expect:
   type: A
   facts:

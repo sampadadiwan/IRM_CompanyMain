@@ -36,9 +36,11 @@ class JarvisToolRunner
                        "The user has been told in this conversation that the currency is not recorded: do not say it again unless they ask."
   HOLDING_MONEY = %w[invested cost_of_remaining fmv unrealized_gain realized_gain sale_proceeds portfolio_income].freeze
   PORTFOLIO_REVIEWS = %w[companies_needing_attention compare_value_with_trading company_submissions check_papers_against_kpis promises_and_results
-                         explain_margin_change prepare_board_meeting value_by_kpi_result board_requests compare_kpi_against_kpi].freeze
+                         explain_margin_change prepare_board_meeting value_by_kpi_result board_requests compare_kpi_against_kpi advisor_onboarding
+                         list_call_and_distribution_work check_call_payments fund_cash_plan check_before_paying check_fund_limits].freeze
   WORDED = %w[companies_needing_attention find_in_company_documents company_submissions check_papers_against_kpis promises_and_results explain_margin_change
-              prepare_board_meeting list_notes value_by_kpi_result board_requests compare_kpi_against_kpi].freeze
+              prepare_board_meeting list_notes value_by_kpi_result board_requests compare_kpi_against_kpi
+              list_call_and_distribution_work check_call_payments fund_cash_plan check_fund_limits].freeze
   SNAPSHOT_MONEY = %w[money_paid fmv unrealized_gain sale_proceeds].freeze
   # The figures of a KPI row that are in the KPI's own unit
   KPI_AMOUNTS = %w[value compared_value change_amount change_per_month].freeze
@@ -47,7 +49,10 @@ class JarvisToolRunner
   SUBMISSION_SCREEN_ONLY = %w[view_link paper_links row_type].freeze
   # Lookups whose rows are each about a period, which must be said
   BY_PERIOD = %w[company_submissions check_papers_against_kpis promises_and_results explain_margin_change prepare_board_meeting compare_kpi_against_kpi].freeze
-  HOLDING_SCREEN_ONLY = %w[view_link as_of average_cost_per_unit_spoken price_per_unit_spoken previous_price_spoken].freeze
+  HOLDING_SCREEN_ONLY = %w[view_link as_of average_cost_per_unit_spoken price_per_unit_spoken previous_price_spoken
+                           deal_price_spoken valued_at_before_spoken valued_at_after_spoken valued_at_latest_spoken].freeze
+  # get_cap_table, view new_round: the round's money, in the cap table's currency
+  ROUND_MONEY = %w[amount_to_keep_share raise_amount pre_money post_money price_per_unit].freeze
   # Money columns that say how big a row is, most telling first
   SIZE_COLUMNS = %w[outstanding overdue due_amount committed_amount call_amount amount fmv total net_payable collected_amount].freeze
   NAME_COLUMNS = %w[investor investor_name portfolio_company group_name name full_name title folio_id].freeze
@@ -480,6 +485,7 @@ class JarvisToolRunner
   def with_compared_money(data)
     # A company's whole valuation is in its instrument's currency
     return data.map { |row| row.merge(money_columns(row, %w[company_valuation], row["instrument_currency"])) } if @name == "compare_value_with_trading" && data.is_a?(Array)
+    return data.map { |row| row["currency"].present? ? row.merge(money_columns(row, ROUND_MONEY, row["currency"])) : row } if @name == "get_cap_table" && data.is_a?(Array)
     return data unless compared_holdings? && data.is_a?(Array)
 
     data.map do |row|

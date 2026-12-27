@@ -186,12 +186,18 @@ class JarvisToolDeclarations
                  "dates (fund_id, name); call_amount = why an investor was called that amount; missing_from_call = why an investor is not in a call; notice = whether an " \
                  "investor's notice went out and what stopped it; distribution_amount = why an investor is paid that amount, gross to net; missing_from_distribution = why " \
                  "an investor has no payment; investor_balance = what makes up one commitment's called, collected and uncalled; capital_call or capital_distribution = what " \
-                 "is done, what is left and what blocks it. Ids come from a lookup, never a guess. Say the reason it returns; if it returns none, say the records do not give one.",
+                 "is done, what is left and what blocks it; missing_units or units_not_redeemed = why an investor has none; call_preview = what each investor would be " \
+                 "called if a call were made (fund_id, percentage or amount); distribution_preview = what each would be paid (fund_id, income); approval = who approved " \
+                 "a call or distribution, and when. A preview saves nothing. Ids come from a lookup, never a guess. Say the reason it returns; if it returns none, say the records do not give one.",
     parameters: {
       type: "object",
       properties: {
         about: { type: "string", description: "What to explain" },
-        fund_id: { type: "integer", description: "fund_ratio, ratio_change: the fund" },
+        fund_id: { type: "integer", description: "fund_ratio, ratio_change and the previews: the fund" },
+        percentage: { type: "number", description: "call_preview: percent of commitments to call, e.g. 10" },
+        amount: { type: "number", description: "call_preview: the whole amount to call, instead of a percentage, in full (100000000, not 10 crore)" },
+        income: { type: "number", description: "distribution_preview: the income to pay out, in full" },
+        face_value_for_redemption: { type: "number", description: "distribution_preview: capital to give back by redeeming units, in full" },
         name: { type: "string", description: "fund_ratio, ratio_change: the ratio, e.g. TVPI or IRR" },
         end_date: { type: "string", description: "fund_ratio: the as-of date, YYYY-MM-DD. Left out, the latest" },
         from_date: { type: "string", description: "ratio_change: the earlier date, YYYY-MM-DD. Left out, the one before the latest" },

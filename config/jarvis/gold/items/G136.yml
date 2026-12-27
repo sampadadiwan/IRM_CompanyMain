@@ -1,0 +1,20 @@
+# Gold item G136 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G136
+status: ready
+source: synthetic
+area: onboarding
+persona: operations
+kind: how_to
+question: How do I stop an advisor onboarding into our fund, and what happens to their
+  investors?
+firm: Demo Capital 1
+rationale: The worry before pressing the button
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."
+expect:
+  type: B
+  facts:
+  - on the fund, open Onboarding Partners and click Remove Onboard
+  - the investors already onboarded stay with the advisor
+  - the advisor can onboard no more into that fund
+  must_not:
+  - the investors or their commitments are removed

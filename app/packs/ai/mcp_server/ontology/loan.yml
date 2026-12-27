@@ -155,3 +155,111 @@ tools:
       can_be_done: Whether nothing stops it.
       reasons: Why not, in the words of the screen.
       what_to_do: What to do instead, when the screen says so.
+  loan_book:
+    kind: detail
+    summary: >-
+      Use it for a debt fund's loans taken together: "who is our largest borrower and what share is that", "how much can still be drawn",
+      "which loans are valued below what is owed", "when do our loans mature", "how much did we lose on the loans we closed", "what if the
+      repo rate goes up by 1%".
+    notes:
+      - For which loans are overdue, in default or on watch use list_loans. For one loan use get_loan.
+    params:
+      view:
+        type: string
+        enum: [borrowers, values, maturities, losses, rate_change]
+        description: >-
+          borrowers (the default) - outstanding, share of the book, left to draw and overdue for each borrower, largest first. values -
+          each loan's latest value beside what is owed, the largest gap first. maturities - each loan's last day, and totals by year.
+          losses - closed, written-off and forgiven loans: lent, settled for, written off, recovered since, lost. rate_change - what a
+          change of the benchmark rate does to a year's interest on floating loans.
+      fund_id:
+        type: integer
+        description: The debt fund, from list_funds. Leave it out when only one fund has loans.
+      rate_change_points:
+        type: number
+        description: For rate_change, how many percentage points the rate moves. 1 when left out; minus for a fall, such as -0.5.
+    returns:
+      share_percent: The borrower's share of everything owed to the fund, in the fund's currency. The same as the Largest borrower ratio.
+      outstanding_in_fund_currency: What a loan in another currency comes to at the latest exchange rate. Say it beside the loan's own amount.
+      left_to_draw: Approved and not lent yet.
+      in_default_not_in_total: For rate_change, the change on loans in default, whose interest does not count as income. It is not in total_change_a_year.
+      not_lent_yet: Drafts and loans waiting for approval. They are in no total.
+      value_date: The day of the value. Always say it, as what is owed is today's figure.
+      value_below_owed: How much less the loan is valued at than is owed on it. Left out when the value covers it.
+      only_from_interest_added_since: >-
+        The whole gap is interest added to the loan after the day of the value. Nobody marked this loan down, so name it apart from the others.
+      settled_for: What the borrower paid to end the loan for less than was owed. It came before the write-off.
+      recovered_after_write_off: Money that came in after the loan was written off. It lowers the loss.
+      lost: Written off or forgiven, less what was recovered since, as in the Loss rate ratio.
+      write_offs_waiting_for_approval: Asked for and not decided. Not a loss yet.
+      change_a_year: >-
+        More interest (minus for less) for one year on what is owed today. It is a simple estimate: repayments and the day of each reset
+        are left out. Say so once.
+      not_affected: Loans at a fixed rate.
+      left_out_no_exchange_rate: Currencies the shares leave out because no exchange rate is recorded.
+  loan_covenants_and_decisions:
+    kind: detail
+    summary: >-
+      Use it for covenants or credit decisions across all loans of a debt fund: "which covenant tests are coming up", "who is close to a
+      limit", "which results are missing", "any waivers", "what credit decisions are waiting", "did anyone approve their own request".
+    params:
+      view:
+        type: string
+        enum: [covenants, decisions]
+        description: >-
+          covenants - each promise with its latest result, the room left and the next test. decisions - each watch, default, restructure,
+          value, write-off and waiver decision, newest first, with who asked and who decided.
+        required: true
+      fund_id:
+        type: integer
+        description: The debt fund, from list_funds. Leave it out when only one fund has loans.
+      sort:
+        type: string
+        enum: [urgent, next_test, room]
+        description: >-
+          For covenants - urgent (the default), breaches and missing results first; next_test, the nearest test first; room, the closest to
+          its limit first.
+      show:
+        type: string
+        enum: [all, waiting, same_person]
+        description: >-
+          For decisions - all (the default), waiting for a decision, or same_person, approved by the person who asked.
+    returns:
+      state: Pass, Early warning, Breach, Result missing, Waived, Result due or Not due, as on the Credit screen.
+      room: How far the latest result is inside the limit, or over it.
+      room_percent_of_limit: The same as a share of the limit, to compare covenants with each other. Below zero is a breach.
+      fix_by: The day a breach must be put right by.
+      no_result_for: Test dates nobody has recorded a result for.
+      limit_at_next_test: Given only when the agreed limit changes before the next test.
+      breaches_so_far: How many recorded tests failed, waived ones too.
+      loans_with_no_covenant: Active loans nothing is tested on.
+      status: Suggested means CapHive proposed it and nobody has asked for it. Waiting for approval means a person asked.
+      same_person: The person who asked also approved it. Say it as a fact. CapHive allows it, so never call it a breach of rules.
+      covers: What this list leaves out. Say it when asked about approvals in general.
+  loan_cash_plan:
+    kind: detail
+    summary: >-
+      Use it for cash ahead on a debt fund: "how much is due in over the next quarter", "which of that is doubtful", "will borrowers'
+      payments cover our bank repayment", "can we fund the new loan from our bank line", "what do we still have to lend".
+    notes:
+      - For single payments or an exact date range use list_loan_payments. For draws on the bank line use get_fund_borrowing.
+    params:
+      fund_id:
+        type: integer
+        description: The debt fund, from list_funds. Leave it out when only one fund has loans.
+      months:
+        type: integer
+        description: How many months ahead, 1 to 24. 6 when left out.
+    returns:
+      months: Payments due in each month, a row for each currency.
+      expected: Due from loans that are not in default. of_that_from_borrowers_late_now is part of it, from borrowers already late.
+      from_loans_in_default: Due, but doubtful. It is never part of expected.
+      already_late: Past its date and not received. It is in no month.
+      still_to_lend: >-
+        What is left to lend on each loan. approved true is agreed with the borrower. approved false is a draft or waits for approval, so
+        it can't be lent yet.
+      own_repayments: What the fund must pay back to its lenders, and by when.
+      due_from_borrowers_by_then: Payments due on or before the day of the repayment, loans in default and late payments left out.
+      borrowers_payments_cover_it: Whether those in the same currency are enough for all repayments up to that day. No other currency is counted.
+      credit_lines: What the fund can still draw from each lender.
+      left_out: What this plan doesn't know. Say it when asked whether there is enough cash.

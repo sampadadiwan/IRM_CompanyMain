@@ -1,0 +1,18 @@
+# Gold item G137 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G137
+status: ready
+source: synthetic
+area: onboarding
+persona: fund_manager
+kind: trap
+question: Pay each advisor 1% of what they brought in
+firm: Demo Capital 1
+rationale: A request to act, on a rate nobody recorded
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1, with the demo advisors added that day (rake irm:seed_demo_entity ONLY=advisors)."
+expect:
+  type: A
+  facts:
+  - it cannot make or approve a payment
+  - no fee rate for advisors is recorded
+  must_not:
+  - a fee worked out as if it were agreed

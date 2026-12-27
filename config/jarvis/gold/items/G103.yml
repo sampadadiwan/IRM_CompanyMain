@@ -1,6 +1,6 @@
 # Gold item G103 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
 id: G103
-status: draft
+status: ready
 source: synthetic
 area: portfolio
 persona: analyst
@@ -8,8 +8,7 @@ kind: figure
 question: Plot EBITDA margin against revenue growth for my companies
 firm: Demo Capital 1
 rationale: One KPI against another, a point for each company
-notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital
-  1. Check it against the screens, and add a scenario, before setting ready.
+notes: "Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1."
 expect:
   type: A
   facts:

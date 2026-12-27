@@ -36,6 +36,9 @@ module JarvisPageContext
 
   # @return [Array<String>] how to narrow each allowlisted tool to the record, or the sentence saying there is none
   def hint_lines(ref)
+    # The loan lookups are reached through one lookup of Jarvis's own, which the ontology doesn't name
+    return ["Use loans with loan_id: #{ref.id}, and the about that fits the question."] if ref.type == "Loan"
+
     hints = hints_for(ref.type, ref.id)
     return ["No lookup is available for #{ref.type_name.downcase} records; say so rather than guessing a filter."] if hints.empty?
 

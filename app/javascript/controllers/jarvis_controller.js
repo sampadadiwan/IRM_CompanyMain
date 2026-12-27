@@ -92,7 +92,7 @@ const SCREEN_CALLS = ["show_table", "show_chart", "show_kpis", "build_deck", "ex
 
 export default class extends Controller {
   static targets = ["start", "end", "talk", "state", "message", "empty", "live", "heard", "heardLabel", "spoken", "answer", "history", "tiles", "chart", "outbox", "pageRef", "pageScope",
-                    "question", "questionError", "speak", "deep", "dig", "size", "wait", "briefing", "ready", "readyButton", "resume", "pageRefText", "typing", "fresh", "howTo", "howToButton"]
+                    "question", "questionError", "speak", "deep", "dig", "wait", "briefing", "ready", "readyButton", "resume", "pageRefText", "typing", "fresh", "howTo", "howToButton"]
   static values = { sessionsUrl: String, pagePath: String, pageLabel: String, pageType: String, pageId: String,
                     floating: Boolean, typed: Boolean, typedOnly: Boolean, surface: { type: String, default: "inline" }, client: { type: String, default: "gemini" } }
 
@@ -183,12 +183,14 @@ export default class extends Controller {
     }
   }
 
-  // The floating panel is hidden until opened; the dashboard card is always showing
+  // Off the dashboard the panel is hidden until opened, at the top of the page's content; the dashboard card is always showing
   open() {
-    if (this.floatingValue) {
-      this.element.classList.add("is-open")
-      this.loadBriefing()
-    }
+    if (!this.floatingValue) return
+    const wasOpen = this.element.classList.contains("is-open")
+    this.element.classList.add("is-open")
+    this.loadBriefing()
+    // Alt+J pressed further down the page must not look as if it did nothing. Only when it opens: a message must not move the page
+    if (!wasOpen && this.element.getBoundingClientRect().top < 0) this.element.scrollIntoView({ block: "start", behavior: "smooth" })
   }
 
   // ── Briefing card (add-jarvis-wow card ③ ④, D63) ──────────────────────────────────────────────────────────────────
@@ -259,7 +261,7 @@ export default class extends Controller {
     this.sendTyped()
   }
 
-  // The floating window's × (owner, Dec 19, 2026: "Jarvis needs a close btn on the top right"): the same as Alt+J. A running sitting is
+  // The × off the dashboard (owner, Dec 19, 2026: "Jarvis needs a close btn on the top right"): the same as Alt+J. A running sitting is
   // ended (microphone, socket and Gemini stop; the turns stay in My activity), so nothing keeps listening behind a closed window.
   closeWindow() {
     if (this.state === "off") return this.close()
@@ -269,22 +271,6 @@ export default class extends Controller {
   close() {
     if (!this.floatingValue) return
     this.element.classList.remove("is-open")
-    this.setExpanded(false)
-  }
-
-  // The floating window's expand button: most of the screen for wide tables and charts, or back to the corner. The session
-  // and the mic are untouched.
-  toggleSize() {
-    this.setExpanded(!this.element.classList.contains("is-expanded"))
-  }
-
-  setExpanded(expanded) {
-    this.element.classList.toggle("is-expanded", expanded)
-    if (!this.hasSizeTarget) return
-    this.sizeTarget.setAttribute("aria-pressed", String(expanded))
-    this.sizeTarget.title = expanded ? "Shrink" : "Expand"
-    this.sizeTarget.setAttribute("aria-label", expanded ? "Shrink Jarvis" : "Expand Jarvis")
-    this.sizeTarget.querySelector("i").className = expanded ? "ti ti-arrows-minimize" : "ti ti-arrows-maximize"
   }
 
   // ── Start / end ───────────────────────────────────────────────────────────────────────────────────────────────────

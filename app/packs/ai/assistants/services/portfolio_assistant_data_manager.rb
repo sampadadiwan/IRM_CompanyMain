@@ -255,6 +255,7 @@ class PortfolioAssistantDataManager
     results = results.order(valuation_date: :desc, id: :desc) if ransack_query[:s].blank?
     results = bounded_limit(results, limit)
     earlier = valuations_before(results)
+    converted = conversion_prices(results)
 
     CutList.map(results) do |v|
       before = earlier[v.id]
@@ -272,9 +273,22 @@ class PortfolioAssistantDataManager
         change_percent: (((v.per_share_value_cents - before) / before * 100).to_f.round(1) if before&.positive?),
         investment_instrument_id: v.investment_instrument_id,
         synthetic: v.synthetic,
+        # CareFirst, 5 July 2026 at 264.16, read as a fall of a fifth: it is what a note turned into shares at
+        note: (CONVERSION_PRICE if v.source == "cost" && converted.include?([v.investment_instrument_id, v.valuation_date])),
         view_link: "/valuations/#{v.id}"
       }
     end
+  end
+
+  CONVERSION_PRICE = "The price a note was turned into shares at, which was agreed with the note. It is not a valuation, and not a fall or a rise in value.".freeze
+
+  # [instrument id, day] of the prices on this page that a conversion recorded: it writes them as a purchase does, with nothing to tell them apart
+  def conversion_prices(page)
+    paid = page.select { |valuation| valuation.source == "cost" }
+    return Set.new if paid.empty?
+
+    Pundit.policy_scope(@user, PortfolioInvestment).unscope(:order).where(investment_instrument_id: paid.map(&:investment_instrument_id).uniq).where.not(conversion_date: nil)
+          .distinct.pluck(:investment_instrument_id, :investment_date).to_set
   end
 
   # Valuation id => the valuation before it of the same instrument, so that a change is never left to the model. The price of a purchase

@@ -31,7 +31,7 @@ fields:
     description: >-
       Number of the investor's contacts (shown on screen as Stakeholder Users) whose access is
       approved. Zero means nobody at the investor can be emailed; more than zero does not mean one is
-      subscribed to a given kind of email.
+      subscribed to a given kind of email. The investor's advisor is counted too, so for who can sign in use investors_without_login.
     sortable: true
     aggregatable: false
   unapproved_investor_access_count:
@@ -68,3 +68,21 @@ tools:
         description: >-
           Only investors with a commitment in these funds. Resolve fund names to IDs with
           list_funds first.
+  investors_without_login:
+    kind: detail
+    summary: >-
+      Use it for "which investors can't log in yet" and "who has no login": every investor with a commitment where nobody at the
+      investor can sign in, and why. Use this and not investor_access_count, which also counts the investor's advisor.
+    params:
+      fund_id:
+        type: integer
+        description: Only investors with a commitment in this fund. Leave out for all funds.
+      investor_name:
+        type: string
+        description: Only investors whose name has this in it. No row for an investor means that somebody there can sign in.
+    returns:
+      reason: >-
+        login not approved - somebody was added and the fund has not approved them. login switched off - approved, but the account is
+        inactive. no login - nobody was ever added.
+      logins_waiting_for_approval: How many of the investor's people are waiting for approval.
+      advisor_can_sign_in: True when the investor's advisor can sign in for them. The investor itself still cannot.

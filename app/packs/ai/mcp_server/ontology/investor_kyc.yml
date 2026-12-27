@@ -29,7 +29,9 @@ fields:
     sortable: true
   expiry_date:
     type: date
-    description: Date the KYC expires.
+    description: >-
+      Date the KYC expires. Verified is not taken away when it passes, so an expired KYC still reads verified: "expired" is
+      expiry_date_lt today, and "expires in the next 90 days" needs both ends (expiry_date_gteq today). Many have no date: expiry_date_null.
     sortable: true
   submission_status:
     type: string
@@ -40,11 +42,15 @@ fields:
     sortable: true
   aml_status:
     type: string
-    description: Result of the AML check.
+    description: >-
+      Result of the AML check: no_match (clear), potential_match (a person has to look at it - never say failed), or empty, which means
+      there is no result and not that the investor is clear. "No AML result" is aml_status_null.
     sortable: true
   docs_completed:
     type: boolean
-    description: Whether every required document has been uploaded.
+    description: >-
+      Whether every required document has been uploaded. A verified KYC can read false: for "what is still missing", ask with
+      verified_eq false too.
     sortable: true
   completed_by_investor:
     type: boolean

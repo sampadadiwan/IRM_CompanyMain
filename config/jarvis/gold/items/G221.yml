@@ -1,0 +1,16 @@
+# Gold item G221 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G221
+status: ready
+source: synthetic
+area: loans
+persona: fund_manager
+kind: figure
+question: Who is our largest borrower?
+firm: Banyan Ridge Capital
+rationale: Concentration
+notes: "Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital Credit Fund I (Demo Capital 1 has no loans). Many answers move with the date."
+expect:
+  type: A
+  facts:
+  - Nila Foods, 18.00 crore rupees
+  - 32% of the book on 30 September 2026

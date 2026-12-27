@@ -13,11 +13,13 @@ module JarvisGold
     STATUSES = %w[draft ready].freeze
     SOURCES = %w[synthetic skill faq staging ticket escalation].freeze
     TYPES = %w[A B C].freeze
+    # Demo firms that already hold the records a question is about, so it needs no scenario built for it. Never a client's firm
+    STANDING_FIRMS = ["Demo Capital 1", "Banyan Ridge Capital"].freeze
     ID_FORMAT = /\AG\d{2,4}\z/
 
     class Invalid < StandardError; end
 
-    ATTRIBUTES = %i[id status source ticket_ref question page type playbook facts must_not figures tools scenario notes].freeze
+    ATTRIBUTES = %i[id status source ticket_ref question page type playbook facts must_not figures tools scenario firm notes].freeze
     attr_reader(*ATTRIBUTES)
 
     class << self
@@ -71,14 +73,18 @@ module JarvisGold
       @figures = expect[:figures].to_h
       @tools = Array(expect[:tools])
       @scenario = data[:scenario].to_s
+      @firm = data[:firm].presence
       @notes = data[:notes]
       validate!
     end
 
     def ready? = status == "ready"
 
+    # Asked of the records one of the standing demo firms already has
+    def standing? = firm.present?
+
     def to_h
-      { id:, status:, source:, ticket_ref:, question:, page:, scenario:, notes:,
+      { id:, status:, source:, ticket_ref:, question:, page:, scenario:, firm:, notes:,
         expect: { type:, playbook:, facts:, must_not:, figures:, tools: }.compact_blank }.compact_blank.deep_stringify_keys
     end
 
@@ -91,7 +97,8 @@ module JarvisGold
       problems << "source must be one of #{SOURCES.join(', ')}" unless SOURCES.include?(source)
       problems << "question is blank" if question.strip.empty?
       problems << "expect.type must be A, B or C" unless TYPES.include?(type)
-      problems << "scenario is blank" if ready? && scenario.empty?
+      problems << "scenario is blank" if ready? && scenario.empty? && !standing?
+      problems << "firm must be one of #{STANDING_FIRMS.join(', ')}" if standing? && STANDING_FIRMS.exclude?(firm)
       problems << "id does not match the file name" if @path && File.basename(@path, ".yml") != id
       raise Invalid, "#{@path ? File.basename(@path) : 'item'}: #{problems.to_sentence}" if problems.any?
     end

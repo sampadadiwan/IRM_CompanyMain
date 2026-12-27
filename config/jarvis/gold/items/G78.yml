@@ -1,6 +1,6 @@
 # Gold item G78 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
 id: G78
-status: draft
+status: ready
 source: synthetic
 area: portfolio
 persona: analyst
@@ -8,7 +8,7 @@ kind: figure
 question: What's the average EBITDA margin across the portfolio?
 firm: Demo Capital 1
 rationale: A simple average hides one strong company
-notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+notes: "Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1."
 expect:
   type: A
   facts:

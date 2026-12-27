@@ -23,7 +23,7 @@ module JarvisGold
     ENGINES = %w[jarvis support_assistant].freeze
     ENGINE_CHOICES = (ENGINES + %w[both]).freeze
     MODES = %w[offline live].freeze
-    DEMO_FIRMS = [JarvisDemoSeed::FIRM].freeze
+    DEMO_FIRMS = [JarvisDemoSeed::FIRM, *Item::STANDING_FIRMS].freeze
     OUT_DIR = "tmp/jarvis_gold"
     COLUMNS = %w[item engine type playbook facts must_not figures_verified tools unverified_as_verified score note].freeze
     NAMES = { "jarvis" => "Jarvis", "support_assistant" => "Support Assistant" }.freeze
@@ -57,6 +57,8 @@ module JarvisGold
       raise Refused, "live mode runs on the staging box with the demo firm's own keys (task 7.3)" if @mode == "live"
 
       items = Item.all
+      # Run on one firm, only the questions about that firm: the others' answers are not in its records
+      items = items.select { |item| (item.firm || JarvisDemoSeed::FIRM) == @entity.name } if @entity
       ready = items.select(&:ready?)
       rows = ready.flat_map { |item| engines.map { |engine| score(item, engine) } }
       Report.new(rows: rows, lines: summary(items, ready, rows), csv_path: write_csv(rows))

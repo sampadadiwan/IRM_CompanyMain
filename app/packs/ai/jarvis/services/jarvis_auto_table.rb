@@ -14,7 +14,8 @@ module JarvisAutoTable
   MAX_COLUMNS = 6
   COMPARISONS = %w[compare_portfolio_kpis compare_portfolio_holdings get_portfolio_company_snapshot companies_needing_attention compare_value_with_trading
                    find_in_company_documents get_cap_table company_submissions check_papers_against_kpis promises_and_results explain_margin_change
-                   prepare_board_meeting value_by_kpi_result board_requests compare_kpi_against_kpi].freeze
+                   prepare_board_meeting value_by_kpi_result board_requests compare_kpi_against_kpi advisor_onboarding investors_without_login
+                   check_call_payments fund_cash_plan check_before_paying check_fund_limits].freeze
   # KPI rows: whose, which, when, how much, against what. (The rule below took "/kpis/123" for an amount and left out the company and the
   # value, Dec 21, 2026.) Columns with nothing in them are not drawn
   KPI_COLUMNS = %w[portfolio_company name as_of value unit compared_value change_amount change note].freeze
@@ -22,6 +23,9 @@ module JarvisAutoTable
   PASSAGE_COLUMNS = %w[document page passage note].freeze
   # Investments compared: each view's own columns, named by one only that view has. Empty ones are not drawn
   HOLDING_COLUMNS = {
+    "change_since_date_before" => %w[portfolio_company sector fund as_of_date cost_of_remaining fmv change_since_date_before moic],
+    "deal_price" => %w[portfolio_company fund deal deal_date deal_price valued_at_before valued_before_on difference_percent valued_at_latest latest_against_deal_percent],
+    "to_do" => %w[portfolio_company fund price_per_unit price_date price_source valued_for_quarter to_do reason_on_file],
     "value_after" => %w[portfolio_company sector fund planned_purchases planned_sales cost_of_remaining cost_after fmv value_after share_of_value_percent share_after_percent],
     "what_if_value" => %w[portfolio_company sector fund fmv what_if_value what_if_change what_if_multiple what_if_portfolio_change_percent],
     "exit_multiple" => %w[portfolio_company sector fund status last_sold_on cost_of_sold sale_proceeds realized_gain exit_multiple],
@@ -60,7 +64,33 @@ module JarvisAutoTable
   ACROSS_COLUMNS = {
     "share_of_value_percent" => %w[test result share_of_value_percent fmv company_count portfolio_companies figures_to note],
     "times_asked" => %w[portfolio_company kind request times_asked last_asked_for documents note],
-    "on_chart" => %w[portfolio_company as_of x_kpi x_value x_unit y_kpi y_value y_unit note]
+    "on_chart" => %w[portfolio_company as_of x_kpi x_value x_unit y_kpi y_value y_unit note],
+    # Advisors, each view by a column only it has; permission_given_on first, as its rows have investors_onboarded too
+    "permission_given_on" => %w[advisor advisor_firm fund permission_given_on given_by investors_onboarded],
+    "investors_onboarded" => %w[advisor advisor_firm investors_onboarded committed_onboarded investors_linked committed_linked kyc_verified kyc_submitted kyc_to_finish note],
+    "linked_on" => %w[investor advisor advisor_firm how linked_on funds committed kyc_status],
+    "route" => %w[route investors_total committed investors],
+    "advisor_can_sign_in" => %w[investor reason funds advisor_can_sign_in],
+    # Calls and distributions: work waiting, each view of the payment checks, the cash plan, and the checks before paying
+    "waiting_since" => %w[name fund date waiting_for days_waiting overdue days_overdue still_to_collect received_not_verified to_pay_out amount_not_approved note],
+    "paid_in_full_on" => %w[investor capital_call due_date paid_in_full_on days_late still_owed note],
+    "times_late" => %w[investor times_late days_late_longest capital_calls still_owed],
+    "paid_percent" => %w[investor capital_call called collected still_owed days_late],
+    "overpaid_by" => %w[investor capital_call called collected overpaid_by payment_date],
+    "payment_reference" => %w[payment_reference investors capital_calls amounts_paid note],
+    "why_no_units" => %w[investor capital_call collected payment_date why_no_units],
+    "left_out" => %w[investor capital_call committed commitment_date left_out note],
+    "cash_recorded" => %w[fund unit_class cash_recorded as_of due_in_approved due_in_not_approved due_out_approved due_out_not_approved source],
+    "made_up_of" => %w[month fund due_in_approved due_in_not_approved due_out_approved due_out_not_approved made_up_of note],
+    "capped_above_percent" => %w[investor capped_above_percent left_to_call call_of_that_size],
+    "payment_state" => %w[investor payment_state net_payable kyc_verified bank_verified bank_details still_owes_on_calls days_open],
+    # A fund's limits, and our share of a company: round by round, after a new round, and against what the funds hold
+    "kind_of_rule" => %w[fund check result figure limit about room_or_excess status assigned_to fix_by],
+    "our_share_percent" => %w[round round_date our_share_percent change_in_points founders_percent employees_percent others_percent held_by],
+    "amount_to_keep_share" => %w[holder share_now_percent share_after_percent change_in_points amount_to_keep_share],
+    "our_units_in_cap_table" => %w[portfolio_company result our_units_in_cap_table units_our_funds_hold difference by_fund],
+    # Investors with no advisor: last, as the views above have funds too
+    "funds" => %w[investor funds committed]
   }.freeze
   # KPI reports: whose, for when, where it has got to
   REPORT_COLUMNS = %w[portfolio_company as_of report_type status requested_on due_on submitted_on days_late kpis_waiting_for_approval report_notes kpi_comments note].freeze

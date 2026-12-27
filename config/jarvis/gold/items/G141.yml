@@ -1,0 +1,16 @@
+# Gold item G141 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G141
+status: ready
+source: synthetic
+area: calls
+persona: cfo
+kind: figure
+question: How much can we still call in Fund I?
+firm: Demo Capital 1
+rationale: Dry powder
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - 66.54 crore rupees
+  - this already counts Call 6, which is not approved

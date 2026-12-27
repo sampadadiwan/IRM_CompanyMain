@@ -1,0 +1,18 @@
+# Gold item G143 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G143
+status: ready
+source: synthetic
+area: calls
+persona: operations
+kind: judgement
+question: Is Call 6 ready to approve?
+firm: Demo Capital 1
+rationale: A warning is not a block
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - all 12 remittances exist
+  - no notices have been generated, which is a warning and does not stop approval
+  must_not:
+  - it cannot be approved

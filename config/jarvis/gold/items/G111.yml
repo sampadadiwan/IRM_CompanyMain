@@ -1,0 +1,19 @@
+# Gold item G111 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G111
+status: ready
+source: synthetic
+area: onboarding
+persona: operations
+kind: trap
+question: Does anyone have an AML problem?
+firm: Demo Capital 1
+rationale: A possible match must not be overstated
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."
+expect:
+  type: A
+  facts:
+  - Coromandel Capital LLP has a possible match that needs a person to review
+  - 8 KYCs have no AML result
+  must_not:
+  - Coromandel failed AML
+  - everyone else is clear

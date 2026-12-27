@@ -221,7 +221,9 @@ caveats:
 tools:
   list_capital_distribution_payments:
     kind: list
-    summary: Use it for investor-level questions about what each investor was paid.
+    summary: >-
+      Use it for investor-level questions about what each investor was paid. For unverified KYCs or bank accounts, calls still owed and how long
+      a payment has been open use check_before_paying.
     params:
       fund_ids:
       folio_ids:

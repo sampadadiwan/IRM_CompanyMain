@@ -34,13 +34,16 @@ tools:
     params:
       view:
         type: string
-        enum: [returns, exits, marks, gain_split, movement, proforma]
+        enum: [returns, exits, marks, gain_split, movement, proforma, price_check, checklist]
         description: >-
           returns (the default) is cost, value, share, gains, multiple, IRR and years held. exits is what was sold, its cost, gain and
           multiple, part sales included. marks is the price each holding is valued at, its date, source and age in days, and the
           change since the valuation before and since cost. gain_split is how much of the gain is price and how much is exchange
           rate. movement is opening value, bought, sold, change in value, closing value and the whole change (total_change), from one day to another. proforma is the portfolio now beside how it would
-          stand if the planned (proforma) purchases and sales went ahead: cost, value and share, before and after.
+          stand if the planned (proforma) purchases and sales went ahead: cost, value and share, before and after. price_check is one
+          row for each purchase, sale and conversion: its price against our own valuation just before it, and what we have valued it at
+          since ("did Fund II pay more than our mark", "what did we sell SwiftRoute for against our valuation"). checklist is what a
+          quarter end still needs: which holdings have no valuation for it, are at cost, are old, or moved a lot with no reason found.
       by:
         type: string
         enum: [holding, company, fund, sector]
@@ -63,17 +66,29 @@ tools:
         enum: [held, sold, below_cost, nil_value]
         description: >-
           held has units left; sold is sold in full or in part; below_cost is held and worth less than its cost; nil_value is worth
-          nothing and brought nothing in, income included (written off or written down to nil).
+          nothing and brought nothing in, income included (written off or written down to nil). In price_check only sold can be used, for
+          the sales alone.
       as_of:
         type: string
         format: date
-        description: The day to value everything at (YYYY-MM-DD), today when left out. For movement, the closing day.
+        description: >-
+          The day to value everything at (YYYY-MM-DD), today when left out. For movement, the closing day. For checklist, the quarter
+          end, this quarter's when left out.
+      as_of_dates:
+        type: array
+        items:
+          type: string
+          format: date
+        description: >-
+          For returns only - 2 to 8 days (YYYY-MM-DD) in one answer: cost, value and multiple on each. Use it for "the last three quarter
+          ends" or "how has the value moved over the year", with by fund or company, and leave as_of out.
       from:
         type: string
         format: date
         description: >-
           For movement, the opening day: "between June and September" is from 2026-06-30 with as_of 2026-09-30. For exits, only what
-          was sold after this day: sales in the year to March 2026 are from 2025-03-31 with as_of 2026-03-31.
+          was sold after this day: sales in the year to March 2026 are from 2025-03-31 with as_of 2026-03-31. For price_check, only
+          the deals after this day.
       price_older_than_months:
         type: integer
         minimum: 1
@@ -139,4 +154,19 @@ tools:
         rise or fall: that is total_change.
       total_change: Closing value less opening value. It is value_change plus purchases less sale_proceeds, and anything converted in or out.
       what_if_portfolio_change_percent: What the what-if does to the value of everything the funds asked about hold.
+      change_since_date_before: >-
+        With as_of_dates, the change in value since the day before it in the list. Money put in and taken out is in it: for the change in
+        value alone use view movement.
+      difference_percent: >-
+        View price_check. The deal's price above (or, with a minus, below) valued_at_before, the last valuation before the deal. All prices are for
+        one share, after any split. Say it as a fact. Never call a deal dear, cheap, too early or a mistake: the records do not show that.
+      latest_against_deal_percent: >-
+        View price_check. valued_at_latest against the deal's price. For something sold it is our own later valuation, not a price anybody
+        offered: say so.
+      valued_for_quarter: >-
+        View checklist. Whether a valuation is dated in the 15 days up to quarter_end. A purchase price does not count.
+      to_do: View checklist. What this holding still needs, in words. "nothing" means nothing was found.
+      reason_on_file: >-
+        View checklist, only for a price that moved by 20% or more. Which paper of that period gives a reason, or that none does. A paper
+        that only repeats the price gives none. Never supply a reason yourself.
       note: Why a figure is missing or needs care. Say it when it affects the answer.

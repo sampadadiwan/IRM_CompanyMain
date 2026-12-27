@@ -25,6 +25,8 @@ class DemoEntity
         PASSKEY_SUDO=1    also ask for a passkey on approvals and deletes
         GEMINI_API_KEY=…  the firm's Gemini key (default: the one in the Rails credentials)
         ONLY=debt_fund    add only the debt fund to a firm already there; needs ENTITY_ID
+        ONLY=advisors     add only investor advisors to a demo firm already there; needs ENTITY_ID
+        ONLY=cap_tables   add only the cap tables of two companies to a demo firm made before it had any; needs ENTITY_ID
         ENTITY_ID=…       the firm to add to; goes with ONLY
         FUND_NAME=…       the debt fund's name, with ONLY=debt_fund
 

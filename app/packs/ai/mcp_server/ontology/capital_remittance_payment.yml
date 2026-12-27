@@ -66,6 +66,12 @@ fields:
     type: boolean
     description: Whether the payment-received notification has been emailed to the investor.
     sortable: true
+  capital_commitment_investor_name:
+    type: string
+    description: The investor who paid, for a filter by name. Returned as investor.
+    sortable: true
+    # Read through the commitment, not a column of the payment
+    groupable: false
   fund_id:
     type: reference
     target: fund
@@ -126,6 +132,9 @@ caveats:
   - >-
     Money sums and group_by results are split by currency (the fund's; folio_* amounts by the folio's; tracking_* by
     the fund's tracking currency). Quote each currency separately and never add them together.
+  - >-
+    One reference_no on two investors' payments is not proof of a duplicate. check_call_payments (view shared_references) finds them; only the
+    bank statement can say whether it was one transfer.
   - Money filters take MAJOR units, not cents.
 
 tools:

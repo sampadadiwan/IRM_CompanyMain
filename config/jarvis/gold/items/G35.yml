@@ -2,10 +2,13 @@
 id: G35
 status: ready
 source: skill
-question: Why is the commitment agreement for an investor stuck waiting for signature?
+question: Why is the commitment agreement for Nilgiri stuck waiting for signature?
 scenario: demo_base
-notes: skills/esign_stuck.md
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Demo Capital 1 has none of these records, so this only tests that no cause is invented."
 expect:
   type: C
   facts:
-  - pending signer
+  - no agreement is on record for Nilgiri, and nothing was sent for signature
+  must_not:
+  - a named signer who is holding it up
+firm: Demo Capital 1

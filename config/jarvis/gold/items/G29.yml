@@ -4,10 +4,13 @@ status: ready
 source: synthetic
 question: Compare call pace of Fund II with Fund I over the last year.
 scenario: demo_base
-notes: 'Type A by intent: a comparison, no cause asked.'
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."
 expect:
   type: A
   facts:
-  - two funds' calls
+  - Fund I called 10.09 crore rupees, 4% of its commitments
+  - Fund II called 16 crore rupees, 8% of its commitments
+  - Fund I's Call 6 is not approved, so it is left out
   must_not:
   - a cause
+firm: Demo Capital 1
