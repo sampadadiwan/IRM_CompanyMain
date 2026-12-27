@@ -4,11 +4,11 @@
     (R170). On the hub itself the same pills are tabs (compliance_home/index). %>
 <% counts = compliance_section_counts %>
 <% current = local_assigns[:current] %>
-<nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row" id="compliance_section_bar" aria-label="Compliance sections">
-  <% ComplianceHub::SECTIONS.each do |key, label, icon, count_key, colour| %>
+<nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row compliance-section-bar" id="compliance_section_bar" aria-label="Compliance sections">
+  <% ComplianceHub.sections_for(current_user).each do |key, label, icon, count_key, colour| %>
     <% path = key == :home ? compliance_home_path : compliance_home_path(tab: ComplianceHub.pane_id(key)) %>
     <%= link_to path, class: "nav-link text-nowrap #{'active' if current == key}", id: "section_#{key}", aria: { current: (current == key ? "page" : nil) } do %>
-      <%= cmp_icon(icon) %><%= label %><% if count_key %> <span class="badge bg-<%= colour %>-subtle text-<%= colour %>"><%= counts[count_key] %></span><% end %>
+      <%= cmp_icon(icon) %><%= label %><% if count_key %> <span class="badge bg-<%= colour %>-subtle text-<%= colour %>" id="section_count_<%= key %>"><%= counts[count_key] %></span><% end %>
     <% end %>
   <% end %>
 </nav>

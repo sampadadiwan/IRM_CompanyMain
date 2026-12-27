@@ -160,12 +160,13 @@ Then('the section bar shows {string}') do |text|
 end
 
 Then('the section bar shows the open item count on Register') do
-  count = ComplianceRegisterItem.open_items.where(entity_id: horizon.id).count
+  count = ComplianceRegisterItem.needs_action.where(entity_id: horizon.id).count
   expect(find_by_id("section_register").text.squish).to eq("Register #{count}")
 end
 
 Then('the guide icon opens the guide at {string}') do |anchor|
-  expect(find_by_id("page_guide_icon")[:href]).to end_with("compliance_monitoring_user_guide##{anchor}")
+  click_link "How this page works"
+  expect(find_by_id("guide_user_guide_link")[:href]).to end_with("compliance_monitoring_user_guide##{anchor}")
 end
 
 When('I open the {string} register item of {string}') do |check, fund_name|

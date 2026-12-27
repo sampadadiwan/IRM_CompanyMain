@@ -5,13 +5,13 @@
     opens a section: the pane is marked active here and tabs_controller#clickTab selects its pill. %>
 <% active = ComplianceHub.section_for(params[:tab]) %>
 <% counts = compliance_section_counts %>
-<% srcs = { register: compliance_register_items_path, duties: compliance_duties_path, facts: document_readings_path,
-            packs: compliance_packs_path, setup: compliance_entity_setup_path } %>
+<% srcs = { register: compliance_register_items_path, approvals: compliance_requests_path, duties: compliance_duties_path, facts: document_readings_path,
+            packs: compliance_packs_path, setup: compliance_entity_setup_path }.slice(*ComplianceHub.sections_for(current_user).map(&:first)) %>
 <div class="associated_entity" data-controller="tabs">
-  <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row" role="tablist" id="compliance_section_bar" aria-label="Compliance sections">
-    <% ComplianceHub::SECTIONS.each do |key, label, icon, count_key, colour| %>
+  <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row compliance-section-bar" role="tablist" id="compliance_section_bar" aria-label="Compliance sections">
+    <% ComplianceHub.sections_for(current_user).each do |key, label, icon, count_key, colour| %>
       <a class="nav-link text-nowrap <%= 'active' if key == active %>" data-bs-toggle="pill" href="#<%= ComplianceHub.pane_id(key) %>" id="section_<%= key %>">
-        <%= cmp_icon(icon) %><%= label %><% if count_key %> <span class="badge bg-<%= colour %>-subtle text-<%= colour %>"><%= counts[count_key] %></span><% end %>
+        <%= cmp_icon(icon) %><%= label %><% if count_key %> <span class="badge bg-<%= colour %>-subtle text-<%= colour %>" id="section_count_<%= key %>"><%= counts[count_key] %></span><% end %>
       </a>
     <% end %>
   </nav>

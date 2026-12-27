@@ -1,4 +1,7 @@
 <%# The fund page's Compliance tab, loaded lazily into its turbo frame (funds/_owner_fund_details) %>
 <%= turbo_frame_tag "fund_compliance_tab" do %>
+  <%# E47: the guide, and the frame it and the attach form open into (the fund page has none) %>
+  <div class="d-flex justify-content-end mb-2"><%= cmp_guide_button %></div>
+  <%= render "compliance_shared/remote_modal" %>
   <%= render "fund_compliance_packs/dashboard", dashboard: @dashboard %>
 <% end %>

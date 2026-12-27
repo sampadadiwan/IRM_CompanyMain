@@ -1,2 +1,6 @@
-<%# Target for row actions that open a form in a modal (kpi_reports/_index pattern) %>
-<%= turbo_frame_tag "remote_modal" %>
+<%# Target for links that open a popup (kpi_reports/_index pattern). Drawn once per page: the header adds it for the page
+    guide, and pages whose rows open popups ask for it too %>
+<% unless @cmp_remote_modal_drawn %>
+  <% @cmp_remote_modal_drawn = true %>
+  <%= turbo_frame_tag "remote_modal" %>
+<% end %>

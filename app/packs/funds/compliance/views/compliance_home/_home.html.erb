@@ -4,6 +4,7 @@
 <%= render "/layouts/filter", associations: [], url: compliance_home_path, hidden_fields: { tab: ComplianceHub.pane_id(:home) },
            form_html: { data: { turbo_frame: "_top" } } %>
 <%= render layout: "compliance_shared/header", locals: { intro: :home, title: "Compliance", icon: :compliance, no_section_bar: true } do %>
+  <%= cmp_meanings_button("results") %>
   <%= link_to compliance_home_path(filter: true, q: params[:q]&.to_unsafe_h.presence, tab: ComplianceHub.pane_id(:home)),
               class: "btn btn-outline-primary d-inline-flex align-items-center", id: "funds_filter_btn",
               data: { bs_toggle: "tooltip", bs_title: "Filter the funds by name, category, currency or dates" } do %>
@@ -33,6 +34,8 @@
 <%= cmp_timing_banner(@setup, last_success: @last_success, failed_since: @failed_since) %>
 <%# ⑩ H80–H83: the 8 setup steps, folded to one line once complete %>
 <%= render "compliance_shared/getting_started" %>
+<%# ⑥ This person's work, after setup (H17, E44) %>
+<%= render "compliance_home/needs_you", needs_you: @needs_you %>
 
 <%# R175 / E203: the one funds grid — fund × attached packs, open items, Attach / View on every row %>
 <%= render "compliance_shared/funds_grid", grid: @grid %>

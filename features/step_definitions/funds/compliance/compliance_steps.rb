@@ -390,7 +390,8 @@ When('{string} assigns the {string} item to {string}') do |_by, check, to|
 end
 
 When('{string} explains the {string} item with {string}') do |by, check, text|
-  @submit = ComplianceRequestSubmit.call(user: cmp_user(by), kind: "explanation", target: cmp_item(check), reason: text, payload: { "text" => text })
+  @submit = ComplianceRequestSubmit.call(user: cmp_user(by), kind: "explanation", target: cmp_item(check), reason: text,
+                                         payload: { "review_on" => (Time.zone.today + 90).iso8601 })
   expect(@submit.error).to be_nil
 end
 
@@ -402,7 +403,7 @@ end
 
 When('{string} rejects the explanation of the {string} item') do |by, check|
   req = ComplianceRequest.where(target_type: "ComplianceRegisterItem", target_id: cmp_item(check).id, kind: "explanation").order(:id).last
-  @decision = ComplianceRequestDecide.call(request: req, decider: cmp_user(by), decision: "reject")
+  @decision = ComplianceRequestDecide.call(request: req, decider: cmp_user(by), decision: "reject", note: "Not enough detail")
   expect(@decision.success?).to be true
 end
 
@@ -426,7 +427,8 @@ end
 Given('the {string} item was explained and approved after the {string} run') do |check, date|
   cmp_run!("Horizon Growth Fund I", date)
   item = cmp_item(check)
-  submit = ComplianceRequestSubmit.call(user: cmp_user("Meera"), kind: "explanation", target: item, reason: "Exit of Acme agreed for Q4", payload: {})
+  submit = ComplianceRequestSubmit.call(user: cmp_user("Meera"), kind: "explanation", target: item, reason: "Exit of Acme agreed for Q4",
+                                        payload: { "review_on" => (Time.zone.today + 90).iso8601 })
   expect(submit.error).to be_nil
   ComplianceRequestDecide.call(request: submit.request, decider: cmp_user("Rahul"), decision: "approve")
   expect(item.reload.status).to eq("explained")

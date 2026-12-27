@@ -1281,6 +1281,23 @@ select {
   }
 }
 
+// The Compliance section bar has seven pills: at the 160px minimum above the last one wraps to a second row on a
+// laptop, so from 1200px they share one row (scoped to that bar; every other pill row is unchanged). Each pill is at
+// least as wide as its own words, so a count never slips under the next pill
+.nav.nav-pills.compliance-section-bar .nav-link {
+  flex-basis: auto;
+}
+
+@media (min-width: 1200px) {
+  .nav.nav-pills.compliance-section-bar {
+    flex-wrap: nowrap;
+
+    .nav-link {
+      min-width: 0 !important;
+    }
+  }
+}
+
 .container-fluid  {
   table {
     td > a:not(.btn)  {

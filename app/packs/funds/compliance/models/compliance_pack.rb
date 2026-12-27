@@ -27,6 +27,8 @@ class CompliancePack < ApplicationRecord
   }.freeze
 
   COLUMN_HELP = {
+    "name" => "Click to see its versions and rules",
+    "actions" => "Open the pack",
     "regime" => "The regulator or source the rules come from",
     "locked" => "CapHive packs are locked: you use them as published and may only make a limit stricter per fund. Entity packs are your own rules",
     "latest_version" => "The newest published version and the date it takes effect",

@@ -1,4 +1,5 @@
 <%= render FormCard.new(title: "New entity pack") do %>
+  <div class="d-flex justify-content-end mb-2"><%= cmp_guide_button %></div>
   <%= cmp_explainer("An entity pack holds your own rules — typically the fund agreement's limits. It starts with an empty draft version: add checks (or describe them in words), test on a fund, then publish.") %>
   <%= form_with model: @pack, url: compliance_packs_path do |f| %>
     <% if @pack.errors.any? %><div class="alert alert-danger"><%= @pack.errors.full_messages.to_sentence %></div><% end %>
@@ -18,3 +19,4 @@
     </div>
   <% end %>
 <% end %>
+<%= render "compliance_shared/remote_modal" %>

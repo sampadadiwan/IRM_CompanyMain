@@ -18,7 +18,7 @@
           <% if editor %>
             <%= button_to read_now_document_readings_path(document_id: @reading.document_id, input_key: @reading.input_key), class: "dropdown-item ti ti-scan",
                           id: "reading_read_now_btn", form_class: "d-inline",
-                          data: { action: "click->confirm#popup", title: "Read this document again?",
+                          data: { action: "click->confirm#popup", method: "post", title: "Read this document again?",
                                   msg: "The AI reads the document again and counts against this month's reading cap. Facts already confirmed for unchanged values are kept." } do %> Read again<% end %>
             <%= link_to " Enter facts by hand", new_document_reading_path(document_id: @reading.document_id, input_key: @reading.input_key),
                         class: "dropdown-item ti ti-edit", id: "reading_manual_btn", title: "Type the facts yourself — nothing is sent to AI" %>

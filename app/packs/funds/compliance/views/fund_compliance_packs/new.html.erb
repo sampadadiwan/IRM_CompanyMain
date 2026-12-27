@@ -4,6 +4,7 @@
 <%= render layout: "compliance_shared/modal", locals: { id: "attachPackModal", icon: :fund_pack, title: "Attach a pack to a fund" } do %>
   <%= form_with url: fund_compliance_packs_path, scope: :fund_compliance_pack, method: :post, id: "attach_pack_form", data: { turbo_frame: "_top" } do |f| %>
     <div class="modal-body">
+      <%= render "compliance_shared/guide_details", page: "attach" %>
       <div class="mb-3">
         <%= f.label :fund_id, class: "form-label" do %>Fund <%= cmp_tip("The fund whose data the pack's checks will read every night") %><% end %>
         <%= f.select :fund_id, @funds.map { |x| [x.name, x.id] }, { selected: @fund&.id }, class: "form-select" %>
@@ -20,6 +21,8 @@
         <%= f.text_field :classification, class: "form-control" %>
         <small class="form-text text-muted d-block">Leave blank to use the fund's Category when the pack has it.</small>
       </div>
+      <%# What happens after attaching %>
+      <p class="text-muted small mb-0"><%= cmp_icon(:run) %>Its checks run tonight at 02:00. To see results sooner, open the fund and use Run now.</p>
     </div>
     <div class="modal-footer">
       <button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal">Cancel</button>

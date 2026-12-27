@@ -1,0 +1,307 @@
+# The help behind every "How this page works" button, "What do these mean?" popup and before-you-click popup on the
+# compliance screens (ComplianceHelp). The words were approved in openspec/changes/compliance-trust-and-daily-use/mocks/help.html.
+# Kept apart from the glossary in compliance.en.yml only because that file is already long. steps may hold <strong>.
+en:
+  compliance:
+    help:
+      button: "How this page works"
+      title: "How this page works: %{page}"
+      meanings_button: "What do these mean?"
+      meanings_title: "What do these mean?"
+      what: "What this page is for"
+      do: "What to do here"
+      example: "Example"
+      words: "Words used here"
+      user_guide: "Open the user guide"
+      read_only: "You can read this page. Changes are made by people with the Compliance edit right: %{names}."
+      pages:
+        home:
+          name: "Home"
+          what: "Shows every fund, what is failing, and what needs you today."
+          steps_html:
+            - "Work down <strong>Needs you</strong>; each row has one button"
+            - "Check <strong>Close to limit</strong> before a new investment"
+            - "Open a fund to see all its checks"
+          example: "Growth Fund II has 24.07% in Nila Foods. The limit is 25%, so it passes, but only ₹2.50 cr is left."
+          words:
+            - { term: "Pack", means: "A set of rules from one source, such as SEBI" }
+            - { term: "Open item", means: "A breach that still needs work" }
+            - { term: "Not monitored", means: "No pack attached, so nothing is checked" }
+        approvals:
+          name: "Approvals"
+          what: "Lists every request that needs a second person."
+          steps_html:
+            - "Open <strong>Review</strong> to see what will change"
+            - "Approve it, or reject it with a reason"
+            - "You can’t approve your own request, unless you are the only approver"
+          example: "Meera asks to tighten a limit from 25% to 20%. Review shows the fund is at 24.07%, so approving it would open a breach tonight."
+          words:
+            - { term: "Now → after", means: "What the setting is today, and what it becomes" }
+            - { term: "No longer needed", means: "The breach cleared, or the pack was detached, while the request waited" }
+        fund:
+          name: "Fund: Compliance tab"
+          what: "Shows the latest result of every check on this fund."
+          steps_html:
+            - "Start at the top: what needs work comes first"
+            - "Read <strong>Room left</strong> to see how close each limit is"
+            - "Open a check to see how it was worked out"
+          example: "₹72.00 cr in Acme Foods ÷ ₹270.00 cr investable = 26.67%. The limit is 25%, so it is ₹4.50 cr over."
+          words:
+            - { term: "Room left", means: "How far the figure is from its limit" }
+            - { term: "Could not check", means: "Something is missing. It never counts as a pass" }
+        register:
+          name: "Register"
+          what: "Lists every breach, from the first failing run until a run passes."
+          steps_html:
+            - "Assign each open item to someone"
+            - "Fix the data, or ask an approver to accept it"
+            - "Use <strong>Explained</strong> to see what was accepted, and until when"
+          example: "The minimum investment item opened on 10/11/2026, was accepted on 12/11/2026, and reopened on 26/12/2026 when Arun Mehta joined below the minimum."
+          words:
+            - { term: "Fix by", means: "Opened or reopened date, plus the check’s time to fix" }
+            - { term: "Explained", means: "Accepted by an approver. Not fixed" }
+            - { term: "Closed", means: "A run passed, or the check was removed" }
+        item:
+          name: "Register item"
+          what: "Shows one breach: who fails, by how much, and what you can do."
+          steps_html:
+            - "Look at <strong>Who fails</strong>; new names are first"
+            - "If the data is wrong, use the link on the row to fix it"
+            - "If the breach is known and temporary, use <strong>Request explanation</strong>"
+          example: "Arun Mehta committed ₹0.60 cr. The minimum is ₹1.00 cr, so the commitment is short by ₹0.40 cr."
+          words:
+            - { term: "New", means: "Wasn’t failing when the breach was accepted" }
+            - { term: "Review date", means: "The day an accepted breach comes back" }
+        result:
+          name: "Result"
+          what: "Shows what one check found in one run, step by step."
+          steps_html:
+            - "Read <strong>About this check</strong> first"
+            - "Follow the steps in <strong>How we checked</strong>"
+            - "Click a source to see the records used"
+          example: "Step 1: ₹300.00 cr corpus − ₹30.00 cr expenses = ₹270.00 cr. Step 2: ₹72.00 cr ÷ ₹270.00 cr = 26.67%."
+          words:
+            - { term: "Run", means: "One pass over every check of a fund" }
+            - { term: "Result", means: "Never edited; the next run writes a new one" }
+        duties:
+          name: "Duties"
+          what: "Lists things a person must do and prove, which data can’t show."
+          steps_html:
+            - "Do the work, such as filing the report"
+            - "Upload the proof, then click <strong>Mark done</strong>"
+            - "Late work stays marked late"
+          example: "The quarterly report for October to December 2026 is due on 15/01/2027. Upload the acknowledgement to finish it."
+          words:
+            - { term: "Period", means: "The quarter or year the duty is for" }
+            - { term: "Evidence", means: "The file that proves it was done" }
+        facts:
+          name: "Facts to confirm"
+          what: "Lists documents AI has read. A person must confirm what it found."
+          steps_html:
+            - "Open a document"
+            - "Compare each fact with its quote and page"
+            - "Correct it if needed, then <strong>Confirm</strong>"
+          example: "AI reads “Approved amount: ₹72.00 cr” on page 3. You check the page, then confirm it."
+          words:
+            - { term: "Fact", means: "One value read from a document" }
+            - { term: "Waiting since", means: "When the document was picked up" }
+        document:
+          name: "Facts in one document"
+          what: "Shows each value AI read, next to the words it came from."
+          steps_html:
+            - "Read the quote and open the page"
+            - "Correct a wrong value. Every change is kept in its history"
+            - "Click <strong>Confirm facts</strong>. Until then, checks show Needs review"
+          example: "AI read the approval date as 12/10/2026, but the page says 21/10/2026. Correct it, then confirm."
+          words:
+            - { term: "Quote", means: "The exact words in the document" }
+            - { term: "Not found", means: "AI could not find it. Type it in if it is there" }
+        packs:
+          name: "Rule packs"
+          what: "Lists the rule sets you can attach to funds."
+          steps_html:
+            - "Open a pack to read its rules"
+            - "Create your own for terms in your fund agreement"
+            - "Attach a pack from Home"
+          example: "SEBI — AIF is a CapHive pack: you use it as published. “Fund I agreement” is your own, so you can edit it."
+          words:
+            - { term: "Locked", means: "Published by CapHive. For one fund you may only make a limit stricter" }
+            - { term: "Regime", means: "Where the rules come from" }
+        pack:
+          name: "One pack"
+          what: "Shows every version of a pack, newest first."
+          steps_html:
+            - "Open the version your funds use"
+            - "Start a new draft to change your own pack"
+            - "Retire a pack you no longer want attached"
+          example: "Version 1.1 takes effect on 01/04/2027. Funds stay on version 1 until then."
+          words:
+            - { term: "Version", means: "A frozen copy of the rules, with a start date" }
+            - { term: "Draft", means: "Still being edited; no fund uses it" }
+        version:
+          name: "One version"
+          what: "Shows the checks and duties in this version."
+          steps_html:
+            - "Read what each check tests and where it comes from"
+            - "<strong>Test</strong> a draft on a real fund; nothing is saved"
+            - "<strong>Publish</strong> when the results look right"
+          example: "A test on Growth Fund I shows Breach for concentration, the same as last night. The draft is safe to publish."
+          words:
+            - { term: "Kind", means: "A figure, a required document, or what a document says" }
+            - { term: "Applies to", means: "The fund classifications the check runs for" }
+        attach:
+          name: "Attach a pack"
+          what: "Puts a rule pack on a fund, so its checks run every night."
+          steps_html:
+            - "Choose the fund and the pack"
+            - "Choose the classification printed on the fund’s registration"
+            - "Use <strong>Run now</strong> to see results today"
+          example: "Growth Fund II is a Category II fund, so it gets the 25% limit and not the 10% one."
+          words:
+            - { term: "Classification", means: "The part of the pack that applies to this fund" }
+        draft:
+          name: "Describe in words"
+          what: "Shows the check AI drafted from your sentence."
+          steps_html:
+            - "Read it in plain words"
+            - "Correct any part, especially those marked <strong>Assumed</strong>"
+            - "Test it on a fund, then save"
+          example: "You type “no more than 10% in one listed company”. AI drafts: investment in one listed company ÷ investable funds, at most 10%."
+          words:
+            - { term: "Assumed", means: "AI filled a gap in your sentence. Check it" }
+            - { term: "Divided by", means: "The total the figure is compared with" }
+        setup:
+          name: "Setup"
+          what: "Tells CapHive what your packs need, who owns compliance, and what is switched on."
+          steps_html:
+            - "Map every input marked missing"
+            - "Choose a compliance owner"
+            - "Turn monitoring on"
+          example: "The sponsor check needs to know which investors are the sponsor. Map it once and every fund uses it."
+          words:
+            - { term: "Input", means: "Something CapHive can’t work out by itself" }
+            - { term: "Monitoring", means: "Checks every fund at 02:00 each night" }
+        fund_pack:
+          name: "A pack on a fund"
+          what: "Shows one pack on one fund: its version, classification and results."
+          steps_html:
+            - "Read the results, urgent first"
+            - "Request a change of limit, classification or version"
+            - "Detach it if it was attached by mistake"
+          example: "Growth Fund I is on SEBI — AIF, Category II, version 1."
+          words:
+            - { term: "Override", means: "A different limit for this fund only" }
+            - { term: "Detach", means: "Stops every check in this pack for this fund" }
+        export:
+          name: "Download the register"
+          what: "Makes a file of breaches for an auditor or your board."
+          steps_html:
+            - "Choose the dates"
+            - "Click <strong>Download</strong>. The Excel file is built then and not stored"
+          example: "For October to December 2026, the file has each breach, who accepted it, and why."
+          words:
+            - { term: "To", means: "The last run date to include" }
+        signed:
+          name: "Mark as signed"
+          what: "Records that a document was signed outside CapHive."
+          steps_html:
+            - "Open the document and check the signature"
+            - "Enter the date on it"
+          example: "The approval note was signed on paper on 14/10/2026, before the investment on 20/10/2026. The check passes."
+          words:
+            - { term: "Signed late", means: "Signed after the investment date. The check stays failed" }
+        onboarding:
+          name: "Customer setup (CapHive staff)"
+          what: "Shows which firms are still setting up compliance."
+          steps_html:
+            - "Find firms stuck on a step"
+            - "Help them with that step"
+          example: "Horizon Capital is on step 3 of 8: Map inputs."
+          words:
+            - { term: "Step", means: "One of the 8 Getting started steps" }
+      meanings:
+        results:
+          pass: { label: "Pass", means: "Inside the limit on the run date.", do: "Nothing. Look at Close to limit if it is shown." }
+          breach: { label: "Breach", means: "Outside the limit, or a required document is missing.", do: "Open it, then fix the data or request an explanation." }
+          needs_review: { label: "Needs review", means: "CapHive can’t decide alone.", do: "Confirm the facts, or open the records listed." }
+          could_not_check: { label: "Could not check", means: "Something is missing, such as a rate. Never a pass.", do: "Add what is missing. The next run checks again." }
+          close: { label: "Close to limit", means: "Passes, but 90% or more of the maximum is used.", do: "Check before adding to it." }
+          explained: { label: "Explained", means: "Fails, but an approver accepted it.", do: "Look again on the review date." }
+        statuses:
+          open: { label: "Open", means: "Failing, and nobody has it yet.", do: "Assign it." }
+          in_progress: { label: "In progress", means: "Someone is working on it.", do: "Fix the data, or request an explanation." }
+          pending_approval: { label: "Pending approval", means: "An explanation waits for an approver.", do: "Approver: review it. Others: wait." }
+          explained: { label: "Explained", means: "Accepted by an approver. Not fixed.", do: "Look again on the review date." }
+          closed: { label: "Closed", means: "A run passed, or the check was removed.", do: "Nothing." }
+        duty_states:
+          scheduled: { label: "Scheduled", means: "More than 7 days away.", do: "Nothing yet." }
+          due: { label: "Due", means: "Due in the next 7 days.", do: "Do it, upload the proof, then Mark done." }
+          overdue: { label: "Overdue", means: "Past its due date.", do: "Do it now. It stays marked late." }
+          done: { label: "Done", means: "Finished, with its evidence.", do: "Nothing." }
+      confirm:
+        run_now:
+          title: "Run every check now?"
+          button: "Run now"
+          cards:
+            - { tint: blue, icon: player-play, title: "All checks run on today’s data", text: "It usually takes under a minute." }
+            - { tint: amber, icon: alert-triangle, title: "Breaches may open, reopen or close", text: "Exactly as in the nightly run." }
+            - { tint: grey, icon: mail, title: "No email is sent now", text: "Changes go in tomorrow’s 08:00 summary." }
+        monitoring_off:
+          title: "Turn monitoring off?"
+          button: "Turn monitoring off"
+          cards:
+            - { tint: red, icon: player-pause, title: "Nightly checks stop for every fund", text: "No new breach is found while monitoring is off." }
+            - { tint: grey, icon: history, title: "Nothing is deleted", text: "Past results, the register and duties stay." }
+            - { tint: green, icon: arrow-back-up, title: "You can turn it on at any time", text: "The next night’s run picks up from there." }
+        monitoring_on:
+          title: "Turn monitoring on?"
+          button: "Turn monitoring on"
+          cards:
+            - { tint: blue, icon: player-play, title: "Every fund with a pack is checked each night", text: "At 02:00, starting tonight." }
+            - { tint: amber, icon: alert-triangle, title: "Breaches open register items", text: "The people responsible get a summary at 08:00 when something changes." }
+            - { tint: green, icon: arrow-back-up, title: "You can turn it off at any time", text: "Nothing is deleted when you do." }
+        drafting_off:
+          title: "Turn Describe in words off?"
+          button: "Turn it off"
+          cards:
+            - { tint: amber, icon: sparkles, title: "Describe in words disappears", text: "Checks can still be added on the Definition tab." }
+            - { tint: grey, icon: history, title: "Checks already drafted stay", text: "They keep running as before." }
+        drafting_on:
+          title: "Turn Describe in words on?"
+          button: "Turn it on"
+          cards:
+            - { tint: blue, icon: sparkles, title: "AI drafts a check from your sentence", text: "Only field names and your own checks are sent, never investor data." }
+            - { tint: amber, icon: eye, title: "A person reviews and tests every draft", text: "Nothing runs until you save and publish it." }
+        reading_on:
+          title: "Turn on reading for %{document}?"
+          button: "Turn reading on"
+          cards:
+            - { tint: blue, icon: scan, title: "New documents are sent to AI", text: "Only this kind of document, when it is uploaded or replaced." }
+            - { tint: amber, icon: eye, title: "A person must confirm each fact", text: "Until then, its checks show Needs review." }
+            - { tint: grey, icon: calendar, title: "It uses your monthly limit", text: "%{read} of %{cap} read so far this month." }
+        reading_off:
+          title: "Turn off reading for %{document}?"
+          button: "Turn reading off"
+          cards:
+            - { tint: amber, icon: player-pause, title: "New documents are no longer read", text: "Someone enters their facts by hand." }
+            - { tint: grey, icon: history, title: "Facts already read stay", text: "They still need a person to confirm them." }
+        confirm_facts:
+          title: "Confirm these facts?"
+          button: "Confirm facts"
+          cards:
+            - { tint: blue, icon: checks, title: "Checks use these values from the next run", text: "You are saying they match the document." }
+            - { tint: amber, icon: alert-triangle, title: "A mismatch opens a breach", text: "If a value does not match your records." }
+            - { tint: grey, icon: history, title: "You can correct a fact later", text: "Every change is kept in its history." }
+        save_check:
+          title: "Save this check?"
+          button: "Save check"
+          cards:
+            - { tint: blue, icon: plus, title: "The check joins this draft", text: "You can still change it on the Definition tab." }
+            - { tint: grey, icon: lock, title: "No fund uses it until you publish", text: "Results tonight do not change." }
+        publish:
+          title: "Publish %{version}?"
+          button: "Publish"
+          cards:
+            - { tint: blue, icon: calendar, title: "Funds move to it on its start date", text: "Owners are told now and 7 days before." }
+            - { tint: red, icon: lock, title: "It can’t be edited afterwards", text: "Its checks and limits are frozen." }
+            - { tint: green, icon: edit, title: "To change it, start a new draft", text: "The new draft becomes the next version." }

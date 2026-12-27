@@ -23,7 +23,7 @@ class ComplianceFundsGrid
     @fund_packs = scoped.group_by(&:fund_id)
     # One column per pack that is attached to at least one fund in the grid, by name
     @packs = scoped.map(&:compliance_pack).uniq.sort_by(&:name)
-    @open_counts = items.open_items.where(fund_id: fund_ids).group(:fund_id).count
+    @open_counts = items.needs_action.where(fund_id: fund_ids).group(:fund_id).count
     @outcomes_by_fp = latest_outcomes(scoped.map(&:id))
   end
 
@@ -48,8 +48,8 @@ class ComplianceFundsGrid
       monitored = @funds.select { |f| monitored?(f) }
       {
         funds: @funds.size, monitored: monitored.size,
-        breach: totals["breach"], needs_review: totals["needs_review"], could_not_check: totals["could_not_check"],
-        overdue: @items.open_items.where(fund_id: @funds.map(&:id)).where(fix_by: ...Time.zone.today).count,
+        breach: totals["breach"], close: totals["close"], needs_review: totals["needs_review"], could_not_check: totals["could_not_check"],
+        overdue: @items.needs_action.where(fund_id: @funds.map(&:id)).where(fix_by: ...Time.zone.today).count,
         stale: stale_count(monitored)
       }
     end
@@ -71,9 +71,19 @@ class ComplianceFundsGrid
   def latest_outcomes(fp_ids)
     return {} if fp_ids.empty?
 
-    latest_ids = ComplianceResult.where(fund_compliance_pack_id: fp_ids, superseded_reason: nil)
-                                 .group(:fund_compliance_pack_id, :check_key).maximum(:id).values
-    ComplianceResult.where(id: latest_ids).group(:fund_compliance_pack_id, :outcome).count
-                    .each_with_object({}) { |((fp_id, outcome), n), h| (h[fp_id] ||= {})[outcome] = n }
+    current = ComplianceResult.current_for(fp_ids)
+    counts = current.group(:fund_compliance_pack_id, :outcome).count.each_with_object({}) { |((fp_id, outcome), n), h| (h[fp_id] ||= {})[outcome] = n }
+    # H4: an accepted breach is counted as Explained, not as a breach
+    @items.open_items.where(status: "explained", fund_compliance_pack_id: fp_ids).joins(:last_result).where(compliance_results: { outcome: "breach" })
+          .group(:fund_compliance_pack_id).count.each do |fp_id, n|
+      own = counts[fp_id] or next
+
+      own["explained"] = n
+      own["breach"] = [own["breach"].to_i - n, 0].max
+    end
+    # H13: passes close to a maximum; still counted as passes too
+    current.maybe_close.includes(:compliance_pack_version).select { |r| ComplianceRoom.new(r, r.compliance_pack_version.check(r.check_key)).close? }
+           .group_by(&:fund_compliance_pack_id).each { |fp_id, close| counts[fp_id]["close"] = close.size }
+    counts
   end
 end

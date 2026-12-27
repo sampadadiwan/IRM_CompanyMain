@@ -1,0 +1,21 @@
+<%# "What do these mean?" (H21): each result or status, its meaning and what to do. The badges are the ones on the page.
+    Locals: list, meanings %>
+<%= render layout: "compliance_shared/modal", locals: { id: "meaningsModal", icon: :help, title: t("compliance.help.meanings_title"), help: true } do %>
+  <div class="modal-body" id="meanings_<%= list %>">
+    <div class="table-responsive">
+      <table class="table table-bordered mb-0">
+        <thead><tr><th class="text-col">Shown as</th><th class="text-col">Meaning</th><th class="text-col">What to do</th></tr></thead>
+        <tbody>
+          <% meanings.each do |m| %>
+            <tr id="meaning_<%= m.key %>">
+              <td class="text-col text-nowrap"><%= cmp_meaning_badge(list, m) %></td>
+              <td class="text-col"><%= m.means %></td>
+              <td class="text-col"><%= m.to_do %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal">Close</button></div>
+<% end %>

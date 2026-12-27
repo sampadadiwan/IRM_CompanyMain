@@ -5,3 +5,5 @@
   <%= turbo_stream.replace "duties_grid_stats", partial: "compliance_duties/grid_stats", locals: { scope: @stats_scope } %>
 <% end %>
 <%= render "compliance_shared/flash_streams" %>
+<%# Marked done from Home: its row leaves Needs you %>
+<%= turbo_stream.remove "needs_you_duty_#{@duty.id}" if @notice %>

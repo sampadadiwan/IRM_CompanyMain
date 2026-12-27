@@ -33,6 +33,8 @@ class FundCompliancePack < ApplicationRecord
 
   # Transient, per fund run: the attachment's open register items by check (ComplianceRunOperation, R176)
   attr_accessor :run_open_items
+  # Transient, per fund run: digest notes of the items this run reopened (H12)
+  attr_accessor :run_reopened
 
   # A fund run reads the override / disable requests of every attachment in one query (R176)
   def self.preload_requests(fund_packs)
@@ -43,6 +45,14 @@ class FundCompliancePack < ApplicationRecord
 
   def clear_preloaded_requests
     @preloaded_requests = nil
+  end
+
+  # E20: requests about a pack that is removed, or a check that is switched off, have nothing left to decide.
+  # except: the request being approved, which causes it
+  def drop_pending_requests!(why, except: nil, check_key: nil)
+    waiting = ComplianceRequest.pending.where(target_type: "FundCompliancePack", target_id: id).where.not(id: except&.id)
+    waiting = waiting.where(check_key:) if check_key
+    waiting.find_each { |r| r.drop!(why) }
   end
 
   # Approved, not archived/dropped overrides for this attachment, keyed by check

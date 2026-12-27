@@ -1,0 +1,17 @@
+# Gold item G606 (openspec/changes/compliance-trust-and-daily-use, card ⑨). Reviewed text: never paste a real ticket here.
+id: G606
+status: ready
+source: synthetic
+area: compliance
+persona: cfo
+kind: figure
+question: How close is Fund VII to a compliance limit, and by how much?
+scenario: fund_compliance
+notes: compliance_monitoring_user_guide
+expect:
+  type: A
+  facts:
+  - ₹1.00 cr left
+  - largest investor's share
+  tools:
+  - list_compliance_limits

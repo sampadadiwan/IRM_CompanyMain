@@ -1,4 +1,5 @@
 # ⑥⑨ Morning housekeeping before the digest.
+# Accepted breaches: H3, E6–E9 — openspec/changes/compliance-trust-and-daily-use/business-rules.md
 # Worked examples E36, E87, E112, E113 — openspec/changes/archive/2026-11-06-fund-compliance-monitoring/business-rules.md
 module ComplianceMaintenance
   module_function
@@ -35,9 +36,22 @@ module ComplianceMaintenance
     ["#{pending} pending approval#{'s' if pending != 1} of a deactivated approver returned to #{owner.full_name}"]
   end
 
-  # E35/E36/E38: overdue on the day after fix-by; escalate once
+  # H3: an accepted breach comes back on its review date (not the day before — E8). reopen! only acts on an accepted
+  # item, so running this twice reopens it once and adds one line to the digest (E9)
+  def reopen_reviews(setup, date)
+    notes = []
+    ComplianceRegisterItem.where(entity_id: setup.entity_id, status: "explained", review_on: ..date)
+                          .includes(fund_compliance_pack: :compliance_pack_version).find_each do |item|
+      next unless item.reopen!("review_due", on: date)
+
+      notes << item.digest_note("Reopened: #{item.check_name} — review date reached. Fix by #{I18n.l(item.fix_by)}")
+    end
+    add_notes(setup, notes)
+  end
+
+  # E35/E36/E38: overdue on the day after fix-by; escalate once. An accepted breach is not overdue (E6)
   def escalate_overdue(entity, date)
-    ComplianceRegisterItem.open_items.where(entity_id: entity.id, escalated_on: nil).where(fix_by: ...date).includes(:fund).find_each do |item|
+    ComplianceRegisterItem.needs_action.where(entity_id: entity.id, escalated_on: nil).where(fix_by: ...date).includes(:fund).find_each do |item|
       ComplianceNotices.escalation(item)
       item.update_columns(escalated_on: date)
     end

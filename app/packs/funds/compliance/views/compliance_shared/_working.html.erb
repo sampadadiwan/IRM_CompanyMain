@@ -131,58 +131,65 @@
 <%# 5. Who is next %>
 <% if Array(w["others"]).size > 1 %>
   <h6 class="mt-3"><%= cmp_icon(:fund) %>Largest <%= Array(w["others"]).size %> <%= cmp_tip("The biggest groups for this check, so you see who is closest to the limit") %></h6>
-  <table class="table table-bordered dataTable action_table hover" id="result_others">
-    <thead><tr><th class="text-col">Name</th><th class="num-col">Amount</th><th class="num-col">Share</th><th class="num-col">Headroom <%= cmp_tip("How much more before reaching the limit; negative means over it") %></th></tr></thead>
-    <tbody>
-      <% w["others"].each do |o| %>
-        <tr><td class="text-col"><%= o["label"] %></td><td class="num-col"><%= o["value"] %></td><td class="num-col"><%= o["share"] %></td><td class="num-col"><%= o["headroom"] %></td></tr>
-      <% end %>
-    </tbody>
-  </table>
+  <div class="table-responsive">
+    <table class="table table-bordered dataTable action_table hover" id="result_others">
+      <thead><tr><th class="text-col">Name <%= cmp_tip("The largest first") %></th><th class="num-col">Amount <%= cmp_tip("What this name adds up to on the run date") %></th><th class="num-col">Share <%= cmp_tip("The amount as a part of the total it is compared with") %></th><th class="num-col">Headroom <%= cmp_tip("How much more before reaching the limit; negative means over it") %></th></tr></thead>
+      <tbody>
+        <% w["others"].each do |o| %>
+          <tr><td class="text-col"><%= o["label"] %></td><td class="num-col"><%= o["value"] %></td><td class="num-col"><%= o["share"] %></td><td class="num-col"><%= o["headroom"] %></td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
 <% end %>
 
-<%# "Each" checks (e.g. minimum investment per investor): the groups past the limit %>
-<% if Array(w["failing_groups"]).any? %>
+<%# "Each" checks (e.g. minimum investment per investor): the groups past the limit. names_shown: the page
+    already lists them (the register item's Who fails card) %>
+<% if Array(w["failing_groups"]).any? && !local_assigns[:names_shown] %>
   <h6 class="mt-3"><%= cmp_icon(:breach) %>Past the limit <%= cmp_tip("Each one that fails, with how far it is from the limit") %></h6>
-  <table class="table table-bordered dataTable action_table hover" id="result_failing_groups">
-    <thead><tr><th class="text-col">Name</th><th class="num-col">Figure</th><th class="num-col">Short by</th></tr></thead>
-    <tbody>
-      <% w["failing_groups"].each do |g| %>
-        <tr><td class="text-col"><%= g["label"] %></td><td class="num-col"><%= g["figure"] %></td><td class="num-col"><%= g["short"] %></td></tr>
-      <% end %>
-    </tbody>
-  </table>
+  <div class="table-responsive">
+    <table class="table table-bordered dataTable action_table hover" id="result_failing_groups">
+      <thead><tr><th class="text-col">Name <%= cmp_tip("Who or what fails") %></th><th class="num-col">Figure <%= cmp_tip("What the run worked out for this name") %></th><th class="num-col">Short by <%= cmp_tip("How far the figure is from the limit") %></th></tr></thead>
+      <tbody>
+        <% w["failing_groups"].each do |g| %>
+          <tr><td class="text-col"><%= g["label"] %></td><td class="num-col"><%= g["figure"] %></td><td class="num-col"><%= g["short"] %></td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
 <% end %>
 
 <%# Document and content checks: each failing record with what to do %>
-<% if failing.any? %>
+<% if failing.any? && !local_assigns[:names_shown] %>
   <%
     doc_ids = failing.filter_map { |f| f["document_id"] }
     readings = w["document_input"].present? ? DocumentReading.where(entity_id: current_user.entity_id, document_id: doc_ids, input_key: w["document_input"]).group(:document_id).maximum(:id) : {}
   %>
   <h6 class="mt-3"><%= cmp_icon(:breach) %>Records that fail <%= cmp_tip("Each record the check found failing, with what to do about it. The next run re-checks them") %></h6>
-  <table class="table table-bordered dataTable action_table hover" id="content_failing">
-    <thead><tr><th class="text-col">Record</th><th class="text-col">Problem</th><th class="action-col">What to do</th></tr></thead>
-    <tbody>
-      <% failing.each do |f| %>
-        <tr>
-          <td class="text-col"><%= f["label"] %><%= " (#{l(Date.parse(f['date']))})" if f["date"].present? %></td>
-          <td class="text-col"><%= f["problem"] %></td>
-          <td class="action-col" id="failing_doc_<%= f['document_id'] || "rec_#{f['id']}" %>_action">
-            <% if w["document_input"].present? && readings[f["document_id"]] %>
-              <%= link_to "Open facts", document_reading_path(readings[f["document_id"]]), class: "btn btn-outline-primary ti ti-file-text" %>
-            <% elsif w["document_input"].present? && f["document_id"] %>
-              <%= link_to "Enter facts", new_document_reading_path(document_id: f["document_id"], input_key: w["document_input"]), class: "btn btn-outline-primary ti ti-edit" %>
-            <% elsif f["code"] == "not_signed" && f["document_id"] && ComplianceAccess.editor?(current_user) %>
-              <%= link_to "Mark signed", new_document_signoff_path(document_id: f["document_id"]), class: "btn btn-outline-success ti ti-signature",
-                          data: { turbo_frame: "remote_modal", bs_toggle: "tooltip", bs_title: "Record the date this paper copy was signed (wet ink)" } %>
-            <% elsif f["code"] == "missing" %>
-              <span class="text-muted small">Upload the document on the record</span>
-            <% end %>
-          </td>
-        </tr>
-      <% end %>
-    </tbody>
-  </table>
+  <div class="table-responsive">
+    <table class="table table-bordered dataTable action_table hover" id="content_failing">
+      <thead><tr><th class="text-col">Record <%= cmp_tip("The record the check looked at") %></th><th class="text-col">Problem <%= cmp_tip("What is wrong with its document") %></th><th class="action-col">What to do <%= cmp_tip("The next run checks it again") %></th></tr></thead>
+      <tbody>
+        <% failing.each do |f| %>
+          <tr>
+            <td class="text-col"><%= f["label"] %><%= " (#{l(Date.parse(f['date']))})" if f["date"].present? %></td>
+            <td class="text-col"><%= f["problem"] %></td>
+            <td class="action-col" id="failing_doc_<%= f['document_id'] || "rec_#{f['id']}" %>_action">
+              <% if w["document_input"].present? && readings[f["document_id"]] %>
+                <%= link_to "Open facts", document_reading_path(readings[f["document_id"]]), class: "btn btn-outline-primary ti ti-file-text" %>
+              <% elsif w["document_input"].present? && f["document_id"] %>
+                <%= link_to "Enter facts", new_document_reading_path(document_id: f["document_id"], input_key: w["document_input"]), class: "btn btn-outline-primary ti ti-edit" %>
+              <% elsif f["code"] == "not_signed" && f["document_id"] && ComplianceAccess.editor?(current_user) %>
+                <%= link_to "Mark signed", new_document_signoff_path(document_id: f["document_id"]), class: "btn btn-outline-success ti ti-signature",
+                            data: { turbo_frame: "remote_modal", bs_toggle: "tooltip", bs_title: "Record the date this paper copy was signed (wet ink)" } %>
+              <% elsif f["code"] == "missing" %>
+                <span class="text-muted small">Upload the document on the record</span>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
   <%# The failing records above are the whole story — no raw working lines are repeated under them (R160) %>
 <% end %>

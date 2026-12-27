@@ -12,9 +12,9 @@
   <div class="table-responsive">
     <table class="table table-bordered dataTable action_table hover" id="onboarding_rows">
       <thead><tr>
-        <th class="text-col">Firm</th>
+        <th class="text-col">Firm <%= cmp_tip("A customer with Compliance switched on") %></th>
         <th class="num-col">Steps done <%= cmp_term(:getting_started) %></th>
-        <th class="text-col">Next step</th>
+        <th class="text-col">Next step <%= cmp_tip("The first unfinished step") %></th>
         <th class="text-col">Since <%= cmp_tip("When the firm's compliance setup was created") %></th>
       </tr></thead>
       <tbody>
