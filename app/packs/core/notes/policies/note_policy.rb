@@ -5,8 +5,23 @@ class NotePolicy < ApplicationPolicy
         scope.where(entity_id: user.entity_id)
       else
         # E22 — a non-admin's own notes, within the firm they are working in (never another firm's)
-        scope.where(user_id: user.id, entity_id: user.entity_id)
+        own = scope.where(user_id: user.id, entity_id: user.entity_id)
+        # Without the stakeholders module no company can be opened, so there is nothing to add
+        return own unless user.enable_investors
+
+        # Notes on a portfolio company are the team's: whoever can open the company sees all of them,
+        # whoever wrote them. Notes on LPs and other records stay with their author.
+        own.or(scope.where(entity_id: user.entity_id, owner_type: "Investor", owner_id: portfolio_company_ids))
       end
+    end
+
+    private
+
+    # The firm's portfolio companies this user can open, as a subquery (InvestorPolicy's own list rule).
+    # entity_id again: a portfolio company's own staff, working in their own firm, never match.
+    def portfolio_company_ids
+      InvestorPolicy::Scope.new(user, Investor).resolve
+                           .where(entity_id: user.entity_id, category: "Portfolio Company").select(:id)
     end
   end
 

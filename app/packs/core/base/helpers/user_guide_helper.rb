@@ -180,6 +180,7 @@ module UserGuideHelper
     'DealManagementAgent' => 'agents/deal_management_agent_user_guide.md',
     'DealsReportAgent' => 'agents/deals_report_agent_user_guide.md',
     'PresentationAnalystAgent' => 'agents/presentation_analyst_agent_user_guide.md',
+    'KpiReportAnalystAgent' => 'agents/kpi_report_analyst_agent_user_guide.md',
     'RtaReconciliationAgent' => 'agents/rta_reconciliation_agent_user_guide.md',
     'CallNoticeAgent' => 'agents/call_notice_agent_user_guide.md',
     'CashFlowAssistantAgent' => 'agents/cash_flow_assistant_agent_user_guide.md',
