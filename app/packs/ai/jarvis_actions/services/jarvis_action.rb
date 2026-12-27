@@ -44,10 +44,17 @@ class JarvisAction
     def about = self::ABOUT
     def fields = self::FIELDS
 
-    # Why this kind of step needs a passkey, as "step 2 ...": "emails investors", "approves the call". nil: a click is enough
+    # Why this kind of step needs a passkey, as "step 2 ...": "emails investors", "approves the call". nil: a click is enough, unless the
+    # preview gives a "risk" of its own
     def risk = nil
     def risky? = risk.present?
     def emails_investors? = false
+
+    # Is Jarvis told of it in this person's firm? The switch of its area; what they may do is its policy's to say
+    def offered_to?(_user) = true
+
+    # The record whose page shows what was saved: a draw or a charge has none of its own
+    def page_of(record, _inputs) = record
 
     # The class name of the record it makes, for later steps to refer to. nil: it makes none
     def creates = nil

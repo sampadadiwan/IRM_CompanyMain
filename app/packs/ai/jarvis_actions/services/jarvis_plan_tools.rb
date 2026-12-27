@@ -17,28 +17,28 @@ module JarvisPlanTools
 
   module_function
 
-  def step_schema
+  def step_schema(user)
     { type: "object", required: %w[action values],
-      properties: { action: { type: "string", enum: JarvisActionCatalogue.keys, description: "What to do" },
-                    values: { type: "object", properties: JarvisActionCatalogue.value_properties, description: "Only the values that action takes" } } }
+      properties: { action: { type: "string", enum: JarvisActionCatalogue.offered(user), description: "What to do" },
+                    values: { type: "object", properties: JarvisActionCatalogue.value_properties(user), description: "Only the values that action takes" } } }
   end
 
-  def declaration(name)
+  def declaration(name, user)
     case name
     when "suggest_plan"
       { description: "Prepare one or more changes the user asked for, as ONE plan on a card. YOU CANNOT carry it out: the user approves it on screen. Put everything " \
                      "from one request in one plan, in order. Nothing can be deleted or cleared. " \
-                     "Where an id is needed for something an earlier step makes, write \"step 1\". Actions:\n#{JarvisActionCatalogue.words}",
-        parameters: { type: "object", required: %w[steps], properties: { steps: { type: "array", items: step_schema, description: "1 to #{JarvisPlan::MAX_STEPS} steps, in order" } } } }
+                     "Where an id is needed for something an earlier step makes, write \"step 1\". Actions:\n#{JarvisActionCatalogue.words(user)}",
+        parameters: { type: "object", required: %w[steps], properties: { steps: { type: "array", items: step_schema(user), description: "1 to #{JarvisPlan::MAX_STEPS} steps, in order" } } } }
     when "revise_plan"
       { description: "Change the plan waiting on screen when the user corrects it (\"make it the 15th\", \"leave out the note\"). Step numbers are those on the card now. The user must then approve the new version.",
         parameters: { type: "object",
                       properties: { changes: { type: "array", description: "Steps to change, with only the values that change",
                                                items: { type: "object", required: %w[step values],
                                                         properties: { step: { type: "integer", description: "The step's number" },
-                                                                      values: { type: "object", properties: JarvisActionCatalogue.value_properties } } } },
+                                                                      values: { type: "object", properties: JarvisActionCatalogue.value_properties(user) } } } },
                                     remove: { type: "array", items: { type: "integer" }, description: "Numbers of the steps to leave out" },
-                                    add: { type: "array", items: step_schema, description: "New steps, put at the end" } } } }
+                                    add: { type: "array", items: step_schema(user), description: "New steps, put at the end" } } } }
     else
       { description: "How the user's latest plan stands: waiting for approval, running, done or stopped, and what each step did.", parameters: { type: "object", properties: {} } }
     end
@@ -54,8 +54,8 @@ module JarvisPlanTools
       @turn_seq = 0
     end
 
-    def description = JarvisPlanTools.declaration(name)[:description]
-    def parameters_schema = JarvisPlanTools.declaration(name)[:parameters].deep_stringify_keys
+    def description = declared[:description]
+    def parameters_schema = @parameters_schema ||= declared[:parameters].deep_stringify_keys
 
     def bind(turn_seq:)
       @turn_seq = turn_seq
@@ -79,6 +79,8 @@ module JarvisPlanTools
     def execute(**args) = send(name, args.stringify_keys)
 
     private
+
+    def declared = @declared ||= JarvisPlanTools.declaration(name, @user)
 
     def steps?(list) = list.is_a?(Array) && list.any? && list.all? { |step| step.is_a?(Hash) && step["values"].is_a?(Hash) }
 

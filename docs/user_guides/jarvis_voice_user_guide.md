@@ -288,6 +288,9 @@ The same card also works for these. Several of them can go in one plan, up to 10
 | Create a commitment in the fund's currency | Click | A commitment in another currency: New Commitment form |
 | Record a purchase or sale, a price per unit, or income from a portfolio company; create a fund scenario | Click | Loans: the loan's page |
 | Send reminders already drafted in the Outbox | Passkey | Editing a draft: the Outbox |
+| Create or change a deal, add an investor to it, move an investor to a later step, mark a step done | Click. Passkey when the step emails the investor | Moving back, archiving: the deal's page |
+| Send loan terms for approval, add a charge or a covenant, record a covenant result, ask for a credit decision | Click | Writing the terms, restructures, waivers: the loan's page |
+| Approve loan terms or a credit decision, record money lent, received or borrowed by the fund | Passkey | Settlements, recoveries, reversals, period close: the loan's page |
 
 Example: "Raise a 10% call on Demo Fund II due 15 March, make the notices, and give Arjun a task to read them." The card shows three steps, with each investor's amount. Press **Approve 3 steps**. The call is created but not approved, and nobody is emailed. Once the notices are read and approved on screen, say "Approve Call 1 and email the notices": that is a second plan, and it asks for your passkey.
 
@@ -338,7 +341,16 @@ Only when a step says so on the card, such as "Email Call 4's notices to 2 inves
 **Why does Jarvis want a second plan?**
 Because one step would change what another step's card shows, or because a person must read something in between. For example, a call's notices must be read before the call is approved, and a call can't be raised in the same plan as a new commitment to that fund, since the commitment changes every investor's share. Approve the first plan, then ask for the next.
 
-**Does recording an investment or a price pay anyone?**
+**What happens when Jarvis moves an investor in a deal?**
+The same as moving their card on the board. The step they were on is marked done, the tasks of the new step are given to you, and people are emailed if the deal's step is set to do so. The card lists all of it first. If the investor would be emailed, it asks for your passkey.
+
+**How does Jarvis split money received on a loan?**
+As the loan's page does: the oldest unpaid payments first. The card shows how much goes to fees, interest and principal before you approve. If you received more than is owed, Jarvis asks whether to keep the extra on account or repay early. If someone records another receipt while your card is open, nothing is saved and the card shows the new split.
+
+**Why doesn't Jarvis offer loans or deals at my firm?**
+They are offered only where the firm has them switched on. You also need access to the fund or the deal.
+
+**Does recording an investment, a price or a loan payment pay anyone?**
 No. It records what happened. A price per unit changes the value of the fund's holdings, as on the New Valuation form.
 
 **Can I close the page while a plan runs?**

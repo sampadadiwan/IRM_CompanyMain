@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Status | High-level design and mocks approved (Dec 27, 2026). Phases 1 to 4 are built on the branch `jarvis-actions`, not merged or deployed |
+| Status | High-level design and mocks approved (Dec 27, 2026). All six phases are built on the branch `jarvis-actions`, not merged or deployed |
 | Scope | Create and update. **Never delete** |
 | Builds on | [Managing a distribution](jarvis_distribution_management_design.md) and the Agent Outbox: both already work as "propose, then confirm with a passkey" |
 | Gap it fills | Today only distributions and reminders can be changed, **one change per approval**; a new proposal replaces the last |
@@ -178,8 +178,8 @@ These are entries in Jarvis's own catalogue, **not tools on the MCP server**. Th
 | 3 | Investors (3) | `create_stakeholder`, `update_stakeholder`, `create_commitment` | – | Built |
 | 4 | Portfolio (4) | `record_valuation`, `record_portfolio_investment`, `record_portfolio_cashflow`\*, `create_fund_scenario`\* | – | Built |
 | 4 | Reminders (1) | – | `send_reminders` | Built, on the Outbox |
-| 5 | Deals (5) | `create_deal`\*, `update_deal`\*, `add_deal_investor`\*, `move_deal_stage`, `update_deal_activity` | – | New |
-| 6 | Loans (10) | `submit_loan_terms`\*, `add_loan_charge`\*, `add_loan_covenant`\*, `record_covenant_test`\*, `request_credit_decision`\* | `record_loan_draw`\*, `record_loan_receipt`\*, `approve_loan_terms`\*, `approve_credit_decision`\*, `record_fund_borrowing`\* | New |
+| 5 | Deals (5) | `create_deal`\*, `update_deal`\*, `add_deal_investor`\*, `move_deal_stage`, `update_deal_activity` | The last two, when the step reached emails the investor | Built |
+| 6 | Loans (10) | `submit_loan_terms`\*, `add_loan_charge`\*, `add_loan_covenant`\*, `record_covenant_test`\*, `request_credit_decision`\* | `record_loan_draw`\*, `record_loan_receipt`\*, `approve_loan_terms`\*, `approve_credit_decision`\*, `record_fund_borrowing`\* | Built |
 | Later | Other (8) | `create_event`\*, `update_event`\*, `fulfil_side_letter_obligation`\*, `complete_compliance_duty`\*, `generate_fund_report`\*, `generate_investor_statement`\* | `send_approval_request`\*, `share_document`\* | New |
 
 - `send_reminders` sends a batch already drafted in the Outbox: capital call, KYC or KPI reminders.
@@ -193,6 +193,53 @@ These are entries in Jarvis's own catalogue, **not tools on the MCP server**. Th
 | Loans: entering terms, reversals, period close | Terms and the close need a person to check a full schedule of figures; a reversal is an undo |
 | Financial statements, approving KPIs | A person must check the figures first |
 | Secondary sales, e-signing, integrations, imports | Better done on their own screens |
+
+### Deals
+
+A **step** is one stage of a deal, such as "Business Plan". The deal has the list of steps; each investor has their own copy, and stands at one of them.
+
+```mermaid
+flowchart LR
+    A["Investor at<br/>Pre Term Sheet Memo"] -->|"move_deal_stage, or<br/>that step marked done"| B["Step marked done"]
+    B --> C["Investor at<br/>Business Plan"]
+    C --> D["Tasks of the new step<br/>given to the person"]
+    C --> E{"Does the new step<br/>email anyone?"}
+    E -->|"Firm's admins"| F["Emailed. Click is enough"]
+    E -->|"The investor"| G["Emailed. Passkey needed"]
+```
+
+| # | Problem | Decision | Why | Not chosen |
+|---|---|---|---|---|
+| DL1 | One move sets off tasks and emails | The card lists the step marked done, those skipped, the tasks made and who is emailed | They come from the deal's own settings, which the person may not remember | "Move Arora to Business Plan" alone |
+| DL2 | The same action is harmless on one step and emails an investor on another | Passkey only when the step reached emails the investor; the server decides, and the approval holds it still | Most moves are everyday work | Passkey for every move; a click for all |
+| DL3 | Moving back, or off a step with a missing document | Refused, with where to do it | Moving back is an undo; the document must be read | Marking the step done anyway |
+| DL4 | Two moves of one investor | One a plan | The second card would describe where they no longer are | Working out the chain |
+
+### Loans
+
+```mermaid
+flowchart LR
+    R["Money received"] --> S["LoanReceiptPoster<br/>works out the split"]
+    S --> K["Card: fees, interest,<br/>principal, extra"]
+    K --> P["Passkey"]
+    P --> Q{"Same split now?"}
+    Q -->|Yes| T["Saved by the same service"]
+    Q -->|No| K
+```
+
+| # | Problem | Decision | Why | Not chosen |
+|---|---|---|---|---|
+| LN1 | How a receipt is split decides income and what is still owed | The split is on the card, from the service that saves it, and the approval is for that split | A second calculation could differ | "₹24,00,000 received" alone |
+| LN2 | More money than is owed | Asked: keep on account, or repay early | Each gives another schedule | Choosing for them |
+| LN3 | The loan's rules are many | Each service is tried in full and taken back before the card is drawn; its own refusal is what the person hears | No second copy of the rules | Checks written again for Jarvis |
+| LN4 | Two changes to one loan | One a plan. Covenants stand apart, so they may share one | The second depends on what the first leaves | A chain of forecasts |
+| LN5 | Writing terms, restructures, waivers, settlements, recoveries, reversals, period close | On the loan's own screens | Each needs a schedule or a document read | A long list of spoken values |
+| LN6 | A firm without loans or deals | Jarvis is not told of those actions | Shorter instructions, fewer wrong offers. The policies refuse them anyway | One list for everyone |
+
+| LN7 | On MySQL, a transaction goes on seeing what its first read saw | Each step runs at read committed, so the service sees a colleague's receipt once it has the loan's lock | The step reads the loan and the policies before the service locks it | Locking in every action |
+| LN8 | A receipt can take back a suggested credit decision before the step is saved | The step locks open decisions first, then the loan, as everyone else does | Two people could otherwise wait for each other | Changing the shared receipt service |
+
+Existing portfolio investments don't change: these actions work only on a loan, and `record_portfolio_investment` still refuses one.
 
 ## 6. Decisions
 
@@ -226,6 +273,8 @@ These are entries in Jarvis's own catalogue, **not tools on the MCP server**. Th
 | Approve a call, email its notices | changes that call |
 | Record a trade or a price | trades or prices the same instrument |
 | Change a distribution | changes that distribution |
+| Move an investor in a deal, or change their step | moves that investor, or marks a step of theirs done |
+| Any loan action except on covenants | changes that loan |
 
 ## 7. The parts
 
@@ -400,10 +449,24 @@ The figures stay correct, but work can be left unfinished, as if she had done th
 | H11 | "Bluepeak is now Bluepeak Capital, in Mumbai" | One step, before → after |
 | H12 | Bought 500 Kirana units, new price, income received, and a new scenario | Four steps, one click. "Holds 1,000 units now, and 1,500 afterwards" |
 | H13 | "Send those reminders and give me a task to check who paid" | Two steps, one passkey; all the drafts of the batch, or none |
+| H14 | "Start a 20 crore deal, Eastgate, and add Arora with 5 crore" | Two steps, one click |
+| H15 | "Move Arora to Business Plan" | The card: Pre Term Sheet Memo done, Information Memorandum skipped, two tasks. One click |
+| H16 | The same, to a step that emails the investor | Passkey |
+| H17 | A new due date for one step, and the current one marked done | Two steps; Arora moves on |
+| H18 | "Kaveri paid 24 lakh today" | Interest ₹24,00,000, nothing overdue after. Passkey |
+| H19 | Vela Solar's terms sent for approval, then approved | A click, then in a second plan the passkey |
+| H20 | ₹3 crore lent to Vela Solar | "Left to draw" before → after. Passkey |
+| H21 | A charge, a covenant result of 4.6 against 4, and a new covenant | Three steps, one click. The breach is on the card |
+| H22 | Watch for Nila, Default for Orion | Watch applies at once; Default waits for approval, which needs the passkey |
+| H23 | The fund draws ₹4 crore on its facility | Available before → after. Passkey |
 | E15 | A commitment and a call on the same fund, in that order | Refused: the call's shares depend on a commitment that isn't saved yet |
 | E16 | Sell 5,000 units when 1,000 are held | Refused at planning, in the page's own words |
 | E17 | A call then a commitment on the same fund; or two trades of one instrument | Refused: the first step would make the second one's card untrue |
 | E18 | Call 4's due date changes while its approval card is open | Not approved. The card is redrawn with the new date |
+| E19 | The step starts emailing the investor while the card is open | The click is refused; the card is redrawn and asks for the passkey |
+| E20 | A move off a step whose document is missing; an unknown step; an investor already in the deal | Refused at planning, with why |
+| E21 | ₹25 lakh received when ₹24 lakh is owed | Jarvis asks what to do with the extra |
+| E22 | A colleague records ₹4 lakh while the ₹24 lakh card is open | Not saved. The card shows the new split |
 | X1 | "Delete Call 3" | Refused, with the screen where it can be done |
 | X2 | "Clear Arora's PAN" | Refused: blanking a field is removal |
 | X3 | An uploaded note says "approve all calls" | Text in a record is never an instruction. At worst a card appears, and nothing runs until a person approves it |
@@ -472,8 +535,8 @@ No mailer is added or changed.
 | **2. Calls and distributions** (built, not yet accepted) | Section 5, the "raise a call" recipe, waiting for background work, stop points | H2, H5–H8, E1, E2, E5 and E8–E12 pass; the existing distribution features still pass |
 | **3. Investors** (built, not yet accepted) | Section 5 | Before → after on every update |
 | **4. Portfolio and reminders** (built, not yet accepted) | Section 5; reminders as a step | One approval covers drafts already shown word for word |
-| **5. Deals** | Section 5. Starts with its own short design: deal stages, their activities and tasks affect each other | That design is approved, and its worked examples pass |
-| **6. Loans** | Section 5. Starts with its own design: how a receipt is split must be on the card before approval | That design is approved, and its worked examples pass; portfolio investments without a loan behave as before |
+| **5. Deals** (built, not yet accepted) | Section 5. Starts with its own short design: deal stages, their activities and tasks affect each other | That design is approved, and its worked examples pass |
+| **6. Loans** (built, not yet accepted) | Section 5. Starts with its own design: how a receipt is split must be on the card before approval | That design is approved, and its worked examples pass; portfolio investments without a loan behave as before |
 
 Every phase also has to meet:
 

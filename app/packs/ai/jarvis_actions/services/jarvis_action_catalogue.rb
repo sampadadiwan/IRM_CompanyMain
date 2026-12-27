@@ -25,7 +25,22 @@ module JarvisActionCatalogue
     "record_portfolio_investment" => "JarvisRecordPortfolioInvestment",
     "record_portfolio_cashflow" => "JarvisRecordPortfolioCashflow",
     "create_fund_scenario" => "JarvisCreateFundScenario",
-    "send_reminders" => "JarvisSendReminders"
+    "send_reminders" => "JarvisSendReminders",
+    "create_deal" => "JarvisCreateDeal",
+    "update_deal" => "JarvisUpdateDeal",
+    "add_deal_investor" => "JarvisAddDealInvestor",
+    "move_deal_stage" => "JarvisMoveDealStage",
+    "update_deal_activity" => "JarvisUpdateDealActivity",
+    "submit_loan_terms" => "JarvisSubmitLoanTerms",
+    "approve_loan_terms" => "JarvisApproveLoanTerms",
+    "record_loan_draw" => "JarvisRecordLoanDraw",
+    "record_loan_receipt" => "JarvisRecordLoanReceipt",
+    "add_loan_charge" => "JarvisAddLoanCharge",
+    "add_loan_covenant" => "JarvisAddLoanCovenant",
+    "record_covenant_test" => "JarvisRecordCovenantTest",
+    "request_credit_decision" => "JarvisRequestCreditDecision",
+    "approve_credit_decision" => "JarvisApproveCreditDecision",
+    "record_fund_borrowing" => "JarvisRecordFundBorrowing"
   }.freeze
 
   module_function
@@ -37,15 +52,19 @@ module JarvisActionCatalogue
 
   def key?(key) = ACTIONS.key?(key.to_s)
 
-  # Every value any action takes, once, for the plan tool's schema: the voice model needs the names spelled out
-  def value_properties
-    keys.flat_map { |key| fetch(key).fields }.uniq(&:name).to_h { |field| [field.name, { type: "string", description: field.label }] }
+  # What Jarvis is told of: a firm without loans or deals is not offered theirs. Only a shorter list: each action still asks its own policy
+  def offered(user) = keys.select { |key| fetch(key).offered_to?(user) }
+
+  # Every value any of these actions takes, once, for the plan tool's schema: the voice model needs the names spelled out
+  # Actions share names ("amount", "decision"), so each says all it can stand for
+  def value_properties(user)
+    offered(user).flat_map { |key| fetch(key).fields }.group_by(&:name).transform_values { |fields| { type: "string", description: fields.map(&:label).uniq.join(" / ") } }
   end
 
   # One line an action, for the plan tool's description
-  def words
-    keys.map { |key| fetch(key) }.map do |action|
-      fields = action.fields.map { |field| "#{field.name}#{' (needed)' if field.required}: #{field.about}" }
+  def words(user)
+    offered(user).map { |key| fetch(key) }.map do |action|
+      fields = action.fields.map { |field| "#{field.name}#{' (needed)' if field.required}: #{field.about}#{" [one of: #{field.in.join(' | ')}]" if field.in}" }
       "#{action.key} - #{action.about} Values: #{fields.join('; ')}."
     end.join("\n")
   end

@@ -37,7 +37,7 @@ module JarvisPlansHelper
 
   # "Passkey needed: step 1 approves the call and step 2 emails investors."
   def jarvis_passkey_reason(plan)
-    "Passkey needed: #{plan.steps.select(&:risky?).map { |step| "step #{step.position} #{step.action_class&.risk || 'is switched off'}" }.to_sentence}."
+    "Passkey needed: #{plan.steps.select(&:risky?).map { |step| "step #{step.position} #{step.risk}" }.to_sentence}."
   end
 
   def jarvis_emails_investors?(plan) = plan.steps.any? { |step| step.shown["emails"] || step.action_class&.emails_investors? }

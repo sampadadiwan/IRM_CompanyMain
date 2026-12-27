@@ -121,7 +121,7 @@ class JarvisPlanner
   end
 
   def read(key, values, number)
-    raise Refused, "Step #{number}: there is no action #{key.to_s.truncate(40)}. Use one of: #{JarvisActionCatalogue.keys.join(', ')}." unless JarvisActionCatalogue.key?(key)
+    raise Refused, "Step #{number}: there is no action #{key.to_s.truncate(40)}. Use one of: #{JarvisActionCatalogue.offered(@user).join(', ')}." unless JarvisActionCatalogue.key?(key)
 
     inputs, problem = JarvisActionCatalogue.fetch(key).read(@user, values)
     raise Refused, "Step #{number}: #{problem}" if problem

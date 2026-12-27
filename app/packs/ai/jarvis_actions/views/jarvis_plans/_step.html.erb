@@ -28,7 +28,7 @@
     <% else %>
       <% unless plan.draft? %><div class="action-summary__desc text-break"><%= shown["desc"] %></div><% end %>
       <div class="action-summary__desc text-break"><%= look[:line] %>
-        <% if step.done? && step.record %><%= link_to "Open", polymorphic_path(step.record), target: "_blank", rel: "noopener" %><% end %>
+        <% if step.done? && (page = step.page) %><%= link_to "Open", polymorphic_path(page), target: "_blank", rel: "noopener" %><% end %>
       </div>
       <% if step.failed? %><div class="mt-1"><span class="fw-semibold">What to do:</span> press Finish the rest to try again or change this step.</div><% end %>
       <% if plan.draft? %>

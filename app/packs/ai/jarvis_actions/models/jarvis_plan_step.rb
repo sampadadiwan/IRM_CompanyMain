@@ -26,8 +26,13 @@ class JarvisPlanStep < ApplicationRecord
   # nil once the action is out of the catalogue: old plans can still be read
   def action_class = JarvisActionCatalogue.key?(action_key) ? JarvisActionCatalogue.fetch(action_key) : nil
 
-  # An action nobody knows any more is treated as the risky kind
-  def risky? = action_class.nil? || action_class.risky?
+  # An action nobody knows any more is treated as the risky kind. Some are risky only for some records: moving a deal on emails the investor
+  # only where the deal's step says so. The server wrote that with the card, and its figures hold it still until the step runs
+  def risky? = risk.present?
+  def risk = action_class.nil? ? "is switched off" : action_class.risk || shown["risk"].presence
+
+  # What "Open" on a finished step leads to, or nil
+  def page = record && action_class&.page_of(record, inputs.to_h)
 
   # @param user [User] who it will be done as
   # @return [JarvisAction] built fresh, so it reads today's records
@@ -47,8 +52,12 @@ class JarvisPlanStep < ApplicationRecord
   def refusal_for(user)
     return SWITCHED_OFF unless action_class
 
-    action = action(user)
-    action.problem || (CHANGED unless ActiveSupport::SecurityUtils.secure_compare(action.fingerprint, fingerprint))
+    problem = action(user).problem
+    return problem if problem
+
+    # Built again, never the one above: trying the change may have waited for a colleague's to finish, and what was read before that is old.
+    # The locks taken by the trial are kept, so nothing can change between this look and the save
+    CHANGED unless ActiveSupport::SecurityUtils.secure_compare(action(user).fingerprint, fingerprint)
   end
 
   def shown = preview.to_h

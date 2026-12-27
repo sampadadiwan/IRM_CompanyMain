@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for jarvis_call_plans.feature and jarvis_record_plans.feature. The outbox world builds Demo Capital, its funds, investors and contacts; the plan steps
+# Steps for jarvis_call_plans, jarvis_record_plans, jarvis_deal_plans and jarvis_loan_plans.feature. The outbox world builds Demo Capital, its funds, investors and contacts; the plan steps
 # (jarvis_plan_steps.rb) the card and the passkey.
 module JarvisCallPlanWorld
   CRORE = 10_000_000
@@ -11,6 +11,9 @@ module JarvisCallPlanWorld
     "distribution" => ["capital_distribution_id", ->(title) { CapitalDistribution.find_by!(title:).id }],
     "investor" => ["investor_id", ->(investor_name) { Investor.find_by!(investor_name:).id }],
     "company" => ["portfolio_company_id", ->(investor_name) { Investor.find_by!(investor_name:).id }],
+    "in deal" => ["deal_id", ->(name) { Deal.find_by!(name:).id }],
+    "deal investor" => ["deal_investor_id", ->(investor_name) { DealInvestor.joins(:investor).find_by!(investors: { investor_name: }).id }],
+    "loan" => ["loan_id", ->(borrower_name) { Loan.find_by!(borrower_name:).id }],
     "on" => ["record_id", ->(name) { CapitalCall.find_by!(name:).id }]
   }.freeze
 

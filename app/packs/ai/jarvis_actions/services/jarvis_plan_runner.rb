@@ -56,7 +56,7 @@ class JarvisPlanRunner
   def run(step)
     # Alerts and other jobs a save starts must not run before the save is committed
     DeferJobsToCommit.during do
-      ApplicationRecord.transaction { attempt(step) }
+      ApplicationRecord.transaction(isolation: isolation) { attempt(step) }
     end
   rescue JarvisAction::Failed => e
     fail_step(step, e.message)
@@ -68,6 +68,11 @@ class JarvisPlanRunner
     # An error in what follows a save (an alert) comes after the change was kept, so the step IS saved
     fail_step(step, "Something went wrong and nothing was saved for this step.") unless step.reload.saved?
   end
+
+  # A step reads the loan, the policies and the figures before its service takes a lock. On MySQL those first reads would fix what the whole
+  # transaction sees, so a receipt a colleague saved while the step waited for the lock would be missed, and money split over payments
+  # already made. Read committed shows the service what is there once it has the lock. SQLite (the tests) has one writer and no such setting
+  def isolation = ApplicationRecord.connection.adapter_name.match?(/mysql|trilogy/i) ? :read_committed : nil
 
   # A saved step becomes "done" only here, once its background work has finished and the result has been compared with the card (D4). It stays
   # "waiting" until then, so a restart, or an error while checking, can never go on to the next step unchecked.
