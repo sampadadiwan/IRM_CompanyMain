@@ -730,6 +730,45 @@ class SupportAgentsSetupService
       ]
     },
 
+    # Reads new KPI report documents each morning; a company with nothing new costs no AI call
+    {
+      tag: "KpiReportAnalystAgent",
+      category: "Portfolio",
+      agent: {
+        name: "KPI Report Analyst",
+        with_steps: true,
+        # A firm that turned the schedule off or changed it keeps its own when the setup runs again
+        keep_schedule: true,
+        json_fields: {
+          "reports_to_read" => "2",
+          "kpi_tag_list" => "Actual",
+          "max_notes_per_report" => "8",
+          "available_tags" => "risk,customers,hiring,fundraising,financials,product,legal,operations"
+        },
+        schedule: {
+          frequency: "daily", run_at_time: "05:00", timezone: "Asia/Kolkata",
+          enabled: true, notify_on_failure: true, notify_on_success: false,
+          notify_on_partial_success: true, notify_caphive_on_error: true
+        }
+      },
+      fields: [
+        { name: "reports_to_read",
+          field_type: "NumberField", label: "KPI reports to read per company", meta_data: "", position: 1,
+          help_text: "How many of each company's latest KPI reports are checked for new documents. Default: 2, " \
+                     "so a document added late to the previous report is still read." },
+        { name: "kpi_tag_list",
+          field_type: "Select", label: "KPI report tag", meta_data: "Actual,Budget,IC", position: 2,
+          help_text: "Which type of KPI report is read. Default: Actual." },
+        { name: "max_notes_per_report",
+          field_type: "NumberField", label: "Most notes per KPI report", meta_data: "", position: 3,
+          help_text: "The most notes one run writes for one KPI report. When there are more findings, the most " \
+                     "important are kept. Default: 8." },
+        { name: "available_tags",
+          field_type: "TextField", label: "Note tags", meta_data: "", position: 4,
+          help_text: "Comma-separated tags the agent may put on its notes. Every note also gets the tag 'ai'." }
+      ]
+    },
+
     # ── CpCsExtractionAgent ─────────────────────────────────────────────────────
     {
       tag: "CpCsExtractionAgent",

@@ -130,6 +130,7 @@ Several agents can be triggered in context — from the record they operate on:
 - **KYC Onboarding Agent** — from a KYC record page → **KYC Actions** → **Run Kyc Onboarding Agent**.
 - **Portfolio Company Agent** — from a Portfolio Company page → **Misc** → **Run Portfolio Company Agent**.
 - **Portfolio Scoring Agent** — from a Portfolio Company page → **Misc** → **Run Scoring Agent**.
+- **KPI Report Analyst** — from a Portfolio Company page → **Misc** → **Run KPI Report Analyst**. See its [guide](agents/kpi_report_analyst_agent_user_guide).
 - **Note Summarizer Agent** — from a record's notes list → **Summarise Notes**.
 - **Deal Management Agent** — from a Deal page → the agent card's **Run Now** button.
 

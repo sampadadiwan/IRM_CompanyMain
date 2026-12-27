@@ -156,6 +156,12 @@ module SupportAgentsHelper
       body: "Each investor's notes from the chosen month or quarter, summarised by AI. Notes with no tag are tagged first, so the summary is grouped by topic.",
       todo: "Open a row to read the summary. The investor's name opens the notes themselves."
     },
+    "KpiReportAnalystAgent" => {
+      icon: "ti-file-search", title: "KPI report documents read for each portfolio company",
+      body: "Each new or replaced document on the company's latest KPI reports read by AI, and the points an analyst should know saved as tagged notes on the company. " \
+            "Every note carries its quote and page or cell. Blocked means at least one file could not be read, and the step lists it with the reason.",
+      todo: "Open the company's notes to read them. For a file that could not be read, upload a readable copy and run again."
+    },
     "CashFlowAssistantAgent" => {
       icon: "ti-cash", title: "Cash position of each fund",
       body: "For each fund: cash in the bank, less the investments and expenses due in the next 90 days and the cash buffer you keep. " \
@@ -404,8 +410,23 @@ module SupportAgentsHelper
   def agent_run_action_summary(agent_type, submit_text)
     cards = case agent_type
             when "CpCsExtractionAgent" then cp_cs_run_cards
+            when "KpiReportAnalystAgent" then kpi_report_analyst_run_cards
             end
     cards && action_summary(cards, action: submit_text)
+  end
+
+  # What KpiReportAnalystAgent does with one company
+  def kpi_report_analyst_run_cards
+    [
+      ["blue", "ti-file-search", "Reads new KPI report documents",
+       "PDF, Word, PowerPoint, Excel, images and scans on this company's latest KPI reports. Files it has already read are skipped."],
+      ["green", "ti-notes", "Saves tagged notes on the company",
+       "Each note has a quote with its page or cell, and the tag 'ai'. Everyone in your firm who can open this company sees them."],
+      ["amber", "ti-alert-triangle", "Lists files it could not read",
+       "For example a password-protected file, with the reason, so you can upload a readable copy."],
+      ["grey", "ti-clock", "Runs in the background",
+       "Progress shows as it runs. No email is sent, and nothing is shared with the company."]
+    ]
   end
 
   # CP/CS run, as CpCsExtractionAgent / SideLetterObligationAgent behave: locate the tagged agreement,
