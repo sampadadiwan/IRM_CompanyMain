@@ -12,9 +12,9 @@ tools:
   list_ledger_journals:
     kind: detail
     summary: >-
-      Use it for "why can't this statement be locked / why is the ledger out" questions: one fund's
-      journals in a date window of at most 366 days (the last 90 days when no dates are given). It also shows whether a bill or
-      invoice was paid. For "have we paid the manager" and what is still owed use fund_fees, view owed.
+      One fund's journals with each line's account and amount, and whether it balances. For who may approve one, what it would change, the trial balance or
+      what moved through the bank use fund_ledger. Dates are at most 366 days apart; with none, the last 90 days and everything not approved, or
+      with a status every journal of that status. dates_covered says which. It also shows whether a bill or invoice was paid. For "have we paid the manager" and what is still owed use fund_fees, view owed.
     params:
       fund_id:
         type: integer
@@ -30,7 +30,7 @@ tools:
         description: Last journal date, YYYY-MM-DD.
       status:
         type: string
-        description: "draft, submitted or approved."
+        description: "draft, submitted (waiting for approval) or approved. A journal sent back is a draft."
       limit:
         type: integer
         description: At most this many journals (default 50, at most 100).
@@ -40,8 +40,11 @@ tools:
       kind: payment, receipt, journal, opening, adjustment…
       description: What it is for.
       status: draft, submitted or approved.
-      prepared_by: Who created it.
+      prepared_by: Who made it or changed it before it was approved. None of them may approve it.
       approved_by: Who approved it, if approved.
       lines: Each line's account and amount.
       imbalance: Assets and expenses less liabilities, capital and income; zero when it balances.
       balanced: Whether it balances.
+      sent_back_because: Why an approver sent it back, as typed. It is a draft again.
+      imported: Whether it came from a file or an accounting system, and was not typed in.
+      dates_covered: The dates this list is about. Say them when the list is not of every date.

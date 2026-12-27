@@ -13,8 +13,9 @@
 # @see openspec/changes/add-jarvis-voice-spike/design.md (card ⑥)
 module JarvisAnswerTable
   PARTIAL = "jarvis/answer_table"
-  # A money string as Money#format writes it: a currency prefix, then digits with a delimiter
-  MONEY = /\A(?<prefix>[^\d\s-]+)\s?(?<number>-?[\d,]+(?:\.\d+)?)\z/
+  # A money string as Money#format writes it: a currency prefix, then digits with a delimiter. The minus may stand before the prefix
+  # ("-₹50,000", FundMoneyReading) or after it ("₹-50,000"): read the amount with number_in, which keeps it
+  MONEY = /\A(?<sign>-)?(?<prefix>[^\d\s-]+)\s?(?<number>-?[\d,]+(?:\.\d+)?)\z/
   # list_deleted_documents puts the show_deleted screen (which has Restore) on each row under this key. Only that screen's own paths
   # are drawn, so a value the lookup never wrote can't become a link.
   RESTORE_LINK_COLUMN = "deleted_list_link"
@@ -58,7 +59,7 @@ module JarvisAnswerTable
                      promises_and_results explain_margin_change prepare_board_meeting get_cap_table
                      compare_portfolio_holdings list_portfolio_investments companies_needing_attention compare_value_with_trading
                      value_by_kpi_result board_requests compare_kpi_against_kpi advisor_onboarding
-                     find_in_company_documents list_fund_scenarios check_fund_limits explain loans list_deal_pipeline investor_positions fund_performance fund_fees].freeze
+                     find_in_company_documents list_fund_scenarios check_fund_limits explain loans list_deal_pipeline investor_positions fund_performance fund_fees fund_ledger check_fund_formulas].freeze
   KPI_LOOKUPS = %w[list_portfolio_kpis compare_portfolio_kpis].freeze
   NOT_ADDITIVE = /call_of_that_size|price|per_share|per_unit|rate|nav|percent|moic|irr|multiple/
 
@@ -226,6 +227,10 @@ module JarvisAnswerTable
     @currency_for[symbol] ||= PREFERRED_SYMBOLS[symbol] || Money::Currency.table.values.find { |c| c[:symbol] == symbol }&.fetch(:iso_code)
   end
 
+  # @param match [MatchData] of MONEY
+  # @return [BigDecimal] with its minus, whichever side of the currency it stood on
+  def number_in(match) = BigDecimal("#{match[:sign]}#{match[:number].delete(',')}")
+
   # The app's own money format for the currency (CurrencyHelper#money_to_currency: Indian 1,10,00,000.00 for INR, 1,100,000.00
   # elsewhere), so the table reads like every other screen. Text that is not money, or in a currency we do not know, is left as it is.
   def money(value, number = nil, prefix = nil)
@@ -233,7 +238,7 @@ module JarvisAnswerTable
       match = MONEY.match(value.to_s)
       return nil unless match
 
-      number = BigDecimal(match[:number].delete(","))
+      number = number_in(match)
       prefix = match[:prefix]
     end
     currency = currency_for(prefix)
@@ -249,7 +254,7 @@ module JarvisAnswerTable
     when Numeric then { number: BigDecimal(value.to_s), prefix: nil, scale: value.to_s.split(".")[1].to_s.size }
     when String
       match = MONEY.match(value)
-      return { number: BigDecimal(match[:number].delete(",")), prefix: match[:prefix], scale: match[:number].split(".")[1].to_s.size } if match
+      return { number: number_in(match), prefix: match[:prefix], scale: match[:number].split(".")[1].to_s.size } if match
 
       text = value.strip
       { number: BigDecimal(text), prefix: nil, scale: text.split(".")[1].to_s.size } if PLAIN_NUMBER.match?(text)
@@ -264,7 +269,7 @@ module JarvisAnswerTable
     # ₹1,000 and $500 are not ₹1,500: a column in several currencies gets no total (as spoken_totals and the pivot do)
     return nil if matches.pluck(:prefix).uniq.size > 1
 
-    sum = matches.sum { |match| BigDecimal(match[:number].delete(",")) }
+    sum = matches.sum { |match| number_in(match) }
     money(nil, sum, matches.first[:prefix])
   end
 end

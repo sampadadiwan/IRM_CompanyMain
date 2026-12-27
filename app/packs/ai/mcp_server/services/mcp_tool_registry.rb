@@ -63,6 +63,7 @@ module McpToolRegistry
     ListEmailBouncesTool
     ListAllocationRunsTool
     ListFundFormulasTool
+    CheckFundFormulasTool
     ExplainFundFormulaTool
     ExplainAccountEntryTool
     RecomputeAccountEntryTool
@@ -97,6 +98,7 @@ module McpToolRegistry
     FundFeesTool
     ListCallFeesTool
     ExplainRemittanceFeesTool
+    FundLedgerTool
     ListLedgerJournalsTool
     ListFinancialStatementsTool
     GetStatementChecksTool

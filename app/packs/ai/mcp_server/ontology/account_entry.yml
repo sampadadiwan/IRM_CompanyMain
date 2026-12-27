@@ -25,7 +25,9 @@ fields:
     type: string
     description: >-
       Line name, e.g. "Management Fee" or "Interest Income". Entities configure their own
-      names, so match with name_cont rather than assuming a fixed vocabulary.
+      names, so match with name_cont rather than assuming a fixed vocabulary. "Quarterly X", "YTD X" and "Since Inception X" are one figure over
+      three periods: pick one, never add them together. A name with "as on date", "Opening" or "Closing", and cash, value, carry, units,
+      percentages and commitments, are read on one date and never added up over quarters.
     sortable: true
   entry_type:
     type: string
@@ -46,7 +48,9 @@ fields:
     type: money
     stored_as: amount_cents
     currency: the fund's currency
-    description: The entry amount. Fees and expenses are normally stored as positive amounts.
+    description: >-
+      The entry amount. Fees and expenses are normally stored as positive amounts. An entry whose type or name says percentage holds a
+      percentage here, not money: never call it rupees.
     sortable: true
     aggregatable: true
   cumulative:
@@ -54,7 +58,8 @@ fields:
     description: >-
       True on running-total entries. Summing cumulative and non-cumulative entries together
       double-counts — pick one with the 'cumulative' or 'not_cumulative' scope. For fees and expenses always pass
-      not_cumulative: the fund total a run writes is marked cumulative even when it covers one quarter.
+      not_cumulative: the fund total a run writes is marked cumulative even when it covers one quarter. On a balance (cash, value, carry) the
+      running total adds up old balances and means nothing.
     sortable: false
   generated:
     type: boolean
@@ -155,6 +160,10 @@ measures:
     description: The standard ledger breakdown. Pass aggregate group_by with group_by_field entry_type.
 
 caveats:
+  - >-
+    Words: since inception is also ITD, inception to date or "to date". YTD is from the start of the FUND's financial year, which need not be
+    January. The opening balance of capital is the closing balance of the day before. Unfunded, undrawn and uncalled are the same: committed less
+    called. For any of these use investor_positions, view capital_account.
   - >-
     A group_by returns every group, with no row cap. entry_type, period, parent_type,
     cumulative and generated are bounded and safe to group on. `name` and `reporting_date`

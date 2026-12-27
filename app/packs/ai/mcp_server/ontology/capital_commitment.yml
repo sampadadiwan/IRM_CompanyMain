@@ -104,7 +104,7 @@ fields:
     currency: the fund's currency
     description: >-
       Commitment not yet called from this investor (committed_amount - call_amount). Filter, sort and sum it directly;
-      also returned on every row. Users also say "undrawn", "dry powder" or "left to call".
+      also returned on every row. Users also say "undrawn", "unfunded", "dry powder" or "left to call".
     sortable: true
     aggregatable: true
   collected_amount:
@@ -251,7 +251,8 @@ measures:
     expression: sum of uncalled
     description: >-
       Undrawn commitment, shown on screen as "Uncalled" and never below zero. Users also say
-      "unfunded" or "undrawn" for it. A different figure, "pending" (committed_amount -
+      "unfunded" or "undrawn" for it: committed less called, never less paid. At a past date use investor_positions, view
+      capital_account. A different figure, "pending" (committed_amount -
       collected_amount), is commitment not yet paid in: say which one you are giving. Available as
       the `uncalled` field (filter, sort, sum, group_by fund_id).
 

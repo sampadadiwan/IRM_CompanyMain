@@ -45,6 +45,18 @@ Feature: Jarvis "This page" limit
       | {"fund_id_in": [{fund_one}, {fund_1}]}                                  |
       | {"m": "or", "fund_id_eq": {fund_one}, "portfolio_company_name_cont": ""} |
 
+  # E190 — Edge case: a second fund beside the page's own, to compare with (other_fund_id), is outside the page too
+  @rack_test
+  Scenario: The model asks to compare the page's fund with another
+    When Meera starts Jarvis from the page of the fund "Fund 1"
+    And Meera forwards tool call "check_fund_formulas" as "fc_1" for turn 1 with:
+      """
+      {"view": "changes", "other_fund_id": {fund_one}}
+      """
+    Then Jarvis answers 200
+    And the model hears "a record other than Fund 1"
+    And the lookup "fc_1" is recorded as "refused"
+
   # E196 — Edge case: naming the page's own fund, or OR-ing other fields, still runs, limited to Fund 1
   @rack_test
   Scenario Outline: The model cannot widen the limit

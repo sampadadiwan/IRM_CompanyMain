@@ -9,6 +9,7 @@ module AllocationReview
     MAX_ENTRIES = 5
     MAX_FEEDS = 12
     MAX_LATER = 3
+    EVERY_COMPANY = "Kept for each company. For every one of them at cost and at value use investor_positions, view capital_account, split_by company".freeze
 
     # @param user [User] entries are read through their own access
     def initialize(user, run, name:, folio_id: nil, compare_folio_id: nil, user_figure: nil)
@@ -24,7 +25,7 @@ module AllocationReview
     # @return [Hash] the trace, or { error: } / { which_figure: [...] } when the question is not clear yet
     def call
       @name = resolve_name
-      return { which_figure: @facts.similar_names(@asked_name), message: "No figure of this run has exactly that name" } unless @name
+      return no_such_figure unless @name
 
       @typed = @user_figure && TypedAmount.parse(@user_figure, subunit: @facts.percentage?(@name) ? 1 : @facts.subunit, percentage: @facts.percentage?(@name))
       return { error: "user_figure is not one clear amount" } if @user_figure && !@typed
@@ -39,6 +40,12 @@ module AllocationReview
     # ── The name ─────────────────────────────────────────────────────────────
 
     def resolve_name = @facts.resolve(@asked_name)
+
+    # Said in full, or a name the fund never had is answered with the nearest one's figure
+    def no_such_figure
+      near = @facts.similar_names(@asked_name)
+      { which_figure: near, message: "This run has no figure of that name. #{near.any? ? 'If none in which_figure is what the user means, say' : 'Nothing is near it either: say'} that the fund records no such figure" }
+    end
 
     # ── The run ──────────────────────────────────────────────────────────────
 
@@ -61,7 +68,7 @@ module AllocationReview
 
       gap = compare_with_typed(total, amounts)
       { name: @name, run_total: shown(total), folios_count: amounts.size, rule: rule_example(amounts), formula: formula_ref,
-        prior_period: prior_total(total), dated_on_other_days: dated_on_other_days, **MoveTrail.new(@user, @facts, @name).call, odd_inputs:, largest_folios: largest(amounts), folios_not_listed: not_listed(amounts), reads: reads, also_moves: downstream }.merge(gap).compact
+        prior_period: prior_total(total), total_since_start: basis.total_since_start, dated_on_other_days: dated_on_other_days, **MoveTrail.new(@user, @facts, @name).call, odd_inputs:, largest_folios: largest(amounts), folios_not_listed: not_listed(amounts), reads: reads, also_moves: downstream }.merge(gap).compact
     end
 
     def largest(amounts)
@@ -117,7 +124,7 @@ module AllocationReview
       return { name: @name, message: "This folio has no entry with this name. Use why_no_allocation_entry.", folio: folio_ref(id), formula: formula_ref } unless amounts.key?(id)
 
       { name: @name, folio: folio_ref(id), amount: shown(amounts[id]), share_of_commitment: rate(id, amounts), usual_share_of_commitment: usual_rate(amounts),
-        working: tree_for(id)&.call, **entries_behind(id), **FolioHistory.new(@facts, id, @name).call, formula: formula_ref, compared_with: comparison(id, amounts), also_moves: downstream }
+        working: tree_for(id)&.call, hurdle: basis(id).hurdle, total_since_start: basis(id).total_since_start, **entries_behind(id), **FolioHistory.new(@facts, id, @name).call, formula: formula_ref, compared_with: comparison(id, amounts), also_moves: downstream }
         .merge(compare_with_typed(amounts[id], { id => amounts[id] })).compact
     end
 
@@ -126,9 +133,9 @@ module AllocationReview
     def entries_behind(id)
       return {} if entries_count(id) < 2
 
-      rows = entries_of(id).reorder(Arel.sql("ABS(amount_cents) DESC")).limit(MAX_ENTRIES).pluck(:id, :parent_name, :amount_cents)
-      { working_covers: "only the largest of the #{entries_count(id)} entries that make up this amount", entries_count: entries_count(id),
-        largest_entries: rows.map { |entry_id, parent, cents| { for: parent.presence, amount: shown(cents), view_link: "/account_entries/#{entry_id}" }.compact } }
+      rows = entries_of(id).reorder(Arel.sql("ABS(amount_cents) DESC")).limit(MAX_ENTRIES).pluck(:id, :parent_name, :amount_cents, :parent_type)
+      { every_company: (EVERY_COMPANY if rows.any? { |row| RunFacts::INVESTMENT_PARENTS.include?(row.last) }), working_covers: "only the largest of the #{entries_count(id)} entries that make up this amount", entries_count: entries_count(id),
+        largest_entries: rows.map { |entry_id, parent, cents, _| { for: parent.presence, amount: shown(cents), view_link: "/account_entries/#{entry_id}" }.compact } }.compact
     end
 
     def entries_count(id) = (@entries_count ||= {})[id] ||= entries_of(id).count
@@ -176,6 +183,10 @@ module AllocationReview
 
     def compare_with_typed(system_cents, amounts)
       return {} unless @typed
+
+      # Off by far more than rounding, and exactly the total kept beside the figure
+      running = basis(@folio_id && commitment_id(@folio_id)).running_total(@typed) if (system_cents.to_d - @typed.cents).abs > @typed.tolerance_cents
+      return { your_figure: shown(@typed.cents), your_figure_is: running, conclusion: { verdict: "basis_differs", say: running[:say] } } if running
 
       matcher = GapMatcher.new(@facts, name: @name, system_cents:, typed: @typed, amounts: @folio_id ? {} : amounts, siblings: sibling_totals)
       # A figure typed too roughly for this gap is asked for again; reasons for a gap that may not exist would mislead
@@ -227,6 +238,7 @@ module AllocationReview
 
     # ── Around the figure ────────────────────────────────────────────────────
 
+    def basis(id = nil) = (@basis ||= {})[id] ||= FigureBasis.new(@facts, @name, id)
     def formula = @formula ||= @facts.formula_for(@name)
     def formula_ref = @facts.formula_ref(formula)
     def producers = @producers ||= RootCauses.producers(@facts)

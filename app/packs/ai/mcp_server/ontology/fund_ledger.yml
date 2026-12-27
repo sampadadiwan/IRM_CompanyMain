@@ -1,0 +1,93 @@
+# A fund's double-entry books and its financial statements over MCP. Read only, from what the last generation, the lock and approved records stored.
+# Worked out by LedgerLookup (app/packs/ai/assistants/services).
+---
+entity: fund_ledger
+label: Fund Ledger and Statements
+model: FundLedgerJournal
+area: fund_ledger
+description: >-
+  A fund's own books: every event with both its sides, and the statements drawn from them. People also say books, accounts, trial balance, day book,
+  journal voucher or JV, bank as per books, bank reconciliation, sundry creditors, payables, closed or locked, balance sheet, P&L, income statement,
+  statement of changes, partners' capital. Every total, change and difference is worked out for you: copy them as returned, never add rows.
+
+caveats:
+  - Always say the date and whether the figures are a draft or locked. A draft may be quoted when the answer says that it is one.
+  - Bank figures here are by the books, not the bank's own figure. Say so. Bank account numbers are never held here; offer the balance by the books.
+  - Locked means that the firm closed the period. It is never "audited" or "signed off".
+  - >-
+    It changes nothing. A journal is entered, approved or reversed, and a period locked, unlocked or sent, by a person on its own page. Never say that
+    you did it. Statements are never sent from here, and investors cannot see them.
+
+tools:
+  fund_ledger:
+    kind: detail
+    summary: >-
+      Use it FIRST for a fund's ledger and its financial statements: "which funds have a ledger", "are the September statements final", "why can't we
+      lock", "does the bank agree", "show me the trial balance", "what moved through the bank", "how much have we paid the manager since April",
+      "who can approve the valuer's fee", "why was it sent back", "give me the balance sheet", "what profit did the fund make", "what is behind
+      professional fees". One fund at a time, except status. What each investor was charged is fund_fees; one investor's balance is not here.
+    params:
+      view:
+        type: string
+        enum: [status, balances, movements, journals, statement]
+        required: true
+        description: >-
+          status - which funds keep a ledger and since when, and how far their statements are; with fund_id each period, who locked it, what changed
+          since, the checks, entries on no line, the bank difference, and what stops the lock. balances - every account at a period's end (trial
+          balance). movements - one account between two dates, up to today: opening, each movement, closing. journals - what each is for, who
+          prepared, approved or may approve it, why it was sent back, imported or typed. statement - one balance sheet, profit and loss or statement
+          of changes, beside the period before and last year; with line, what is behind it.
+      fund_id:
+        type: integer
+        description: The fund, from list_funds. Needed for every view but status.
+      period_end:
+        type: string
+        description: >-
+          For status, balances and statement - the last day of the period (YYYY-MM-DD), latest (the default) or latest_locked. For "last year" give
+          the last day of that financial year.
+      statement:
+        type: string
+        description: For statement - balance_sheet (the default), profit_and_loss, changes_in_capital, or a schedule by its name. One that does not exist is answered with those that do.
+      line:
+        type: string
+        description: For statement - a line's words, such as "professional fees", for the entries behind it; or an entry's name, such as "director sitting fees", for the line it is on.
+      account:
+        type: string
+        description: For movements - bank (the default), manager_owed, investors_owe, or an account by its name in the ledger. investors_owe also sets the ledger beside the calls.
+      status:
+        type: string
+        enum: [draft, submitted, approved]
+        description: For journals - only these. submitted is waiting for approval. A journal sent back is a draft.
+      from_date:
+        type: string
+        format: date
+        description: For movements and journals - first day (YYYY-MM-DD). Movements begin with the quarter when left out; journals are of any date.
+      to_date:
+        type: string
+        format: date
+        description: For movements and journals - last day (YYYY-MM-DD). Today when left out.
+    returns:
+      state: draft or locked. Say it with the figure.
+      changed_since_locked: What the last comparison of the locked figures with today's records found, and when it was made.
+      what_stops_the_lock: Only this holds the lock back. A bank difference is a warning - locking asks for a reason, and is not stopped.
+      entries_on_no_line: Entries no rule places, by name. They are left out of the statements, not on purpose, and they stop the lock.
+      bank_result: The books beside the bank statement balance. The reason for a difference is not recorded - the hint in checks is only what to look for.
+      bank_if_approved: What the bank difference would be with that one journal approved.
+      side: Which side the balance is on. Both sides add up to the same total when the books balance.
+      by_kind: The movements of the dates asked for, added up by kind. For since the ledger started, or since any day, give from_date.
+      went_up: More in the account - more money in the bank, or more owed. went_down is the other way, a payment.
+      received_not_verified: Money the books count in the bank that nobody has verified yet. Say it apart.
+      waiting_not_counted: Journals on this account not approved yet. They are in none of the figures.
+      in_the_ledger_call_not_approved: A call the ledger counts already but nobody has approved. Never say that investors owe it.
+      short_on_calls_due: What investors have not paid on calls due by the date. paid_too_much_on_calls hides part of it in the ledger's one balance.
+      may_approve: Who can approve it - the Approver role, edit access to the fund, and not somebody who prepared it.
+      reversed_by: The journal that takes this one back, and its state - it counts only once approved. reverses is the one a reversal takes back.
+      entries_on_no_line_cut: Any name ending in _cut says how many a short list leaves out. Say it with the list.
+      sent_back_because: The reason as a person typed it.
+      how_it_came: Entered in CapHive, imported from an Excel file, or brought in from an accounting system.
+      fund_value_if_approved: What would be left for the investors with the journal approved, beside fund_value_in_the_latest_statements.
+      columns: The dates of each column of the statement. Say them - this_period is never the year to date.
+      key_figures: What the fund owns, owes and has left, or its income, costs and result, already worked out for each column. Costs are plain amounts here.
+      at_start: At the end of the period before. at_last_year_end is the last financial year end.
+      left_out_of_these_figures: Entries on no line, which this draft leaves out.
+      note: Say it whenever it matters to the answer.

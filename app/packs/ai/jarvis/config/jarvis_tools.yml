@@ -23,6 +23,8 @@ tools:
   # Fees, expenses and carry: terms, charged, checked, spent, built up, still owed (Dec 27, 2026). It answers list_fee_rates too (view terms),
   # which stays for users it is not offered to, such as a relationship manager
   - fund_fees
+  # A fund's own books and its financial statements, one fund at a time, from stored figures (Dec 27, 2026). For the firm's staff only
+  - fund_ledger
   - list_fee_rates
   - list_side_letters
   # Running calls and distributions: what is waiting, odd payments, money in and out, checks before paying (Dec 27, 2026)
@@ -111,6 +113,8 @@ tools:
   - compare_allocation_runs
   - why_no_allocation_entry
   - compare_feeder_with_master
+  # Are a fund's formulas sound, do they reach everyone, what the next run needs, what changed. In words: a rule's text is never returned
+  - check_fund_formulas
 
 # Lookups Jarvis answers itself (JarvisLookupTools), not through MCP: names and counts come through the user's own Pundit scopes
 # and they are counted against the session's limits like any lookup.

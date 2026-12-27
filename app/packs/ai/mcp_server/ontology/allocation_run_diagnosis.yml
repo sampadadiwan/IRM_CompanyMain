@@ -35,8 +35,11 @@ tools:
       findings: >-
         Each with severity (problem = the figures are affected; check = may be; note = background), what it
         is, the formula it starts at, the folios, what those folios have in common, and the other figures
-        that move with it (also_moves). Figures under also_moves are not separate problems.
+        that move with it (also_moves). Figures under also_moves are not separate problems. For a run that stopped, folio is the investor it
+        stopped at and what_to_do the way to put it right: nobody's figures of that rule or the later ones can be used.
       checks: The run checker's own checks that did not pass.
+      entries_not_from_a_rule: >-
+        The period's bills and income that people typed or uploaded, by name; uploaded is how many came from a file. The run only shares them out.
       not_checked: What could not be checked, and why.
 
   trace_allocation_figure:
@@ -81,6 +84,14 @@ tools:
       rule: The rule in words, read from the working of one folio.
       working: For one folio, each term of the rule and the value the run used.
       prior_period: The same figure in the period before, and the change.
+      total_since_start: >-
+        For a fee, cost or income, everything since the start (since inception, ITD). Left out for a balance, which is never added up.
+      hurdle: >-
+        For one folio's carry, the preferred return in money that the profit has to pass, worked out now. Past it, the working shows what the carry
+        is taken on: say that, not "the part above the hurdle", unless the rule says so.
+      your_figure_is: >-
+        Present when the user's figure is the running total kept beside this one. Say so, with say, and give the amount or run_total.
+      every_company: The figure is kept for each company and only the largest are listed here. Says where to get all of them.
       largest_folios: Every folio with its investor and amount, the largest first; folios_not_listed is how many more there are when it is cut.
       earlier_periods: For one folio, the figure in up to 12 periods, this one first, each with its change.
       commitment_changes: >-
@@ -125,7 +136,9 @@ tools:
         The verdict the evidence supports (same_figure, run_needs_attention, check_record, basis_differs, cannot_tell).
         Use this one; do not choose another.
       also_moves: Other figures built on this one.
-      which_figure: Names to offer the user when the name did not match.
+      which_figure: >-
+        Names to offer the user when the name did not match. When none is the one asked about (realised carry, where only Estimated Carry is
+        kept), say that the fund records no such figure. Never work it out.
 
   compare_allocation_runs:
     kind: detail

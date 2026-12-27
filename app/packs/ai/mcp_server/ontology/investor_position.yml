@@ -26,6 +26,9 @@ caveats:
   - >-
     CapHive does not work out a buyer's own return after a transfer. Say so; never estimate one.
   - >-
+    A capital account is on three bases: quarter, year_to_date (from the start of the fund's financial year, also YTD) and since_inception (ITD, to
+    date). They lie inside each other: never add them. Say whether a figure is stored or worked out (source).
+  - >-
     CapHive has no mark for a defaulter, no reason for not joining a fund, and no forecast of what an investor will put in next. Say that it is
     not recorded.
 
@@ -37,15 +40,19 @@ tools:
       still to pay", "is it up or down on its money"), for investors against each other ("how much rests on the top three", concentration,
       "who is in more than one fund", "who has not come into Fund II" for a re-up, "has everyone been called for the
       same share", undrawn money with those overdue), and for changes ("has anyone raised or cut their commitment", "who sold its stake", a
-      secondary, a transfer of units, the price against our own value, "did the buyer pay this itself").
+      secondary, a transfer of units, the price against our own value, "did the buyer pay this itself"). Also for the capital account of a fund or
+      one investor: "walk me from the opening balance to the closing", capital called, collected and distributed for the quarter, YTD and since
+      inception, gains split into realised and unrealised, whose balance fell, unfunded (undrawn, uncalled) commitment at a past date, an
+      investor's share of each company at cost and value, the percentage of costs it carries, and whether carry is taken off its balance.
     params:
       view:
         type: string
-        enum: [one, compare, changes]
+        enum: [one, compare, changes, capital_account]
         required: true
         description: >-
           one - one investor, a row for each folio and one for all of them together. compare - a row for each investor, then the totals.
-          changes - commitments raised or reduced, and holdings transferred, the newest first.
+          changes - commitments raised or reduced, and holdings transferred, the newest first. capital_account - one fund's books, or one
+          investor's account in them, at the end of a period that was run.
       investor_name:
         type: string
         description: >-
@@ -56,7 +63,8 @@ tools:
         description: The investor's id, in place of the name.
       fund_id:
         type: integer
-        description: Only this fund. Leave out for every fund. Find the id with list_funds.
+        description: >-
+          Only this fund. Leave out for every fund. Find the id with list_funds. Needed for capital_account, unless the investor is in one fund only.
       not_in_fund_id:
         type: integer
         description: >-
@@ -73,10 +81,28 @@ tools:
         description: >-
           For compare - what to rank by, highest first (committed when left out). share_percent, running_amount and running_share_percent follow
           it. return needs fund_id. A row with no ranked_by has no such figure and is last, not lowest.
+      as_of:
+        type: string
+        format: date
+        description: >-
+          For capital_account - the day it is wanted at (YYYY-MM-DD), usually a quarter end. Left out, the last period that was run. "The March
+          quarter" is 31 March.
+      split_by:
+        type: string
+        enum: [investor, company]
+        description: >-
+          For capital_account - investor gives every investor's opening, movement, closing and unfunded commitment, those that fell first.
+          company gives each company at cost and at value, for the investor named or for the whole fund. Leave out for the lines of one account.
+      name:
+        type: string
+        description: >-
+          For capital_account - only the figures with these words in their name, such as "operating expenses", on the three bases. For what one
+          figure is made from use trace_allocation_figure.
     returns:
       called: >-
         Called on approved calls. called_not_approved is what calls not yet approved ask for. called_share_percent counts both over the
-        commitment, as CapHive's screens do.
+        commitment, as CapHive's screens do. When called is left out and note says that the calls are not marked approved, say that: money was
+        paid on them, so never say that nothing was called.
       paid: >-
         Verified money on the folio. When note says that part of the holding was sold, view changes has what the seller paid itself. After a transfer part of it was paid by the seller: paid_by_earlier_owner. What this investor paid itself is
         paid_by_this_investor.
@@ -91,6 +117,7 @@ tools:
         Distributions marked paid. distributed_not_paid is agreed and not paid yet. distribution_not_approved is only proposed. Never add them
         to received_back.
       up_or_down: >-
+        Worth is read from the ledger on worth_as_of; note says when that is not simply the day of the stored return, or why there is no worth.
         Worth plus what was got back, against what was paid, all to worth_as_of. gain_or_loss is the difference.
       share_percent: >-
         Share of what the rows are ranked by, among everybody in covers. running_share_percent adds up the rows so far: the third row's is
@@ -106,4 +133,22 @@ tools:
         What the seller had paid on earlier calls and the transfer copied to the buyer's folio. The buyer did not pay it. paid_by_seller_itself
         and paid_by_buyer_itself are what each really paid.
       calls_made_before: The calls already made when the commitment was raised. Value is shared by commitment, so it then held more than it had paid for.
+      quarter: >-
+        View capital_account. The quarter up to accounts_to; year_to_date runs from the start of the fund's financial year, not January.
+        periods has the dates: say them. on_date is a figure as it stands on accounts_to, never added up over quarters.
+      source: >-
+        "stored" is the firm's own figure. "worked out, not stored" was added up from the period's entries, and the other wordings say from what:
+        say so when asked where it comes from. "not recorded" is not zero.
+      effect: What the line does to the balance. Costs are given as amounts and take off.
+      line: >-
+        "Capital called" is what was asked for; "Capital received" is what was paid. Their notes say which of the two the closing balance goes by.
+        "Not explained by the lines above" is said as it is, with its note. "Check against the closing balance" says whether the firm's own lines
+        add up and which are totals of others: never add them yourself. The closing balance is before carry only where the carry line says so.
+      profit_or_loss: >-
+        With split_by investor, the change in the balance that is not money put in or paid out. capital_received is there when it differs from called.
+        balance_change is the whole change.
+      unfunded_commitment: >-
+        Committed less called by accounts_to, not less paid, and not today's figure. Committed and unfunded are figures on a date: with the lines
+        their amount is in on_date. A line that says "the firm's own figure" is stored by the firm and may be worked out another way.
+      held_at_value: With split_by company, the account's share of the company, not what the fund holds, when an investor is named. When a note says the list is partial, say so.
       row_type: The last rows (others) are totals. Only these may be quoted as totals.

@@ -38,11 +38,11 @@ class JarvisToolRunner
   PORTFOLIO_REVIEWS = %w[companies_needing_attention compare_value_with_trading company_submissions check_papers_against_kpis promises_and_results
                          explain_margin_change prepare_board_meeting value_by_kpi_result board_requests compare_kpi_against_kpi advisor_onboarding
                          list_call_and_distribution_work check_call_payments fund_cash_plan check_before_paying check_fund_limits investor_positions
-                         fund_performance fund_fees].freeze
+                         fund_performance fund_fees fund_ledger].freeze
   WORDED = %w[companies_needing_attention find_in_company_documents company_submissions check_papers_against_kpis promises_and_results explain_margin_change
               prepare_board_meeting list_notes list_tasks about_record value_by_kpi_result board_requests compare_kpi_against_kpi
               list_call_and_distribution_work check_call_payments fund_cash_plan check_fund_limits investor_positions
-              fund_performance fund_fees].freeze
+              fund_performance fund_fees fund_ledger check_fund_formulas].freeze
   SNAPSHOT_MONEY = %w[money_paid fmv unrealized_gain sale_proceeds].freeze
   # The figures of a KPI row that are in the KPI's own unit
   KPI_AMOUNTS = %w[value compared_value change_amount change_per_month].freeze
@@ -361,7 +361,7 @@ class JarvisToolRunner
   def money_of(value)
     match = value.is_a?(String) && JarvisAnswerTable::MONEY.match(value)
     currency = match && JarvisAnswerTable.currency_for(match[:prefix])
-    currency ? [BigDecimal(match[:number].delete(",")), currency, match[:prefix]] : nil
+    currency ? [JarvisAnswerTable.number_in(match), currency, match[:prefix]] : nil
   end
 
   def with_spoken_fields(row, rules, replace: false)

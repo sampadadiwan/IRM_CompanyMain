@@ -14,6 +14,7 @@ class ExplainFundFormulaTool < ApplicationMcpTool
     json(id: formula.id, name: formula.name, fund: formula.fund&.name, rule_type: formula.rule_type,
          entry_type: formula.entry_type, sequence: formula.sequence, enabled: formula.enabled,
          formula: formula.formula.to_s.truncate(2_000), description: formula.description.to_s.truncate(1_000),
-         explanation: (formula.ai_description.presence || formula.explain.presence).to_s.truncate(2_000).presence)
+         # `explain` is a switch, not words: it came back as the explanation "true"
+         explanation: formula.ai_description.to_s.truncate(2_000).presence)
   end
 end

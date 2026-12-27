@@ -12,10 +12,12 @@
 # decided by McpToolRegistry.for, never here. list_funds is always open and needs no topic.
 allocations:
   about: allocation runs, account entries (fees, expenses, balances per folio), fund formulas, fee rates, a feeder fund against its master fund;
-    management fees, GST on them, fund expenses and carry by investor, whether they agree with the terms and side letters, what is still owed
+    management fees, GST on them, fund expenses and carry by investor, whether they agree with the terms and side letters, what is still owed;
+    a fund's or investor's capital account from opening to closing balance, quarter, YTD and since inception, unfunded at a past date;
+    whether a fund's formulas are sound, reach every investor and holding, what the next run needs and what changed in them
   lookups: [list_account_entries, explain_account_entry, recompute_account_entry, diagnose_allocation_run, trace_allocation_figure,
             compare_allocation_runs, why_no_allocation_entry, compare_feeder_with_master, list_allocation_runs, list_fund_formulas,
-            explain_fund_formula, list_fee_rates, fund_fees]
+            explain_fund_formula, check_fund_formulas, list_fee_rates, fund_fees, investor_positions]
   record_types: [AllocationRun, FundFormula]
   paths: [allocation_runs, account_entries, fund_formulas]
   guides: [allocation_runs]
@@ -123,8 +125,10 @@ evergreen:
   paths: [dealing, dealing_orders, dealing_dates]
 
 statements:
-  about: fund ledger journals, financial statements and their checks
-  lookups: [list_ledger_journals, list_financial_statements, get_statement_checks]
+  about: >-
+    a fund's books and financial statements: trial balance, bank by the books, what moved through an account, journals and who may approve
+    them, the balance sheet, P&L and statement of changes, what is behind a line, whether a period is draft or locked and what stops the lock
+  lookups: [fund_ledger, list_ledger_journals, list_financial_statements, get_statement_checks]
   record_types: [FundLedgerJournal, FinancialStatement]
   paths: [fund_ledger_journals, financial_statements]
 

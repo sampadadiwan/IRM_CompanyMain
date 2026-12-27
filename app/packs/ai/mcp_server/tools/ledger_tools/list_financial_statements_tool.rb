@@ -9,7 +9,7 @@ class ListFinancialStatementsTool < ApplicationMcpTool
   ontology "list_financial_statements"
 
   # Every column but the wide JSON ones the lookup never returns
-  COLUMNS = -> { FinancialStatement.column_names - %w[frozen_data drift_lines] }
+  COLUMNS = -> { FinancialStatement.column_names - %w[frozen_data] }
 
   def self.call(server_context:, fund_id: nil, limit: nil)
     user = server_context[:user]
@@ -20,10 +20,20 @@ class ListFinancialStatementsTool < ApplicationMcpTool
 
       statements = statements.where(fund_id: fund.id)
     end
-    fixed_list(statements.includes(:fund).reorder(end_date: :desc, id: :desc), limit:) do |statement|
+    fixed_list(statements.includes(:fund, :locked_by).reorder(end_date: :desc, id: :desc), limit:) do |statement|
       { id: statement.id, fund: statement.fund&.name, start_date: statement.start_date, end_date: statement.end_date,
         status: statement.status, checks_passed: statement.checks_passed_count, checks_failed: statement.failed_checks.size,
-        unmapped_count: statement.unmapped_count }
+        unmapped_count: statement.unmapped_count, locked_by: statement.locked_by&.full_name, locked_on: statement.locked_at&.to_date,
+        changed_since_locked: changed(statement) }.compact
     end
+  end
+
+  # What the last comparison of the locked figures with the records found; it is stored, and never run here
+  def self.changed(statement)
+    return unless statement.locked?
+    return "not compared since it was locked" if statement.drift_checked_at.nil?
+
+    lines = statement.drift.size
+    "#{lines.zero? ? 'no change found' : "#{lines} #{'account'.pluralize(lines)} changed"}, compared on #{I18n.l(statement.drift_checked_at.to_date)}"
   end
 end
