@@ -134,6 +134,18 @@ flowchart LR
   loan receipts, and a final check compares the two.
 - **Each loan step runs with the clock set to its own day.** Loan services compare dates with today. **Example:** without it, Vela's
   default of November 2025 would say the payment was over a year late instead of 97 days.
+- **The loans have papers, so the loan agents have something to read.** They hang on the loans, never on the fund: a fund's
+  documents can be opened to investors, and these name borrowers who are late.
+
+| Paper | On | Give it to | What the agent should find |
+|---|---|---|---|
+| Loan Agreement | Every loan lent | Loan › Credit › **Read a document** | On Mira, two covenants that are not recorded yet |
+| Compliance Certificate | Tapti Packaging | the same | 4.2x for the newest quarter, over the limit of 4 |
+| Term Sheet | Palar Ceramics (the draft) | **Describe in words** (download it first) | The terms, a 1% fee and 2% on late amounts |
+| Bank Statement | Kaveri Logistics | Dues › **Read bank statement** (download it first) | One receipt recorded already, Kaveri's balance, one of Orion's payments, and one that is not a loan |
+
+The task attaches the papers but does not run the agents, as that calls the AI. Start **Loan Review** from the agent's page.
+
 - **Not built for this fund:** a fund ledger, financial statements, compliance packs, and tax withheld by borrowers.
 
 ## Compliance
@@ -354,5 +366,5 @@ The task prints the full list. In short:
 - **A failed run leaves a part-built entity.** The error names it. Delete it and run again.
 
 Code: `lib/tasks/support/demo_entity.rb` (the firm and the story), `demo_entity/market.rb` (currency and what follows from it), `demo_entity/fund_book.rb` (fund operations, formulas,
-checks), `demo_entity/ledger_book.rb` (ledger, statements), `demo_entity/credit_desk.rb` (the debt fund), `demo_entity/compliance_desk.rb`,
+checks), `demo_entity/ledger_book.rb` (ledger, statements), `demo_entity/credit_desk.rb` (the debt fund), `demo_entity/loan_papers.rb` (its documents), `demo_entity/compliance_desk.rb`,
 `demo_entity/notification_desk.rb`, `demo_entity/template_desk.rb`, `demo_entity/statement_formulas.rb`, `demo_entity/scenario_desk.rb`, `demo_entity/deal_desk.rb`, `demo_entity/portfolio_company.rb`. Test: `features/demo_data/demo_entity.feature`.

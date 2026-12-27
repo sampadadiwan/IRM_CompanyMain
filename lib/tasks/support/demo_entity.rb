@@ -6,11 +6,13 @@ require_relative "demo_entity/statement_formulas"
 require_relative "demo_entity/fund_book"
 require_relative "demo_entity/portfolio_company"
 require_relative "demo_entity/ledger_book"
+require_relative "demo_entity/pdf_paper"
 require_relative "demo_entity/compliance_desk"
 require_relative "demo_entity/notification_desk"
 require_relative "demo_entity/scenario_desk"
 require_relative "demo_entity/deal_desk"
 require_relative "demo_entity/template_desk"
+require_relative "demo_entity/loan_papers"
 require_relative "demo_entity/credit_desk"
 
 # Builds ONE complete fund manager for lib/tasks/demo_data.rake (irm:seed_demo_entity): people, investors, KYCs, two closed-ended

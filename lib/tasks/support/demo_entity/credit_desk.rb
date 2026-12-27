@@ -103,13 +103,16 @@ class DemoEntity
     def open_items
       waiting = add_loan(WAITING, @today + 20.days)
       submit(waiting)
-      add_loan(DRAFT, @today + 45.days)
+      draft = add_loan(DRAFT, @today + 45.days)
       borrow(3, @today - 20.days, @today + 40.days)
       orion = loan(:orion)
       ok!(LoanCreditDecider.request(orion, kind: "write_off", user: @maker, attrs: { effective_on: @today, amount_cents: (orion.outstanding_cents / 4).round,
                                                                                      reason: "Stock given as security was sold; this part has no cover left" }), "Write-off request")
       # What the app does every morning: overdue amounts, suggested statuses and missed covenant tests
       LoanDailyJob.perform_now(@entity.id)
+      # Last, as the bank statement holds what is unpaid today
+      @papers = LoanPapers.new(fund:, loans: @loans.transform_values(&:reload), draft:, market:, maker: @maker, today: @today, tested_on: @quarters.last)
+      @papers.file_all
     end
 
     # Everything that must hold, as [what, ok?]
@@ -126,7 +129,8 @@ class DemoEntity
        ["every finished quarter of the loans is closed", LoanPeriodClose.locked.where(fund:).pluck(:period_to).sort == @quarters.drop(5)],
        ["interest receivable counts in the fund's value", LoanInterestInValue.cents(fund, @quarters.last).positive?],
        ["the loan ratios are there", FundRatio.where(fund:, end_date: @quarters.last, label: DebtRatioDefinitions::LABEL).any?],
-       ["one loan waits for approval and one is a draft", fund_loans.where(status: %w[submitted draft]).pluck(:status).sort == %w[draft submitted]]]
+       ["one loan waits for approval and one is a draft", fund_loans.where(status: %w[submitted draft]).pluck(:status).sort == %w[draft submitted]],
+       *@papers.checks]
     end
 
     def fund_loans = Loan.where(fund_id: fund.id)
