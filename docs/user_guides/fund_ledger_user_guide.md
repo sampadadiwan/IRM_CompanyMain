@@ -196,6 +196,7 @@ When statements are generated for a period on or after the ledger start date, Ca
 | Approved journal voucher | As typed |
 | Stock conversion | Nothing: the converted shares carry the cost already paid for the original ones |
 | Dividends or interest from portfolio companies | Nothing: upload them as account entries or enter a journal (Close the period reminds you) |
+| Interest and fees on the fund's [loans](managing_loans_user_guide) | A draft journal for each receipt, and one journal at each loan period close |
 
 **Accounts → How CapHive records events** shows the same table for your fund, in its own account names: one card per event (the distribution one is **Distribution paid**, recorded when each payment is completed), marked **Fixed**, with the fund's last real event of that kind and **See all** (its transactions). These are not mapping rules: mapping rules only place uploaded entries, and while the ledger is on a note at the top of **Accounts** says so, with a button to this page.
 
@@ -256,6 +257,7 @@ With **Balance as per bank** set (⚙ Setup), every statement compares CapHive's
 | **Negative distribution deductions** | A payment paid more than gross after tax, so Fee payable went down | Check the sign of the Expense fees' account entries |
 | **Splits that didn't fit** | An adjustment asked to move more than its line had; the rest stayed where it was | Check the values in the adjustment's field |
 | **Portfolio income** | Dividends or interest received from portfolio companies, which the ledger doesn't read | Make sure each is uploaded or entered as a journal (**Received a dividend**) |
+| **Holdings at cost** | A holding has no valuation on or before the period end, so it is carried at cost with no paper gain or loss | Add a valuation dated in the period, then generate again |
 
 ## Adjustments (splits): more detail than the fixed rules
 
@@ -408,6 +410,9 @@ Yes. Journal voucher (JV) is the India site's name and journal entry (JE) the US
 **Where is the explanation of what CapHive fills itself and what is mine?**
 Click **2-minute tour** at the top of **Close the period** (or the bulb on Setup's **System accounts** card). **How CapHive fills your accounts** is a slideshow following one quarter in your fund's own account names. **How it's filled** on each account's page says the same for one account.
 
+**Where do journals made by loans show in the ledger?**
+On the **Journal vouchers** tab, like any other. A receipt's is described as "Loan receipt: …" with the borrower's name, and a period close's as "Loan interest, …" with the period. Each opens to show its lines.
+
 ### Creating, updating and managing the ledger
 
 **How do I set up the ledger step by step (the setup wizard)?**
@@ -475,6 +480,12 @@ Work down **Close the period**: give any rows waiting a mapping rule, get waitin
 
 **How do I unlock a locked period?**
 In **Periods** on Close the period, click **Unlock** on the locked period. It uses the allocation run's unlock, which takes the locked statement sets of that run back to Draft so you can regenerate and lock again.
+
+**Do I enter loan interest, repayments or money lent in the ledger myself?**
+No. Lending makes a purchase and principal repaid makes a sale, and the ledger records both from the fund's investments. Interest, fees and tax withheld go into a draft journal that CapHive prepares when the receipt is saved: check it and send it for approval. An entry of your own would count twice.
+
+**How do I record the fund's own bank borrowing in the ledger?**
+Enter a journal voucher: the bank goes up and a loan payable account you add goes up, and the opposite when it is repaid. Drawing or repaying on the loans' **Borrowing** screen doesn't make a journal or change the fund's books.
 
 ### Why use the ledger
 
@@ -554,6 +565,15 @@ Use it as the balance as per bank excludes the rule and makes its entry the bank
 
 **What happens when I pick + Create new for a system account?**
 CapHive uses your account of the right type already named with that job's label (for example TDS payable), or creates it under its Balance Sheet heading. A name taken by an account of another type is reported and nothing is created for that row.
+
+**What happens in the ledger when a borrower pays?**
+CapHive prepares a draft journal: **Bank** up by the interest and fees received, **TDS receivable** up by any tax withheld, and **Interest receivable** down. Principal isn't in it, because the sale in the fund's investments already covers it. The journal counts only once it is sent for approval and approved by someone else.
+
+**What happens in the ledger when I close a loan period?**
+One journal books the interest earned in the period: **Interest receivable** up and **Interest income** up. It is prepared when the close is submitted and approved together with the close. If the accounts don't exist yet, CapHive adds them to the fund's accounts and statements.
+
+**What happens to the journal when I reverse a loan receipt or reopen a loan period?**
+A receipt's draft journal is removed; if it was already approved, a draft reversal is prepared for you to send for approval. Reopening a loan period reverses its journal, and an approver agrees to both in one step on the **Period close** screen.
 
 ### Troubleshooting and edge cases
 
@@ -644,9 +664,25 @@ A capital call since the ledger start date charged Other Fees, so the ledger nee
 **Why can't I add an adjustment?**
 Adding, changing and deleting adjustments needs edit access to the fund; with read access you see them but not the **Adjust** buttons.
 
+**Is closing a loan period the same as Close the period in the ledger?**
+No, they are two closes. The loans' **Period close** fixes each loan's income and value and posts the interest journal. The ledger's **Close the period** checks the whole fund and locks its statements. Close the loan period first, then generate and lock the statements, so the interest is in them.
+
+**Why can't I approve or reverse a loan interest journal here?**
+It was made by a loan period close and follows it, so the two never disagree. An approver decides on the fund's **Portfolio ▾ → Loans → Period close** screen. Journals from loan receipts are different: they are approved here like any other journal.
+
+**Why did a loan receipt make no journal?**
+It repaid principal only, which the sale already records; or the ledger was off or started after that date; or a system account it needs, such as **Bank**, isn't set. Missing journals are prepared when the loan period is sent for approval, once the accounts are set.
+
+**Why does the loan period close say "Unlock the … statement first"?**
+A locked financial statement already covers that date, and the loan interest would change it. Unlock the statement, close the loan period, then generate and lock the statement again.
+
+**Why do my statements warn "Holdings at cost"?**
+A holding, often one bought this quarter, has no valuation on or before the period end. It is carried at what it cost, so it shows no paper gain or loss. Add a valuation dated in the period and generate the statements again, or leave it if cost is right.
+
 ## Related Guides
 
 - [Financial Statements](financial_statements_user_guide) — accounts, mapping, layout and generating statements
 - [Approvals](approvals_user_guide) — the Approver role and maker–checker
 - [Capital Calls](capital_calls_user_guide) — the calls and collections the ledger turns into Drawdown receivable and Bank
 - [Capital Distributions](capital_distributions_user_guide) — the payments behind the Distributions, Bank and TDS payable lines
+- [Managing Loans](managing_loans_user_guide) — the loan period close and the journals it makes.

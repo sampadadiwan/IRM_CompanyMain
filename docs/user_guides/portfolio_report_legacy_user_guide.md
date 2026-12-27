@@ -20,8 +20,9 @@ You pick one or many portfolio companies, a report template, and a date range. T
 8. [Where Your Output Lands](#where-your-output-lands)
 9. [Deleting an extract](#deleting-an-extract)
 10. [What the AI Reads](#what-the-ai-reads)
-11. [A Note on Privacy](#a-note-on-privacy)
-12. [Frequently Asked Questions](#frequently-asked-questions)
+11. [The Cap Table](#the-cap-table)
+12. [A Note on Privacy](#a-note-on-privacy)
+13. [Frequently Asked Questions](#frequently-asked-questions)
 
 ---
 
@@ -109,7 +110,7 @@ The Options screen has two side-by-side actions. Both use the list of reports an
 The top of the screen is a list of rows, each with a **Report** and a **Template**. The screen starts with one row. Click **Add report** to add another row; click **Remove** to take a row away (the last row cannot be removed). **The order of the rows is the order of the parts in the final document.**
 
 - A report marked **(Consolidated)** is built **once for all the selected companies** from a single template (for example a cover and summary page that lists every company, or a legal disclaimer). It does not use extracts. You mark a report as consolidated with the **Consolidated** tick on the report's form; reports you already had stay unticked.
-- A consolidated template loops the companies (`portfolio_companies`). For each company it can use the company, its latest and earliest portfolio investment, the logo, and its funds; each fund has a name, currency, FMV, cost of investment, the cost invested and exited in the period, the company's IRR and MOIC, and the fund's own Gross Portfolio IRR (the same on every company in the fund), plus a list of ratios so you can loop companies, then funds, then ratios. Companies are listed A–Z. A company with no investments is still listed, with no funds. IRR, MOIC and Gross Portfolio IRR are the latest stored values on or before the end date, or _N/A_ if they were never run. The change in FMV (since the start of the period and since the financial year start) is the change in value per unit, weighted by each investment's value at the start, so buying or selling units in the period does not move it; the FMV amounts themselves are unchanged. KPIs and the cap table are not available in a consolidated template. For a totals row under the company table, loop `fund_totals`: one entry per fund, with its name, currency, FMV and cost of investment added up over the selected companies, the fund's own IRR, Gross Portfolio IRR, MOIC, TVPI, DPI and RVPI, and `custom_fields`, the total of each number or money custom field of the companies (a blank counts as zero). Use the same fund-name check as on the fund rows to keep the row to one fund.
+- A consolidated template loops the companies (`portfolio_companies`). For each company it can use the company, its latest and earliest portfolio investment, the logo, and its funds; each fund has a name, currency, FMV, cost of investment, the cost invested and exited in the period, the company's IRR and MOIC, and the fund's own Gross Portfolio IRR (the same on every company in the fund), plus a list of ratios so you can loop companies, then funds, then ratios. Companies are listed A–Z. A company with no investments is still listed, with no funds. IRR, MOIC and Gross Portfolio IRR are the latest stored values on or before the end date, or _N/A_ if they were never run and _Not defined_ if the ratio was run but has no answer. The change in FMV (since the start of the period and since the financial year start) is the change in value per unit, weighted by each investment's value at the start, so buying or selling units in the period does not move it; the FMV amounts themselves are unchanged. KPIs and the cap table are not available in a consolidated template. For a totals row under the company table, loop `fund_totals`: one entry per fund, with its name, currency, FMV and cost of investment added up over the selected companies, the fund's own IRR, Gross Portfolio IRR, MOIC, TVPI, DPI and RVPI, and `custom_fields`, the total of each number or money custom field of the companies (a blank counts as zero). Use the same fund-name check as on the fund rows to keep the row to one fund.
 - Any other report is built **once per company**, in alphabetical order, from that company's extract, as before. In its template each fund the company invested in has its own data block, named after the fund. Besides cost, FMV, IRR and MOIC, it has the fund's Gross Portfolio IRR and what the fund did in the period (the start date to the end date, both included): whether the company was bought or sold, and the cost of each, so a sentence such as "The fund invested a further INR 10.0 Cr during the quarter" can be shown only when it did. Each KPI row also carries its category.
 - **Each template can be used only once** in the list. The page checks this before anything is sent: a row with no template, or a template that already appears in another row, is marked with a message beside it and **Generate Report** does not submit until you fix it. The message goes away as soon as you change the row.
 - **Generate Extracts Only** ignores consolidated reports and runs once for each normal report in the list. If every row is a consolidated report, the page tells you there is nothing to generate.
@@ -172,6 +173,23 @@ This is why the **date range matters**: it decides _which_ KPI report (and there
 
 ---
 
+## The Cap Table
+
+A portfolio company's cap table can be printed in a normal (not consolidated) report template. It is built from the company's investment records, and you can see it on screen first.
+
+1. Open the portfolio company → **Misc** → **CapTable**. It needs the *Investments* feature.
+2. **Cap Table** lists each holder and instrument, the "% stake fully diluted" at each funding round, and the actual and fully diluted quantities as on the latest round. **Captable Charts** and **Cap Table by Funding Round** follow below.
+
+| Field on the investment | Effect on the cap table |
+|---|---|
+| **Category** | The main groups: Founder, Self (shown with your firm's name), Other and Employee. Click a group to expand it |
+| **Subgroup** | Gathers several investors under one heading inside a category |
+| **Instrument Type** | **Equity** or **Convertible**. The same investor gets one row per instrument |
+| **Instrument name** and **Instrument quantity** | For convertibles only. The instrument quantity counts as actual holding; the rest of the quantity counts only when fully diluted |
+| **Funding round** | Decides which round column the holding appears in |
+
+---
+
 ## A Note on Privacy
 
 Generating an extract or a report sends the company's KPI data, document contents and notes in the date range to an **external LLM** for the narrative generation — this is flagged with a warning on the bulk page. Only trigger generation for data you're comfortable processing through an external AI service, in line with your entity's data-handling policies.
@@ -200,6 +218,9 @@ Open the report on [**Portfolio Reports Setup**](/portfolio_reports) with **Show
 **Where do the finished documents go?**
 Each company's report goes into a **Portfolio Reports** folder inside that company's documents (company page → **Misc** → **Documents**). A multi-company run also saves a merged file under **Portfolio Reports → Generated Portfolio Reports** (in the entity's Documents) in your [documents](/documents). See [Where Your Output Lands](#where-your-output-lands).
 
+**Where do I see a portfolio company's cap table?**
+Open the portfolio company and choose **Misc** → **CapTable**. It shows the stake of each holder at every funding round, quantities as on the latest round, charts, and a table by funding round. The item needs the *Investments* feature and appears only for Stakeholders with category *Portfolio Company*. See [The Cap Table](#the-cap-table).
+
 ### Creating, updating and managing legacy reports
 
 **How do I set up a report for the legacy flow?**
@@ -210,6 +231,12 @@ On the Options screen pick **Report**, **Report template**, **Start date** and *
 
 **How do I generate the finished report?**
 On the Options screen pick **Report**, **Report template** and the dates, tick **Generate missing report extracts** if some companies have no extract, and click **Generate Report**. See [Generate Report](#generate-report).
+
+**How do I put a cover or summary page for all companies in front of the company reports?**
+Create a separate report, tick **Consolidated** on its form and upload its Word template on **Templates (Legacy)**. On the Options screen choose it in the first row, click **Add report** and choose your normal report in the next row, then **Generate Report**. The combined document follows the order of the rows and takes its look from the first one.
+
+**Which fund figures can I print in a consolidated report?**
+For each company and fund: FMV, cost of investment, the cost bought and sold in the period, the change in FMV, IRR, MOIC and Gross Portfolio IRR. For a totals row per fund: FMV and cost added up over the selected companies, plus the fund's IRR, MOIC, TVPI, DPI and RVPI. See [The list of reports](#the-list-of-reports).
 
 **How do I pick portfolio companies in bulk on Bulk Generate (Legacy)?**
 On the bulk page choose **Funds**, **Tags** and **Sectors** and click **Preview** to select the matches, then add or remove companies in the list under "Review & finalize portfolio companies" and click **Next**. Preview replaces the selection, so make hand-picked changes after the last Preview.
@@ -225,6 +252,12 @@ Open the report on [**Portfolio Reports Setup**](/portfolio_reports) → **Edit*
 
 **Can I delete an extract or a generated report?**
 A Company Admin can delete an extract from its details page (see [Deleting an extract](#deleting-an-extract)). Generated documents can be removed from the documents folder like any other document, subject to your document permissions.
+
+**How do I group investors in the cap table?**
+Edit each investment record and give the investors the same **Subgroup**, for example "Angels". They then appear together under that heading inside their category. When uploading investments in bulk, fill the optional Subgroup column instead.
+
+**How do I show a convertible instrument in the cap table?**
+On the investment set **Instrument Type** to **Convertible**, then fill in **Instrument name** and **Instrument quantity**. The instrument quantity counts as held today; the rest of the quantity is counted only in the fully diluted figures. Both fields are cleared if you save the investment as **Equity**.
 
 **Who can use the legacy flow, including Bulk Generate (Legacy)?**
 Your company needs the *Fund Portfolios* feature, and the bulk page and the Options screen (also used by the single-company **Misc** path) need the *Company Admin* role. Viewing and editing extracts needs access as an employee of the company; deleting one needs the *Company Admin* role.
@@ -270,6 +303,18 @@ From an extract's page, **Generate Tear Sheet** (or a **Palette** choice) starts
 
 **Why is my report's narrative empty?**
 The company has no extract for that report and date range, and you didn't tick "Generate missing report extracts". Either generate the extract first, or re-run the report with that box ticked.
+
+**Why does a ratio print as N/A or Not defined?**
+**N/A** means the ratio had never been run for that fund or company on or before the report's **End date**: run the fund's ratios for that date and generate again. **Not defined** means it was run but has no answer, for example an IRR with no suitable cash flows.
+
+**Why can't I use the same template in two rows?**
+Each template can appear only once in a run. The page marks the repeated row with a message and **Generate Report** does nothing until you change it. If you need the same layout twice, upload a second copy of the Word file on the report's **Templates (Legacy)** tab.
+
+**Why did the FMV change not move when we bought more units?**
+The change in FMV is worked out per unit, so it shows how the value moved and not how much you bought or sold. The FMV amounts themselves do include the new units.
+
+**Why does the cap table show a dash for an investor in some rounds?**
+The dash means there is no investment record for that investor and instrument in that funding round. Add the record, or correct the **Funding round** on an existing one, and open the cap table again.
 
 **Why does an extract say there's no data?**
 The company had no documents, notes or KPIs inside your date range, so the AI had nothing to read. Check that the company has a KPI report with attached documents (or notes, or KPIs) whose date falls within Start–End.

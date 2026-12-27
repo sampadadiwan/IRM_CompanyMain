@@ -2,7 +2,7 @@
 
 An **evergreen fund** (also called an open-ended fund) has no fixed size and no end date. Investors can come in and go out on set **dealing dates**, at the fund's **NAV per unit** on that date. There are no capital calls and no drawdown schedule: an investor pays the full amount up front and gets units, and redeems by handing units back for cash.
 
-> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund. An evergreen fund shows its own tabs: **Dealing** (with **Dealing Dates**, **Subscriptions** and **Redemptions** inside it), **NAV** (with **NAV** and **Fees** inside it), **Investors, Portfolio, Documents, Notifications, Access** (US wording calls Dealing **Calendar** — see [Wording and US Terms](#wording-and-us-terms)). To create one, choose **Open-ended** as the fund type on [**New Fund**](/funds/new). Your entity must have the **Evergreen funds** switch on (ask CapHive support) and units switched on, and you need rights to create funds.
+> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund. An evergreen fund shows its own tabs: **Dealing** (with **Dealing Dates**, **Subscriptions** and **Redemptions** inside it), **NAV** (with **NAV** and **Fees** inside it), **Investors, Portfolio, Ratios, Documents, Notifications, Emails, Access** (US wording calls Dealing **Calendar** — see [Wording and US Terms](#wording-and-us-terms)). To create one, choose **Open-ended** as the fund type on [**New Fund**](/funds/new). Your entity must have the **Evergreen funds** switch on (ask CapHive support) and units switched on, and you need rights to create funds.
 
 Closed-ended funds are not affected in any way: their pages, calls, distributions and statements look and behave exactly as before.
 
@@ -339,7 +339,7 @@ stateDiagram-v2
 
 - **Subscriptions** — the units each subscription will receive at the NAV per unit.
 - **Redemptions** — four cards first: the **Gate** (e.g. ₹96,71,000.00 · 5% of NAV · FIFO), **Requested**, **Will be paid** with the %, and **Will be carried to** *(the next redemption date)*. Then the same rows as the fund's Redemptions list — Amount, Units, Running total, **Will be paid**, **Will be carried** and **At the gate** (**Will be paid in full**, **Will be part-filled** or **Will be carried**) — here with the exact figures confirming will apply.
-- **Not-ready orders** sit in their own tab's table, greyed with a **Not ready** badge, the reason and what confirming will do ("Not paid by cut-off — will roll to 01 December 2026" or "will be cancelled"). They are counted in the tab's number.
+- **Not-ready orders** sit in their own tab's table, greyed with a **Not ready** badge, the reason and what confirming will do ("Not paid by cut-off — will roll to 01 December 2026" or "will be cancelled"). They are counted in the tab's number. An order whose investor's KYC is no longer verified is held the same way, with the reason "KYC of … is not verified".
 - Every row has **View** to open the order.
 
 **Confirm** stores the fills, creates the settlement records, rolls or cancels orders that weren't ready, and emails investors. Confirm is disabled, with the reason beside it, until:
@@ -645,11 +645,11 @@ The evergreen fund page has the same layout as any fund page:
 
 - **Stats on top** — NAV, NAV per unit, units, net flows for the quarter and the next dealing date (a newer draft NAV awaiting approval is flagged).
 - **Details card** — the fund's details plus an **Evergreen** card: NAV per unit by class, the next dealing date with its cut-off and step, the dealing calendar, payment timing and the gate with queued redemptions against it.
-- **Tabs** — Dealing, NAV, Investors, Portfolio, Documents, Notifications and Access. Two of them hold a second row of tabs: **Dealing** has Dealing Dates, Subscriptions and Redemptions (the counts are the orders still open), and **NAV** has NAV and Fees. Status badges (with tooltips) show where each dealing date, order and NAV stands.
+- **Tabs** — Dealing, NAV, Investors, Portfolio, Ratios, Documents, Notifications, Emails and Access. Two of them hold a second row of tabs: **Dealing** has Dealing Dates, Subscriptions and Redemptions (the counts are the orders still open), and **NAV** has NAV and Fees. Status badges (with tooltips) show where each dealing date, order and NAV stands.
 
 ```mermaid
 flowchart LR
-    F["Evergreen fund page"] --> D["Dealing"] & N["NAV"] & I["Investors"] & O["Portfolio · Documents ·<br/>Notifications · Access"]
+    F["Evergreen fund page"] --> D["Dealing"] & N["NAV"] & I["Investors"] & O["Portfolio · Ratios · Documents ·<br/>Notifications · Emails · Access"]
     D --> DD["Dealing Dates"] & S["Subscriptions (open)"] & R["Redemptions (open)"]
     N --> NV["NAV"] & FE["Fees"]
 ```
@@ -739,7 +739,7 @@ Where a screen is about one kind of order it names the date by kind: **Subscript
 ### Navigation and getting there
 
 **Where do I find evergreen (open-ended) funds in CapHive?**
-There is no separate menu: evergreen funds sit with every other fund under Sidebar → [**Funds → Funds**](/funds). Open the fund and it shows the evergreen tabs: **Dealing** (US wording: **Calendar**), **NAV**, **Investors**, **Portfolio**, **Documents**, **Notifications** and **Access**. **Portfolio** appears only when your company uses fund portfolios, and **Documents** only when the fund has a document folder.
+There is no separate menu: evergreen funds sit with every other fund under Sidebar → [**Funds → Funds**](/funds). Open the fund and it shows the evergreen tabs: **Dealing** (US wording: **Calendar**), **NAV**, **Investors**, **Portfolio**, **Ratios**, **Documents**, **Notifications**, **Emails** and **Access**. **Portfolio** appears only when your company uses fund portfolios, and **Documents** only when the fund has a document folder.
 
 **How do I tell open-ended and closed-ended funds apart on the Funds list?**
 Each fund on [**Funds → Funds**](/funds) carries a badge: **Open-ended** (infinity icon) or **Closed-ended** (lock icon). The badge comes from the fund's type, so it is always right and can't be edited. It only appears for companies that have open-ended funds switched on.
@@ -762,6 +762,9 @@ Open the fund → **NAV** tab → **NAV**, then click **New NAV** to draft one f
 **Where is the unit register of an evergreen fund?**
 Open the fund → **Investors** tab. It lists every folio that holds units with its class, units, value, cost, gain, lock-up and units queued for redemption, and **Download** gives the same as a spreadsheet.
 
+**Where do I see an evergreen fund's performance ratios (IRR, TVPI, DPI)?**
+Open the fund and click the **Ratios** tab. It is the same screen a closed-ended fund has, and works the figures out from the fund's subscriptions, redemptions and portfolio. **Compute Ratios** there works them out for a new date. See [Fund Ratios](fund_ratios_user_guide).
+
 **Where do I see one investor's folio (account) and its history?**
 On the fund's **Investors** tab, click **View** on the folio's row. The folio page shows its holding and three tabs: **Requests** (its subscriptions and redemptions), **Unit History** (every unit movement with a running balance) and **Documents**. A folio is the evergreen name for a capital commitment; US wording calls it an **Account**.
 
@@ -769,7 +772,7 @@ On the fund's **Investors** tab, click **View** on the folio's row. The folio pa
 On the fund, open **Actions → Evergreen Settings**, or click **Calendar settings** on the **Dealing Dates** list. It holds the same steps as the New Fund wizard (calendar, subscriptions, redemptions, gates, classes, journeys and NAV, notifications) and saves with **Save settings**. **Actions → Edit Fund** opens the whole wizard including the fund details.
 
 **What is in the Actions menu of an evergreen fund?**
-**Edit Fund**, **Draft / Upload NAV**, **Dealing Dates**, **Evergreen Settings**, **Unit Settings**, **Units**, **Ledger** and, if you can see stakeholders, **View Stakeholders**. If the fund says shares, the unit items read **Share Settings** and **Shares**. There is no delete item.
+**Edit Fund**, **Draft / Upload NAV**, **Dealing Dates**, **Evergreen Settings**, **Unit Settings**, **Units**, **Ledger**, **Derivatives** (if the fund uses them), **Advisor KYC Status** and, if you can see stakeholders, **View Stakeholders**. If the fund says shares, the unit items read **Share Settings** and **Shares**. There is no delete item.
 
 **Why don't I see the Actions menu on an evergreen fund?**
 The **Actions** menu is only shown to users with update access on the fund. With read-only access you can still open every tab, but you can't edit the fund, draft NAVs, confirm dealing dates or settle orders. Ask a company admin for update access on the fund.
@@ -1310,6 +1313,9 @@ It is the request's place among the open redemption requests on the same dealing
 **How does the Redemptions tab work out who the gate pays?**
 It lists open requests for the next dealing date in queue order (first received, first paid), values each at the latest approved NAV and keeps a **Running total**. Each request is paid until the gate is used up. For example, with a ₹96,71,000 gate, Waterfield (1,000 units ≈ ₹1,01,80,000) is paid ₹96,71,000 — 950 units — and carries 50 units; Delta (₹1,00,00,000, received later) carries the whole request.
 
+**How do I see why the gate cut a particular redemption?**
+Open the order. In the table of dealt amounts, hover over the badge in the **At the gate** column: it gives the investor cap if there is one, the gate's size and what was left for this order, what limited it, and how many units were carried and to which date. Only your team sees this column. Dates confirmed before December 2026 show only the gate's totals.
+
 **Why is the amount paid on the Redemptions tab different from what was actually paid?**
 The tab estimates at the latest approved NAV and does not apply investor-level limits. Confirming the dealing date re-prices at that date's NAV and applies them, so treat the tab as a forecast and the dealing date's review as final. Gate already used earlier in a quarterly or yearly gate period is taken off in both, and the gate card says how much.
 
@@ -1324,6 +1330,9 @@ The count includes orders that are not ready, such as a pre-funded subscription 
 
 **What do the Awaiting money and Not ready badges on an order mean?**
 **Awaiting money** means a pre-funded subscription isn't fully paid yet; it will roll or be cancelled if money misses the cut-off. **Not ready** means a step of the order's journey is still pending; hover over it to see which. Both clear on their own once the money or step is done.
+
+**What does the "KYC not verified" badge on an evergreen order mean?**
+The KYC the order would deal on is no longer verified, so the order won't be dealt. When the dealing date is confirmed it rolls to the next date; with no later date it is cancelled, stays pending for a refund if money was received, or closes on what was already filled. Verify the KYC before you confirm and the order deals as normal. Investors don't see this badge.
 
 **Why don't I see every dealing date in the list?**
 The calendar generates months of dates ahead, most with nothing on them yet, so the list opens on **With orders**: dates with orders, confirmed dates still being settled, and the next date still taking orders. Choose **All dates** from the filter at the top right to see the whole calendar.

@@ -168,7 +168,7 @@ In step 5 pick the **Commitment Template** and switch on **Generate this documen
 Yes. Everything the wizard creates is an ordinary stakeholder, Stakeholder User, KYC, commitment and advisor, so edit each one from its own screen. The wizard itself is only for creating.
 
 **Can I onboard an existing stakeholder with the wizard?**
-No. The wizard always creates a new stakeholder, and the stakeholder name must be new. For an existing stakeholder, use the stakeholder's **KYC** tab (**New KYC → Send KYC to Stakeholder**) and the fund's **New Commitment** instead.
+No. The wizard always creates a new stakeholder, and the stakeholder name must be new. For an existing stakeholder, use the stakeholder's **Investment Details → KYC** tab (**New KYC → Send KYC to Stakeholder**) and the fund's **New Commitment** instead.
 
 ### Why use Onboard Stakeholder
 
@@ -194,6 +194,18 @@ The generated commitment agreement is sent for eSign to the commitment's investo
 
 **How do I onboard many stakeholders at once?**
 On the wizard, click **Import from Excel**, download the sample, fill one row per stakeholder and upload it. Each row is onboarded as if you had gone through the wizard, and the upload screen shows how many rows succeeded and failed.
+
+**What is the difference between Email and Primary Email in the onboarding import?**
+**Primary Email** belongs to the stakeholder (the investor's organisation). **Email**, with **First Name** and **Last Name**, is the person who gets the login and the emails. They can be the same address. If you fill only **Primary Email**, the stakeholder is created but nobody can log in.
+
+**How do I give one stakeholder several KYCs or commitments in the onboarding import?**
+Use one row for each, with the same **Stakeholder Name** and **Primary Email**, a different **Import Ref** such as `SHARMA-1` and `SHARMA-2`, and a different **Folio Id**. The first row creates the stakeholder; the others add a KYC and commitment to it. See [Onboarding many stakeholders from Excel](#onboarding-many-stakeholders-from-excel).
+
+**How do I add several advisors on one row of the onboarding import?**
+Put their emails in **Advisor Email**, separated by commas. Each must already have an investor advisor login, and they can be from different firms. If one of them can't be added, the whole row is refused and the message names that email.
+
+**Can an outside advisor onboard investors into my fund?**
+Yes, if you give them Onboard on that fund: fund → **Actions → Stakeholders → Onboarding Partners** → **Give Onboard**. They then use the same wizard or sheet from **Onboard LPs** in their own sidebar, and see only the LPs they advise. See the [Investor Advisor guide](investor_advisor_user_guide#letting-an-advisor-onboard-lps-into-your-fund).
 
 **Why did one row of my onboarding import fail while the others worked?**
 Every row is saved on its own, all or nothing. The results file shows the reason for the failed row in the wizard's own words (for example "Fund 'X' not found" or "Stakeholder name is already the name of a stakeholder in your firm"). Nothing from that row was saved, so fix it and upload just the failed rows.
@@ -238,7 +250,7 @@ The fund's ad-hoc KYC email you picked is sent for the new KYC, to the stakehold
 Both are off by default so that nothing reaches the investor until you choose it. Switch them on in steps 3 and 7 when you want the investor to get a login and the KYC email now.
 
 **What happens when I switch off Send the KYC email?**
-Everything is still created, but no email is sent and the KYC stays not sent. Send it later from the stakeholder's **KYC** tab.
+Everything is still created, but no email is sent and the KYC stays not sent. Send it later from the KYC's page, with **KYC Actions → Send KYC Required Notification**.
 
 **What happens when I add the primary email as a user?**
 An approved Stakeholder User is created for the primary email. If that email has no login yet, a new user is created for it, and that user can sign in to fill in the KYC.

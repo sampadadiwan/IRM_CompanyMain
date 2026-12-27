@@ -2,7 +2,7 @@
 
 How to fetch an investor's verified KYC record from India's central registries — CKYC (with an OTP) and KRA (PAN and date of birth) — and copy it into the KYC instead of typing it.
 
-> **Where to find it:** Open a KYC from Sidebar → [**Funds → KYCs**](/investor_kycs) → **KYC Actions → Fetch CKYC Data / Fetch KRA Data** (or **View …** once fetched) and **Assign CKYC/KRA Data**. New KYCs start with a lookup form when CKYC or KRA is enabled. Needs CKYC and/or KRA switched on for your entity. CKYC also needs its FI code and CKYC connection; KRA needs your fund's KRA account connected by CapHive.
+> **Where to find it:** Open a KYC from Sidebar → [**Funds → KYCs**](/investor_kycs) → **KYC Actions → Fetch CKYC Data / Fetch KRA Data** (or **View …** once fetched), **Fetch from CKYC/KRA** and **Select CKYC/KRA Data**. New KYCs start with a lookup form when CKYC or KRA is enabled. Needs CKYC and/or KRA switched on for your entity. CKYC also needs its FI code and CKYC connection; KRA needs your fund's KRA account connected by CapHive.
 
 ---
 
@@ -19,6 +19,7 @@ When CKYC or KRA is enabled, a new KYC (and the first edit by an investor who wa
 - The details are checked before anything is saved: the PAN must look like ABCDE1234F (lower case is converted to capitals), the mobile must have 10 digits (a +91 prefix and spaces are accepted) and the date of birth can't be in the future. Mistakes are shown next to the field.
 - When KRA is on, KRA is looked up first; then **Continue to CKYC** sends the OTP. With only CKYC on, the OTP is sent straight away.
 - Nothing is copied into the KYC until someone clicks **Select CKYC Data** or **Select KRA Data**.
+- To run the same lookup on a KYC that already exists, use **KYC Actions → Fetch from CKYC/KRA** (**Fetch from KRA** when only KRA is enabled). Investors have it too, until they submit.
 - An investor who chooses **Continue without CKYC/KRA** is not shown the lookup form again on later edits in the same browser session.
 
 ### CKYC flow
@@ -48,7 +49,7 @@ CKYC lookup requires a three-step process with OTP verification:
 
 1. After successful OTP verification, CapHive downloads the CKYC record.
 2. The downloaded data is stored in a **KYC Data** record linked to this KYC (open it with **KYC Actions → View CKYC Data**).
-3. When both CKYC and KRA are enabled, **KYC Actions → Assign CKYC/KRA Data** shows the fetched values side by side.
+3. **KYC Actions → Select CKYC/KRA Data** shows the fetched values beside the KYC's own.
 4. Choose the data to copy into the KYC record (see [Assigning KYC Data](#assigning-kyc-data-from-ckyc-or-kra)).
 
 ### Resending the OTP
@@ -117,7 +118,7 @@ Changing the PAN, date of birth (KRA) or mobile (CKYC) on a KYC Data record clea
 After downloading CKYC or KRA data, you can review and selectively apply it to the KYC record.
 
 1. Open the KYC record.
-2. Click **KYC Actions → Assign CKYC/KRA Data** (shown when both CKYC and KRA are enabled for your entity). The lookup flow also ends on this screen.
+2. Click **KYC Actions → Select CKYC/KRA Data** (shown once either registry has returned usable data). The lookup flow also ends on this screen.
 3. Under **Choose each field**, each row (**Name**, **Permanent address**, **Correspondence address**) shows the KYC's **Current KYC** value next to the **KRA** and **CKYC** values. Values that differ from the KYC are highlighted. Pick one per row: a filled field keeps its current value by default, and an empty one defaults to CKYC (or KRA when CKYC has nothing).
 4. When CKYC returned a PAN card image, the tick box below the table also adds it as an **Upload Pan Card** document.
 5. Click **Use selected** to copy only what you picked. To take everything from one source instead, use **Select KRA Data** or **Select CKYC Data** under that source's details, or **Continue without Selecting**.
@@ -127,6 +128,33 @@ After downloading CKYC or KRA data, you can review and selectively apply it to t
 ---
 
 ## Frequently Asked Questions
+
+### Navigation and getting there
+
+**Where do I fetch an investor's CKYC or KRA record?**
+Open the KYC from Sidebar → [**Funds → KYCs**](/investor_kycs) and choose **KYC Actions → Fetch from CKYC/KRA**, or **Fetch CKYC Data** / **Fetch KRA Data** for one registry. New KYCs start with the same lookup form. You need permission to edit the KYC, and the registry must be enabled for your company.
+
+**Where do I see the CKYC or KRA record already fetched?**
+On the KYC choose **KYC Actions → View CKYC Data** or **View KRA Data**. The page shows what the registry returned, whether it matches the KYC, and when the registry last updated its record.
+
+**Can the investor fetch their own CKYC or KRA record?**
+Yes. A blank KYC you send them opens with the lookup form, and until they submit, their KYC page has **KYC Actions → Fetch from CKYC/KRA**. The CKYC OTP goes to their own mobile, so this is often quicker than doing it for them.
+
+### Creating, updating and managing CKYC and KRA data
+
+**How do I copy CKYC or KRA details into the KYC?**
+Choose **KYC Actions → Select CKYC/KRA Data**. Pick a value for the name and each address and click **Use selected**, or take everything from one source with **Select KRA Data** or **Select CKYC Data**. Then review and save the KYC form. See [Assigning KYC Data](#assigning-kyc-data-from-ckyc-or-kra).
+
+**How do I fetch the CKYC or KRA record again?**
+Open **KYC Actions → View CKYC Data** or **View KRA Data** and click **Re-fetch**. If you have just fetched it, the same result may be shown again. A new CKYC fetch needs a new OTP from the investor.
+
+**How do I see which KYCs still need a CKYC or KRA lookup?**
+On [**Funds → KYCs**](/investor_kycs) open **New KYC → CKYC** or **KRA** and choose **Success**, **Not done** or **Failed**. The Excel download of the list also has **CKYC Last Updated** and **KRA Last Updated** as its last columns.
+
+### Why use CKYC and KRA
+
+**Why fetch from CKYC or KRA instead of typing the KYC?**
+The name and address come from a record the registry already holds, so there is less to type, fewer spelling mistakes and fewer mismatches later in the PAN and bank checks. You also see whether the investor's record is validated, on hold or missing before you rely on it.
 
 ### What happens when I …
 

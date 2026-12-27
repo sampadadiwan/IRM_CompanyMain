@@ -244,7 +244,7 @@ Check the comparator: a comparator of exactly zero always flags red, and a ratio
 No. It uses the most recent earlier approved report with the same period type (Month with Month, Quarter with Quarter) and the same tag, however far back that is.
 
 **Can I delete a KPI mapping that has a RAG rule?**
-Not while KPIs reported under it still exist: the mapping is linked to those KPIs, so the delete fails. Remove the rule instead if you no longer want flags.
+Yes, but every KPI value reported under it is deleted too, after a popup shows how many. A mapping that is a parent of others cannot be deleted until its children are moved or deleted. If you only want to stop the red, amber and green flags, remove the rule from the mapping instead.
 
 **Are RAG flags the same as the plausibility warnings in the Workbook check?**
 No. RAG says whether a value is *good* against your rule; plausibility checks (like "this looks 1,000× off") say whether it was probably *entered correctly*. See [Things to Know](#things-to-know).

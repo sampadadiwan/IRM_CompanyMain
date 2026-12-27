@@ -136,6 +136,9 @@ Get a repaired draft plus a written explanation of what caused the problem and e
 **Who typically uses it?**
 Company admins and operations or legal staff who maintain the templates for commitment agreements, KYC forms, notices and other generated documents.
 
+**Should I use Fix Me, the Template check or the Support Assistant?**
+Start with the **Template check** card on the template: it lists merge fields that will print wrongly. The Support Assistant can fix many of those for you and replaces the file after you confirm. Use **Fix Me** for layout faults the check can't see, such as clause numbers and blank gaps; it gives you a draft and never replaces the file. See [Template Check](../document_templates_user_guide#template-check).
+
 **What happens if I ignore template problems?**
 Every document generated from the template repeats the fault, for example wrong clause numbers in every investor's agreement, until someone fixes the template by hand.
 
@@ -172,6 +175,7 @@ No. It only fixes structure such as numbering, indentation, spacing, pagination 
 
 ## Related Guides
 
+- [Document Templates](../document_templates_user_guide) — writing merge fields, Template Check and generating documents.
 - [Document Management](../document_management_user_guide) — uploading, editing and replacing template documents.
 - [Support Agents](../support_agents_user_guide) — the Agents page, LLM keys and progress panels.
 - [LLM Configuration](../llm_configuration_guide) — adding the provider key Fix Me needs.

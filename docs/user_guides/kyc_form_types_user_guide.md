@@ -29,7 +29,7 @@ Form Types are scoped to KYC type — an Individual Form Type will not appear on
 
 ## Dynamic Wizard Steps (Steps 4–9)
 
-By default the KYC wizard has three fixed steps (KYC Details, Bank Details, Confirmation) plus an optional regulatory step. You can extend the wizard to up to **nine steps** by assigning custom fields to extra steps (4–9) in the Form Type configuration.
+By default the KYC wizard has three fixed steps (**Identity**, **Address & Bank**, **Documents & Other**) plus an optional **Reporting Fields** step for your team. You can extend the wizard to up to **nine steps** by assigning custom fields to extra steps (4–9) in the Form Type configuration.
 
 ### How it works
 
@@ -37,9 +37,9 @@ Each custom field has a **Step** setting that controls where on the wizard it ap
 
 | Step value | Wizard position | Notes |
 |---|---|---|
-| Step 1 | Page 1 — KYC Details | Identity, PAN, date of birth |
-| Step 2 | Page 2 — Bank Details | Bank account, IFSC, address |
-| Step 3 (End) | Page 3 — Confirmation | Sign-off, comments, expiry |
+| Step 1 | Page 1 — Identity | Identity, PAN, date of birth |
+| Step 2 | Page 2 — Address & Bank | Bank account, IFSC, address |
+| Step 3 (End) | Page 3 — Documents & Other | Sign-off, comments, expiry |
 | Step 4 | Page 4 (extra) | Only shown when fields are assigned |
 | Step 5–9 | Pages 5–9 (extra) | Only shown when fields are assigned |
 
@@ -49,7 +49,7 @@ Extra steps appear **only when at least one custom field is assigned to that ste
 
 1. Go to Company menu → [**Customize Forms**](/form_types) and open the KYC Form Type you want to configure.
 2. Click **Edit**.
-3. For each custom field you want on an extra step, change its **Step** dropdown to the target step (e.g. *Step 4 (Extra)*, *Step 5 (Extra)*, …).
+3. For each custom field you want on an extra step, click it and, under **4 · When it shows**, set **On … of the form** to the target step (Step 4, Step 5, …).
 4. Click **Save**.
 
 The wizard will now display that many extra pages when an investor or admin opens the KYC edit form.
@@ -195,6 +195,53 @@ SEBI category data can also be stored in a separate **SEBI Data** record linked 
 
 ## Frequently Asked Questions
 
+### Navigation and getting there
+
+**Where do I change the questions on the KYC form?**
+Company menu (house icon, top right) → [**Customize Forms**](/form_types), then open the form type named **IndividualKyc** or **NonIndividualKyc** and click **Edit**. You need to be a company admin. The same form is used by your team and by investors.
+
+**Where do I see which form a KYC uses?**
+Open the KYC and click **Edit**: **KYC Type** and **Form** are shown greyed out. They were fixed when the KYC was first saved.
+
+**Where do I pick the form when I create or send a KYC?**
+In the **New KYC** menu: with several forms, each has its own item, such as **Individual (GIFT)**. **Send KYC to Stakeholder** asks for the **KYC form** before it emails anyone. With only one form for a KYC type there is nothing to pick.
+
+### Creating, updating and managing KYC form types
+
+**How do I create a separate KYC form for GIFT City or SEBI investors?**
+On [**Customize Forms**](/form_types) click **New Form Type**, choose **IndividualKyc** or **NonIndividualKyc**, and enter a **Tag** such as `GIFT` or `SEBI`. Add its fields and save. The **New KYC** menu then shows it with its tag. Create one for each KYC type if you need both.
+
+**How do I add a question to the KYC form?**
+Open the KYC form type, click **Edit** → **Add Field**, type its **Label** and choose a **Type**, then **Save**. It appears on every KYC that uses that form. See [Custom Fields](custom_fields_user_guide#adding-custom-fields).
+
+**How do I ask a KYC question only when it applies?**
+Click the field and, under **4 · When it shows**, complete *Only when [field] [is] [value]*. For example, ask for a visa number only when *Residential status* is *Non-resident*. A hidden question is never required.
+
+**How do I add the SEBI fields to a KYC form?**
+On the [**Customize Forms**](/form_types) list use **Add Reporting Fields → SEBI** on the form type's row and confirm. The fields go on the **Reporting Fields** step, which only your team sees.
+
+**How do I import KYCs onto a particular form?**
+Put the form's tag, for example `GIFT`, in the **Form Tag** column of the KYC import. Leave it blank to use the **Default** form. The tag is read only when the KYC is created; it can't move an existing KYC to another form.
+
+### Why use KYC form types
+
+**Why have separate forms instead of one long KYC form?**
+Each investor sees only the questions that apply to them. A person is not asked for a trust deed, and a domestic investor is not asked GIFT City questions. Shorter forms are finished sooner and leave fewer blanks for your team to chase.
+
+**Why use the SEBI, GIFT and Default tags?**
+The tag is how you, the **New KYC** menu and an import tell two forms of the same KYC type apart. It lets one investor hold a SEBI KYC for one fund and a GIFT KYC for another. See [Jurisdiction-Specific Forms](#jurisdiction-specific-forms-tags-sebi-gift-default).
+
+### What happens when I …
+
+**What happens to existing KYCs when I add a required question?**
+The question appears, blank, on every KYC that uses the form. An investor who has not submitted must answer it before sending. Submitted and verified KYCs stay as they are, and your team can still save and verify with it blank. Nobody is notified.
+
+**What happens when I remove a question from the KYC form?**
+It disappears from the form and from every KYC that uses it. Answers already given stay stored but are no longer shown. Adding a field with the same stored name shows them again.
+
+**What happens when I rename the steps of the KYC form?**
+The new names show in the step tabs of every KYC on that form, for your team and for investors, from the next time the page is opened. The questions and answers don't change.
+
 ### Troubleshooting and edge cases
 
 **Can I import SEBI custom fields using the import?**
@@ -210,7 +257,7 @@ Yes, every step. Open the KYC Form Type's page, click **Edit** in the **Step Lab
 The form decides which custom fields the KYC has, and the values already entered, the KYC's documents and its workflow all depend on it. Moving a saved KYC to another form would leave values under fields the new form doesn't have and skip fields it requires, so the form is fixed at the first save. On the edit screen the **Form** shows greyed out; an import **Update Only** row with a different **Form Tag** fails with "Form Tag cannot be changed once the KYC is saved". To use another form, create a new KYC on it (pick the form in the **New KYC** menu) and delete the old one.
 
 **I assigned a field to Step 5 but the wizard only shows 4 pages.**
-Check that the step was saved correctly by opening the Form Type show page and switching to the **Tabs by Step** view. If the field does not appear under the Step 5 tab, re-edit the field and confirm the Step dropdown is set to *Step 5 (Extra)*.
+Check that the step was saved correctly by opening the Form Type show page and switching to the **Tabs by Step** view. If the field does not appear under the Step 5 tab, edit the field and check that **On … of the form**, under **4 · When it shows**, is set to Step 5.
 
 ---
 

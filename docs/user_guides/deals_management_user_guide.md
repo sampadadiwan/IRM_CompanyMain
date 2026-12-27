@@ -64,7 +64,7 @@ Several charts give deeper visibility, and many are clickable — selecting a da
 
 - **Conversion Funnel** — how many investors sit at each stage; click a stage to see them.
 - **Commitment Velocity** — how commitments are accumulating over time, to forecast your close.
-- **Weighted Pipeline** — expected commitments (adjusted for probability) versus target.
+- **Weighted Pipeline** — expected commitments (adjusted for probability) versus target. Each investor's total amount counts at 5% for New, 25% for Interested or Active, 50% for In Progress and 100% for Committed or Complete. Any other status counts as nothing.
 - **Activity Efficiency** — average days spent on key steps (e.g. initial call to due diligence).
 - **Concentration by Source** — where leads come from (referrals, outreach…); click to filter.
 - **Days in Stage** — a histogram of how long leads have sat in their current stage; click a bar (e.g. "30+ days") to surface stalled leads.
@@ -276,7 +276,7 @@ sequenceDiagram
 
 ## Importing Step Templates
 
-If you created a deal with **No Templates**, or want to bulk-add process steps, use the **Import Templates** button on the **Deal Steps** tab.
+If you created a deal with **No Templates**, or want to bulk-add process steps, use the **Import Templates** button on **Deal → Steps**.
 
 The spreadsheet requires two columns:
 
@@ -291,7 +291,7 @@ Templates are appended after any existing steps, preserving the current sequence
 
 ## Deleting Step Templates
 
-Templates can be deleted from the **Deal Steps** list or from a template's detail page.
+Templates can be deleted from the list under **Deal → Steps** or from a template's detail page.
 
 - Only template records (not investor-specific step copies) show the **Delete** button.
 - Before deleting, a confirmation dialog shows **how many investor step copies will also be removed** — this is irreversible.
@@ -365,16 +365,25 @@ You're running a $50M raise and want to focus the week's effort.
 ### Navigation and getting there
 
 **Where do I find Deals in CapHive?**
-Sidebar → [**Deals**](/deals). The menu item appears only when your user has the *Deals* feature (`enable_deals`); ask your company admin if it is missing. The list shows open deals as cards; click a deal's name to open its workspace.
+Sidebar → [**Deals**](/deals). The menu item appears only when your user has the *Deals* feature ; ask your company admin if it is missing. The list shows your deals as cards or as a grid; click a deal's name to open its workspace.
 
 **What is on the deal page?**
-The deal opens in the **list view**: headline cards, charts and the investor grid, with **Clear Filters** / **Not Declined**, **Weekly Summary**, **Download Excel**, **Import Investors** and **Add Investor** buttons in the header. Below are the tabs **Deal**, **Deal Investors**, **Deal Steps**, **Documents**, **Tasks**, **Reminders**, **Access Rights**, **Charts**, **Custom Notifications** and **Agent Settings**. See [The Investor Grid](#the-investor-grid).
+The deal opens in the **list view**: headline cards, charts and the investor grid, with **Clear Filters** / **Not Declined**, **Weekly Summary**, **Download Excel**, **Import Investors** and **Add Investor** buttons in the header. Below are the tabs **Deal** (**Charts**, **Details**, **Steps**), **Documents**, **Warehouse**, **Planner** (**Tasks**, **Calendar**, **Reminders**, **Custom Notifications**) and **Manage** (**Access Rights**, **Agent Settings**). See [The Investor Grid](#the-investor-grid).
+
+**How do I see my deals as a grid instead of cards?**
+On the [Deals list](/deals) click the table icon at the top, next to **Analytics**. The grid can be sorted and searched, and you can choose its columns. CapHive remembers your choice in that browser; click the other icon to go back to cards.
+
+**What is the Warehouse tab on a deal?**
+It holds emails sent to the deal's address that could not be filed on an investor automatically. The number on the tab is how many are waiting. Pick the stakeholder, choose **Meeting Note** or **Task** and click **File**, or use the bin icon to discard the email for good.
 
 **Where do I see archived deals?**
 On the [Deals list](/deals) click [**View Archived Deals**](/deals?include_archived=true). A deal is archived by ticking **Archived** on its edit form; archived deals are hidden from the default list but keep all their data.
 
 **Where do investors (LPs) see a deal?**
-An investor login sees [**Deals**](/deal_investors?for_investor=true) in its sidebar and opens the deal's read-only **overview** page. They see it only after being granted access on the deal's **Access Rights** tab or being added as a deal investor with access.
+An investor login sees [**Deals**](/deal_investors?for_investor=true) in its sidebar and opens the deal's read-only **overview** page. They see it only after being granted access under the deal's **Manage → Access Rights** or being added as a deal investor with access.
+
+**How does an investor ask us a question about a deal?**
+On their deal card the investor clicks **Queries**, then **New Task**, and writes the question. It is filed with your firm against that investor in the deal, so you see it under the deal's **Planner → Tasks**. The investor sees it in their own list too.
 
 **Where are the bulk actions for deal investors on the deal grid?**
 Open the deal from Sidebar → [**Deals**](/deals) and tick the checkboxes beside investor names in the grid. A bar showing "N items selected" appears above the grid with **Bulk Nudge** and **Move to Next Activity**. There is no Bulk Actions dropdown on the deal page. See [Bulk Actions](#bulk-actions).
@@ -391,8 +400,11 @@ They have no open task in this deal, or they are declined. Click **Add Task** in
 **How do I see why investors declined?**
 Open the deal's charts and find **Decline Reasons**. One investor's reason and comment are in their side panel. See [Recording Why an Investor Declined](#recording-why-an-investor-declined).
 
+**How do I show only investors with one status or tier?**
+Click a **Status** or **Tier** value in the deal grid and only investors with that value stay. Click it again to show everyone. You can combine a status with a tier. Declined investors are listed only after you click **Clear Filters** in the header.
+
 **Where are the tasks generated by deal steps?**
-Sidebar → [**Tasks → All Tasks → Deal Tasks**](/tasks/deal_tasks), or the deal's **Tasks** tab. Each task is owned by the deal investor it was generated for. See [Automatic Tasks When a Stage Changes](#automatic-tasks-when-a-stage-changes).
+Sidebar → [**Tasks → All Tasks → Deal Tasks**](/tasks/deal_tasks), or the deal's **Planner → Tasks**. Each task is owned by the deal investor it was generated for. See [Automatic Tasks When a Stage Changes](#automatic-tasks-when-a-stage-changes).
 
 ### Creating, updating and managing deals
 
@@ -400,10 +412,10 @@ Sidebar → [**Tasks → All Tasks → Deal Tasks**](/tasks/deal_tasks), or the 
 Sidebar → **Deals** → [**New Deal**](/deals/new). Enter the name, start date, deal amount, currency and status (**Open** or **Closed**), optionally tick **No Templates** or pick a **Clone From** deal for the step templates, then save. The deal page opens immediately.
 
 **How do I edit a deal?**
-Open the deal → **Deal** tab → **Edit**. Here you change the amount, statuses allowed for investors (**Deal Investor Statuses**), **Enable Notifications**, **Archived**, the **Analytics Stats** cards and the **Grid Columns**. See [Configuring Grid Columns](#configuring-grid-columns).
+Open the deal → **Deal → Details** → **Edit**. Here you change the amount, statuses allowed for investors (**Deal Investor Statuses**), **Enable Notifications**, **Archived**, the **Analytics Stats** cards and the **Grid Columns**. See [Configuring Grid Columns](#configuring-grid-columns).
 
 **How do I delete a deal?**
-Open the deal → **Deal** tab → **Delete** and confirm. Only users of the deal's own company with destroy rights see the button. Prefer **Archived** if you just want it out of the list.
+Open the deal → **Deal → Details** → **Delete** and confirm. Only users of the deal's own company with destroy rights see the button. Prefer **Archived** if you just want it out of the list.
 
 **How do I add an investor to a deal?**
 Open the deal and click **Add Investor** in the header; the form opens in a side panel. Pick the Stakeholder (investor), status, tier, lead, source and amounts, then save. An investor can be added to a deal only once.
@@ -411,8 +423,14 @@ Open the deal and click **Add Investor** in the header; the form opens in a side
 **How do I edit or remove an investor from a deal?**
 Edit most fields inline in the grid (status, tier, lead, advisor, source, custom fields), or open the investor's side panel and use **Edit**. Remove with **Delete** on the deal investor's page; this also removes any deal access right that was granted to that investor.
 
+**How do I change the list of decline reasons?**
+Open the deal → **Deal → Details** → **Edit** and fill in **Decline Reasons**, separated by commas. Leave it blank to go back to the standard list. The reasons are set per deal. See [Recording Why an Investor Declined](#recording-why-an-investor-declined).
+
+**How is an investor's Total Amount worked out?**
+It is the primary amount plus the secondary investment plus the fee, and it is worked out for you on every save. To record a fee, fill in **Fee** when you add or edit the investor. The **Allocation Breakdown** chart shows how the deal splits between the three.
+
 **How do I add or change the deal's process steps?**
-Open the deal → **Deal Steps** tab. Add a step template with the form there, reorder them, edit a template to set its target days, task list, and the **Notify Employees** / **Notify Investor** flags, or bulk-load with **Import Templates**. See [Importing Step Templates](#importing-step-templates).
+Open the deal → **Deal → Steps**. Add a step template with the form there, reorder them, edit a template to set its target days, task list, and the **Notify Employees** / **Notify Investor** flags, or bulk-load with **Import Templates**. See [Importing Step Templates](#importing-step-templates).
 
 **How do I bulk-import investors?**
 Open the deal and click **Import Investors** (opens the upload form with import type **DealInvestor** and a sample file). The workbook can carry **Deal Investors**, **Deal Steps** and **Notes** sheets. See [Importing Investors](#importing-investors).
@@ -430,10 +448,10 @@ Tick the investors in the deal grid and click **Bulk Nudge**. Check who will be 
 Click **Download Excel** in the deal header. By default declined investors are excluded; click **Clear Filters** first to include everyone. See [Exporting](#exporting).
 
 **How do I customise the stage-move email (deal email template) sent when an investor moves to a new step?**
-Open the deal → **Custom Notifications** tab → **New Notification** → **New Custom Notification**, choose **Deal activity move** in **For Notification**, write the subject and body and save. Put a step's exact title in **Tag** to use it for that step only; a template with no tag covers the other steps. The email still needs **Enable Notifications** on the deal and a notify flag on the step. See [Custom Notifications](custom_notifications_user_guide).
+Open the deal → **Planner → Custom Notifications** → **New Notification** → **New Custom Notification**, choose **Deal activity move** in **For Notification**, write the subject and body and save. Put a step's exact title in **Tag** to use it for that step only; a template with no tag covers the other steps. The email still needs **Enable Notifications** on the deal and a notify flag on the step. See [Custom Notifications](custom_notifications_user_guide).
 
 **Who can create, edit or see deals?**
-Anyone with the *Deals* feature can list and create deals. The creator is granted full rights on the deal automatically; other employees need an access right on the deal's **Access Rights** tab (company admins see every deal of the company). Investors and RMs see only deals they have been given access to.
+Anyone with the *Deals* feature can list and create deals. The creator is granted full rights on the deal automatically; other employees need an access right under the deal's **Manage → Access Rights** (company admins see every deal of the company). Investors and RMs see only deals they have been given access to.
 
 ### Why it matters
 
@@ -444,7 +462,7 @@ Every prospect, stage, activity, note, task and document sits in one place, heal
 Track each investor through configurable steps, see conversion funnel, velocity, weighted pipeline and days-in-stage charts, filter the grid by clicking any card or chart, log notes and reminders, file emails automatically to the board, grant investors a read-only overview, and export or summarise the pipeline for partners. See [Interactive Charts](#interactive-charts).
 
 **What happens if I don't set up step templates?**
-Investors added to the deal get no steps, so there are no activity columns, no health score, no automatic tasks and no stage-move notifications. Add templates on the **Deal Steps** tab or **Import Templates**; existing investors receive the new steps automatically.
+Investors added to the deal get no steps, so there are no activity columns, no health score, no automatic tasks and no stage-move notifications. Add templates on **Deal → Steps** or **Import Templates**; existing investors receive the new steps automatically.
 
 **Who typically uses Deals?**
 Founders, IR and fundraising teams of a company or fund manager run the pipeline; partners review the charts and weekly summary; investors with access see the overview; RMs see the deals of the investors they manage.
@@ -499,7 +517,7 @@ A read-only summary of progress, status changes, stagnation and tasks for the de
 Your user does not have the *Deals* feature. A company admin can enable it on your user record under Company menu (house icon, top right) → [**User**](/users).
 
 **The Add Investor or Edit button is greyed out or missing.**
-You have read-only access to this deal. Ask the deal creator or a company admin to grant you update rights on the deal's **Access Rights** tab.
+You have read-only access to this deal. Ask the deal creator or a company admin to grant you update rights under the deal's **Manage → Access Rights**.
 
 **Why are stage-move emails not going out?**
 Check that **Enable Notifications** is ticked on the deal (edit form), that the step template has **Notify Employees** or **Notify Investor** ticked, and, for investors, that the investor has contacts tagged for deal notifications. Emails are queued in the background, so allow a minute.
@@ -507,8 +525,11 @@ Check that **Enable Notifications** is ticked on the deal (edit form), that the 
 **Why does the grid not show my new steps?**
 Steps are copied to investors by a background job; wait for the "please refresh your page" message and reload. If a template was just imported, the same applies.
 
+**Why is the Weighted Pipeline lower than the total I expect?**
+Each investor's total amount is reduced by how far along they are: 5% for New, 25% for Interested or Active, 50% for In Progress and 100% for Committed or Complete. A status you added yourself, such as Due Diligence, counts as nothing, so those investors are left out of the figure.
+
 **An investor shows no health score.**
-The investor has no step copies yet (the deal was created with **No Templates** and none have been added) or the job that copies steps has not finished. Add templates on the **Deal Steps** tab and refresh.
+The investor has no step copies yet (the deal was created with **No Templates** and none have been added) or the job that copies steps has not finished. Add templates on **Deal → Steps** and refresh.
 
 **Can I undo a status change or a completed step?**
 Yes. Change the status back inline, or set the activity column back to **Incomplete**; tasks already generated are kept (and not duplicated if you move forward again). Deleted deals can be restored by a super-admin from the Audit Trail; deleted step templates and deal investors cannot.

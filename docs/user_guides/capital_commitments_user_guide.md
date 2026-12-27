@@ -319,16 +319,19 @@ So for every dollar paid in, $1.50 of total value exists — $0.30 already retur
 Sidebar → [**Funds → Funds**](/funds), open the fund, and the **Commitments** tab is the first (default) tab on the fund page. Click a row to open the commitment. The [commitments across all your funds](/capital_commitments) are also in one list. See [What a Commitment Represents](#what-a-commitment-represents).
 
 **Can I see all commitments of one stakeholder (investor)?**
-Yes. Sidebar → [**Stakeholders → View Stakeholders**](/investors), open the stakeholder and click the **Commitments** tab; it lists that stakeholder's folios across every fund. There is no New Commitment button there, so create commitments from the fund's Commitments tab.
+Yes. Sidebar → [**Stakeholders → View Stakeholders**](/investors), open the stakeholder and click the **Commitments** tab; it lists that stakeholder's folios across every fund. **New Commitment** there opens the form with the stakeholder filled in and a **Fund** list to choose from.
 
 **What is on a commitment's page?**
-The commitment page shows a stats strip and the commitment details, then **Edit**, **Delete**, **AI Assistant** (locked unless the Folio Assistant is enabled) and the **Actions** dropdown. Below are the tabs **Documents**, **Remittances**, **Distributions**, **Units** (when units are enabled), **Account Entries** (when account entries are enabled), **Adjustments**, **Ratios**, **Tasks**, **All KYCs** and **Workflow** (company admins, when workflow templates are enabled).
+A stats strip and the commitment details, then **Edit**, **Delete**, **AI Assistant** (locked unless the Folio Assistant is enabled) and **Actions**. Below are **Documents**, **Side Letters** (when there is one), **Cash Flows** (Remittances, Distributions, Adjustments), **Accounting** (Units, Account Entries, Ratios), **Tasks** (Tasks, Workflow) and **Emails**. Units, Account Entries and Adjustments show only when your company has those features on.
 
 **What is in the commitment's Actions dropdown?**
-**LP Account Statement**, **Folio Account Entries** (only if your company has a report of that name), **Add Investor Advisor**, **Generate All Documents** and **Generate [template name]** (only when the KYC is verified and e-signing is not complete), **Generate Investor Statement** (verified KYC only) and **Preview Adhoc Fund Notification** entries for each ad-hoc fund notification.
+**LP Account Statement**, **Folio Account Entries** (only if your company has a report of that name), **Add Investor Advisor**, **Add Side Letter** (company admins, with the side letter agent on), **Generate All Documents** and **Generate [template name]**, **Generate Investor Statement**, and a **Preview Adhoc Fund Notification** entry for each ad-hoc fund notification. The Generate items need a KYC on the commitment that the templates accept. The dropdown needs update access.
 
 **Where does an investor see their commitments?**
 An investor logs in and uses [**Funds → Commitments**](/capital_commitments?my_commitments=true) in their sidebar, or opens the fund from **Funds** and looks at its sections. They only see their own folios in funds they have been given access to, and the investor view of a commitment has no Edit, Delete or Actions.
+
+**Where are a commitment's side letters?**
+On the commitment's **Side Letters** tab, with each letter's extraction status, obligations, open tasks and next due date. The tab appears only once the commitment has a side letter or a side letter document, and only when your company has the side letter agent on. A company admin adds the first one with **Actions → Add Side Letter**. Investors never see it. See [Side Letter Obligation Agent](agents/side_letter_obligation_agent_user_guide).
 
 ### Creating, updating and managing commitments
 
@@ -348,19 +351,25 @@ Open the commitment and click **Edit** (needs update access on the fund). The st
 Open the commitment, click **Edit**, change **Investor Signatory Emails** (comma-separated, one signer per address) and save. Documents already generated keep their old signers, so generate the agreement again: delete an approved copy first, and if it was sent a company administrator clicks **Cancel eSignatures** before you delete it. See [eSigning](esigning_user_guide#changing-signers-on-documents-already-generated-or-sent).
 
 **How do I change the committed amount?**
-Open the commitment, click the **Adjustments** tab and then [**New Adjustment**](/commitment_adjustments/new). Enter the amount in the folio currency (negative to reduce), pick the **Adjustment Type** (Top Up, Arrear, Exchange Rate or Transfer), the **As Of** date and a reason, then save. See [Adjusting a Commitment](#adjusting-a-commitment).
+Open the commitment, choose **Cash Flows ▾ → Adjustments** and then click [**New Adjustment**](/commitment_adjustments/new). Enter the amount in the folio currency (negative to reduce), pick the **Adjustment Type** (Top Up, Arrear, Exchange Rate or Transfer), the **As Of** date and a reason, then save. See [Adjusting a Commitment](#adjusting-a-commitment).
 
 **How do I delete a commitment?**
 Open the commitment and click **Delete** (needs destroy access on the fund), then confirm. You are returned to the fund page. Deleting takes the folio's remittances, distribution payments, units, account entries, ratios and adjustments with it, so check the **Remittances** and **Distributions** tabs first.
 
 **Can I edit or delete an adjustment?**
-Adjustments cannot be edited. To correct one, open it from the commitment's **Adjustments** tab, click **Delete** (destroy access needed) and add a new one. Arrear adjustments created from a remittance's **Create Arrears Adjustment** cannot be deleted from here.
+Adjustments cannot be edited. To correct one, open it from the commitment's **Cash Flows ▾ → Adjustments** tab, click **Delete** (destroy access needed) and add a new one. Arrear adjustments created from a remittance's **Create Arrears Adjustment** cannot be deleted from here.
 
 **How do I bulk upload or download commitments?**
 On the fund's **Commitments** tab click **Upload** (an import of type CapitalCommitment) and use the sample file. Set **Update Only** to Yes on rows that should update an existing folio instead of creating one. **Download** offers **Export All** (Excel) and **Export Visible** (the rows on screen); the export carries a **Feeder Fund** column next to **Fund**, but only when at least one exported folio actually came in through a feeder fund. See [Importing Commitments](#importing-commitments).
 
 **How do I generate commitment agreements or investor statements?**
 For one folio open the commitment and choose **Actions → Generate All Documents** or **Generate [template name]** (fund documents tagged **Commitment Template**), or **Actions → Generate Investor Statement** to pick an investor statement template, start and end date and **For** (Commitment or Investing Entity). For every folio use the **Generate** dropdown on the fund's **Commitments** tab.
+
+**How do I add side letters or other commitment documents to the end of a generated agreement?**
+Edit the template and list the document names under **Append commitment documents**, for example `Side Letter`, `Side Letter:Signed` for only the signed copy, or `Side Letter*` for any name that starts that way. They are added after any KYC documents each time the agreement is generated. See [Document Templates](document_templates_user_guide).
+
+**How do I total commitments by unit type, fund close or stakeholder?**
+On the [**Funds**](/funds) page click the **Commitments** card at the top. In the **Filter** card pick what to add up (committed, collected, call or distribution amount) and the fields to group by, such as unit type, fund close, KYC type or folio currency, then search. Commitments without a KYC are counted too.
 
 **How do I add a contribution (commitment agreement) template for capital commitments?**
 A contribution agreement, subscription agreement and commitment agreement template are the same thing: a fund template tagged **Commitment Template**. Open the fund → **Actions → Fund Setup → New Template**, name it, set **Document For** to **Commitment Template**, upload the Word file and save. It then appears as **Generate [template name]** on each commitment. See [Document Templates](document_templates_user_guide).
@@ -375,10 +384,10 @@ First add an exchange rate from that currency to the fund currency (Company menu
 Set the commitment custom field `skip_doc_gen` to Yes (edit the commitment; add the field first via Company menu → [**Customize Forms**](/form_types), if it is not on your form). That folio is then left out of call notice generation, call and distribution emails and reminders.
 
 **How do I transfer part of a folio to another folio?**
-Open the source commitment, click the **Units** tab and then **Transfer**. Enter the destination folio, transfer ratio, date and price. The transfer moves units, remittances, distributions and optionally account entries, and records a pair of **Transfer** adjustments. See the [Fund Unit Transfers](fund_unit_transfers_user_guide) guide.
+Open the source commitment, choose **Accounting ▾ → Units** and click **Transfer**. Enter the destination folio, transfer ratio, date and price. The transfer moves units, remittances, distributions and optionally account entries, and records a pair of **Transfer** adjustments. See the [Fund Unit Transfers](fund_unit_transfers_user_guide) guide.
 
 **What permission do I need to work on commitments?**
-The **Funds** module must be enabled for your login, plus an access right on the fund: **update** shows **New Commitment**, **Upload**, **Generate**, **Edit** and **Actions**, **create** is needed to save a new commitment or adjustment, and **destroy** to delete. Company admins have all of these automatically. A company admin grants access on the fund page's **Access** tab.
+The **Funds** module must be enabled for your login, plus an access right on the fund: **update** shows **New Commitment**, **Upload**, **Generate**, **Edit** and **Actions**, **create** is needed to save a new commitment or adjustment, and **destroy** to delete. Company admins have all of these automatically. A company admin grants access on the fund page's **Manage ▾ → Access** tab.
 
 ### Why use capital commitments
 
@@ -415,7 +424,7 @@ The adjustment is soft-deleted and the commitment's committed or arrear totals a
 The commitment is soft-deleted together with its remittances, remittance payments, distribution payments, fund units, account entries, ratios and adjustments, the fund's totals drop and every remaining folio's percentage is recalculated. No one is notified, and the investor's access to the fund is not removed. It can be restored from the [deleted commitments](/capital_commitments/show_deleted) list (destroy access needed).
 
 **What happens when I click Generate All Documents?**
-A background job builds a document from each **Commitment Template** (a commitment-level template overrides a fund template of the same name) using KYC and fund data, deletes earlier unsigned generated copies with that template name, and stores the new document on the commitment's **Documents** tab. It needs a verified KYC; signed documents are never deleted. Investors are not notified; e-signing is a separate step.
+A background job builds a document from each **Commitment Template** (a commitment-level template overrides a fund template of the same name) using KYC and fund data, deletes earlier unsigned generated copies with that template name, and stores the new document on the commitment's **Documents** tab. The KYC must be verified, except for templates set to generate without that; signed documents are never deleted. A message links to each new document and it appears in the list without a refresh. Investors are not notified; e-signing is a separate step.
 
 **Why does a commitment get only one of the fund's commitment templates?**
 It was given that template at onboarding (**Commitment Template** in the Onboard Stakeholder wizard or import), so the fund's other agreements are not generated for it, from the fund's **Generate** menu or from **Generate All Documents**. **Generate [template name]** on the commitment still makes any template you pick. See [Onboard Stakeholder](investor_onboarding_user_guide#who-signs-and-which-agreement-they-get).
@@ -430,7 +439,7 @@ Add a **Feeder Fund** column to the upload file (it is the last column of the sa
 Only if your company has the exchange-rate commitment adjustment option switched on: a background job creates an **Exchange Rate** adjustment on each matching folio for the change in fund-currency value of its uncalled amount. Otherwise nothing changes until you add an adjustment yourself.
 
 **What happens if the folio's KYC is not verified?**
-The commitment saves, but **Generate All Documents**, **Generate [template name]** and **Generate Investor Statement** do not appear in Actions, and call and distribution notices for this folio are skipped with "KYC not verified". Verify the KYC (Sidebar → **Stakeholders → View Stakeholders**, open the stakeholder, **KYC** tab) and then generate.
+The commitment saves. Documents, statements and call and distribution notices are produced only from templates whose **Generate only when KYC is verified** box is unticked; the box is ticked by default, so usually nothing is generated for this folio until the KYC is verified. A commitment with no KYC at all is always refused. Verify the KYC on the stakeholder's **KYC** tab, then generate.
 
 ### Troubleshooting and edge cases
 
@@ -441,7 +450,7 @@ The fund does not auto-assign folio IDs, so every commitment needs one typed in.
 Numbering continues from the highest folio ID in the fund that is the prefix followed by digits, so a hand-typed `F-0050` makes the next one `F-0051`. If two commitments are saved at the same moment, the second takes the following number. Deleting a commitment frees its number only if it was the highest.
 
 **I can't see the New Commitment button - why?**
-The button, **Upload** and **Generate** only show when you have update access on the fund; ask your company admin to grant it on the fund's **Access** tab. On the stakeholder's Commitments tab and on the [all-funds commitments list](/capital_commitments) there is no fund context, so no New Commitment button is shown.
+The button, **Upload** and **Generate** only show when you have update access on the fund; ask your company admin to grant it on the fund's **Manage ▾ → Access** tab. On a stakeholder's **Commitments** tab it shows when there is a fund you may create commitments in. The [all-funds commitments list](/capital_commitments) never has it.
 
 **Saving fails with "is not allowed. Allowed values" on unit type - why?**
 The unit type must be one of the unit classes set on the fund (matching ignores case). Pick one from the list, or edit the fund to add the class first.
@@ -477,7 +486,7 @@ Yes. The new ID is copied to the folio's remittances, distribution payments and 
 Commitment documents take their **Investor Signatories** signers from the commitment's own **Investor Signatory Emails**. It is copied from the KYC (investing entity) only when the commitment is created, so a later change on the KYC does not reach this commitment. Update the field on the commitment, then generate the document again. See [eSigning](esigning_user_guide#who-signs-signatory-emails-and-labels).
 
 **Generate All Documents is missing from Actions - why?**
-It only appears when the commitment has an investor KYC that is verified and e-signing on the commitment is not already complete. Link and verify the KYC, or if documents are already signed, work from the **Documents** tab.
+It appears when the commitment has an investor KYC that is verified, or when a commitment template is set to generate without a verified KYC, and e-signing on the commitment is not already complete. Link and verify the KYC, or if documents are already signed, work from the **Documents** tab.
 
 **Why is my commitment agreement template not listed under Generate?**
 Only fund documents whose **Document For** is **Commitment Template** are listed. A Word file uploaded with **New Document** on the fund's **Documents** tab has no tag, so edit it and set **Document For**, or add it again with **Actions → Fund Setup → New Template**. See [Document Templates](document_templates_user_guide).

@@ -536,6 +536,9 @@ Both need the *Approver* role on your user as well as update rights on the sale.
 **Why can't the seller or buyer edit their entry any more?**
 Offers and interests become read-only once verified. A buyer then sees **Send email to change**, which opens an email to the sale's Notify Employees or support email.
 
+**Can sellers and buyers see each other's allocations?**
+No. A seller or buyer sees only allocations that involve their own offer or interest, and cannot change or verify them. Your firm's users with rights on the sale see all of them.
+
 **What if the allocation leaves some interests unfilled?**
 Interests whose bid is below every remaining offer price, or that come after supply runs out, stay shortlisted with zero allocation. Filter them with **View Allocations** → **Un Allocated Interests** and reject them or leave them for more supply.
 
