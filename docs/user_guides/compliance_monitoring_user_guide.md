@@ -67,7 +67,7 @@ flowchart TB
 | Rule library | Compliance home → **Manage → Rule library** | Packs and their versions; **New entity pack**; a version's **Checks**, **Duties**, **Definition** and **Publish** tabs; **Describe in words** |
 | Setup | Compliance home → **Manage → Setup** | Inputs, monitoring on/off, owner, AI drafting and AI document reading switches |
 
-Every compliance page has the same **section bar** (Home · Approvals · Register · Duties · Facts to confirm · Packs · Setup, with counts), a one-line intro with **Learn more**, and a **What's next** box with up to three things you can do now. The sections below match those pages.
+Every compliance page has the same **section bar** (Home · Register · Approvals · Duties · Facts to confirm · Packs · Setup, with counts; **Approvals** shows only to people who can ask for a change or approve one), an **i** beside the title that says what the page is for, and a **What's next** box with up to three things you can do now. The sections below match those pages.
 
 Help on every page:
 
