@@ -97,7 +97,7 @@ class JarvisPlanApprove
   rescue StandardError => e
     # The queue is down: said now, not left running for ever
     ExceptionNotifier.notify_exception(e, data: { jarvis_plan_id: @plan.id, what: "JarvisPlanApprove#run" })
-    @plan.reload.update!(status: "stopped", outcome: NOT_STARTED, finished_at: Time.current) if @plan.reload.running? && @plan.done_count.zero?
+    @plan.reload.update!(status: "stopped", outcome: NOT_STARTED, finished_at: Time.current) if @plan.reload.running? && @plan.steps.reset.none?(&:saved?)
     refuse(NOT_STARTED, redraw: true)
   end
 

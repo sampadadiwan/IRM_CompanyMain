@@ -153,6 +153,20 @@ Feature: Jarvis plan runs
     Then the plan card shows "Step 1 is done, but not as shown: 2 investors, not 3."
     And there is no task "Second"
 
+  # D4 — the same check when the job never comes back and nothing else was left to do
+  Scenario: The plan's job is lost before the last result is checked
+    Given the server goes down while the plan runs
+    When Meera asks Jarvis for a plan:
+      | action         | details |
+      | different_task | First   |
+    And Meera opens her plan
+    And Meera presses "Approve 1 step" on the plan
+    And nothing has been heard from the plan for 11 minutes
+    And Meera opens her plan
+    And Meera presses "Finish the rest" on the plan
+    Then the plan card shows "Step 1 is done, but not as shown: 2 investors, not 3."
+    And the plan card shows "Dismiss"
+
   # D3 — what an earlier step made was deleted: it is not made again
   Scenario: What a step made is deleted before the next one
     Given the background work takes a while

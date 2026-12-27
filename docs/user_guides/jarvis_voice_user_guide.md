@@ -275,6 +275,22 @@ If something needed is missing ("Give Arjun a task" with no task), or a name fit
 | **Stop after this step** | Shown while a plan runs. The current step finishes, then the plan stops |
 | **Finish the rest** | Shown when a plan stopped. Prepares the steps that are left, for you to approve |
 
+### Calls, distributions, investors and the portfolio
+
+The same card also works for these. Several of them can go in one plan, up to 10 steps.
+
+| Ask for | Approve with | Done elsewhere |
+|---|---|---|
+| Create a capital call for a percentage of commitment, change its name or dates, request its approval, make its notices | Click | A call for an amount, with a fee, or leaving an investor out: New Capital Call form |
+| Approve a capital call, email its notices | Passkey | Reading and approving each notice: the call's page |
+| Create a distribution, or make one change to it | Passkey | Uploading payments, changing amounts: the distribution's page |
+| Create a stakeholder; change a name, category or city | Click | Email, PAN and bank details: the stakeholder's page |
+| Create a commitment in the fund's currency | Click | A commitment in another currency: New Commitment form |
+| Record a purchase or sale, a price per unit, or income from a portfolio company; create a fund scenario | Click | Loans: the loan's page |
+| Send reminders already drafted in the Outbox | Passkey | Editing a draft: the Outbox |
+
+Example: "Raise a 10% call on Demo Fund II due 15 March, make the notices, and give Arjun a task to read them." The card shows three steps, with each investor's amount. Press **Approve 3 steps**. The call is created but not approved, and nobody is emailed. Once the notices are read and approved on screen, say "Approve Call 1 and email the notices": that is a second plan, and it asks for your passkey.
+
 Every plan is kept under **My Jarvis plans** (the link at the bottom of the Jarvis panel), with what each step did. Only you can see your plans.
 
 ## Jarvis activity
@@ -296,7 +312,7 @@ A user past the daily session limit sees "You've reached today's Jarvis limit of
 It keeps what was heard, what was said and a short summary of each lookup so a spike run can be scored. These are deleted each night once older than the firm's retention days (default 90). Gemini keys and tokens are never stored or logged.
 
 **Can Jarvis change or send anything?**
-Not by itself. Jarvis can prepare tasks and notes, and changes to a distribution, but nothing happens until you approve them on screen: a click for tasks and notes, your passkey for a distribution. It can never delete anything. See [Asking Jarvis to create or change tasks and notes](#asking-jarvis-to-create-or-change-tasks-and-notes).
+Not by itself. Jarvis can prepare tasks, notes, capital calls, distributions, investors and portfolio entries, but nothing happens until you approve them on screen: a click for everyday changes, your passkey for approving a call, emailing investors or changing a distribution. It can never delete anything. See [Asking Jarvis to create or change tasks and notes](#asking-jarvis-to-create-or-change-tasks-and-notes).
 
 **Why did nothing happen when I said "yes, do it"?**
 A spoken yes is never an approval. Press the **Approve** button on the card.
@@ -317,7 +333,13 @@ Until the end of the day it was made. After that, ask Jarvis again. A new reques
 No. Only the person who asked can see or approve it.
 
 **Does anyone get an email when a plan runs?**
-No investor does. A task sends the same alert as one made on the Tasks page, to you and to the person it is given to.
+Only when a step says so on the card, such as "Email Call 4's notices to 2 investors", and such a plan needs your passkey. Otherwise no investor does. A task sends the same alert as one made on the Tasks page, to you and to the person it is given to.
+
+**Why does Jarvis want a second plan?**
+Because one step would change what another step's card shows, or because a person must read something in between. For example, a call's notices must be read before the call is approved, and a call can't be raised in the same plan as a new commitment to that fund, since the commitment changes every investor's share. Approve the first plan, then ask for the next.
+
+**Does recording an investment or a price pay anyone?**
+No. It records what happened. A price per unit changes the value of the fund's holdings, as on the New Valuation form.
 
 **Can I close the page while a plan runs?**
 Yes. It carries on, and you get an alert in CapHive when it finishes or stops.

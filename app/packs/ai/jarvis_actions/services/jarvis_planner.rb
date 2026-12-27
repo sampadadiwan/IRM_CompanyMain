@@ -70,9 +70,13 @@ class JarvisPlanner
         steps = plan.steps.lock.to_a
         raise Refused, NOTHING_LEFT unless plan.resumable? && steps.any? { |step| !step.done? }
 
+        unchecked = steps.select(&:waiting?)
         left = steps.reject { |step| step.done? || settled?(step) }
+        # No new card will be made for the person to check, so the result is compared with the old one, as the runner would have
+        wrong = unchecked.filter_map { |step| wrong_with(step) }.first if left.empty?
         # A run that lost its job is closed off first, so it can never wake up beside the new plan
-        plan.update!(left.any? ? { status: "stopped", outcome: "It was interrupted.", finished_at: Time.current } : { status: "done", finished_at: Time.current }) if plan.running?
+        outcome = left.any? ? "It was interrupted." : wrong
+        plan.update!(status: outcome ? "stopped" : "done", outcome:, finished_at: Time.current) if plan.running?
         next [] if left.empty?
 
         # What a finished step made is a record now, and is named by its id
@@ -98,6 +102,14 @@ class JarvisPlanner
     raise Refused, "Step #{step.position} is saved, but its work has not finished: #{missing} Try again in a while, or dismiss this plan." if missing
 
     step.update!(status: "done", message: nil, finished_at: Time.current)
+  end
+
+  # @return [String, nil]
+  def wrong_with(step)
+    return "Step #{step.position} is done, but what it made or changed is no longer there." if step.record.nil? && step.record_id
+
+    difference = step.record && step.action_class && step.action(@user).difference(step.record, step.shown)
+    "Step #{step.position} is done, but not as shown: #{difference}".truncate(500) if difference
   end
 
   def answer

@@ -9,7 +9,23 @@ module JarvisActionCatalogue
     "update_task" => "JarvisUpdateTask",
     "complete_task" => "JarvisCompleteTask",
     "create_note" => "JarvisCreateNote",
-    "update_note" => "JarvisUpdateNote"
+    "update_note" => "JarvisUpdateNote",
+    "create_capital_call" => "JarvisCreateCapitalCall",
+    "update_capital_call" => "JarvisUpdateCapitalCall",
+    "request_call_approval" => "JarvisRequestCallApproval",
+    "generate_call_notices" => "JarvisGenerateCallNotices",
+    "approve_capital_call" => "JarvisApproveCapitalCall",
+    "send_call_notices" => "JarvisSendCallNotices",
+    "create_distribution" => "JarvisCreateDistribution",
+    "change_distribution" => "JarvisChangeDistribution",
+    "create_stakeholder" => "JarvisCreateStakeholder",
+    "update_stakeholder" => "JarvisUpdateStakeholder",
+    "create_commitment" => "JarvisCreateCommitment",
+    "record_valuation" => "JarvisRecordValuation",
+    "record_portfolio_investment" => "JarvisRecordPortfolioInvestment",
+    "record_portfolio_cashflow" => "JarvisRecordPortfolioCashflow",
+    "create_fund_scenario" => "JarvisCreateFundScenario",
+    "send_reminders" => "JarvisSendReminders"
   }.freeze
 
   module_function

@@ -40,7 +40,7 @@ module JarvisPlansHelper
     "Passkey needed: #{plan.steps.select(&:risky?).map { |step| "step #{step.position} #{step.action_class&.risk || 'is switched off'}" }.to_sentence}."
   end
 
-  def jarvis_emails_investors?(plan) = plan.steps.any? { |step| step.action_class&.emails_investors? }
+  def jarvis_emails_investors?(plan) = plan.steps.any? { |step| step.shown["emails"] || step.action_class&.emails_investors? }
 
   # The box for one value in the step popup
   def jarvis_step_input(field, value)

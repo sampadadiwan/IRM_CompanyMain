@@ -131,7 +131,23 @@ class JarvisAction
   # Another step before this one, of one of these kinds, about the same record
   def earlier_step?(name, *keys) = earlier.values.any? { |step| keys.include?(step.action.class.key) && step.action.inputs[name] == inputs[name] }
 
+  # The first step before this one, of one of these kinds, that the block picks: what this step's card shows would be out of date once it has run
+  # @return [Integer, nil] its number
+  def earlier_change(*keys) = earlier.find { |_number, step| keys.include?(step.action.class.key) && yield(step.action) }&.first
+
   def policy_allows?(record, query) = Pundit.policy!(user, record).public_send(query)
+
+  # Tries something that only a save can tell, and takes it back, with any job it queued
+  def trial
+    result = nil
+    DeferJobsToCommit.during do
+      ApplicationRecord.transaction(requires_new: true) do
+        result = yield
+        raise ActiveRecord::Rollback
+      end
+    end
+    result
+  end
 
   # The page's own save, or the model's own words for why not
   def save!(record)

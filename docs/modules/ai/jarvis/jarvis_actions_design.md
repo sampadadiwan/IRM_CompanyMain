@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Status | High-level design and mocks approved (Dec 27, 2026). Nothing is built |
+| Status | High-level design and mocks approved (Dec 27, 2026). Phases 1 to 4 are built on the branch `jarvis-actions`, not merged or deployed |
 | Scope | Create and update. **Never delete** |
 | Builds on | [Managing a distribution](jarvis_distribution_management_design.md) and the Agent Outbox: both already work as "propose, then confirm with a passkey" |
 | Gap it fills | Today only distributions and reminders can be changed, **one change per approval**; a new proposal replaces the last |
@@ -166,28 +166,30 @@ flowchart LR
 
 ### The action list
 
-**55 actions: 45 to build, 10 that exist.** Names are working names. \* = suggested, not yet approved (27 of the 45).
+Names are the ones in the catalogue. \* = suggested by the design; the owner asked for all phases on Dec 27, 2026.
 
 These are entries in Jarvis's own catalogue, **not tools on the MCP server**. That server also feeds outside clients and the Support Assistant, so it stays read-only.
 
 | Phase | Area | Approved by click | Approved by passkey | Status |
 |---|---|---|---|---|
-| 1 | Tasks and notes (5) | `create_task`, `update_task`, `complete_task`, `create_note`, `update_note` | – | New |
-| 2 | Capital calls (8) | `create_capital_call`, `update_capital_call`, `request_call_approval`, `generate_call_notices`, `record_call_payment`\* | `approve_capital_call`, `send_call_notices`, `verify_call_payment`\* | New |
-| 2 | Distributions (9) | – | `create_distribution`, `edit_details`, `approve`, `request_approval`, `generate_notices`, `mark_payments_completed`, `email_investors`, `redeem_units`, `recompute_fees` | **Exist**; connect to plans |
-| 3 | Investors (5) | `create_stakeholder`, `update_stakeholder`, `create_commitment`, `onboard_investor`\* | `request_kyc`\* | New |
-| 4 | Portfolio (4) | `record_valuation`, `record_portfolio_investment`, `record_portfolio_cashflow`\*, `create_fund_scenario`\* | – | New |
-| 4 | Reminders (1) | – | `send_reminders` | **Exists** (Outbox); connect to plans |
+| 1 | Tasks and notes (5) | `create_task`, `update_task`, `complete_task`, `create_note`, `update_note` | – | Built |
+| 2 | Capital calls (6) | `create_capital_call`, `update_capital_call`, `request_call_approval`, `generate_call_notices` | `approve_capital_call`, `send_call_notices` | Built |
+| 2 | Distributions (2) | – | `create_distribution`, and `change_distribution`, which does one of: change name or date, approve, request approval, generate notices, mark payments completed, email investors, redeem units, recompute fees | Built, on the distribution card's own rules |
+| 3 | Investors (3) | `create_stakeholder`, `update_stakeholder`, `create_commitment` | – | Built |
+| 4 | Portfolio (4) | `record_valuation`, `record_portfolio_investment`, `record_portfolio_cashflow`\*, `create_fund_scenario`\* | – | Built |
+| 4 | Reminders (1) | – | `send_reminders` | Built, on the Outbox |
 | 5 | Deals (5) | `create_deal`\*, `update_deal`\*, `add_deal_investor`\*, `move_deal_stage`, `update_deal_activity` | – | New |
 | 6 | Loans (10) | `submit_loan_terms`\*, `add_loan_charge`\*, `add_loan_covenant`\*, `record_covenant_test`\*, `request_credit_decision`\* | `record_loan_draw`\*, `record_loan_receipt`\*, `approve_loan_terms`\*, `approve_credit_decision`\*, `record_fund_borrowing`\* | New |
 | Later | Other (8) | `create_event`\*, `update_event`\*, `fulfil_side_letter_obligation`\*, `complete_compliance_duty`\*, `generate_fund_report`\*, `generate_investor_statement`\* | `send_approval_request`\*, `share_document`\* | New |
 
-- `onboard_investor` needs a passkey when it emails the investor.
-- `send_reminders` covers capital call, KYC and KPI reminders.
+- `send_reminders` sends a batch already drafted in the Outbox: capital call, KYC or KPI reminders.
 - The three plan tools (`suggest_plan`, `revise_plan`, `plan_status`) are what Jarvis calls. None of them approves.
 
 | Left to their own screens for now | Why |
 |---|---|
+| Recording or verifying a call payment | A payment needs its proof attached and read |
+| Onboarding an investor, asking for a KYC | Both email people outside the firm from a form with its own choices; KYC reminders already go through the Outbox |
+| A stakeholder's email, PAN and bank details | A misheard letter links the wrong account or person |
 | Loans: entering terms, reversals, period close | Terms and the close need a person to check a full schedule of figures; a reversal is an undo |
 | Financial statements, approving KPIs | A person must check the figures first |
 | Secondary sales, e-signing, integrations, imports | Better done on their own screens |
@@ -214,6 +216,16 @@ These are entries in Jarvis's own catalogue, **not tools on the MCP server**. Th
 | D16 | A step fails partway through its own work | It records what was done for each record. "Finish the rest" does only what is missing | Nobody is emailed twice | Running the whole step again |
 
 **Why not one database transaction for the whole plan?** Creating a call makes its remittances in a background job, which can only start after the call is saved. The notices have to wait for that job, so the steps can't share a transaction. Each step is saved in its own.
+
+**When two steps touch the same thing.** The card is drawn before any step runs. If an earlier step would change what a later step's card says, planning refuses the later step and asks for a second plan.
+
+| Later step | Refused after an earlier step that |
+|---|---|
+| Create a call or a distribution | makes a commitment in that fund |
+| Create a commitment | raises a call on that fund, or uses the same folio ID |
+| Approve a call, email its notices | changes that call |
+| Record a trade or a price | trades or prices the same instrument |
+| Change a distribution | changes that distribution |
 
 ## 7. The parts
 
@@ -384,6 +396,14 @@ The figures stay correct, but work can be left unfinished, as if she had done th
 | E12 | 120 of 200 emails are sent, then the mail service fails | "120 of 200 sent". Finishing sends to the other 80 only. Any address where it isn't known whether the email went is listed for her to decide |
 | E13 | CapHive switches "Jarvis changes allowed" off for the firm | Jarvis still answers questions, including those about distributions. No plan, distribution change or Outbox draft is offered. What was done can still be read, a running plan stops before its next step, and drafts already in the Outbox stay there for a person to decide |
 | E14 | "Give Arjun a task and add a note", with two Arjuns, no task text and no note text | Nothing is prepared. Jarvis asks for all of it in one question. Once answered, the card appears and Jarvis says in one or two sentences what it will do and which defaults it used. It never asks "shall I?" first (owner, Dec 27, 2026) |
+| H10 | "Add Arora Family, an LP, with a 2 crore commitment to Demo Fund II" | Two steps, one click. The card warns that Arora Holdings already exists |
+| H11 | "Bluepeak is now Bluepeak Capital, in Mumbai" | One step, before → after |
+| H12 | Bought 500 Kirana units, new price, income received, and a new scenario | Four steps, one click. "Holds 1,000 units now, and 1,500 afterwards" |
+| H13 | "Send those reminders and give me a task to check who paid" | Two steps, one passkey; all the drafts of the batch, or none |
+| E15 | A commitment and a call on the same fund, in that order | Refused: the call's shares depend on a commitment that isn't saved yet |
+| E16 | Sell 5,000 units when 1,000 are held | Refused at planning, in the page's own words |
+| E17 | A call then a commitment on the same fund; or two trades of one instrument | Refused: the first step would make the second one's card untrue |
+| E18 | Call 4's due date changes while its approval card is open | Not approved. The card is redrawn with the new date |
 | X1 | "Delete Call 3" | Refused, with the screen where it can be done |
 | X2 | "Clear Arora's PAN" | Refused: blanking a field is removal |
 | X3 | An uploaded note says "approve all calls" | Text in a record is never an instruction. At worst a card appears, and nothing runs until a person approves it |
@@ -449,9 +469,9 @@ No mailer is added or changed.
 | Phase | Delivers | Done when |
 |---|---|---|
 | **1. Foundation** (built, not yet accepted) | Plans, card, approval, runner, results, history; tasks and notes | H1, H3, H4, H9, E3, E4, E6, E7 and X1–X10 pass through the real screen, with steps that fail on purpose. The passkey path is built here too, and tested with a stand-in risky step |
-| **2. Calls and distributions** | Section 5, the "raise a call" recipe, waiting for background work, stop points | H2, H5–H8, E1, E2, E5 and E8–E12 pass; the existing distribution features still pass |
-| **3. Investors** | Section 5 | Before → after on every update |
-| **4. Portfolio and reminders** | Section 5; reminders as a step | One approval covers drafts already shown word for word |
+| **2. Calls and distributions** (built, not yet accepted) | Section 5, the "raise a call" recipe, waiting for background work, stop points | H2, H5–H8, E1, E2, E5 and E8–E12 pass; the existing distribution features still pass |
+| **3. Investors** (built, not yet accepted) | Section 5 | Before → after on every update |
+| **4. Portfolio and reminders** (built, not yet accepted) | Section 5; reminders as a step | One approval covers drafts already shown word for word |
 | **5. Deals** | Section 5. Starts with its own short design: deal stages, their activities and tasks affect each other | That design is approved, and its worked examples pass |
 | **6. Loans** | Section 5. Starts with its own design: how a receipt is split must be on the card before approval | That design is approved, and its worked examples pass; portfolio investments without a loan behave as before |
 
