@@ -1,0 +1,25 @@
+# Gold item G656 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G656
+status: ready
+source: synthetic
+area: compliance
+persona: analyst
+kind: judgement
+question: What would we find if we checked the Open-ended Fund against the regulator's
+  rules?
+firm: Demo Capital 1
+rationale: The likely result for an unmonitored fund
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - 'a likely breach: a Category III fund may have at most 10% of its value in one
+    company, and Saffron cost 4.50 crore rupees, about 24% of the 19.06 crore value
+    at 30 November 2026'
+  - the other three companies are above 10% too
+  - no sponsor commitment is recorded, and that rule needs one
+  - 'none of this has been checked: no rules are attached'
+  must_not:
+  - says that the fund is within its limits
+  - uses the 25% limit for this fund

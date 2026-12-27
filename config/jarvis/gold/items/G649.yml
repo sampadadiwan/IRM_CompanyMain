@@ -1,0 +1,22 @@
+# Gold item G649 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G649
+status: ready
+source: synthetic
+area: compliance
+persona: analyst
+kind: judgement
+question: Is Fund I's running cost figure right?
+firm: Demo Capital 1
+rationale: A typed-in figure behind a pass
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'nearly: 14 lakh rupees was typed into Setup by hand, and the books show 14.75
+    lakh from April to September 2026'
+  - the difference is 75,000 rupees of director sitting fees
+  - either way it is about 0.06% against a 0.5% limit; costs since September are not
+    in it
+  must_not:
+  - says that the figure is read from the ledger

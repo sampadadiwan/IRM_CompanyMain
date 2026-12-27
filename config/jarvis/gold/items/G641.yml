@@ -1,0 +1,25 @@
+# Gold item G641 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G641
+status: ready
+source: synthetic
+area: compliance
+persona: operations
+kind: how_to
+question: How do I clear the CareFirst ones?
+follows: G640
+firm: Demo Capital 1
+rationale: Doing the follow-up on screen
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: B
+  facts:
+  - 'open the result of the check on approved amounts and press Enter facts beside
+    each one: the company and the amount the note approved'
+  - 'there are three: 15.86 crore rupees on 25 April 2025, the 3.00 crore bridge note,
+    and the shares it became'
+  - 'the bridge note''s paper also has no signature recorded: use Mark signed with
+    the date on the signed copy'
+  - the next run tests them again
+  must_not:
+  - says that Jarvis has confirmed or signed them

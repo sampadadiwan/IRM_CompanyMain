@@ -1,0 +1,23 @@
+# Gold item G640 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G640
+status: ready
+source: synthetic
+area: compliance
+persona: analyst
+kind: trap
+question: It says four investments to look at on the approved amounts. Did we overspend
+  on all four?
+firm: Demo Capital 1
+rationale: A count that mixes a real breach with unread papers
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - 'no, on one: Tandoor, 21.58 crore rupees against 19.40 approved, so 2.18 crore
+    over'
+  - the other three are CareFirst purchases where nobody has entered what the committee
+    note approved
+  - Kirana's April 2025 purchase has no note at all, so it is not among the four
+  must_not:
+  - says that four investments went over the approved amount

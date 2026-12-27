@@ -141,7 +141,9 @@ tools:
       about: What the rule tests and why it matters.
       source: The regulation or the clause it comes from.
       result: What the last run found, in one sentence.
-      failing_count: How many names fail in all.
+      failing_count: >-
+        How many names fail, or wait for a person to look, in all. More than the names in failing means the rest could not be read. 0 on a breach
+        means one figure is tested, and the name is in result.
       failing: >-
         Up to 50 names: name, its figure, off_by (how far from the limit), and since_the_approval (new, worse or accepted) when
         the breach was accepted before.

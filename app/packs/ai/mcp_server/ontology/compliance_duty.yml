@@ -32,7 +32,7 @@ fields:
     sortable: true
   done_on:
     type: date
-    description: The day it was done. Empty until then.
+    description: The day it was marked done, which may be later than the day it was sent. Empty until then.
     sortable: true
 
 returned_only:

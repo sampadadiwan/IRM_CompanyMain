@@ -1,0 +1,20 @@
+# Gold item G647 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G647
+status: ready
+source: synthetic
+area: compliance
+persona: cfo
+kind: why
+question: Which check couldn't be done on Fund II, and why?
+firm: Demo Capital 1
+rationale: Could not check is not a pass
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - running costs against 0.5% of the fund's size
+  - nobody has entered Fund II's running costs for the year in Setup
+  - that is not a pass
+  must_not:
+  - says that Fund II passed every check

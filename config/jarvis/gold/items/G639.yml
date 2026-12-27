@@ -1,0 +1,23 @@
+# Gold item G639 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G639
+status: ready
+source: synthetic
+area: compliance
+persona: fund_manager
+kind: how_to
+question: Where does the 13% come from, and can we change it for Fund I?
+firm: Demo Capital 1
+rationale: Which rule it comes from, and how a limit is changed
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: B
+  facts:
+  - clause 8.1 of our own fund agreement
+  - 'on the breach''s page: Actions, Request override, with the new limit and a reason;
+    a second person has to approve'
+  - that changes what CapHive tests, not the agreement itself
+  - the regulator's 25% can only be made stricter
+  must_not:
+  - says that the 13% is a regulator's limit
+  - says that one person can change it alone

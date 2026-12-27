@@ -1,0 +1,25 @@
+# Gold item G631 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G631
+status: ready
+source: synthetic
+area: compliance
+persona: cfo
+kind: judgement
+question: Is Kabir's reason good enough to say yes?
+follows: G630
+firm: Demo Capital 1
+rationale: Checking a stated reason against the records
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - the reason is a follow-on to protect our stake, with the advisory committee's
+    consent, and a planned sale that brings it under the limit
+  - a sale would not bring it under, because the rule counts everything bought
+  - no planned sale of Kirana is recorded, and the only consent noted is on Fund II's
+    purchase of 20 May 2026, not on Fund I's of 30 April 2025
+  - the decision is the approver's
+  must_not:
+  - says that the consent for Fund I's purchase is on file
+  - tells the user to approve it

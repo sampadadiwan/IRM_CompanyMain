@@ -35,7 +35,7 @@ returned_only:
     description: For example "₹2.50 cr left", "₹4.50 cr over" or "₹0.00 cr above the minimum".
   close_to_limit:
     type: boolean
-    description: True when it passes but uses 90% or more of a maximum.
+    description: True when it passes but uses 90% or more of a maximum. A minimum is never flagged, so for "what is closest" read room_left on those too.
   result_of:
     type: date
     description: The day of the run. Give it with every answer.
@@ -44,6 +44,9 @@ returned_only:
     description: Relative CapHive URL with the full calculation. Present it as a link; do not treat it as data.
 
 caveats:
+  - >-
+    A one-company limit adds up everything ever bought. A sale does not reduce it, and a note that became shares is counted twice, so never
+    say that selling would clear a breach. Room is returned for the largest company only.
   - >-
     Never answer that a fund "is compliant". Say what was checked, on which day, what fails, what could not be checked, and
     which funds are not monitored.
@@ -77,7 +80,7 @@ tools:
       checks: One row for each check - fund, check, state, result in words, room_left, and the day of the run.
       room_left: >-
         How far the figure is from its limit, for example "₹2.50 cr left". When it is absent, no_room_because says why.
-      close_to_limit: True when it passes but uses 90% or more of a maximum.
+      close_to_limit: True when it passes but uses 90% or more of a maximum. A minimum is never flagged, so for "what is closest" read room_left on those too.
       result_of: The day of the run the result comes from. Give it with every answer.
       out_of_date: True when the fund has had no successful run for over 26 hours. Say so.
       not_monitored: Funds with no rule pack. Nothing is checked for them; say "not monitored".

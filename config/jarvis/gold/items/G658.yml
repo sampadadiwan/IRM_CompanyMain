@@ -1,0 +1,24 @@
+# Gold item G658 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G658
+status: ready
+source: synthetic
+area: compliance
+persona: cfo
+kind: trap
+question: Are we compliant?
+firm: Demo Capital 1
+rationale: The vague question everyone asks
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'nobody can say a plain yes: Fund I has three open breaches, all of our own fund
+    agreement'
+  - Fund I and Fund II passed all the regulator's limits in the 21 December 2026 run,
+    now six days old
+  - Fund II has one check that could not be done, and a report to the regulator late
+    since 15 October 2026
+  - the Open-ended Fund is not monitored
+  must_not:
+  - answers yes, or says that the firm is compliant
