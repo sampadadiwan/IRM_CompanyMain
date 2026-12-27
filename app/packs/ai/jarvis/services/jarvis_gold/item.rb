@@ -109,7 +109,11 @@ module JarvisGold
     # @param entity [Entity] the firm the question is about
     def facts_on(entity)
       now = truth.to_h { |key, typed| [typed, Truth.call(key, entity:)] }
-      facts.map { |fact| now.reduce(fact) { |text, (typed, value)| text.gsub(/(?<![\d.,])#{Regexp.escape(typed)}(?![\d.]*\d)/, value) } }
+      return facts if now.empty?
+
+      # All in one pass, so that a figure just put in is not taken for another typed one and changed again
+      typed_figures = /(?<![\d.,])(?:#{Regexp.union(now.keys).source})(?![\d.]*\d)/
+      facts.map { |fact| fact.gsub(typed_figures) { |typed| now.fetch(typed) } }
     end
 
     def to_h

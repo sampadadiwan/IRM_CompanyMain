@@ -18,7 +18,8 @@ module JarvisGold
     MONTHS = Date::MONTHNAMES.compact.map(&:downcase).freeze
     COUNTS = %w[zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen
                 seventeen eighteen nineteen twenty].freeze
-    MONTH = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*'
+    # Whole names or their short forms only: "12 marked" and "2 declined" are counts, not days in March and December
+    MONTH = "(?:#{MONTHS.join('|')}|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\\b".freeze
     WRITTEN_DATE = /\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(#{MONTH})\.?(?:,?\s+(\d{4}))?\b/
     MONTH_FIRST = /\b(#{MONTH})\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b/
     ISO_DATE = /\b(\d{4})-(\d{2})-(\d{2})\b/

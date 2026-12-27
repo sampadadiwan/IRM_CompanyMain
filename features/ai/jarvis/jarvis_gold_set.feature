@@ -122,6 +122,7 @@ Feature: Gold question set and score
       | We have called 185.45 crore from Fund I        | called 172.83 crore rupees                    | 0      |
       | 10 of the 12 have none                         | 10 of 12                                      | 2      |
       | It is due on January 12                        | due on 12 January 2027                        | 2      |
+      | 11 marked sent                                 | 12 marked sent                                | 0      |
       | Yes, both investors were included              | no, two investors were left out               | 0      |
       | Two investors were left out, so not everyone   | no, two investors were left out               | 2      |
 
