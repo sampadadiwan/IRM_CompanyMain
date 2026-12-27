@@ -58,7 +58,7 @@ Fund deadlines appear on fund calendars and the company calendar with a dashed o
 - **Capital calls** - each call's due date.
 - **Distributions** - each distribution's date.
 - **Obligations (side letters & investments)** - approved, active obligations from side letters and from portfolio investment agreements, on their next due date and every later date of a recurring obligation (for example each quarter), with the investor or portfolio company concerned. Shown when your company uses obligation tracking.
-- **Compliance duties & register** - compliance duties not yet done, on their due date, and open register items on their fix-by date. Shown to users with compliance access.
+- **Compliance duties & register** - compliance duties not yet done, on their due date, and open register items on their fix-by date. A breach an approver has accepted (**Explained**) is left out until it comes back. Shown to users with compliance access.
 
 Click a deadline to open its record and change the date there; deadlines cannot be dragged or deleted from the calendar. Overdue obligations, duties and register items are red. Done duties, closed items and fulfilled or waived obligations are not shown. Use **Deadlines** above the calendar to choose which kinds to show.
 
@@ -207,7 +207,7 @@ Open **Deadlines** above the calendar and tick the kinds you want: **Capital cal
 Obligations appear only when your company uses obligation tracking, and only approved, active obligations with a due date - from side letters and from portfolio investment agreements. Compliance duties and register items appear only for users with compliance access. Check also that they are ticked under **Deadlines**.
 
 **Why is a deadline red?**
-It is overdue: a side letter obligation, compliance duty or register item whose date has passed and that is still not fulfilled, done or closed. Open it to deal with it; once it is done it disappears from the calendar.
+It is overdue: a side letter obligation, compliance duty or register item whose date has passed and that is still not fulfilled, done, closed or accepted by an approver. Open it to deal with it; once it is done it disappears from the calendar.
 
 **Why does a quarterly side letter obligation appear several times?**
 A recurring obligation shows on its next due date and on every later date of its schedule in the period you are looking at, so you can see the coming quarters. Only the next date is the one currently due.
