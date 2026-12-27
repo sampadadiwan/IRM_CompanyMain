@@ -264,6 +264,9 @@ No. Templates run only when someone clicks **Run**, **Run All** or **Run by Tag*
 **Which currency are template ratios calculated in?**
 The entity's currency. The template form has no currency field.
 
+**Do ratio run templates compute loan ratios?**
+No. A template gives cross-fund or cross-portfolio ratios. Loan ratios belong to one fund, so open that fund's **Ratios** tab and click **Compute Ratios**. A cross-fund run does include the interest receivable of funds that have closed a loan period, in their remaining value.
+
 ## Related Guides
 
 - [Fund Ratios](fund_ratios_user_guide) — what each ratio means and how cross-fund and cross-company ratios are computed.

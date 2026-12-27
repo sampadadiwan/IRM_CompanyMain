@@ -17,8 +17,9 @@ Data Rooms give you a dedicated, permission-controlled folder space to share doc
 7. [Granting Investor Access to a Sub-Folder](#granting-investor-access-to-a-sub-folder)
 8. [How Your Investors Experience the Data Room](#how-your-investors-experience-the-data-room)
 9. [Revoking or Changing Access](#revoking-or-changing-access)
-10. [Sharing Individual Documents via a Link](#sharing-individual-documents-via-a-link)
-11. [Frequently Asked Questions](#frequently-asked-questions)
+10. [Requiring an NDA Before a Folder Opens](#requiring-an-nda-before-a-folder-opens)
+11. [Sharing Individual Documents via a Link](#sharing-individual-documents-via-a-link)
+12. [Frequently Asked Questions](#frequently-asked-questions)
 
 ---
 
@@ -85,7 +86,7 @@ Data Room/
 2. In the folder tree on the left panel, locate and click **Data Room**.
 3. The right panel shows the documents and sub-folders inside the Data Room.
 
-There is no **Folders** item in the sidebar. Alternatively, open the [folder list](/folders), find the **Data Room** row in the table, and click **View Docs**.
+There is no **Folders** item in the sidebar. Alternatively, open the [folder list](/folders), use the search box to find **Data Room**, and click its name.
 
 ---
 
@@ -95,7 +96,7 @@ Sub-folders let you group documents by topic, investor tier, or deal. You can cr
 
 **From the Data Room folder page:**
 1. Open the Data Room folder.
-2. Click **Actions** (top right) → **New Folder**, or click the **Create Sub Folder** button on the folder details page.
+2. Click **Actions** (top right) → **New Folder**, or click **New Sub Folder** on the folder's own page.
 3. Fill in the form:
 
 | Field | What to enter |
@@ -233,6 +234,50 @@ Folders themselves cannot be deleted or renamed; empty an unwanted sub-folder by
 
 ---
 
+## Requiring an NDA Before a Folder Opens
+
+You can make investors accept a non-disclosure agreement (NDA) before a data room sub-folder opens. One authorised person, the **signatory**, accepts for the whole investor firm.
+
+```mermaid
+flowchart LR
+    A[You set the NDA on a sub-folder] --> B[Investor opens the folder]
+    B --> C{Accepted?}
+    C -- Yes --> D[Folder opens]
+    C -- No, signatory --> E[NDA screen: Accept or Decline]
+    C -- No, other user --> F[Told the signatory must accept first]
+    E -- Accept --> D
+```
+
+**Steps:**
+
+1. Select the sub-folder in the **Documents** tree → **Actions** → **NDA Settings**. The top **Data Room** folder does not have this item.
+2. Set **Require NDA before access** to **Yes** and upload the NDA as a PDF.
+3. Choose the **Validity**, and optionally a **Contact Email** and **Notification Recipients**.
+4. Click **Save Settings**.
+
+| Setting | What it does |
+|---|---|
+| **Until revoked** | Acceptance lasts until you revoke it |
+| **Fixed period** | Acceptance lasts 30 days, 90 days, 6 months or 12 months from the day it was given |
+| **Specific expiry date** | Every acceptance ends on the same date |
+| **Contact Email** | Shown to investors who have questions about the NDA |
+| **Notification Recipients** | Your colleagues who are emailed when an investor accepts or declines, and about expiry |
+
+Sub-folders use the NDA of the folder above them. On a sub-folder, **Set Own NDA** replaces it and **Opt Out of NDA** removes it.
+
+**Following up:** in **NDA Settings** open the **Status** tab and click **View Full Dashboard**.
+
+| On the dashboard | What it does |
+|---|---|
+| **Send Reminders** | Emails the signatories of investors who have not accepted yet |
+| **Export** | Downloads the list as Excel |
+| **Version History** | Lists every NDA file uploaded, with a download |
+| Row menu → **Revoke** | Ends an investor's acceptance; you can give a reason |
+| Row menu → **Exempt from NDA** | Lets that investor in without an NDA |
+| **users** button → **Tag** | Chooses who may accept for that investor |
+
+---
+
 ## Sharing Individual Documents via a Link
 
 For one-off sharing with someone who does not have a CapHive login, you can generate a shareable email link for a single document.
@@ -257,7 +302,7 @@ The Shares tab appears on documents inside entities where Data Rooms is enabled,
 Sidebar → [**Documents**](/documents), then click **Data Room** in the **Folders** tree on the left; the right panel lists its sub-folders and documents. There is no "Folders" item in the sidebar: the [folder list](/folders) has no menu link. See [Navigating to the Data Room](#navigating-to-the-data-room).
 
 **How do I open a sub-folder's own page, where the Access Rights tab is?**
-Go to the [folder list](/folders) (no menu link; the [full folder list](/folders?all=true) includes system folders) and click **Show** on the sub-folder's row, or open any document inside it and click the **View Folder** badge next to its folder path. The folder page has **View Docs**, **Upload / Edit**, **Create Sub Folder** and **All Docs** buttons and the **Documents** and **Access Rights** tabs.
+Go to the [folder list](/folders) (no menu link; the [full folder list](/folders?all=true) includes system folders) and click **Show** on the sub-folder's row, or open any document inside it and click the **View Folder** badge next to its folder path. The folder page has **Edit**, **New Sub Folder**, **Download Folder** and **Open in documents** buttons and the **Documents** and **Access Rights** tabs.
 
 **How do investors get to the Data Room?**
 When an investor logs in through your company's CapHive address (your sub-domain or custom domain), the **Funds** section of their dashboard shows a **Data Rooms** card ("Shared Docs") that opens your Data Room directly. Any investor can also open the [Data Rooms list](/folders/data_rooms) (no menu link), which lists every company they invest in that has Data Rooms enabled. See [How Your Investors Experience the Data Room](#how-your-investors-experience-the-data-room).
@@ -268,13 +313,16 @@ Any employee of your company can create sub-folders and grant or delete access r
 **How is Data Rooms switched on for my company?**
 CapHive support enables the *Data Rooms* permission (`enable_data_rooms`) on your company. The investor-facing Data Room is the folder named exactly **Data Room** directly under your root folder; if it is not in your tree, ask support to set it up rather than creating a similarly named folder elsewhere. See [Prerequisites](#prerequisites).
 
+**Where do I see who has accepted the NDA on a folder?**
+Select the sub-folder in the **Documents** tree → **Actions** → **NDA Settings** → **Status** tab, then **View Full Dashboard**. Each investor is listed as Accepted, Pending, Declined, Revoked, Expired or Exempt, with who signed and when. **Export** gives you the list in Excel.
+
 ### Creating, updating and managing the Data Room
 
 **How do I create a sub-folder in the Data Room?**
-Select **Data Room** in the tree, then [**Actions → New Folder**](/folders/new); or open the folder page and click **Create Sub Folder**. Enter a **Name** (it cannot be changed later) and set **Allow Download**, **Allow Printing** and **Allow Orignal Format Download** (spelled that way on screen), then **Save**. See [Creating Sub-Folders](#creating-sub-folders).
+Select **Data Room** in the tree, then [**Actions → New Folder**](/folders/new); or open the folder page and click **New Sub Folder**. Enter a **Name** (it cannot be changed later) and set **Allow Download**, **Allow Printing** and **Allow Orignal Format Download** (spelled that way on screen), then **Save**. See [Creating Sub-Folders](#creating-sub-folders).
 
 **How do I upload documents to a Data Room sub-folder?**
-Select the sub-folder in the tree and choose [**Actions → New Document**](/documents/new), fill in **Name** and **Upload File**, optionally tick **Send Email**, and **Save** (or **Save & Upload More**). For many files use **Actions → Bulk Upload** (spreadsheet import) or the folder's **Upload / Edit** page. See [Uploading Documents](#uploading-documents).
+Select the sub-folder in the tree and choose [**Actions → New Document**](/documents/new), fill in **Name** and **Upload File**, optionally tick **Send Email**, and **Save** (or **Save & Upload More**). For many files use **Actions → Bulk Upload** (spreadsheet import) or the folder's **Edit** page. See [Uploading Documents](#uploading-documents).
 
 **How do I share a sub-folder with an investor?**
 Open the sub-folder page → **Access Rights** tab → **Grant Access**. Choose the **Access Type** (**All Users for Specific Stakeholder**, **All Stakeholders of Specific Category**, **All Stakeholders with Tag**, **Specific User** or **Employee**), pick the stakeholder (investor), category, tag or user, and **Save**. See [Granting Investor Access to a Sub-Folder](#granting-investor-access-to-a-sub-folder).
@@ -283,7 +331,7 @@ Open the sub-folder page → **Access Rights** tab → **Grant Access**. Choose 
 Open the sub-folder page → **Access Rights** tab, find the row and click **Delete**. Access rights cannot be edited: to change who is covered, delete the row and grant access again. See [Revoking or Changing Access](#revoking-or-changing-access).
 
 **How do I change the download or printing settings of a sub-folder?**
-Open the folder page and click **Upload / Edit**, then change **Allow Download**, **Allow Printing** or **Allow Orignal Format Download** and save. The folder's name and parent are locked on this form.
+Open the folder page and click **Edit**, then change **Allow Download**, **Allow Printing** or **Allow Orignal Format Download** and save. The folder's name and parent are locked on this form.
 
 **How do I delete a document from the Data Room?**
 Open the document and click **Delete**; to remove many, select the folder, run **Actions → Filter Documents**, then **Actions → Delete** on the results. Signed documents and documents out for e-signature cannot be deleted. Deletes are soft: a deleted document can be restored from the [deleted documents list](/documents/show_deleted) (no menu link).
@@ -293,6 +341,18 @@ No. The folder policy never allows delete, so there is no **Delete** button on a
 
 **How do I share a single document with someone who has no login?**
 Open the document, click the **Shares** tab, then [**New**](/doc_shares/new), enter their email and **Save**. The tab appears only for company admins and only when Data Rooms is enabled, and it shows whether the email went out, when the link was first viewed and how often. See [Sharing Individual Documents via a Link](#sharing-individual-documents-via-a-link).
+
+**How do I make investors accept an NDA before they open a folder?**
+Select the sub-folder in the **Documents** tree and choose **Actions** → **NDA Settings**. Set **Require NDA before access** to **Yes**, upload the NDA as a PDF, pick the **Validity** and click **Save Settings**. Sub-folders below it follow the same NDA. See [Requiring an NDA Before a Folder Opens](#requiring-an-nda-before-a-folder-opens).
+
+**How do I choose who can accept the NDA for an investor?**
+On the NDA dashboard click the **users** button on the investor's row, then **Tag** beside the right person. CapHive picks the investor's longest-standing approved user to begin with. A warning triangle beside an investor means nobody is tagged, so nobody there can accept.
+
+**How do I replace the NDA with a new version?**
+Open **NDA Settings** on the folder, upload the new PDF and save. Tick **Require existing signatories to re-sign this version** if everyone must accept again; it is unticked by default, and then earlier acceptances stay valid. Every version is kept under **Version History** on the dashboard.
+
+**How do I let one investor in without an NDA?**
+On the NDA dashboard open the menu on the investor's row and choose **Exempt from NDA**. The exemption covers every NDA folder of your company, not only this one. **Remove Exemption** in the same menu reverses it.
 
 ### Why use a Data Room
 
@@ -310,6 +370,9 @@ Browse only the sub-folders shared with them and view, download or print documen
 
 **What happens if I never grant access to a sub-folder?**
 Nothing is exposed. The Data Room folder itself is never shared with investors by default; a sub-folder and its documents stay invisible until an access right exists for that investor, user, category or tag.
+
+**Why ask for an NDA in the Data Room instead of by email?**
+The folder stays shut until the investor accepts, and you get a dated record of who accepted which version. One acceptance covers everyone at that investor, and expiry reminders are sent for you.
 
 ### What happens when I …
 
@@ -340,6 +403,18 @@ A background job pushes the new **Allow Download**, **Allow Printing** and origi
 **What happens when I share a document through the Shares tab?**
 A share record is created and an email "<document name> been shared with you" is sent to the address with a personal link. The link works without a login for 30 days; each open increments the view count and the first open records **Viewed At** on the **Shares** tab. Deleting the share makes the link stop working.
 
+**What happens when I save NDA Settings on a folder?**
+From then on investors must accept before the folder opens, including those who already had access. No email is sent to them, so click **Send Reminders** on the NDA dashboard to tell them. Your own team can always open the folder.
+
+**What happens when an investor accepts or declines the NDA?**
+Accepting opens the folder for everyone at that investor. They get a confirmation email, and your **Notification Recipients** are emailed. Declining keeps the folder shut and emails only your recipients; the signatory can come back later and accept.
+
+**What happens when I revoke an investor's NDA?**
+The folder closes for everyone at that investor and they are emailed, with your reason if you gave one. The signatory can accept the NDA again and get back in. To keep an investor out for good, also delete their row on the folder's **Access Rights** tab.
+
+**What happens when an NDA expires?**
+The folder closes until the signatory accepts again. The signatories and your **Notification Recipients** get one email in the last 7 days before expiry and one after it. With **Specific expiry date**, nobody can accept again until you set a later date.
+
 **What happens when I delete a document?**
 The document is soft-deleted and disappears from the tree and from every investor's view immediately. No one is notified. It can be restored from the [deleted documents list](/documents/show_deleted) (no menu link) by a user with the same delete permission.
 
@@ -353,6 +428,15 @@ The card only shows when the investor is logged in through your company's own Ca
 
 **I cannot see the Data Room folder in my tree. Why?**
 Either the **Data Room** folder has not been set up under your root folder (ask CapHive support) or your login does not have the *Documents* permission, so the sidebar **Documents** item is hidden too.
+
+**An investor is told the authorised signatory must sign first. What do I do?**
+That user is not a signatory for the folder's NDA and nobody at their firm has accepted it yet. Ask the signatory to accept, or open the NDA dashboard, click **users** on the investor's row and **Tag** this person.
+
+**Why is there no NDA Settings item on a folder?**
+It appears only on folders inside a Data Room, never on the top **Data Room** folder itself or on ordinary document folders. You also need to be an employee of the company that owns the folder.
+
+**Why can't I change the validity type of an NDA?**
+It is locked once an investor has accepted, so that nobody's access ends without notice. You can still choose a longer period or a later date.
 
 **There is no Access Rights tab on a folder page. Why?**
 The tab is hidden on folders owned by a fund, deal or secondary sale (for example a fund's own **Data Room** folder), because their access follows the owning record. For a fund, grant access on the fund's **Access** tab instead; the fund's Data Room folder mirrors those rights automatically.
@@ -376,10 +460,10 @@ Yes, at any depth, along with their documents. A background job copies the right
 No. Investors have read-only access. Only your company's users can create folders and upload or delete documents.
 
 **Can I stop investors downloading Data Room documents?**
-Yes. Untick **Allow Download** (and **Allow Printing** if needed) on the sub-folder when you create it, or later via **Upload / Edit** on the folder page; the setting is pushed to every document inside. Investors can then only read documents in the viewer.
+Yes. Untick **Allow Download** (and **Allow Printing** if needed) on the sub-folder when you create it, or later with **Edit** on the folder page; the setting is pushed to every document inside. Investors can then only read documents in the viewer.
 
 **Can I see which investors have viewed a specific document?**
-Yes. Open the document and click the **Viewed By** tab to see who opened it and when. For documents sent through **Shares**, the **Shares** tab shows first view time and view count per email.
+Yes. Open the document and click the **Viewed By** tab to see who opened it, how many pages they read and for how long. For documents sent through **Shares**, the **Shares** tab shows first view time and view count per email.
 
 **A Shares link says Not Found. Why?**
 The link expires 30 days after the email was sent, or the share was deleted. Create a new share from the document's **Shares** tab to send a fresh link.

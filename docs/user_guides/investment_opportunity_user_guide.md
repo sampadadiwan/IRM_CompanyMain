@@ -96,7 +96,7 @@ The detail page is organised into tabs: **Documents, Widgets, Track Record, Task
 
 ### Content sections (Widgets)
 
-**Widgets** are rich content blocks that make up the body of the preview — market opportunity, team bios, product highlights, financial projections, and so on. Each has a title, a short intro, a main body, an optional image or video (positioned left/right/centre, or an embedded YouTube video), and an optional link. They appear in the order you add them, so arrange them to tell the full story.
+**Widgets** are rich content blocks that make up the body of the preview — market opportunity, team bios, product highlights, financial projections, and so on. Each has a title, a short intro, a main body, an optional image or video (positioned left/right/centre, or an embedded YouTube video, pasted as YouTube's embed code), and an optional link. They appear in the order you add them, so arrange them to tell the full story.
 
 ### Track record
 
@@ -106,7 +106,7 @@ The detail page is organised into tabs: **Documents, Widgets, Track Record, Task
 
 ## Controlling Who Can See It
 
-The **Access Rights** tab decides which investors can see the opportunity and submit an EOI.
+The **Manage → Access Rights** screen decides which investors can see the opportunity and submit an EOI.
 
 - Add investors or investor groups individually.
 - An added investor immediately gains view access and is included in notification recipient lists.
@@ -137,14 +137,14 @@ With **Shareable** enabled, click **Copy** on the preview to copy a private, sig
 
 ## Notifying Investors
 
-Send notifications from the **Notifications** dropdown menu on the detail page (the **Notifications** tab below holds your custom templates).
+Send notifications from the **Notifications** dropdown menu on the detail page (**Manage → Notifications** in the tabs below holds your custom templates).
 
 | Notification | Use it to |
 |--------------|-----------|
 | **Send Investment Opportunity Open : To LPs** | Announce that investors can now place EOIs. |
 | **Send Investment Opportunity Allocated : To LPs** | Announce that final allocations are set. |
 
-Both go to all investors with access. Any enabled custom notification template set up for opportunities (created on the **Notifications** tab) appears as an extra **Send …** item in the dropdown and supports a custom subject, body, and attachments. The confirmation prompt always offers **View Who Gets Notified** so you can verify recipients first.
+Both go to all investors with access. Any enabled custom notification template set up for opportunities (created under **Manage → Notifications**) appears as an extra **Send …** item in the dropdown and supports a custom subject, body, and attachments. The confirmation prompt always offers **View Who Gets Notified** so you can verify recipients first.
 
 ---
 
@@ -262,7 +262,7 @@ Sidebar → [**Opportunities**](/investment_opportunities). The item appears onl
 An investor or RM login with the feature sees the same **Opportunities** sidebar item, listing only opportunities they have access to. They can also follow the link in the "open for interests" email or in-app notification, or use **Investment Opportunities** in the fund's dropdown on the investor [**Investments**](/entities/investor_entities) page.
 
 **What is on the opportunity detail page?**
-For users who can edit it: the summary table, **Edit**, **Delete**, **Preview**, the **Allocation** menu (**Lock EOIs**, **Allocate**, **View Allocations**, **Investors**) and the **Notifications** menu. Below are the tabs **Documents**, **Widgets**, **Track Record**, **Tasks**, **Interests**, **Access Rights** and **Notifications**. See [Enriching the Opportunity](#enriching-the-opportunity).
+For users who can edit it: the summary table, **Edit**, **Delete**, **Preview**, the **Allocation** menu (**Lock EOIs**, **Allocate**, **View Allocations**, **Investors**) and the **Notifications** menu. Below are the tabs **Documents**, **Interests**, **Overview** (**Widgets**, **Track Record**) and **Manage** (**Tasks**, **Access Rights**, **Notifications**). See [Enriching the Opportunity](#enriching-the-opportunity).
 
 **How do I see the page the way an investor sees it?**
 Click **Preview** on the detail page. Users without edit rights (investors, RMs) always get the preview instead of the admin page. See [The Investor Preview](#the-investor-preview).
@@ -288,10 +288,13 @@ Open it, click **Delete** and confirm. Only users with destroy rights on the opp
 Open the opportunity → **Documents** tab. Files in the opportunity's folder show on the preview's documents panel; the **Data Room** sub-folder (created automatically) is shown only to investors whose EOI has **Show Data Room** on. See [Documents and data room](#documents-and-data-room).
 
 **How do I add content sections and track-record cards?**
-Open the opportunity → **Widgets** tab → **New Widget** for rich content blocks, or **Track Record** tab → **New Track Record** for highlight cards such as "3.2× MOIC". Both appear on the preview in the order added. See [Content sections (Widgets)](#content-sections-widgets).
+Open the opportunity → **Overview → Widgets** → **New Widget** for rich content blocks, or **Overview → Track Record** → **New Track Record** for highlight cards such as "3.2× MOIC". Both appear on the preview in the order added. See [Content sections (Widgets)](#content-sections-widgets).
+
+**How do I add a YouTube video to an opportunity?**
+On YouTube choose **Share → Embed** and copy the code. In CapHive open the opportunity → **Overview → Widgets**, edit the widget, paste the code into **Embed YouTube Videos** and save. A plain video link, code from another site, or extra text around the code is refused.
 
 **How do I give investors access to an opportunity?**
-Open the opportunity → **Access Rights** tab and add Stakeholders (investors) or investor categories. Tick **Send Notification** on the access-right form if you want them emailed that they have been granted access. See [Controlling Who Can See It](#controlling-who-can-see-it).
+Open the opportunity → **Manage → Access Rights** and add Stakeholders (investors) or investor categories. Tick **Send Notification** on the access-right form if you want them emailed that they have been granted access. See [Controlling Who Can See It](#controlling-who-can-see-it).
 
 **How do I submit an EOI for an investor myself?**
 Open the opportunity → **Interests** tab → **New Interest**. Pick the Stakeholder, enter the amount (at least the minimum ticket, at most the raise), optionally a KYC and **Show Data Room**, then save.
@@ -312,10 +315,10 @@ Open the EOI with **Show** and use **Edit** or **Delete**. Both buttons appear o
 Open the opportunity → **Notifications** menu → **Send Investment Opportunity Open : To LPs** or **Send Investment Opportunity Allocated : To LPs**, and confirm. Enabled custom templates for opportunities appear as extra **Send <subject>** items. See [Notifying Investors](#notifying-investors).
 
 **How do I create a custom notification template for opportunities?**
-Open any opportunity → **Notifications** tab → **New Notification**. Templates created here are saved for your company with type *Investment Opportunity* and appear in the **Notifications** menu of every opportunity once enabled.
+Open any opportunity → **Manage → Notifications** → **New Notification**. Templates created here are saved for your company with type *Investment Opportunity* and appear in the **Notifications** menu of every opportunity once enabled.
 
 **How do I customise the "open" or "allocated" email (email template) for investment opportunities?**
-Open any opportunity → **Notifications** tab → **New Notification** → **New Custom Notification**, choose **Notify open for interests** or **Notify allocation** in **For Notification**, write the subject and body and save (Company Admin role). While enabled it replaces the wording of **Send Investment Opportunity Open : To LPs** or **Send Investment Opportunity Allocated : To LPs** for every opportunity. See [Custom Notifications](custom_notifications_user_guide).
+Open any opportunity → **Manage → Notifications** → **New Notification** → **New Custom Notification**, choose **Notify open for interests** or **Notify allocation** in **For Notification**, write the subject and body and save (Company Admin role). While enabled it replaces the wording of **Send Investment Opportunity Open : To LPs** or **Send Investment Opportunity Allocated : To LPs** for every opportunity. See [Custom Notifications](custom_notifications_user_guide).
 
 **How do I export the EOIs?**
 Open the opportunity → **Interests** tab → **Download** for an Excel sheet of the EOIs you can see.
@@ -378,10 +381,13 @@ The opportunity's **Lock EOI** flag switches on (the menu item becomes **Unlock 
 **What happens when I toggle Show Data Room on an EOI?**
 The investor behind that EOI sees (or stops seeing) the **Data Room** section on the preview straight away. No one is notified. The toggle is on the **Interests** tab row menu only while the EOI is unapproved; afterwards change it through **Edit** after unapproving.
 
+**Can an investor turn on data room access for themselves?**
+No. **Show Data Room** is your firm's decision, so only your users with update rights on the opportunity can switch it. Investors editing their own EOI cannot approve or verify it, or set its allocation, either.
+
 ### Troubleshooting and edge cases
 
 **An investor can't see the opportunity. Why?**
-Check that the Stakeholder is listed on the **Access Rights** tab, that the user has an approved investor access for that Stakeholder, and that the *Investment Opportunities* feature is on for their login. Use **View Who Gets Notified** in any notification confirmation to see which users qualify.
+Check that the Stakeholder is listed under **Manage → Access Rights**, that the user has an approved investor access for that Stakeholder, and that the *Investment Opportunities* feature is on for their login. Use **View Who Gets Notified** in any notification confirmation to see which users qualify.
 
 **Why is the Approve option greyed out on an RM-submitted EOI?**
 An RM EOI cannot be approved until a KYC record is attached. Open the EOI with **Show**, use **New KYC** or **Edit** to select one, save, then approve.
@@ -396,7 +402,7 @@ Those items appear only for users who hold the *Approver* role in addition to up
 Yes. **Allocate** resets every EOI's allocation to zero before recalculating, so manual amounts entered on Finalize Allocations are lost. Make overrides after the final allocation run.
 
 **How do I stop further allocation changes?**
-There is no **Lock Allocations** button on the opportunity and no lock is enforced; the detail page only displays a **Lock Allocations** flag. Restrict update rights on the opportunity (on its **Access Rights** tab) if you need to freeze allocations.
+There is no **Lock Allocations** button on the opportunity and no lock is enforced; the detail page only displays a **Lock Allocations** flag. Restrict update rights on the opportunity (under its **Manage → Access Rights**) if you need to freeze allocations.
 
 **What if I unapprove an EOI after allocating?**
 Its amount drops out of the approved total but its allocation amount stays until you re-run **Allocate**, which recalculates everyone (and wipes manual overrides).

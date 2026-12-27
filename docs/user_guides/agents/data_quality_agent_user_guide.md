@@ -243,6 +243,9 @@ Check that **Email quality report after each run** is Yes and **Report recipient
 **A portfolio company's valuation is from yesterday but it's still flagged as stale. Is that a bug?**
 Check that the valuation is recorded against the portfolio company with a **valuation date** inside **Stale valuation threshold (days)**; the check reads the valuation date, not when the record was entered. Also make sure the threshold field is not blank, which means 0 days.
 
+**Does a company we have sold still need a valuation?**
+No. The check looks only at companies the fund still holds. A company sold in full, or a loan that has been repaid, is left out and doesn't lower the health score.
+
 **Every valuation and FX rate is flagged as stale. Why?**
 A threshold field is present but empty, which counts as 0 days. Enter a number of days on the **Edit** page; the yellow banner names the blank field.
 

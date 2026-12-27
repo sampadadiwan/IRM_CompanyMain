@@ -194,6 +194,9 @@ Fund deadlines come from their own record - the capital call, distribution, side
 **Why don't I see capital call or distribution dates on the calendar?**
 Open **Deadlines** above the calendar and check that **Capital calls** and **Distributions** are ticked. Deadlines are hidden while **Search titles** is in use, and they show only on fund calendars and the company calendar - not on a deal's or a stakeholder's calendar.
 
+**Why don't loan payment dates show on the calendar?**
+The calendar's deadlines come from capital calls, distributions, obligations and compliance. Loan payments have their own list: open the fund, choose **Portfolio ▾ → Loans → Dues**, and use **Next 30 days** or **This quarter**. Add an event yourself if you want a date on the calendar. See [Managing Loans](managing_loans_user_guide).
+
 **Why is the Deadlines menu missing?**
 It appears only on a fund's calendar and on the company calendar. Deal and stakeholder calendars have no fund deadlines.
 

@@ -166,8 +166,12 @@ The dashboard uses three simplified statuses:
 
 ## 10. FAQ
 
+### Navigation and getting there
+
 **Where do I find the Portfolio Company Agent in CapHive?**
 Click the house icon at the top right (tooltip "Company menu") to open the **Company menu**, choose [**Agents**](/support_agents) and open the **Portfolio Company Agent** card. There is no left-sidebar entry for agents; if the **Agents** item is greyed out with a lock, no agents are enabled for your entity yet.
+
+### Creating, updating and managing the agent
 
 **How do I enable the Portfolio Company Agent for my entity?**
 A CapHive administrator switches on the `portfolio_company_agent` flag under the entity's **Support Agents** flags in the Admin panel. Unlike other agents, **Setup All Agents** does not create this agent's record; it only adds the **Send KPI submission reminder** and **KPI reminder email recipients** fields to an agent that already exists. If the card is missing entirely, contact CapHive support. See [Enabling the Agent](#3-enabling-the-agent).
@@ -202,6 +206,8 @@ On the agent page: **Execution History** (every run, with counts) and **Portfoli
 **How do I delete the agent, and can I get it back?**
 On the **General** tab click **Delete** (Company Admin only); it only succeeds for an agent that has never run, because its reports and execution logs block the delete. **Setup All Agents** does not recreate this agent, so a deleted one needs CapHive support to re-provision it; prefer disabling the schedule or the entity flag instead.
 
+### Why use the Portfolio Company Agent
+
 **Why should I use the Portfolio Company Agent?**
 Chasing KPI packs, valuations and compliance documents from dozens of companies by hand is slow and inconsistent. The agent applies the same rule-based checks to every company after each reporting period, records exactly what is missing, and can send one consolidated reminder per company, so the team spends its time on the exceptions rather than on the audit.
 
@@ -214,8 +220,10 @@ Portfolio-monitoring and finance teams at the fund who collect periodic KPI repo
 **What happens if I don't set it up?**
 Nothing is checked automatically; missing KPI reports and valuations are only noticed when someone opens the company record. The **Portfolio Company Agent Dashboard** item does not appear, the stakeholder page shows no compliance summary, and no reminders are sent.
 
+### What happens when I …
+
 **What happens when I click Run Now on the agent page?**
-Each Portfolio Company stakeholder is checked in turn and one SupportAgentReport per company is created or replaced. If **Send KPI submission reminder** is Yes, recipients are set, today is inside the checking window, the company has blocking items, is not opted out and was not reminded today, a reminder email goes out for that company. When the batch ends you get an in-app toast with success and failure counts; no other email is sent.
+Each Portfolio Company stakeholder is checked in turn and one report per company is created or replaced. If **Send KPI submission reminder** is Yes, recipients are set, today is inside the checking window, the company has blocking items, is not opted out and was not reminded today, a reminder email goes out for that company. When the batch ends you get an in-app toast with success and failure counts; no other email is sent.
 
 **What happens when I run it for a single company from the Misc menu?**
 The same five steps run for that company with a live progress panel and the report is created or replaced (recorded as triggered manually by you). A reminder email can be sent under the same conditions as above. When it finishes you get an in-app toast with a **View Report** link; if a step fails the report is marked failed so you can re-run it.
@@ -233,10 +241,12 @@ For each selected company with blocking items, one reminder email listing its mi
 The addresses in the agent's **KPI reminder email recipients** field, and only those. The list is agent-wide, so every company's reminder goes to the same addresses; it is not looked up per company. If the field is blank no reminder is sent at all, and the step is recorded as "No recipient emails configured".
 
 **Does the agent change any stakeholder, KPI or valuation data?**
-No. It only reads KPI reports, their attached documents and valuations, and writes SupportAgentReport records (plus the date of the last reminder on that report). It never creates tasks, never edits KPI or valuation records and never emails investors.
+No. It only reads KPI reports, their attached documents and valuations, and writes its own reports (plus the date of the last reminder on that report). It never creates tasks, never edits KPI or valuation records and never emails investors.
 
 **Can I undo a run?**
 There is nothing to roll back in your data: re-running simply replaces each company's report. A reminder email that has already been queued cannot be recalled, so check the dashboard's "last sent" dates and the recipients field before clicking **Send Reminders**.
+
+### Troubleshooting and edge cases
 
 **What happens if the KPI reminder email recipients field is blank?**
 The reminder step is skipped with the message "No recipient emails configured" even when **Send KPI submission reminder** is Yes, and the dashboard's **Send Reminders** redirects with "No recipient emails configured. Add recipients in the agent settings." Fill the field on the agent's **Edit** page.
@@ -266,7 +276,10 @@ The `portfolio_company_agent` entity flag is off; the buttons render disabled wi
 That item is rendered only when a Portfolio Company Agent record exists for your entity. If the agent was deleted or never provisioned, contact CapHive support; enabling the entity flag alone does not create the record.
 
 **How does the agent decide which KPI report and valuation count?**
-It computes the last completed period from **Reporting Period**, then looks for a KPI report whose "as of" date and a valuation whose valuation date fall inside that period. A submission dated outside the period, even a recent one, does not count, which is the usual reason a company that "just reported" is still flagged.
+It takes the last completed period from **Reporting Period**, then looks for a KPI report and a valuation dated inside it. The KPI report must be submitted or reviewed, or already hold figures that are not just a saved draft. A request the company has not answered does not count; it is listed as "KPIs requested, not yet submitted". Anything dated outside the period does not count either.
+
+**Why was a merged company left out of the batch run?**
+A company that was merged into another one and has no holding left is skipped when the agent runs for many companies, so nobody is chased for reports that will never come. You can still run it for that company alone from its **Misc** menu.
 
 ## Related Guides
 

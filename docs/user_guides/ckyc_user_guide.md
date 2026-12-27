@@ -10,6 +10,8 @@ KYC page.
 > register, update or decide duplicates. CapHive switches CKYC on for
 > your fund once your CKYC service is connected; ask your CapHive contact.
 
+> **Check this first:** this guide describes a newer CKYC service. If your screens ask for a mobile number and an OTP, you are on the current service: use [CKYC and KRA](ckyc_kra_user_guide) instead.
+
 ## One person, many KYCs
 
 CKYC knows a person by their PAN. In CapHive, all your fund's KYCs with the same PAN share one CKYC

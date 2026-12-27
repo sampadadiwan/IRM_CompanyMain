@@ -2,7 +2,7 @@
 
 An **investor** record — shown in the CapHive menus and screens as a **Stakeholder** — represents anyone who participates in your fund or portfolio — a limited partner committing capital, a portfolio company you've invested in, a relationship manager, or a prospect you're tracking. This guide explains investor categories, creating and managing profiles, assigning relationship managers, and how investors connect to KYC, access, commitments, and portfolio investments.
 
-> **Where to find it:** Sidebar → [**Stakeholders → View Stakeholders**](/investors) lists them; [**Stakeholders → New Stakeholder**](/investors/new) creates one. Open a stakeholder to reach its **Users**, **KYC**, **Commitments**, **Units**, **Deals**, **Tasks** and **Access Rights** tabs. Needs the *Investors* feature on your user plus the *Investor Create/Update/Destroy* permission (or the company admin role) for changes.
+> **Where to find it:** Sidebar → [**Stakeholders → View Stakeholders**](/investors) lists them; [**Stakeholders → New Stakeholder**](/investors/new) creates one. Open a stakeholder to reach its **Users**, **Investment Details** (KYC, commitments, units, deals), **Activity** (notes, tasks, documents, emails) and **Manage** (access) tabs. Needs the *Investors* feature on your user plus the *Investor Create/Update/Destroy* permission (or the company admin role) for changes.
 
 > **Terminology:** "Stakeholder" and "Investor" are the same thing. The sidebar menu is **Stakeholders**, the create form is titled **Stakeholder**, and the record is stored as an Investor. A stakeholder is the *organisation* (the LP firm, the portfolio company). The *people* at that organisation who log in are **Stakeholder Users** (Investor Access records) — see the [Investor Access guide](investor_access_tutorial). To create a stakeholder, follow [Creating a Stakeholder (Investor)](#creating-a-stakeholder-investor) below.
 
@@ -72,7 +72,16 @@ graph TD
 1. In the left sidebar, open **Stakeholders**.
 2. Click **New Stakeholder** (or open **View Stakeholders** and click **New** at the top of the list).
 3. The form is titled **Stakeholder : New**. Fill in the fields below.
-4. Click **Save**. The new stakeholder opens on its own page with tabs for **Users**, **KYC** (when KYC is enabled), **Commitments** and **Units** (fund entities) or **Investments** (company entities), **Deals** (when Deals is enabled), **Tasks**, **Access Rights** (if you can edit the stakeholder), **Emails** (staff who can see the stakeholder) and **Workflow**.
+4. Click **Save**. The new stakeholder opens on its own page, with these tabs:
+
+| Tab | What is under it |
+|---|---|
+| **Users** | The people at that organisation who can log in |
+| **Investment Details** | **KYC** (when KYC is enabled), **Commitments** and **Units** (funds) or **Investments** (companies), **Deals** (when Deals is enabled) |
+| **Activity** | **Notes**, **Tasks**, **Calendar**, **Documents**, **Emails** |
+| **Manage** | **Employee Access** (company admins) and **Investor Access** (if you can edit the stakeholder) |
+
+A **Portfolio Company** has its own set instead: **Valuations**, **Portfolio Investments**, **Instruments**, **Kpis**, **Activity** and **Access** (which holds **Employee Access**, **Investor Access** and **Users**).
 
 Creating a stakeholder does **not** give anyone a login. To let people at that organisation sign in, go to the stakeholder's **Users** tab and add a Stakeholder User — see the [Investor Access guide](investor_access_tutorial).
 
@@ -204,7 +213,7 @@ Onboarding a new LP, *Maple Pension*, into your fund:
 
 1. **Stakeholders → New Stakeholder.** Name "Maple Pension", category **Prospective** (you're still in talks), primary email and tax ID set. An investor entity is created automatically.
 2. Add a couple of **tags** (`pension, co-invest`) and assign a **relationship manager** from [**Rm Mappings**](/rm_mappings) → **New Rm Mapping**.
-3. As discussions progress, log notes with **Add Note** — each one moves the **last interaction date** so the pipeline reflects recency.
+3. As discussions progress, log notes under **Activity → Notes** — each one moves the **last interaction date** so the pipeline reflects recency.
 4. When Maple commits, change the category to your LP category, add a **KYC record**, and create a **capital commitment** with a folio — capital calls, distributions, and fund units now flow from there.
 5. The assigned RM can see Maple's commitments and calls when logged in under the RM role; they receive emails only if they are also an approved Stakeholder User or access-right holder.
 
@@ -218,7 +227,16 @@ Onboarding a new LP, *Maple Pension*, into your fund:
 Sidebar → [**Stakeholders → View Stakeholders**](/investors) lists every stakeholder of your entity. The same **Stakeholders** block also has [**New Stakeholder**](/investors/new), [**Pending Access**](/investor_accesses?approved=false), [**All Stakeholder Access**](/investor_accesses) and [**Notes**](/notes). The block only appears when the *Investors* feature is enabled for your user.
 
 **How do I open a stakeholder's page?**
-Sidebar → [**Stakeholders → View Stakeholders**](/investors) and click the stakeholder name to open its page. The page has tabs for **Users**, **KYC** (when KYC is enabled), **Commitments** and **Units** (fund entities) or **Investments** (company entities), **Deals** (when Deals is enabled), **Tasks**, **Access Rights** (if you can edit the stakeholder), **Emails** (staff who can see the stakeholder) and **Workflow**.
+Sidebar → [**Stakeholders → View Stakeholders**](/investors) and click the stakeholder name. The page has summary cards at the top and the tabs **Users**, **Investment Details** (KYC, commitments, units, deals), **Activity** (notes, tasks, calendar, documents, emails) and **Manage** (access). A portfolio company shows valuations, investments, instruments and KPIs instead. See [the list of tabs](#creating-a-stakeholder-investor).
+
+**What do the cards at the top of a stakeholder's (investor's) page show?**
+**Committed**, **Called** and **Distributed** (one figure per currency), how many KYCs are verified, how many users are approved, and open tasks. A portfolio company shows **Bought Amount**, **FMV**, **Income**, **Last Valued** and open tasks instead. Click a card to open the tab behind the figure.
+
+**How do I switch the stakeholder's Users tab between cards, rows and a grid?**
+Use the view buttons at the top of the **Users** tab: cards, rows or a grid. Your choice is remembered. All three show the same people and the same columns, which a company admin chooses under **Configure Grids**. The firm-wide [**All Stakeholder Access**](/investor_accesses) list is always a grid.
+
+**Where are Analytics, Onboard, Agents and the portfolio reports on the stakeholder list?**
+At the top of [**View Stakeholders**](/investors): **Analytics**, **New**, **Onboard**, **Agents** and **Actions**. **Actions** is grouped into **Data** (download, upload), **Communicate** (stakeholder notices, KPI reminders) and **Portfolio** (dashboards and reports). You see only the items your permissions and your firm's features allow.
 
 **Where do I see which deals a stakeholder is in, and how far along each one is?**
 Open the stakeholder and choose **Investment Details → Deals**. It lists every deal the stakeholder is in as a card: the deal name (click it to open the deal) with the stakeholder's status on that deal, the **Total** (Primary Amount + Secondary Investment + Fee) and the **Health Score**, then a step bar — a tick for each done step, a blue dot on the current step, a struck-through step when it was skipped and an empty ring when not started; hover a step for its due date. Under the bar it says which step the stakeholder is on and when it is due, in red with the days overdue once the due date has passed, or "All steps done". **View** opens the stakeholder's record on that deal, where steps are completed. Declined deals are hidden until you click **Show declined**, and then listed last. You see only the deals you may open (company admins see all of their firm's), and **Deals** only appears in the menu when your fund firm has the *Deals* feature enabled.
@@ -227,13 +245,13 @@ Open the stakeholder and choose **Investment Details → Deals**. It lists every
 Health Score is the share of the deal's steps that are complete, and a skipped step counts as not complete — e.g. 1 done, 1 skipped and 2 still to do gives 25%. It is the same figure as the **Health Score** column in the deal's investor grid, so the two always agree. A deal with no steps set up shows a dash; add steps from the deal's **Steps** tab.
 
 **Where are the stakeholder's notes? I do not see a Notes tab.**
-There is no Notes tab. On the stakeholder page use the **View Notes** button (lists that stakeholder's notes) or **Add Note** (opens a new note pre-filled for that stakeholder). All notes across stakeholders are under Sidebar → [**Stakeholders → Notes**](/notes).
+Open the stakeholder and choose **Activity → Notes**. It lists that stakeholder's notes and has a button to add one. All notes across stakeholders are under Sidebar → [**Stakeholders → Notes**](/notes).
 
 **How do I email something onto a stakeholder's (investor's) record?**
 Open the stakeholder, click **+** at the top right and choose **Email to this record**. Anything sent to that address is saved under **Activity → Emails** with its files. See [Email Filing](email_filing_user_guide).
 
 **What is in the Misc menu on a stakeholder page?**
-**Misc** holds **Dashboard**, **Documents** (the stakeholder's document folder), **Portfolio Report**, **Portfolio Investment Report** and **Emails**. For **Portfolio Company** stakeholders it also shows **CapTable**, **Portfolio Report Extracts**, **Generate AI Charts** and the agent buttons (**Run Portfolio Company Agent**, **Run Scoring Agent**, **Run Presentation Analyst**, **AI Assistant**), which are greyed out until support enables that agent.
+**Misc** holds **Dashboard**, **Documents** (the stakeholder's document folder), **Portfolio Report** and **Portfolio Investment Report**. **CapTable** shows where a cap table is available. For **Portfolio Company** stakeholders the menu also has **Portfolio Report Extracts**, **Generate AI Charts**, **AI Assistant** and the **Run …** agent items, which are greyed out until support enables that agent. Company admins also see **Launch Workflow** and **Workflow History**.
 
 ### Creating, editing, deleting and managing
 
@@ -255,8 +273,11 @@ Open the stakeholder and click **Delete** (needs the *Investor Destroy* permissi
 **Can I undo a deletion?**
 Yes, within the soft-delete window. There is no menu link; open the [deleted stakeholders list](/investors/show_deleted), find the record and click **Restore**. Restoring is recursive, so the deleted commitments, KYC records and access records come back with it, but the "Defunct" suffix stays in the name until you edit it.
 
+**Why is Delete greyed out with a lock on a stakeholder that has a loan?**
+A debt fund's loan uses this stakeholder as its borrower, so deleting it would remove the fund's holding while the loan still showed money owed. A loan with nothing lent yet can be deleted first, from the loan's page; after that the stakeholder can be deleted. See [Managing Loans](managing_loans_user_guide).
+
 **How do I merge two duplicate stakeholders?**
-Open the [merge stakeholders page](/investors/merge) (no menu link; needs the *Investor Update* permission), choose the stakeholder to merge from and the one to keep, and submit. A background job moves KYC records, commitments, remittances, distribution payments, fund units, notes, deal investors and Stakeholder Users to the surviving record and you get an in-app alert when it finishes. The merge cannot be undone.
+Open the [merge stakeholders page](/investors/merge) (no menu link; needs the *Investor Update* permission), choose the stakeholder to merge from and the one to keep, and submit. KYCs, commitments, payments, units, notes, deals and Stakeholder Users move to the one you keep, and you get an in-app alert when it finishes. It cannot be undone. If one of the two has a loan, keep that one: a borrower can't be merged away.
 
 **Can I bulk-import stakeholders?**
 Yes. On **View Stakeholders** open **Actions → Upload**. The sheet needs **Name**, **Primary Email**, **Category**, **Tags**, **City** and **Sector** columns plus any custom-field columns. Imported stakeholders skip the notice-regeneration job that a manual create triggers, so a large load does not fan out work.
@@ -265,7 +286,7 @@ Yes. On **View Stakeholders** open **Actions → Upload**. The sheet needs **Nam
 On **View Stakeholders** open **Actions → Download**. It produces an Excel file of the currently filtered list, including custom fields.
 
 **Which permission do I need to work with stakeholders?**
-Your user needs the *Investors* feature enabled to see the menu at all. Company admins can do everything. Employees need the *Investor Create*, *Investor Update* or *Investor Destroy* permission (set by a company admin on their user record) for the matching action, and only employees with *Investor Read* see every stakeholder; others see only stakeholders they have been given access to on the stakeholder's **Access Rights → Employee Access** sub-tab.
+Your user needs the *Investors* feature enabled to see the menu at all. Company admins can do everything. Employees need the *Investor Create*, *Investor Update* or *Investor Destroy* permission (set by a company admin on their user record) for the matching action, and only employees with *Investor Read* see every stakeholder; others see only stakeholders they have been given access to on the stakeholder's **Manage → Employee Access** tab (**Access → Employee Access** on a portfolio company).
 
 **How do I assign a relationship manager (RM)?**
 Create the RM as a stakeholder in the **RM** category first, then open [**Rm Mappings**](/rm_mappings) (no sidebar link) and click **New Rm Mapping**, picking the RM and the stakeholder. There is no add-RM button on the stakeholder page itself. See [Relationship Manager (RM) Assignments](#relationship-manager-rm-assignments).
@@ -279,7 +300,7 @@ The mapping stores which RM entity is responsible for which stakeholder. Its eff
 Every commitment, capital call, distribution, fund unit, KYC record, document share and portal login in CapHive hangs off a stakeholder record. Without it there is nothing to attach a commitment to, nothing to share documents with and no one to notify. It is also the unit of the LP CRM: notes, tasks and last-interaction dates are logged against it.
 
 **Who typically uses this?**
-Investor-relations and fund-operations staff create and maintain stakeholders; compliance uses the **KYC** tab; finance uses **Commitments** and **Units**; company admins manage **Access Rights**. Portfolio-company records are used by the deal and portfolio teams for investments, KPIs and valuations.
+Investor-relations and fund-operations staff create and maintain stakeholders; compliance uses the **KYC** tab; finance uses **Commitments** and **Units**; company admins manage access under **Manage**. Portfolio-company records are used by the deal and portfolio teams for investments, KPIs and valuations.
 
 **What happens if I do not create a stakeholder for an investor?**
 You cannot record a commitment, issue a capital call, distribute, allot units, run KYC or share documents with them, and they cannot be given portal access. Emails from them cannot be matched to a record either.
@@ -294,7 +315,10 @@ No. Stakeholder names and primary emails must both be unique per entity. Use dis
 Yes. Each fund entity has its own stakeholder record pointing at the same investor entity, which is matched by primary email or PAN when you create it.
 
 **How do I track a prospect?**
-Create a stakeholder with category **Prospective**, then use **Add Note**, tasks and tags. Every note logged against it moves the last-interaction date, which drives the ["not interacted in N days" filter](/investors?not_interacted=90) and the **Who to Contact Next** widget on the IR Dashboard. Change the category when they commit. See the [LP CRM guide](lp_crm_user_guide).
+Create a stakeholder with category **Prospective**, then use notes and tasks (under **Activity**) and tags. Every note logged against it moves the last-interaction date, which drives the ["not interacted in N days" filter](/investors?not_interacted=90) and the **Who to Contact Next** widget on the IR Dashboard. Change the category when they commit. See the [LP CRM guide](lp_crm_user_guide).
+
+**What does "Not shared with LPs" mean on a portfolio company?**
+It says whether your fund's investors can see that portfolio company in their own login. Open the menu on the badge to choose **Show to LPs** or **Hide from LPs**, or to preview the page as an investor would see it. The badge reads **Visible to LPs** once it is shared.
 
 **Who gets notified about events on a stakeholder?**
 Notifications for capital calls, distributions, KYC and document shares go to the stakeholder's **approved** Stakeholder Users, filtered by their Notification Topics and by whether they are permitted to see the item. Unapproved users, and RMs who are not themselves an approved user or access-right holder, receive nothing.
@@ -314,7 +338,7 @@ The block is shown only when the *Investors* feature is enabled on your user (as
 Creating needs the *Investor Create* permission and editing needs *Investor Update* (or the company admin role). Ask a company admin to add the permission on your user's **Edit** page under the extended permissions toggles.
 
 **I can only see some stakeholders in the list.**
-Employees without *Investor Read* see only stakeholders they have been explicitly given access to. A company admin can grant *Investor Read* for the whole list, or add you on the stakeholder's **Access Rights → Employee Access** sub-tab for individual records.
+Employees without *Investor Read* see only stakeholders they have been explicitly given access to. A company admin can grant *Investor Read* for the whole list, or add you on the stakeholder's **Manage → Employee Access** tab (**Access → Employee Access** on a portfolio company) for individual records.
 
 **Saving fails with "name already exists" or "email has already been used".**
 Both fields are unique per entity. Search **View Stakeholders** for the existing record (it may be a prospect or a Defunct-renamed deletion) and either reuse it, edit it, or merge the two.
@@ -337,3 +361,4 @@ It was deleted and later restored, or it is a soft-deleted record that still sho
 - [Entities](entities_user_guide) — the investor entity created behind every stakeholder.
 - [Custom Fields](custom_fields_user_guide) — extra fields on the stakeholder form.
 - [Portfolio Investments](portfolio_investments_user_guide) — how portfolio-company stakeholders are used.
+- [Managing Loans](managing_loans_user_guide) — stakeholders as borrowers in a debt fund.

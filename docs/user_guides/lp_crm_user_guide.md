@@ -136,6 +136,7 @@ Opening a Stakeholder gives you the whole relationship without leaving the page:
 - **Tasks** — open and completed follow-ups
 - **Access Rights** — what has been shared with them in the portal
 - **Emails** — emails saved on this LP
+- **Deals** (under **Investment Details**) — the deals this LP is in and the step each has reached, if your firm uses Deals
 - **Workflow** — any workflow attached to the LP
 
 The interaction log is not a tab: use the **View Notes** and **Add Note** buttons at the top of the LP page.
@@ -366,7 +367,7 @@ Two rules worth being precise about:
 | Role | Notes they see | Follow-ups they see |
 |---|---|---|
 | **Company administrator** | Every note for the firm | Every task for the firm |
-| **Employee** | Only the notes they wrote themselves | Only the tasks assigned to them (plus deal-related tasks) |
+| **Employee** | The notes they wrote themselves, plus every note on a portfolio company they can open | Only the tasks assigned to them (plus deal-related tasks) |
 
 This matters more than it sounds. The whole point of the CRM is that a relationship does not depend on one person — so if your IR team members are not company administrators, they will each see their own slice and not each other's. **Settle this before rolling the CRM out**, and give the people who need the shared relationship view the role that grants it. Otherwise you will have rebuilt, inside CapHive, the silo you were trying to remove.
 
@@ -428,6 +429,9 @@ There is no separate CRM menu. Sidebar → [**Stakeholders → View Stakeholders
 
 **Where are an LP's people, notes and follow-ups on its page?**
 People are on the **Users** tab and follow-ups on the **Tasks** tab. There is no Notes tab: use the **View Notes** button (it lists the LP's notes) or **Add Note** at the top of the LP page. See [The LP Record](#3-the-lp-record).
+
+**Where do I see which deals an LP is in?**
+Open the LP → **Investment Details → Deals**. Each deal has a card with its status, total amount, Health Score and a step bar; hover over a step for its due date. Declined deals are hidden until you click **Show declined**. The screen appears when your firm has the *Deals* feature.
 
 **How do I open a contact's own page?**
 On the LP's **Users** tab, click the person's name (or **Actions → View**) to open the contact page, which has **Notes**, **Tasks** and, for advisors, **Fund Access** tabs. Contact pages open only for company admins; other users can see the row but not the page. See [The Contact Page](#8-the-contact-page-one-persons-whole-history).
@@ -546,7 +550,7 @@ Add them as a contact under the new firm. Leave the old record in place — it i
 Never. They are internal only.
 
 **My colleague cannot see the notes I wrote.**
-Visibility follows role. Company administrators see every note and task for the firm; employees see only the notes they authored and the tasks assigned to them (plus deal tasks). If your IR team needs a shared view, their roles need to reflect that — see [Who Can See What](#12-who-can-see-what).
+Notes on an LP are visible to their author and to company administrators, and tasks to the person assigned (plus deal tasks). Notes on a **portfolio company** are different: everyone in the firm who can open that company sees them all, whoever wrote them. If your IR team needs a shared view of LP notes, their roles must reflect that. See [Who Can See What](#12-who-can-see-what).
 
 **Clicking a contact's name does nothing or says I am not authorised.**
 Contact pages are restricted to company admins. Other users can still add and edit contacts from the LP's **Users** tab and log notes and tasks against them.

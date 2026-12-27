@@ -2,7 +2,7 @@
 
 A **capital distribution** is money flowing the other way — from the fund back to its investors. When the fund realises a gain (for example a portfolio company is sold) or returns capital, it declares a distribution, works out each investor's share, and pays it out.
 
-> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Distributions** tab. Create one with **New Distribution** on that tab; open a distribution to reach its **Actions** dropdown (Approve, Mark Payments Completed, Redeem Units, Recompute Fees, Send Payment Notifications, Generate Documents). Needs the **Funds** module plus an access right on the fund with create/update permission (company admins have it automatically).
+> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Cash Flows ▾ → Distributions**. Create one with **New Distribution** on that tab; open a distribution to reach its **Actions** dropdown (Approve, Mark Payments Completed, Redeem Units, Recompute Fees, Send Payment Notifications, Generate Documents). Needs the **Funds** module plus an access right on the fund with create/update permission (company admins have it automatically).
 
 This guide explains how to declare a distribution, allocate it across investors, apply per-investor adjustments such as tax and reinvestment, understand the difference between gross and net pay-outs, and notify investors. No technical background is needed.
 
@@ -115,7 +115,7 @@ Payments are marked completed **before** investors are emailed, because CapHive 
 | Task (Full) | Done when | Not applicable when | Moves back when |
 |---|---|---|---|
 | Create payments | every commitment the fund had when the distribution was created has a payment (for an Upload distribution: payments exist and the upload finished without errors) | — | a payment is deleted |
-| Generate notices | every investor who is emailed has a notice; an investor with unverified KYC gets none, and the panel says so | the fund has no **Distribution Template**, or investors are not emailed | Recompute Fees, a date change or a payment's figures changed after the notices were made |
+| Generate notices | every investor who is emailed has a notice; an investor with unverified KYC gets none, and the panel says so (unless the template allows it) | the fund has no **Distribution Template**, or investors are not emailed | Recompute Fees, a date change or a payment's figures changed after the notices were made |
 | Approve notices | every generated notice is approved on the Documents screen | as above | a notice is unapproved, or notices are regenerated |
 | Review email | someone clicked **Mark reviewed** | investors are not emailed, or they already have been | the distribution's or fund's distribution email is edited |
 | Check preview | someone clicked **Mark reviewed** | as above | as above |
@@ -152,7 +152,16 @@ A company admin opens the [workflow templates](/workflow_templates) page and cho
 
 ## Creating a Distribution
 
-Open a **Fund**, go to its **Distributions** tab and click **New Distribution**.
+Open a **Fund**, choose **Cash Flows ▾ → Distributions** and click **New Distribution**. The form has four steps:
+
+| Step | What you enter |
+|---|---|
+| **1. What to Expect** | Nothing; it explains the steps |
+| **2. Distribution Details** | Title, distribution date and notes |
+| **3. Amounts & Unit Prices** | Distribution basis, sold investments, income, face value for redemption, reinvestment and unit prices |
+| **4. Fees & Status** | Distribution fees, **Completed** and **Send Notification** |
+
+Prefer one long page? Click **Classic Form** above the steps. Both save the same distribution.
 
 ### Required information
 
@@ -160,7 +169,7 @@ Open a **Fund**, go to its **Distributions** tab and click **New Distribution**.
 |-------|---------------|
 | **Title** | A unique name within the fund (e.g. "Distribution 1 — Company X exit"). |
 | **Distribution Date** | The date of the distribution. Drives payment dates and adjustment look-ups. |
-| **Distribution Basis** (form label **Distribution on**) | How the total is split across investors — see [the next section](#how-each-investors-share-is-allocated). |
+| **Distribution Basis** (form label **Distribution On**) | How the total is split across investors — see [the next section](#how-each-investors-share-is-allocated). |
 
 ### The amounts (all at fund level)
 
@@ -262,6 +271,10 @@ Unless the basis is "Upload", saving the distribution creates one payment per in
 3. Apply the per-investor adjustments.
 4. Calculate net and gross payable.
 5. If the distribution was imported with **Payments Paid = Yes**, create them already Completed.
+
+If any investor's folio is in another currency and there is no exchange rate for the distribution date, **no payments are created at all**. You are told once which currency and date are missing. Add the rate, and CapHive creates every payment within about an hour (it checks hourly for 7 days).
+
+Each payment keeps the working behind its share, shown on the payment in a **How this share was worked out** card: the basis, the percentage, and that percentage of each fund total.
 
 Generation never creates duplicates — if a payment already exists for an investor, it's skipped, so re-running is safe. For an "Upload" basis distribution (or an import with **Generate Payments = No**) payments are loaded by import; the manual payment form saves only the income, so load face value for redemption and reinvestment through a payment upload.
 
@@ -437,7 +450,7 @@ The system can produce a personalised distribution notice document per payment.
 - **For one payment:** open that payment and choose **Actions → Generate Documents**. (Blocked if the investor is set to skip notices.)
 - **Per investor (per KYC):** if your fund is set to issue notices per KYC, investors with several folios get one combined notice.
 
-A **Distribution Template** must exist (at fund or commitment level; add one with the fund's **Actions → Fund Setup → New Template**, see [Document Templates](document_templates_user_guide)), the investor must have a verified **KYC record**, and notices must be approved before they're attached to notification emails.
+A **Distribution Template** must exist (at fund or commitment level; add one with the fund's **Actions → Fund Setup → New Template**, see [Document Templates](document_templates_user_guide)), the investor must have a verified **KYC record** (unless the template has **Generate only when KYC is verified** unticked), and notices must be approved before they're attached to notification emails.
 
 ---
 
@@ -447,7 +460,7 @@ When a distribution represents a partial or full redemption of fund units:
 
 1. Open the distribution.
 2. Choose **Actions → Redeem Units** (shown only when unit prices are set).
-3. The system records the unit redemptions against each completed payment in the background.
+3. The system records the unit redemptions against each completed payment in the background. A payment whose unit class has no price is skipped, and the error email names it; edit the distribution to add the price and run **Redeem Units** again.
 
 Per-unit-class prices for the redemption are set on the distribution.
 
@@ -463,6 +476,7 @@ If line items behind an adjustment are added or corrected after payments exist, 
 
 A distribution can be tied to one or more **portfolio company sales**, recording that the income came from those exits.
 
+- **Loan interest (debt funds):** start from the fund's **Loans → Period close → Distribute interest** instead; see [Managing Loans](managing_loans_user_guide).
 - **When creating:** pick the relevant sales under **Sold Investments** (locked once saved). The system sets **income** to the total gain and **return of capital** to the total cost of those investments, and tags those sales with this distribution.
 - **When deleting:** the linked sales are simply unlinked (not deleted); the distribution and its payments are soft-deleted.
 
@@ -517,24 +531,36 @@ With maker–checker on, changing a figure of an approved distribution (income, 
 ### Navigation and getting there
 
 **Where do I find distributions in CapHive?**
-Sidebar → [**Funds → Funds**](/funds), open the fund, then click the **Distributions** tab on the fund page. The tab lists every distribution with its name, distribution date, gross payable and approval status; click a row to open it. The [list of distributions across all your funds](/capital_distributions) shows them together. See [Where Distributions Fit](#where-distributions-fit).
+Sidebar → [**Funds → Funds**](/funds), open the fund, then choose **Cash Flows ▾ → Distributions** on the fund page. The tab lists every distribution with its name, distribution date, gross payable and approval status; click a row to open it. The [list of distributions across all your funds](/capital_distributions) shows them together. See [Where Distributions Fit](#where-distributions-fit).
 
 **What is on a distribution's page?**
-The distribution page shows a stats strip and a collapsible details card (amounts, fees, attributes, unit prices), then the **Edit** and **Delete** buttons and the **Actions** dropdown, then the tabs **Payments** (default), **Portfolio Investments** (only when sold investments are linked) and **Notification** (this distribution's own email templates).
+A stats strip, a warning if the payments no longer add up to the distribution, and a collapsible details card with the amounts and what was kept back, by fee name. Then **Edit**, **Delete** and **Actions**, and the tabs **Payments** (default), **Portfolio Investments** (when sold investments are linked), **Documents**, **Notification**, **Workflow** (company admins, when workflows are on) and **Payout Files** (US).
 
 **Where are the approve, complete, redeem, notify and recompute actions?**
-Open the distribution and click the **Actions** dropdown next to Edit and Delete. It holds **Approve** (until approved), **Mark Payments Completed** and **Send Payment Notifications** (approved distributions only), **Redeem Units** (only when unit prices are set), **Recompute Fees**, **Generate Documents**, **Run Readiness Check** (locked until the Distribution Readiness agent is enabled), and **Clone** / **Create With Fees**.
+Open the distribution and click **Actions**, next to Edit and Delete. It holds **Approve** or **Request approval**, **Mark Payments Completed** and **Send Payment Notifications** (once approved), **Download Payout File** (US), **Redeem Units** (when unit prices are set), **Recompute Fees**, **Generate Documents**, **View Generated Notices To Approve**, **Run Readiness Check** (locked until that agent is enabled) and **Replicate Distribution**.
 
 **Where do I see and work on the individual payments?**
 Open the distribution; its **Payments** tab lists one row per folio. Click a row to open the payment, which has **Edit**, **Delete** and an **Actions** dropdown with **Mark Payment Completed**, **Preview Notification**, **Send Notification** (shown once the payment is completed; **Resend Notification** after a send) and **Generate Documents**. Its **Documents** tab holds the notice and its **Units** tab any redeemed units. See [Understanding a Distribution Payment](#understanding-a-distribution-payment).
 
+**Where can I see how an investor's distribution share was worked out?**
+Open the payment and read the **How this share was worked out** card: the basis, the percentage used, and that percentage of the income, face value for redemption and reinvestment. The working is saved when the payment is created, so editing the distribution later does not change it. Uploaded payments and older ones have no card. Fees are applied after the share.
+
 **Where does an investor see their distributions?**
-An investor with access to the fund opens it from **Funds** in their sidebar and expands the **Distributions** section, which lists their own payments with gross payable, net payable, payment date and completed flag. On the fund manager side, the same payments also appear on the commitment's **Distributions** tab.
+An investor with access to the fund opens it from **Funds** in their sidebar and expands the **Distributions** section, which lists their own payments with gross payable, net payable, payment date and completed flag. On the fund manager side, the same payments also appear on the commitment's **Cash Flows ▾ → Distributions** tab.
 
 ### Creating, updating and managing distributions
 
 **How do I create a new distribution?**
-On the fund's **Distributions** tab click [**New Distribution**](/capital_distributions/new). Enter the title, distribution basis, any **Sold Investments**, income, face value for redemption, reinvestment, distribution date and unit prices, add adjustment rows with **Add Account Entries**, then **Save**. Payments are generated in the background unless the basis is "Upload". See [Creating a Distribution](#creating-a-distribution).
+On the fund's **Distributions** tab click [**New Distribution**](/capital_distributions/new). Go through the four steps (or click **Classic Form** for one page): title and date, then basis, any **Sold Investments**, amounts and unit prices, then adjustment rows with **Add Account Entries**, and **Save**. Payments are generated in the background unless the basis is "Upload". See [Creating a Distribution](#creating-a-distribution).
+
+**How do I switch the distribution form back to one page?**
+Click **Classic Form** above the steps on the new or edit distribution form. It shows every field on one page instead of the four steps, and saves exactly the same distribution. Click **Guided Wizard** beside it to go back to the steps.
+
+**How do I distribute loan interest from a debt fund?**
+Open the fund, choose **Portfolio ▾ → Loans**, open **Period close** and click **Distribute interest**. A new distribution opens with the cash interest received and not yet distributed already filled in as income. Check it, save it, then approve, complete and notify as with any distribution. See [Managing Loans](managing_loans_user_guide).
+
+**How do I pay a whole distribution through my bank in one go?**
+In the US, open an approved distribution and choose **Actions → Download Payout File**, then upload that file to your bank's portal. CapHive never sends money itself. Set the format once under the fund's **Actions → Fund Setup → Payout File Format**. See [Payout Files](payout_files_user_guide).
 
 **How do I edit a distribution?**
 Open the distribution and click **Edit** (needs update access on the fund). Only the title, distribution date, unit prices, completed flag, **Send Notification** setting, notes, custom fields and adjustment rows can change: the basis, sold investments, income, face value for redemption and reinvestment are locked once the distribution is saved. Changing the date opens a **Change Distribution Date** confirmation first.
@@ -558,7 +584,7 @@ All at once: open the approved distribution and choose **Actions → Mark Paymen
 After the distribution is approved and its payments are completed, choose **Actions → Send Payment Notifications** on the distribution to email everyone not yet notified. For one investor open the payment and choose **Actions → Send Notification** (or **Resend Notification**). Use **Actions → Preview Notification** on a payment to see the email first. See [Investor Notifications](#investor-notifications).
 
 **How do I generate distribution notices?**
-Choose **Actions → Generate Documents** on the distribution for every payment, or on a single payment for just that folio. A document tagged **Distribution Template** must exist on the fund or the commitment, and the folio's KYC must be verified. A user with the approver role then opens each notice from the payment's **Documents** tab and clicks **Approve**, so it is attached to the email. See [Generating Distribution Notices](#generating-distribution-notices).
+Choose **Actions → Generate Documents** on the distribution for every payment, or on a single payment for just that folio. A document tagged **Distribution Template** must exist on the fund or the commitment, and the folio's KYC must be verified unless that template allows otherwise. A user with the approver role then opens each notice from the payment's **Documents** tab and clicks **Approve**, so it is attached to the email. See [Generating Distribution Notices](#generating-distribution-notices).
 
 **How do I add a distribution notice template?**
 A distribution notice template is a Word file on the fund tagged **Distribution Template**. Open the fund → **Actions → Fund Setup → New Template**, set **Document For** to **Distribution Template**, upload the file and save. **Actions → Generate Documents** on a distribution then builds one notice per payment. See [Document Templates](document_templates_user_guide) for merge fields.
@@ -567,16 +593,16 @@ A distribution notice template is a Word file on the fund tagged **Distribution 
 Enter a unit price per unit class on the distribution (form fields named "[class] Unit Price"), complete the payments, then choose **Actions → Redeem Units**. The entry only appears when unit prices are set. See [Redeeming Fund Units](#redeeming-fund-units).
 
 **How do I start the next distribution from this one?**
-Open the distribution and choose **Actions → Clone** (copies title with "(Copy)", basis, amounts, unit prices, notification setting, notes and fee rows into a new form) or **Actions → Create With Fees** (a blank form with only the fee rows copied). Nothing is saved until you click **Save** on the new form.
+Open the distribution and choose **Actions → Replicate Distribution**. A new, blank distribution opens with only this one's fee rows copied in, and a **Fund** field so you can use it for another fund. Enter the title, date and amounts yourself. Nothing is saved until you click **Save**, and the original is not changed.
 
 **How do I use my own email wording for distribution emails?**
-Open the fund's **Notifications** tab and choose **New Notification → New Distribution Notification** for a fund-wide default, or open the distribution's own **Notification** tab and choose **New Notification → New Distribution Notification** for a distribution-specific override. See [Custom Notification Templates](#custom-notification-templates).
+Open the fund's **Manage ▾ → Notifications** tab and choose **New Notification → New Distribution Notification** for a fund-wide default, or open the distribution's own **Notification** tab and choose **New Notification → New Distribution Notification** for a distribution-specific override. See [Custom Notification Templates](#custom-notification-templates).
 
 **How do I customise the distribution notification email (distribution email template)?**
-Fund → **Notifications** tab → **New Notification** → **New Distribution Notification** creates a default for every distribution in the fund; the distribution's **Notification** tab → **New Notification** → **New Distribution Notification** creates one for that distribution only, which wins over the default. **For Notification** is **Send notification**; write the subject and body and save. See [Custom Notifications](custom_notifications_user_guide).
+Fund → **Manage ▾ → Notifications** tab → **New Notification** → **New Distribution Notification** creates a default for every distribution in the fund; the distribution's **Notification** tab → **New Notification** → **New Distribution Notification** creates one for that distribution only, which wins over the default. **For Notification** is **Send notification**; write the subject and body and save. See [Custom Notifications](custom_notifications_user_guide).
 
 **What permission do I need to work on distributions?**
-The **Funds** module must be enabled for your login, plus an access right on the fund: **create** to add or clone, **update** to edit, approve, complete, generate, notify, redeem and recompute, **destroy** to delete. Company admins have all of these automatically. A company admin grants access on the fund page's **Access** tab; without create access the **New Distribution** button is still shown but the form refuses to open.
+The **Funds** module must be enabled for your login, plus an access right on the fund: **create** to add or replicate, **update** to edit, approve, complete, generate, notify, redeem and recompute, **destroy** to delete. Company admins have all of these automatically. A company admin grants access on the fund page's **Manage ▾ → Access** tab; without create access the **New Distribution** button is still shown but the form refuses to open.
 
 ### Why use distributions
 
@@ -584,7 +610,7 @@ The **Funds** module must be enabled for your login, plus an access right on the
 The system splits the fund-level amounts across every folio, applies each investor's tax, expense and reinvestment adjustments from line items already on their commitment, keeps gross and net separate so DPI and TVPI stay correct, produces a personalised notice per payment, tracks which payments are complete and which investors were emailed, and shows the same figures to investors in their portal.
 
 **What can I do with a distribution once it exists?**
-Generate payments, review each investor's gross and net, approve, mark payments complete (singly or all at once), email investors with the approved notice attached, redeem fund units at the prices set on the distribution, recompute adjustments after corrections, run a readiness check, and clone it as the starting point for the next distribution.
+Generate payments, review each investor's gross and net, approve, mark payments complete (singly or all at once), email investors with the approved notice attached, redeem fund units at the prices set on the distribution, recompute adjustments after corrections, run a readiness check, and copy its fee rows into the next distribution.
 
 **What happens if I don't record distributions here?**
 Distributed amounts on commitments and the fund stay at zero, so DPI, TVPI and RVPI are wrong, distribution notices and statements cannot show the pay-out, fund units are never redeemed, and investors see no distribution history in the portal.
@@ -598,7 +624,7 @@ It decides each folio's percentage. **Commitment Percentage** uses the commitmen
 ### What happens when I …
 
 **What happens when I save a new distribution?**
-The distribution appears unapproved on the fund's **Distributions** tab, and any sold investments you picked are tagged with it. Unless the basis is "Upload", a background job creates one payment per commitment in the fund, skipping folios that already have one, applies the adjustments and updates distributed totals on the distribution, commitments and fund. You get an in-app alert when it finishes, and an email listing any failed folios. No investor is notified.
+The distribution appears unapproved on the fund's **Distributions** tab, and any sold investments you picked are tagged with it. Unless the basis is "Upload", a background job creates one payment per commitment in the fund, skipping folios that already have one, applies the adjustments and updates distributed totals on the distribution, commitments and fund. If an exchange rate is missing, no payment is created and you are told which. You get an in-app alert when it finishes. No investor is notified.
 
 **What happens when I edit a distribution?**
 The changes save immediately and no one is notified. Existing payments are not recalculated for new adjustment rows or unit prices; use **Recompute Fees** for adjustments. If you changed the distribution date, a background job re-dates every payment to the new date and then recomputes fees, sending you in-app progress alerts and an error email if any payment fails.
@@ -622,10 +648,10 @@ Every stakeholder (investor) user with approved investor access whose notificati
 The email goes straight away to that investor's recipients, even if it was sent before, and Notification Sent is set. The other conditions still apply: if the payment is not completed, the distribution is unapproved, **Send Notification** is off or the distribution was imported, you get a message listing the reason and nothing is sent. With `skip_doc_gen` Yes on the commitment it is refused outright. Sent emails cannot be recalled.
 
 **What happens when I click Generate Documents?**
-A background job builds one notice per payment from the **Distribution Template** and stores it on the payment's **Documents** tab as a generated, unapproved document. Payments whose folio KYC is not verified, or that already have an approved or signed notice, are skipped and listed in an error email. You get in-app progress alerts; investors receive nothing.
+A background job builds one notice per payment from the **Distribution Template** and stores it on the payment's **Documents** tab as a generated, unapproved document. Payments whose folio KYC is not verified (unless the template allows it), or that already have an approved or signed notice, are skipped and listed in an error email. You get in-app progress alerts; investors receive nothing.
 
 **What happens when I click Redeem Units?**
-A background job creates a negative fund unit entry for each completed payment with a positive face value for redemption whose commitment has a unit type and no units yet on this payment: quantity is face value for redemption (with adjustments) divided by that class's unit price. Units show on the payment's **Units** tab, the commitment's **Units** tab and the fund's **Fund Units** page. Re-running skips payments already redeemed; errors are emailed to you.
+A background job creates a negative fund unit entry for each completed payment with a positive face value for redemption whose commitment has a unit type and no units yet on this payment: quantity is face value for redemption (with adjustments) divided by that class's unit price. Units show on the payment's **Units** tab, the commitment's and the fund's lists of units. Payments already redeemed, or whose class has no price, are skipped; errors are emailed to you.
 
 **What happens when I click Recompute Fees?**
 A background job re-reads the line items behind each adjustment and recalculates income with adjustments, net payable, gross payable and folio amount for every payment, updating the distribution, commitment and fund totals. You get in-app progress alerts and an email listing any failed payments. Investors are not notified, so decide whether completed or notified investors need a corrected notice. See [Refreshing Adjustments After a Change](#refreshing-adjustments-after-a-change).
@@ -640,7 +666,7 @@ The payment is soft-deleted together with any fund units redeemed against it, an
 Each row creates a distribution marked as imported (a duplicate title in the fund is rejected). Payments are generated only when **Generate Payments** is Yes, and created already completed when **Payments Paid** is Yes. Imported distributions never email investors, whatever the **Send Notification** column says, because every send path skips imported distributions.
 
 **What happens if the folio's KYC is not verified?**
-Generate Documents skips that payment with "Investor Kyc not verified", so there is no notice to approve or attach. The payment itself can still be completed and emailed, just without a generated notice. Verify the KYC first (Sidebar → **Stakeholders → View Stakeholders**, open the stakeholder, **KYC** tab), then generate documents again.
+Generate Documents skips that payment with "Investor Kyc not verified", so there is no notice to approve or attach, unless the template has **Generate only when KYC is verified** unticked. The payment itself can still be completed and emailed, just without a generated notice. Verify the KYC first (Sidebar → **Stakeholders → View Stakeholders**, open the stakeholder, **KYC** tab), then generate documents again.
 
 ### Troubleshooting and edge cases
 
@@ -652,6 +678,18 @@ Because the fund has no **Distribution Template**, so no notice is ever made and
 
 **Why did the step bar move back to an earlier task?**
 Something undid earlier work, and the panel names it, for example "Fees were recomputed after the notices were generated". Recompute Fees, a date change or a payment's figures changing make the notices out of date: unapprove them on the Documents screen, then click **Generate Documents** (approved notices are never replaced). Deleting a payment, unticking **Completed** or deleting redeemed units move back the matching task.
+
+**My distribution was saved but has no payments - why?**
+Most often an exchange rate is missing: if any folio is in another currency and there is no rate on or before the distribution date, no payments are created for anyone. The alert and email name the currency and date. Add the rate and the payments appear within about an hour; CapHive checks hourly for 7 days. On an **Upload** distribution you add the payments yourself.
+
+**Why does my distribution say its payments no longer add up?**
+The warning at the top of the page compares the distribution's income, face value for redemption and reinvestment with the sum of its payments. They differ when a figure was changed, or a payment deleted, after the payments were created, because payments keep the amounts they were made with. It names who changed the distribution and when, if that was the cause.
+
+**Redeem Units ran but some investors have no units redeemed - why?**
+The error email gives the reason per payment: the payment is not completed, it has no face value for redemption, the commitment has no unit type, or the distribution has no price for that unit class. Add a missing price with **Edit** on the distribution and run **Actions → Redeem Units** again; payments already redeemed are skipped.
+
+**Can I move a distribution payment to another investor or distribution?**
+No. A payment's commitment and distribution are fixed once it is created. If a payment belongs to the wrong folio, delete it and add it correctly: upload it again on an **Upload** distribution, or ask CapHive support for the payment form on any other.
 
 **Why was my sign-off on the distribution reset?**
 Your sign-off was given before an undo that moved the journey back past your step, so it no longer covers the current figures. You get an email naming the change; sign off again once the earlier tasks are done. An admin can tick **Keep sign-off when moved back** on the approval step to opt it out.
@@ -669,7 +707,7 @@ No. When the background work finishes (payments generated, notices generated, em
 It is hidden, not removed. A journey hides itself a day after its last task passed, so a settled distribution opens on its figures rather than on a finished checklist. Click the green route icon in the breadcrumb bar at the top of the page (next to the heart and the user guide icon) to show the whole journey again, including when each task was done; click it again to put it away. The icon only appears on records whose journey is complete.
 
 **Mark Payments Completed or Send Payment Notifications is missing from the Actions menu - why?**
-Both only appear once the distribution is **approved** and you have update access on the fund; a direct request to complete the payments of an unapproved distribution is refused with "Access Denied". **Redeem Units** only appears when unit prices are set on the distribution, and **Send Notification** on a single payment only appears after that payment is completed.
+Both only appear once the distribution is **approved** and you have update access on the fund (an imported distribution can be completed without approval). A single payment can't be completed before then either. **Redeem Units** only appears when unit prices are set on the distribution, and **Send Notification** on a single payment only appears after that payment is completed.
 
 **I completed the payments but investors got no email - why?**
 Completing never sends email on its own. Choose **Actions → Send Payment Notifications** on the distribution. If some investors still receive nothing, check the error summary: the distribution may be imported, **Send Notification** may be off, the commitment may have `skip_doc_gen` Yes, or the investor may have no approved user subscribed to Distribution notifications.
@@ -678,7 +716,7 @@ Completing never sends email on its own. Choose **Actions → Send Payment Notif
 There is no Unapprove action on a distribution; contact support if it was approved by mistake. A completed payment can be reversed by opening it, clicking **Edit** and un-ticking **Completed**, but an email already sent cannot be recalled, so tell the investor directly.
 
 **Why can't I change the income or basis after saving?**
-The basis, sold investments, income, face value for redemption and reinvestment fields are disabled on the edit form because payments were already split from them. To correct them, delete the distribution and create it again (or **Clone** it, fix the figures and delete the original).
+The basis, sold investments, income, face value for redemption and reinvestment fields are disabled on the edit form because payments were already split from them. To correct them, delete the distribution and create it again. **Actions → Replicate Distribution** first gives you a new form with the same fee rows.
 
 **Can I add a payment for an investor who was missed?**
 Check first: Commitment Percentage and Investable Capital Percentage generate a payment for every commitment in the fund, so a missed folio usually means the commitment was added later or failed (see the error email). Add the missing payment on the new-payment form for that distribution (there is no button for it; ask CapHive support for the form) and pick the investor, folio, income and payment date; this form only saves the income, so load face value for redemption and reinvestment through a payment upload instead.
@@ -723,6 +761,8 @@ Payment upload is only allowed for distributions whose basis is "Upload"; the to
 - [Capital Commitments](capital_commitments_user_guide) - each payment belongs to a commitment, where `skip_doc_gen`, CC addresses and folio currency live.
 - [Capital Calls](capital_calls_user_guide) - the mirror-image flow for drawing money in.
 - [Fund Units](fund_units_user_guide) - units redeemed by **Redeem Units** at the distribution's unit prices.
+- [Managing Loans](managing_loans_user_guide) - distributing the interest a debt fund has collected.
+- [Payout Files](payout_files_user_guide) - one bank file that pays every investor (US).
 - [Portfolio Investments](portfolio_investments_user_guide) - the sold investments whose gain and cost pre-fill income and face value for redemption.
 - [Fund Commitment Notifications](fund_commitment_notifications_user_guide) - ad-hoc emails to commitment holders sent from the same fund **Notifications** tab.
 - [Custom Notifications](custom_notifications_user_guide) - distribution payment email templates, placeholders and attachments.

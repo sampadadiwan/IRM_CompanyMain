@@ -69,7 +69,7 @@ flowchart LR
 
 | Field | Required | Notes |
 |-------|----------|-------|
-| **Valuation Date** | Yes | When this price takes effect. Only one valuation per instrument per date. |
+| **Valuation Date** | Yes | When this price takes effect. Only one valuation of each source (typed, market or purchase cost) per instrument per date. |
 | **Instrument** | Yes | The security this applies to (specific to the company). |
 | **Per Share Value** | Yes | The price per unit. Must be zero or more, stored to high precision. |
 | **Valuation** | No | A total enterprise or equity value — informational, not used directly in FMV. |
@@ -231,7 +231,7 @@ Add extra columns to populate custom fields (e.g. revenue, EBITDA margin). An id
 |------|--------|
 | **Date required** | A valuation can't be saved without a date. |
 | **Price ≥ 0** | Negative prices aren't allowed; zero is valid (e.g. a write-off). |
-| **One per instrument per date** | You can't have two valuations for the same instrument on the same date. |
+| **One per source per date** | An instrument can have one **Manual** (typed or uploaded), one **Market** (price feed) and one **Cost** (from a purchase) valuation on the same date. The fund uses Manual first, then Market, then Cost. |
 | **Instrument required** | Every valuation belongs to a specific instrument. |
 | **Latest drives FMV** | Only the most recent real valuation on or before a date drives FMV; older ones are kept as history. |
 | **Synthetic flag is fixed** | A valuation can't be switched between real and synthetic after it's created, to prevent a scenario record being promoted by accident. |
@@ -284,6 +284,9 @@ Add a custom field named `compute_value_bridge` to the Valuation form and set it
 **What permission do I need?**
 You need update rights on the portfolio company (Stakeholder) to create, edit or delete its valuations; viewing needs only read access to the company. Fund-level read access does not by itself allow adding valuations. Ask your company admin to grant access on the company's **Access Rights** tab.
 
+**How do I value a loan in the fund's portfolio?**
+Open the loan and choose **Actions → Change value**: enter what it is worth, the date and a reason, and an approver decides. At a month or quarter end, use **Enter values** on the loans' **Period close** screen. **New Valuation** works too, but it takes a price per unit and applies at once, without approval. See [Managing Loans](managing_loans_user_guide).
+
 ### Why it matters
 
 **Why should I record valuations in CapHive?**
@@ -298,6 +301,9 @@ Each buy creates an opening valuation at cost, so holdings are valued at cost un
 **Who typically uses valuations?**
 Finance and portfolio teams of the fund manager enter quarterly marks; partners and analysts use the analytics and Value Bridge; LPs see the resulting FMV on their dashboards (they cannot edit valuations).
 
+**Why does the fund use a different price from the one I expected?**
+A fund uses the newest price on or before the date, from the sources it accepts. If several share a date, a typed price comes first, then a market price, then the purchase cost. The holding's page shows the price, its source and its date under **FMV**. See [Market Data](market_data_user_guide) for choosing sources.
+
 ### What happens when I…
 
 **What happens when I save a new valuation?**
@@ -310,7 +316,7 @@ It is stored as history and used for as-of-date views and the Value Bridge, but 
 The price, date, report and custom fields are updated in place. If it is (or becomes) the latest valuation for the instrument, the affected investments are recomputed on save; the change is written to the audit trail. The **Synthetic** flag cannot be changed, and moving the date onto one already used by another valuation of the same instrument is rejected.
 
 **What happens when I delete a valuation?**
-The record is removed permanently and a background job recomputes every investment in that instrument, so FMV falls back to the previous valuation (or to cost if none remains). Stored fund-ratio snapshots are not regenerated automatically. No one is notified.
+The record is removed permanently and a background job recomputes every investment in that instrument, so FMV falls back to the previous valuation (or to the purchase cost if only that remains). Stored fund-ratio snapshots are not regenerated automatically. No one is notified.
 
 **What happens when I tick Synthetic?**
 The record is saved but never treated as the latest valuation, so no FMV, gain, ratio or report changes; it is hidden from the normal Valuations list and appears only in tools that ask for it, such as the Value Bridge dropdowns. See [Synthetic (What-If) Valuations](#synthetic-what-if-valuations).
@@ -319,7 +325,7 @@ The record is saved but never treated as the latest valuation, so no FMV, gain, 
 Rows are processed in a background job; each new row creates a valuation and triggers the same FMV recompute as a manual entry, identical rows are skipped, and rows with an unknown company or instrument are reported as errors on the import's page under [**Imports**](/import_uploads). You get an in-app alert when the import finishes. See [Importing Valuations](#importing-valuations).
 
 **What happens when I record a buy in the fund portfolio?**
-CapHive automatically creates (or overwrites) a valuation for that instrument dated the investment date at the purchase price per share, so every holding has an opening mark. Your later quarterly marks then supersede it.
+CapHive records a **Cost** valuation for that instrument, dated the investment date, at the purchase price per share, so every holding has an opening price. It never replaces a price you typed or a market price for that date. Your later prices then take over.
 
 **What happens when I open the Value Bridge?**
 Nothing is written. The bridge reads the entry and exit valuations you pick, applies the drivers in the configured order, and renders the table and waterfall on screen; switching **Basis** to MOIC only changes the display. See [Using the Value Bridge](#using-the-value-bridge).
@@ -329,6 +335,12 @@ The valuation rules are off by default; if your company admin has enabled them, 
 
 **What happens if I don't add an exchange rate for a foreign-currency instrument?**
 The valuation itself saves (it is in the instrument's currency), but FMV in the fund's currency cannot be converted for that date, so fund-level FMV is wrong or missing until you add the rate under Company menu (house icon, top right) → [**Exchange Rates**](/exchange_rates).
+
+**What happens when I enter a valuation dated in the future?**
+It is saved and waits. The holding keeps its present value, and its page says which price will apply and when. Overnight on that date CapHive works the fair value out again by itself.
+
+**What happens when I change the value of a loan here, on the ordinary valuation form?**
+It applies at once to every fund of your firm that holds the loan, with no reason or approval. What the borrower owes and the interest don't change. To keep a reason and an approval on record, open the loan and use **Change value** instead; the form shows a link to it.
 
 ### Troubleshooting and edge cases
 
@@ -357,7 +369,7 @@ The start and end valuations must be for the **same instrument**; if they differ
 Yes. Use the import spreadsheet with one row per company/instrument/date. Each row creates a valuation and recalculates FMV; identical rows are skipped, so re-importing is safe.
 
 **Why can't I save a second valuation for the same date?**
-Only one valuation per instrument per date is allowed. Edit the existing one instead, or use a different date. See [Rules to Know](#rules-to-know).
+You already typed or uploaded a price for that instrument on that date. Edit the existing one instead, or use a different date. A price recorded by a purchase or by the market feed doesn't block yours, and yours is used first. See [Rules to Know](#rules-to-know).
 
 **Why don't I see synthetic valuations in the list?**
 They are hidden by default from the normal views and only appear in tools that need them, such as the Value Bridge dropdowns. See [Synthetic (What-If) Valuations](#synthetic-what-if-valuations).
@@ -374,6 +386,12 @@ There is no undo button. Re-edit the valuation with the previous figures (the au
 **Do investors (LPs) get notified when I change a valuation?**
 No. Valuation changes send no emails or notifications; LPs simply see the new FMV on their dashboards and in the next reports you publish.
 
+**Why did a loan's price change when nobody added a valuation?**
+CapHive saves a price for a loan when an approver agrees a change of value or closes a period with a new value. A write-off or restructure can set one too. Lending more money keeps the last price you gave. Open the loan's **Credit** tab, or **Period close**, to see which it was.
+
+**How is a loan's fair value worked out?**
+Like any holding: units still held × the latest price for each unit. One unit is ₹100 lent for a loan in rupees, or one unit of the currency otherwise. It starts at what was paid, falls as principal is repaid, and changes when you change its value. Unpaid interest isn't in it.
+
 ## Related Guides
 
 - [Portfolio Investments](portfolio_investments_user_guide) — the buys and sells whose FMV these valuations drive.
@@ -382,3 +400,4 @@ No. Valuation changes send no emails or notifications; LPs simply see the new FM
 - [Fund Ratios](fund_ratios_user_guide) — TVPI, RVPI and IRR figures that depend on FMV.
 - [Portfolio Report Drafts](portfolio_report_drafts_user_guide) — reports that present the valuation history and value bridge.
 - [Investors (Stakeholders)](investors_user_guide) — portfolio companies are Stakeholders with the Portfolio Company category.
+- [Managing Loans](managing_loans_user_guide) — changing a loan's value with a reason and an approval.

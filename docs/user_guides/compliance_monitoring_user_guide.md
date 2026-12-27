@@ -237,6 +237,12 @@ A record-level check (such as "every investment has a signed IC note") only appl
 **What is Getting started, and why did a step reopen?**
 Getting started is the list of eight setup steps on Compliance home, ticked off from your own data. Nothing is stored as done, so if your setup changes — say a new pack needs an input you have not mapped — that step shows as not done again until you fix it.
 
+**Can a compliance check limit loans to one borrower, or how much is overdue?**
+Yes, in your own pack, if your firm has loans. A limit check can read what borrowers owe and what is overdue, and group it by borrower, rating or seniority, for example "No more than 25% of loans to one borrower". Add it with **Describe in words** on a draft version, test it on the fund, then publish.
+
+**Can a check watch the fund's own borrowing, such as a credit line?**
+Yes. A limit check can read the draws recorded on the loans' **Borrowing** screen: how much was drawn, how much is still owed and for how many days. "No borrowing for more than 30 days" is one example. Draws that aren't recorded there can't be seen.
+
 ### Why use compliance monitoring
 
 **Why use compliance monitoring instead of a spreadsheet?**
@@ -285,6 +291,15 @@ The duty is already done, or you do not have **Compliance Edit** (or company adm
 **Why are documents waiting to be read?**
 Reading is off for that document type, the monthly reading cap is reached, or the document was uploaded less than an hour ago. Turn reading on per document type in **Setup**; over the cap, documents wait for next month.
 
+**Why is a check on loans or borrowing refused with "Loans can only be used in a limit check"?**
+Loans and the fund's borrowing can be compared only with a limit. Other kinds of check, such as one that looks at each record or its documents, can't read them. Write it as a limit, for example "at most 25% to one borrower".
+
+**Why does a loan check say "Could not check"?**
+Often a loan or a draw is in another currency and there is no exchange rate to the fund's currency for that date. The result names the missing rate. Add it under Company menu → [**Exchange Rates**](/exchange_rates), then click **Run now** or wait for the night's run.
+
+**Why don't loans open from a check's working?**
+The link to the fund's loans shows only for people who may see loans: your own staff with access to the fund, never investors or advisors. The figures in the check stay visible to anyone who can see the result.
+
 ## Related Guides
 
 - [Fund ratios](fund_ratios_user_guide) — the fund page tabs, next to which the Compliance tab sits.
@@ -292,3 +307,4 @@ Reading is off for that document type, the monthly reading cap is reached, or th
 - [E-signing](esigning_user_guide) — e-signed documents count as signed automatically.
 - [Approvals](approvals_user_guide) — other approval flows in CapHive.
 - [AI features](ai_features_user_guide) — how AI is used and controlled across CapHive.
+- [Managing Loans](managing_loans_user_guide) — the loans and borrowing a limit check can read.

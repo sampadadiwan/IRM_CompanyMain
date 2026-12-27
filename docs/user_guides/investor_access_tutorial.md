@@ -258,7 +258,7 @@ Sidebar → [**Stakeholders → All Stakeholder Access**](/investor_accesses) li
 Sidebar → [**Funds → Funds**](/funds), open the fund, click the **Access** tab, then **Grant Access**. The same **Grant Access** button appears on the **Access Rights** tab of a document or folder. See [Step 2: Sharing Content](#3-step-2-sharing-content-access-rights).
 
 **Where do I see what a particular stakeholder has been given access to?**
-Open the stakeholder and click the **Access Rights** tab (shown if you can edit the stakeholder). Company admins see two sub-tabs: **Employee Access** (which of your employees may work on this stakeholder) and **Investor Access** (the funds, documents and other items shared with this stakeholder, including deleted grants).
+Open the stakeholder and click **Manage** (**Access** on a portfolio company; shown if you can edit the stakeholder). Company admins see two tabs under it: **Employee Access** (which of your employees may work on this stakeholder) and **Investor Access** (the funds, documents and other items shared with this stakeholder, including deleted grants).
 
 **How do I switch the Users tab between cards, rows and a table?**
 Open the stakeholder → **Users** tab and click one of the three buttons next to the guide icon: **Cards** (the default), **Rows** (one full-width row per person) or **Grid** (the table with search and paging). See [Cards, Rows or Grid](#cards-rows-or-grid).
@@ -374,7 +374,7 @@ Check three things: the person's row on the stakeholder's **Users** tab shows **
 When you click **Grant Access**, choose **All Stakeholders of Specific Category** and select the category (for example `LP`) in **Select Stakeholder Category**. Every approved user of every stakeholder in that category gets access, including stakeholders added to the category later.
 
 **Can I see what the investor sees?**
-There is no "View As" button for fund-manager users. CapHive support staff can log in as a client user only through an enabled support mapping that whitelists them. To verify a share yourself, check the stakeholder's **Access Rights → Investor Access** sub-tab and the fund page **Actions → Stakeholders → Show Email List**.
+There is no "View As" button for fund-manager users. CapHive support staff can log in as a client user only through an enabled support mapping that whitelists them. To verify a share yourself, check the stakeholder's **Manage → Investor Access** tab and the fund page **Actions → Stakeholders → Show Email List**.
 
 **What if a person works for multiple investor firms?**
 A regular investor login belongs to one investor entity, so adding an existing user under a stakeholder of a different firm fails with "cannot be given access. Belongs to …". People who act for several investors should be set up as investor advisors; they then pick which investor they are acting for from the persona dropdown in the top bar. See the [Investor Advisor guide](investor_advisor_user_guide).
@@ -392,7 +392,7 @@ The **New Users** form refuses users who hold the Investor Advisor role. Add adv
 Those pages are restricted to company admins, even though the sidebar links are visible to everyone with the Stakeholders menu. Work from each stakeholder's **Users** tab instead, or ask a company admin for the role.
 
 **The Approve, Edit or Delete buttons are missing on the Users tab.**
-They only appear if you can update that stakeholder. Ask a company admin to give you *Investor Update* on your user, or to add you on the stakeholder's **Access Rights → Employee Access** sub-tab.
+They only appear if you can update that stakeholder. Ask a company admin to give you *Investor Update* on your user, or to add you on the stakeholder's **Manage → Employee Access** tab.
 
 **A contact says they stopped receiving capital call emails after I tagged them.**
 Once any topics are added to a contact's **Notification Topics** field, they only receive emails for those topics. If you tagged them with `KYC` but not `CapitalCall`, add `CapitalCall` or clear the field so they receive everything again. Also check **Email Enabled** is ticked on their row.

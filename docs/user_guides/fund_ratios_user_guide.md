@@ -346,8 +346,24 @@ The **pivot view** lays ratios out as a grid of period against ratio, making tre
 
 ## Frequently Asked Questions
 
+### Navigation and getting there
+
 **Where do I find a fund's ratios in CapHive?**
 Sidebar → [**Funds → Funds**](/funds), open the fund, then click the **Ratios** tab; it shows the fund-level rows. The **Actions** dropdown on the tab switches the view with **Filter: Folios**, **Filter: Portfolio Company**, **Filter: Instrument**, **Filter: Fund Only** and **Filter: Cross-Portfolio Only**. The same list without a fund filter is the [list of all ratios](/fund_ratios). See [Finding and Filtering Ratios](#finding-and-filtering-ratios).
+
+**Where are the bulk actions for fund ratios?**
+On a fund's ratios list, once a filter is applied, a **Bulk Actions** dropdown with **Delete** appears next to **Analytics**. Get there from the fund's **Ratios** tab via **Actions → Filter: …**, or with the **Filter** card and a fund selected. See [Bulk Actions on the Ratios List](#bulk-actions-on-the-ratios-list).
+
+**What permission do I need?**
+Any employee with read access to the fund (fund **Access** tab) can view ratios; the **Compute Ratios** button and cross-fund buttons require update rights on the fund, and delete/import require create rights. Investor logins see a fund's ratios only when **Fund ratios** is switched on under **What LPs see** on **Actions → Edit Fund**.
+
+**What are the loan ratios, and where do I find them?**
+For a fund that lends, **Compute Ratios** adds ratios such as **Average coupon**, **Running yield**, **Collection efficiency**, **At risk 90+ days**, **Loss rate** and **Largest borrower**. They sit on the fund's **Ratios** tab with the label **Loan ratio**. Open one to see **How it's worked out** and the loans behind it. See [Managing Loans](managing_loans_user_guide#loan-ratios).
+
+**Who can see loan ratios?**
+Only your own staff who can see the fund. Investors, advisors and relationship managers never see them, even when **Fund ratios** is on under **What LPs see**, because the working names borrowers who are late. They are also left out of investor statements and letters.
+
+### Creating, updating and managing ratios
 
 **How do I generate (compute) ratios for a fund?**
 On the fund's **Ratios** tab click **Compute Ratios**; confirm the prompt and the generate form opens on its **Fund** tab. Set the **End Date**, optionally tick **Generate For Each Folio** and **Return Cash Flows**, and press **Generate**. See [Generating Fund Ratios](#generating-fund-ratios).
@@ -361,20 +377,19 @@ Computed ratios cannot be edited; the **Edit** button on a ratio's page appears 
 **How do I delete ratios?**
 Open the row and click **Delete**, or apply a filter on one fund's ratios list and use **Bulk Actions → Delete** to remove every row matching the filter, across all pages. Both need create rights on the fund. There is no undo on screen, but a computed set can always be regenerated for the same end date.
 
-**Where are the bulk actions for fund ratios?**
-On a fund's ratios list, once a filter is applied, a **Bulk Actions** dropdown with **Delete** appears next to **Analytics**. Get there from the fund's **Ratios** tab via **Actions → Filter: …**, or with the **Filter** card and a fund selected. See [Bulk Actions on the Ratios List](#bulk-actions-on-the-ratios-list).
-
-**Why don't I see the Bulk Actions button on the fund ratios list?**
-The fund ratios **Bulk Actions** dropdown needs three things: the list is for one fund (not **All Funds**), a filter is applied, and you are logged in as a company user rather than an investor. The plain **Ratios** tab has no filter applied, so pick an **Actions → Filter: …** item first.
-
 **How do I delete many fund ratios at once with bulk actions?**
 Open the fund's ratios list, narrow it with the **Filter** card (for example by end date or name) or an **Actions → Filter: …** item, then choose **Bulk Actions → Delete** and confirm. Every matching ratio for that fund that you have create rights on is deleted in the background.
 
 **How do I import ratios from a spreadsheet, and export them?**
 On the Ratios tab open **Actions → Upload** (an Import Upload of type FundRatio with a sample file on the next screen) or **Actions → Download** for an Excel export of the current filter. Uploads are tracked under Company menu → [**Imports**](/import_uploads). See [Importing Ratios](#importing-ratios).
 
-**What permission do I need?**
-Any employee with read access to the fund (fund **Access** tab) can view ratios; the **Compute Ratios** button and cross-fund buttons require update rights on the fund, and delete/import require create rights. Investor logins see a fund's ratios only when **Fund ratios** is switched on under **What LPs see** on **Actions → Edit Fund**.
+**How do I generate ratios for one investor without redoing the whole fund?**
+Generate at the fund level with **Generate For Each Folio** ticked; this produces both fund and per-investor figures in one pass. There is no per-folio button, and a fund-level rerun for the same date is harmless because it simply replaces the earlier rows.
+
+**How do I compare Q1 vs Q2 for a fund?**
+Generate ratios at both dates, then filter by fund and read the rows by end date, or open the pivot view by adding `pivot=true` to the ratios page address (e.g. the [pivot view of all ratios](/fund_ratios?pivot=true), quarterly by default; add `&group_by_period=month` for months); there is no button for it. The **Analytics** button on the Ratios tab charts the trend. See [Tracking Trends with the Pivot View](#tracking-trends-with-the-pivot-view).
+
+### Why use fund ratios
 
 **Why should I compute ratios rather than track performance in a spreadsheet?**
 Because the figures are built from the same calls, distributions, valuations and account entries the platform already holds, dated to the day, and stored as records: every LP statement, dashboard widget, Fund Assistant answer and LP-portal page reads the same number. Regenerating for a new date gives a history you can compare, and ratio formulas and tracking-currency variants are applied consistently across funds.
@@ -384,6 +399,8 @@ Show them on the Ratios tab and its **Analytics** panel, publish them to investo
 
 **Who typically uses fund ratios?**
 Fund finance and fund administration teams generate and check them at each period end, fund managers and IR use them for reporting and board packs, and investors read their own folio-level ratios on the LP portal when the fund is set to show them.
+
+### What happens when I …
 
 **What happens if I never compute ratios?**
 The Ratios tab, the LP-portal ratios section, the ratio dashboard widgets and any statement fields that pull ratios stay empty or show the last computed date, and cross-fund reports for the entity have nothing to combine for that fund. Nothing else in the fund (calls, distributions, allocations) depends on ratios existing.
@@ -404,10 +421,12 @@ Each spreadsheet row creates a ratio (or, with **Update Only** = yes, updates th
 The rows disappear from the lists with any attached cash-flow document, each deletion is written to the audit trail, and a bulk delete runs in the background, sending you an in-app alert per row, a final "Delete completed for N records" alert and an email listing any rows skipped or failed. No one else is notified; account entries, valuations and formulas are untouched, the latest flag is not recalculated, and there is no undo on screen.
 
 **What happens if data is missing when I generate?**
-A missing exchange rate for a tracking-currency or cross-fund conversion makes the job fail with a red in-app alert (and for a fund-level run the old rows for that date are already gone, so fix the rate and rerun). Missing FMV, `Cash in Hand` or `Net Current Assets` entries do not fail the run: they count as zero, so RVPI, TVPI and both IRRs are understated.
+A missing exchange rate for a tracking-currency or cross-fund conversion makes the job fail with a red in-app alert (and for a fund-level run the old rows for that date are already gone, so fix the rate and rerun). A holding with no price on or before the end date also stops it, with "No valuation found for …" naming the company, so add a valuation and rerun. Missing `Cash In Hand` or `Net Current Assets` entries do not stop the run: they count as zero, so RVPI, TVPI and XIRR can be too low.
 
-**How do I generate ratios for one investor without redoing the whole fund?**
-Generate at the fund level with **Generate For Each Folio** ticked; this produces both fund and per-investor figures in one pass. There is no per-folio button, and a fund-level rerun for the same date is harmless because it simply replaces the earlier rows.
+### Troubleshooting and edge cases
+
+**Why don't I see the Bulk Actions button on the fund ratios list?**
+The fund ratios **Bulk Actions** dropdown needs three things: the list is for one fund (not **All Funds**), a filter is applied, and you are logged in as a company user rather than an investor. The plain **Ratios** tab has no filter applied, so pick an **Actions → Filter: …** item first.
 
 **Why does XIRR differ from my own spreadsheet?**
 Check whether ratio formulas are adjusting the cash flows (**Actions → Account Entries → Ratio Formulas** on the fund page), confirm the end date matches, and regenerate with **Return Cash Flows** ticked to get the exact dated cash flows as a document on the ratio. See [Auditing a Result (Cash Flow Documents)](#auditing-a-result-cash-flow-documents).
@@ -421,11 +440,8 @@ Your entity's base currency; each fund's components are converted at the exchang
 **Can different funds have different XIRR adjustments?**
 Yes. Ratio formulas are fund-specific, and in a cross-fund run each fund's own formulas are applied before its figures are combined.
 
-**IRR shows 0% even though we've invested. Why?**
-XIRR can't be computed when every cash flow points the same way (e.g. only money out, with no distributions and no ending value). Once a valuation exists so the company has an FMV, the ending value is included and IRR computes correctly.
-
-**How do I compare Q1 vs Q2 for a fund?**
-Generate ratios at both dates, then filter by fund and read the rows by end date, or open the pivot view by adding `pivot=true` to the ratios page address (e.g. the [pivot view of all ratios](/fund_ratios?pivot=true), quarterly by default; add `&group_by_period=month` for months); there is no button for it. The **Analytics** button on the Ratios tab charts the trend. See [Tracking Trends with the Pivot View](#tracking-trends-with-the-pivot-view).
+**Why does XIRR or IRR say "Not defined"?**
+Up to that date the money goes only one way, for example paid in with nothing back and no value yet, or there are no cash flows at all. No rate of return exists for that, so CapHive says so instead of showing 0%. Add a valuation or record the distributions, then run **Compute Ratios** again. A ratio computed before this change can still show 0% until you do.
 
 **What does "latest" mean on a ratio?**
 It flags the most recent figure for each ratio so you can show only the current snapshot rather than the full history; it is refreshed after every generation and import.
@@ -448,6 +464,21 @@ Yes. Fund ratio **Bulk Actions → Delete** covers every ratio for the selected 
 **Can I undo a computation?**
 Not directly: a run deletes the previous rows for that fund and end date before writing new ones. If the new figures are wrong, fix the data and regenerate; if you need the old figures back, restore them from an earlier Excel **Download**.
 
+**Why does a loan ratio say "Can't be calculated" or "n/a"?**
+**Can't be calculated** means a figure is missing, usually a loan's value or an exchange rate; open the ratio, and it names the loan and the fix. **n/a** means there is nothing to measure, such as **Average spread** when no loan has a floating rate. The other ratios are still worked out.
+
+**Can I edit, import or relabel a loan ratio?**
+No. CapHive works them out from the loans, so an uploaded row that would change one, or that uses the label **Loan ratio**, is refused. Correct the loan's receipts, terms or value and run **Compute Ratios** again.
+
+**Is loan interest that hasn't been paid yet included in TVPI, RVPI and XIRR?**
+Only up to the last closed loan period on or before the end date. Closing a period on the loans' **Period close** screen adds its interest receivable to the fund's remaining value, less what has been received since. Without a closed period it isn't counted at all.
+
+**Which payments do XIRR, TVPI, DPI and RVPI count?**
+For the fund, **XIRR** counts every remittance and distribution payment by its payment date, verified or completed or not. **TVPI**, **DPI** and **RVPI** count only verified remittances and completed distribution payments. An investor's own TVPI and DPI use distributions net of tax, expenses and reinvestment, and carry a **net** badge.
+
+**Why does Compute Ratios warn that no investor has a Portfolio FMV, Cash In Hand or Net Current Assets entry?**
+Investor ratios read their share of the fund's value from account entries with exactly those names. Without them, investor RVPI, TVPI and XIRR count no value from that item. The warning lists similar names it found in the fund. Allocate the entries under the right name, or add a ratio formula, then compute.
+
 ## Related Guides
 
 - [Carry & Performance Metrics](carry_computations_user_guide) — how Estimated Carry turns Gross IRR into Net IRR.
@@ -457,3 +488,4 @@ Not directly: a run deletes the previous rows for that fund and end date before 
 - [Capital Calls](capital_calls_user_guide) and [Capital Distributions](capital_distributions_user_guide) — the cash flows on each side of the ratios.
 - [Tracking Currency](tracking_currency_guide) — the second-currency variants and the exchange rates they need.
 - [Dashboard Widgets](dashboard_widgets_user_guide) — charting ratios on dashboards.
+- [Managing Loans](managing_loans_user_guide) — the loan ratios, and the loans behind them.

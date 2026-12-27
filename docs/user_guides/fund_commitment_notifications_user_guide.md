@@ -2,7 +2,7 @@
 
 Custom notifications let you send a bespoke email to some or all of your fund's commitment holders — with optional commitment-specific document attachments — without touching any code. This guide covers how to set up a notification template, how to send it to everyone or to a targeted subset, and how to attach per-investor documents automatically.
 
-> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Notifications** tab → [**New Notification → New Fund Notification**](/custom_notifications/new). Open the saved notification and click **Send Notification** to email some or all commitment holders. Creating needs create access on the fund; sending needs update access on the fund (company admins have both).
+> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Manage ▾ → Notifications** tab → [**New Notification → New Fund Notification**](/custom_notifications/new). Open the saved notification and click **Send Notification** to email some or all commitment holders. Creating needs create access on the fund; sending needs update access on the fund (company admins have both).
 
 ---
 
@@ -429,10 +429,10 @@ If a commitment has no notification users (no approved, email-enabled InvestorAc
 ### Navigation and getting there
 
 **Where do I find a fund's notifications?**
-Sidebar → [**Funds → Funds**](/funds), open the fund and click the **Notifications** tab on the fund page. It lists every custom notification template owned by the fund (ad-hoc, call and distribution templates) with its email type and subject; click one to open it.
+Sidebar → [**Funds → Funds**](/funds), open the fund and choose **Manage ▾ → Notifications**. It lists every custom notification template owned by the fund (ad-hoc, call and distribution templates) with its email type and subject; click one to open it.
 
 **How do I open the page to create a fund notification?**
-On the fund's **Notifications** tab click **New Notification** and choose **New Fund Notification**. (**New Call Notification** and **New Distribution Notification** in the same menu create default templates for call and distribution emails, which are covered in the Capital Calls and Capital Distributions guides.) See [Step 1 — Create a Custom Notification](#step-1--create-a-custom-notification).
+On the fund's **Manage ▾ → Notifications** tab click **New Notification** and choose **New Fund Notification**. (**New Call Notification** and **New Distribution Notification** in the same menu create default templates for call and distribution emails, which are covered in the Capital Calls and Capital Distributions guides.) See [Step 1 — Create a Custom Notification](#step-1--create-a-custom-notification).
 
 **Where is the Send Notification button?**
 On the notification's own page, next to **Edit**, **Preview** and **Delete**. Clicking it opens a **Send Notification** pop-up with the recipient picker and a final **Send Notification** button. See [Step 4 — Send the Notification](#step-4--send-the-notification).
@@ -443,16 +443,19 @@ Open the notification and click **Preview** (it renders for the fund's first com
 **Where do I check who will receive the email?**
 Click **View Who Gets Notified** inside the Send Notification pop-up, or use the fund page's **Actions → Stakeholders → Show Email List**. Both open the list of investor contacts for the fund.
 
+**How do I choose which of an investor's contacts get fund notices, for example not the accountant?**
+Set **Notification Topics** on each contact's Stakeholder User record. An **Adhoc fund notification** goes only to contacts with **Commitment** in their topics, or with no topics at all. A contact set to, say, **CapitalCall** only is left out. An **Adhoc kyc notification** ignores topics and goes to every approved contact. **View Who Gets Notified** shows the result.
+
 ### Creating, updating and managing notifications
 
 **How do I create a fund notification?**
-Fund → **Notifications** tab → **New Notification → New Fund Notification**. Pick **For Notification** (**Adhoc fund notification** for one email per commitment, **Adhoc kyc notification** for one per investor KYC), enter **Subject** and **Body** (use the placeholder picker for tokens like `{{investor_name}}`), optionally **Tag**, **WhatsApp**, **Attachment names**, **Only attach the latest match** and **Attachment mandatory**, keep **Template enabled** on, and **Save**.
+Fund → **Manage ▾ → Notifications** tab → **New Notification → New Fund Notification**. Pick **For Notification** (**Adhoc fund notification** for one email per commitment, **Adhoc kyc notification** for one per investor KYC), enter **Subject** and **Body** (use the placeholder picker for tokens like `{{investor_name}}`), optionally **Tag**, **WhatsApp**, **Attachment names**, **Only attach the latest match** and **Attachment mandatory**, keep **Template enabled** on, and **Save**.
 
 **How do I edit a notification?**
 Open it and click **Edit**. Saving updates the same template in place; the next send uses the new wording. Templates marked **Dynamic Template** (ERB) can only be edited by CapHive support.
 
 **How do I delete a notification?**
-Open it and click **Delete**, then confirm. The template disappears from the fund's **Notifications** tab and can no longer be sent or previewed; emails already sent are not recalled. A deleted template can be restored from [deleted notifications](/custom_notifications/show_deleted).
+Open it and click **Delete**, then confirm. The template disappears from the fund's **Manage ▾ → Notifications** tab and can no longer be sent or previewed; emails already sent are not recalled. A deleted template can be restored from [deleted notifications](/custom_notifications/show_deleted).
 
 **How do I stop a notification from being used without deleting it?**
 Edit it and switch off **Template enabled**. The **Send Notification** button and the commitment **Preview Adhoc Fund Notification** entry disappear until you switch it back on.
@@ -478,7 +481,7 @@ Send ad-hoc announcements, quarterly letters, statements, K-1s or compliance req
 Investors with no approved, email-enabled contact silently receive nothing, and no error is raised. Check **View Who Gets Notified** before sending and fix access under the stakeholder's access records first.
 
 **How is a fund Adhoc kyc notification different from a Custom KYC Notification (KYC email template)?**
-An **Adhoc kyc notification** belongs to one fund: you write it on the fund's **Notifications** tab and send it yourself with **Send Notification**, one email per investor KYC linked to that fund. A **Custom KYC Notification** is company-wide, created from [**Funds → KYCs**](/investor_kycs) → **New KYC**, and replaces the wording of the automatic KYC emails such as KYC required and KYC reminders. See [Custom Notifications](custom_notifications_user_guide).
+An **Adhoc kyc notification** belongs to one fund: you write it on the fund's **Manage ▾ → Notifications** tab and send it yourself with **Send Notification**, one email per investor KYC linked to that fund. A **Custom KYC Notification** is company-wide, created from [**Funds → KYCs**](/investor_kycs) → **New KYC**, and replaces the wording of the automatic KYC emails such as KYC required and KYC reminders. See [Custom Notifications](custom_notifications_user_guide).
 
 **Where do I see all custom notifications (email templates) across funds and KYCs?**
 Profile menu → **My Inbox** → **Custom Notifications** lists every custom notification template in your company, with its type and owner, and opens for Company Admins. A fund's own templates are on its **Notifications** tab. See [Custom Notifications](custom_notifications_user_guide) for every kind of template and where each is created.
@@ -518,7 +521,7 @@ Every email is redirected to the entity's sandbox email addresses instead of rea
 Yes. Editing changes the template in place; emails already sent are unaffected and the next send uses the new text. If you want to keep the old wording, create a new notification instead.
 
 **The Send Notification button is not visible - why?**
-It only appears when the notification is **Template enabled**, it belongs to a fund (created from the fund's **Notifications** tab, not a call or distribution), and you have update access on that fund. Company admins always have update access.
+It only appears when the notification is **Template enabled**, it belongs to a fund (created from the fund's **Manage ▾ → Notifications** tab, not a call or distribution), and you have update access on that fund. Company admins always have update access.
 
 **What if a commitment has no document matching my Attachment names?**
 That attachment is silently skipped for that commitment. The email is still sent - just without that particular file - unless **Attachment mandatory** is on, in which case that recipient is skipped and reported to you.
@@ -563,7 +566,7 @@ No email is sent, for anyone, until the body actually has text. This can happen 
 No. The **Dynamic Template** switch is only shown to CapHive support, and ERB templates can only be edited by support. Use the placeholder picker's `{{...}}` tokens instead, or ask support to set up an ERB template. See [Dynamic (ERB) Templates](#dynamic-erb-templates).
 
 **An investor's contact got no email - why?**
-Their investor access may not be approved, may have email switched off, or the user may not have access to that commitment. Check **View Who Gets Notified**, then open the stakeholder and fix the access record before sending again to that investor only.
+Their investor access may not be approved, may have email switched off, may have **Notification Topics** set without **Commitment**, or the user may not have access to that commitment. Check **View Who Gets Notified**, then open the stakeholder and fix the access record before sending again to that investor only.
 
 ---
 

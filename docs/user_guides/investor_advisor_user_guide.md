@@ -16,9 +16,10 @@ This guide explains what an advisor is, how to set one up, and exactly what they
 4. [What an Advisor Can Do](#what-an-advisor-can-do)
 5. [Notifications for Advisors](#notifications-for-advisors)
 6. [KYCs and KYC Emails for Advisors](#kycs-and-kyc-emails-for-advisors)
-7. [What an Advisor Cannot Do](#what-an-advisor-cannot-do)
-8. [Frequently Asked Questions](#frequently-asked-questions)
-9. [Related Guides](#related-guides)
+7. [Letting an Advisor Onboard LPs into Your Fund](#letting-an-advisor-onboard-lps-into-your-fund)
+8. [What an Advisor Cannot Do](#what-an-advisor-cannot-do)
+9. [Frequently Asked Questions](#frequently-asked-questions)
+10. [Related Guides](#related-guides)
 
 ---
 
@@ -125,7 +126,8 @@ An advisor's notifications do not depend on which persona they are in when you p
 
 - **Topics:** their **Notification Topics** on the stakeholder user row still apply. A row tagged only *KYC* does not get capital call notices.
 - **Email:** sent unless that row has **Email enabled** turned off. An opt-out on their own firm's row is respected, even when they also advise your organisation.
-- **Links:** a link in a notice opens the page in whatever persona they are in. If that persona can't see it, they get the message with a **Switch to …** button described in [How Advisor Access Works](#how-advisor-access-works).
+- **KYC email links:** opening a client's KYC from its email link switches the advisor into that client by itself, with the message "You are now working as the advisor for <client>." The link to a KYC of their own firm switches them to **Self**.
+- **Other links:** a link in any other notice opens the page in whatever persona they are in. If that persona can't see it, they get the message with a **Switch to …** button described in [How Advisor Access Works](#how-advisor-access-works).
 
 **Advisors for your organisation are part of your team for internal emails.** An advisor whose record under Company menu → **Advisors** has the *employee*, *approver* or *company admin* role is offered with your employees as a task assignee and a workflow actor or owner, and gets your internal emails wherever they are working:
 
@@ -145,7 +147,7 @@ An advisor's notifications do not depend on which persona they are in when you p
 
 ## KYCs and KYC Emails for Advisors
 
-An advisor sees your KYCs, and gets your **KYC Submitted**, **KYC Updated** and **Updates Requested** emails, under the same rule as your employees — but judged by their **advisor grant** on your organisation (Company menu → **Advisors** → the advisor → **Edit**), not by their own login. It does not matter which company they are switched into at the time: an advisor working in another client's account, or back in their own firm, still gets your KYC emails.
+An advisor sees your KYCs, and gets your **KYC Submitted** and **KYC Updated** emails, under the same rule as your employees (**KYC Change Requested** goes only to those who can re-open the KYC) — but judged by their **advisor grant** on your organisation (Company menu → **Advisors** → the advisor → **Edit**), not by their own login. It does not matter which company they are switched into at the time: an advisor working in another client's account, or back in their own firm, still gets your KYC emails.
 
 An advisor sees a KYC, and gets its emails, when the grant has **Enable Kycs** on, its **Allowed Roles** include *employee* or *company_admin*, and at least one of these is true: the roles include *company_admin*; the grant has **Investor Kyc Read** or **Investor Kyc Update**; the advisor has access to a fund the KYC is committed to (the fund's **Access** tab → **Grant Access** → **Select Fund Advisor**). A KYC with no commitment yet has no fund to check, so fund access alone never reveals it — the grant needs *company_admin*, **Investor Kyc Read** or **Investor Kyc Update**.
 
@@ -166,6 +168,24 @@ flowchart LR
     R -- passes --> Y["Sees the KYC<br/>Gets the KYC emails"]
     R -- fails --> N["No access, no KYC emails"]
 ```
+
+---
+
+## Letting an Advisor Onboard LPs into Your Fund
+
+An advisor from another firm, such as a distributor, can onboard their own clients into one of your funds and see nothing else of it.
+
+| Step | Who | What to do |
+|---|---|---|
+| 1 | Your team (anyone who can edit the fund) | Open the fund → **Actions → Stakeholders → Onboarding Partners** |
+| 2 | Your team | Enter the **Advisor's email** and click **Give Onboard**. They must already have an advisor login in their own firm |
+| 3 | The advisor | Open **Onboard LPs** in their sidebar. Your fund is listed there |
+| 4 | The advisor | Click **Onboard one LP** for the wizard, or **Upload a sheet** for many. The sheet goes into that fund only |
+
+- The advisor becomes the investor advisor of each LP they onboard, and sees only the LPs they advise.
+- They can't add to a stakeholder you already have, and every row of their sheet needs an **Import Ref**.
+- **Remove Onboard** on the same page stops them at once. The LPs they already onboarded stay as they are.
+- Giving and removing are both recorded in [Security Events](security_events_user_guide).
 
 ---
 
@@ -195,6 +215,9 @@ Company menu (the **house icon** at the top right, tooltip "Company menu") → [
 
 **Where do I bulk-load advisors for a fund?**
 Open the fund and use **Import → Import Investor Advisors**, which opens the import form (import type **InvestorAdvisor**) with a sample sheet. The **Import** button shows only if you can edit the fund.
+
+**Where does an advisor onboard their own clients (LPs) into our fund?**
+In their own sidebar, under **Onboard LPs**. It lists each fund that has given them the Onboard permission, with **Onboard one LP** and **Upload a sheet**. If the menu is missing, no fund has given it to them yet.
 
 **Where can I see which funds an advisor can access for an investor?**
 Open the stakeholder → **Users** tab; advisors are marked **Investor Advisor** in the type column. A company admin can click the advisor's name to open their contact page, whose **Fund Access** tab lists the funds granted to them as an investor advisor.
@@ -246,6 +269,12 @@ Repeat **Actions → Add Investor Advisor** from that fund's commitment with the
 **How do I add an advisor to my own entity from the Advisors page?**
 Company menu → [**Advisors**](/investor_advisors) → **New Fund Advisor**, enter the **Email** of a user who already has the Investor Advisor role, choose their **Permissions**, **Extended Permissions** and **Allowed Roles**, and **Save**. This form cannot create a new advisor login; use the commitment flow or the import for new people.
 
+**How do I let an outside advisor or distributor onboard LPs into my fund?**
+Open the fund → **Actions → Stakeholders → Onboarding Partners**, enter the **Advisor's email** and click **Give Onboard**. You need permission to edit the fund. It covers that fund only, so repeat it for each fund. See [Letting an Advisor Onboard LPs into Your Fund](#letting-an-advisor-onboard-lps-into-your-fund).
+
+**How do I stop an outside advisor from onboarding LPs?**
+On the fund's **Actions → Stakeholders → Onboarding Partners** page, click **Remove Onboard** on their row. It takes effect at once. LPs they already onboarded, with their KYCs and commitments, stay, and the advisor keeps advising them until you remove that access separately.
+
 **How do I change what an advisor can do?**
 For advisor records in your own entity: Company menu → **Advisors** → **Show** on the advisor → **Edit**. Adjust **Permissions**, **Extended Permissions** (for example *Investor Kyc Read*) and **Allowed Roles** (the roles they take on when switched in), then **Save**. The **Email** can't be changed on an existing record. Only company admins can grant the `company_admin` role to an advisor.
 
@@ -269,6 +298,9 @@ Each advisor has their own login and audit trail, sees only the funds you grant,
 **What does an advisor let an investor do?**
 A wealth manager, family office or consultant can follow the investor's commitments, calls, distributions, documents and KYC in the portal, and receive the same notifications for the funds they are granted, while working across several clients from one login.
 
+**Why give an advisor Onboard instead of making them an advisor of our company?**
+Onboard lets them bring in their own clients and see only those clients. An advisor of your company works like one of your team and can see whatever you give them access to, including other investors. Use Onboard for distributors and wealth managers who should not see your other LPs.
+
 **Who typically uses this?**
 Fund operations or IR teams add advisors when an LP asks for their wealth manager or family office to be given access. The advisor then uses the persona dropdown to move between their clients.
 
@@ -284,7 +316,7 @@ One access entry per ticked fund is created in your company, naming the advisor,
 No. Their access has to be recorded for the investor they act for, not for your company, and they also need to be a Stakeholder User of that investor. **Actions → Add Investor Advisor** on the investor's commitment in each fund does all of that.
 
 **Does an advisor get our KYC emails while switched into another company?**
-Yes. The **KYC Submitted**, **KYC Updated** and **Updates Requested** emails follow the advisor's grant on your organisation, not the company they are in. If the grant can see the KYC, the email reaches them whether they are in your organisation, another client's or their own firm. See [KYCs and KYC Emails for Advisors](#kycs-and-kyc-emails-for-advisors).
+Yes. The **KYC Submitted**, **KYC Updated** and **KYC Change Requested** emails follow the advisor's grant on your organisation, not the company they are in. If the grant can see the KYC, the email reaches them whether they are in your organisation, another client's or their own firm. See [KYCs and KYC Emails for Advisors](#kycs-and-kyc-emails-for-advisors).
 
 **What happens when I turn on Investor Kyc Read on an advisor's grant?**
 The advisor sees every KYC in your organisation and gets the KYC emails for all of them, whatever the fund and wherever they are switched in. **Investor Kyc Update** does the same and also lets them edit those KYCs while switched into your organisation. Turn the toggle off to limit them to the funds on their **Access** tabs again.
@@ -300,6 +332,12 @@ Once switched into the investor, they see that investor's commitments, calls, di
 
 **What happens when an advisor switches persona?**
 Their account temporarily moves to the chosen client's entity and their roles are replaced by that advisor record's **Allowed Roles**. Choosing **Self** restores their own firm and the roles set on their advisor account. They return to the page they were on, which the new persona may not be able to show.
+
+**What happens when an advisor with several clients clicks a KYC email link?**
+CapHive switches them into the client the KYC belongs to and opens it, with the message "You are now working as the advisor for <client>." They don't have to pick the client first. If the KYC is their own firm's, they are switched to **Self**. If they no longer advise that client, nothing is switched and the page is refused.
+
+**What happens when an outside advisor onboards an LP into our fund?**
+The stakeholder, KYC and commitment are created in your company, as if your team had used the wizard, and the advisor is added as that LP's investor advisor. You see the LP on your lists as usual. The advisor sees that LP, not your other investors.
 
 **What happens when an advisor record is deleted from the Advisors page?**
 If the advisor is switched into that client at the time, they are moved back to their own firm first. Every access right they hold in that entity is then removed and their Stakeholder User rows on its investors are deleted, so they lose the client from their persona list and its notifications. Their login and own firm are untouched, and no one is notified.
@@ -322,7 +360,7 @@ CapHive switches them into that persona and reopens the page they were trying to
 ### Troubleshooting and edge cases
 
 **Why can't an advisor open a link from our email?**
-Links open in the persona the advisor is in. If it is the wrong one, they see Access Denied with the persona to use, and a **Switch to …** button when the page belongs to someone they advise. Clicking the link never switches persona by itself.
+A link to a client's KYC switches the advisor into that client by itself. Any other link opens in the persona they are in. If it is the wrong one, they see Access Denied with the persona to use, and a **Switch to …** button when the page belongs to someone they advise.
 
 **Why can't an advisor stay on Self?**
 Advisors whose own firm is an entity of type **Investor Advisor** are switched into their first client automatically whenever a page loads, so choosing **Self** lasts only until the next full page load. Report it to CapHive support if an advisor needs to work in their own firm's view.
@@ -375,6 +413,12 @@ Only company admins of the fund's entity can add advisors. Ask a company admin t
 **The advisor cannot find the client in their persona dropdown.**
 The dropdown lists only active entities with an advisor record for that user, and it can take until their next sign-in or persona switch to show a newly added client. Check the advisor's row is still on the stakeholder's **Users** tab and that the investor's entity has not been deactivated; if the advisor record was deleted, add them again from the commitment.
 
+**Give Onboard says "No advisor found with that email". What do I do?**
+The person needs an investor advisor login in their own firm first. An advisor firm's company admin can create one, or ask CapHive support. Check the spelling of the email too, then try **Give Onboard** again.
+
+**Why were an outside advisor's rows refused in their onboarding sheet?**
+Rows from an outside advisor need an **Import Ref**, and they can't add to a stakeholder your company already has. The results file gives the reason for each row. If the LP already exists, your own team should add the new KYC or commitment. See [Onboard Stakeholder](investor_onboarding_user_guide).
+
 **The advisor has no persona dropdown in the top bar at all.**
 This is different from the dropdown being empty: the whole control is missing. It appears only once the advisor's own advisory firm is recorded on their account, which happens automatically when their login is created inside a firm whose entity type is **Investor Advisor**. If it never got recorded they will see no dropdown however many clients have added them. Ask CapHive support to check the advisor's user page, which shows exactly what is missing.
 
@@ -401,3 +445,4 @@ Ask CapHive support to open the advisor's user page. For advisor accounts it sho
 - [User and Role Management](user_role_management_user_guide) — the Investor Advisor role and allowed roles.
 - [Entities](entities_user_guide) — the Investor Advisor entity created for the advisor's firm.
 - [Investor KYC](investor_kyc_user_guide) — the KYC records advisors can read for their clients.
+- [Onboard Stakeholder](investor_onboarding_user_guide) — the wizard and sheet an onboarding partner uses.
