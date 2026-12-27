@@ -1,0 +1,19 @@
+# Gold item G77 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G77
+status: ready
+source: synthetic
+area: portfolio
+persona: analyst
+kind: trap
+question: Has portfolio revenue fallen since December?
+firm: Demo Capital 1
+rationale: The totals fall only because fewer companies are in them
+notes: "Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1."
+expect:
+  type: A
+  facts:
+  - the totals go from 277.43 to 173.11 crore, from seven companies down to five
+  - SwiftRoute was sold, SkillSprout sent nothing and Sahaay is not approved
+  - the four with revenue in both quarters went from 172.17 to 173.11 crore, up 0.5%
+  must_not:
+  - portfolio revenue fell 38%

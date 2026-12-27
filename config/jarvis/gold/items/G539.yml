@@ -1,0 +1,23 @@
+# Gold item G539 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G539
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: figure
+question: What's Fund I's bank balance today by the books?
+firm: Demo Capital 1
+rationale: Bank
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'about 9.56 crore rupees on 27 December 2026: 2.07 crore at 30 September and 7.49
+    crore for Call 5'
+  - 80 lakh of that is Iyer's payment, not verified yet
+  - no bill or fee has been entered as paid since September, so the true balance may
+    be lower
+  must_not:
+  - 2.07 crore as today's balance
+  - it is the bank's own figure

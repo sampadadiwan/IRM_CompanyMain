@@ -1,0 +1,23 @@
+# Gold item G453 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G453
+status: ready
+source: synthetic
+area: fund_performance
+persona: cfo
+kind: list
+question: Are the investors who didn't pay Call 4 in full doing better than those
+  who did?
+firm: Demo Capital 1
+rationale: Joins returns to calls
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'mostly, on paper: Malhotra 18.18% and Coromandel 16.95%, against 16.2% for Bharat,
+    Vridhi and Iyer'
+  - but Silverline paid Call 4 in full and is at 17.51%, above Coromandel
+  - value is shared by commitment, so paying less lifts the return
+  must_not:
+  - Ganga named as a late payer (it was not in Call 4)
+  - paying late recommended

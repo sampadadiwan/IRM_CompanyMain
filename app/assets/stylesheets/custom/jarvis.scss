@@ -71,44 +71,17 @@
   .jv-panel .jv-speaking i { animation: none; }
 }
 
-// Floating Jarvis (any page except the dashboard, which has its own card): a small launcher at the bottom-right that opens
-// into the same panel. Only positioning lives here; the card, buttons and badges are the theme's. Sits above page cards and
-// below the theme's modals (z-index 1050).
+// Jarvis on any page except the dashboard, which always shows its card: the same card at the top of the page's content, hidden until Alt+J
+// (owner, Dec 27, 2026: it was a small window in the corner). Only whether it shows lives here; the card, buttons and badges are the theme's.
 .jv-floating {
-  position: fixed;
-  right: 1.5rem;
-  bottom: 1.5rem;
-  z-index: 1040;
-  width: 26rem;
-  max-width: calc(100vw - 2rem);
-  display: flex;
-  justify-content: flex-end;
+  // Opened from further down the page, it is scrolled to: clear of the sticky top bar
+  scroll-margin-top: 6rem;
 
-  // The floating window is narrow whatever the screen: table and chart always stack there
-  .jv-answer-row { flex-direction: column; align-items: stretch; }
-
-  // No floating button (owner, Dec 19, 2026: "Alt+J is the only way"): it covered the corner of every page. The element stays,
-  // hidden, as the toggle's target and the home of the ready-answers count, which the panel's Ready answers button repeats once open.
+  // No launcher button (owner, Dec 19, 2026: "Alt+J is the only way"). The element stays, hidden, as the toggle's target and the home of the
+  // ready-answers count, which the panel's Ready answers button repeats once open.
   .jv-launch { display: none !important; }
-  .jv-window { display: none; width: 100%; max-height: 80vh; overflow-y: auto; }
-  // The header stays in view while a long review or table scrolls, so Close and Expand are always at the top right
-  .jv-header { position: sticky; top: 0; z-index: 2; background: var(--bs-card-bg, #fff); padding-top: .25rem; padding-bottom: .25rem; }
+  .jv-window { display: none; }
   &.is-open .jv-window { display: block; }
-  &.is-open .jv-launch { display: none; }
-
-  // Expanded (the window's expand button): most of the screen, so a wide comparison table and its chart sit side by side
-  &.is-expanded {
-    top: 1.5rem;
-    left: 1.5rem;
-    width: auto;
-    max-width: none;
-
-    .jv-window { max-height: calc(100vh - 3rem); }
-    .jv-answer-row { flex-direction: row; align-items: flex-start; }
-    @media (max-width: 767.98px) {
-      .jv-answer-row { flex-direction: column; align-items: stretch; }
-    }
-  }
 }
 
 // The app's loader (custom/content_loading.scss) at badge height, beside the state badge while Jarvis waits: the same bars,

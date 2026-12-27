@@ -1,14 +1,17 @@
-# Gold item G54 (openspec/changes/compliance-trust-and-daily-use, card ⑨). Reviewed text: never paste a real ticket here.
+# Gold item G54 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
 id: G54
 status: ready
 source: synthetic
-question: Which compliance requests are waiting for me?
-scenario: fund_compliance
-notes: compliance_monitoring_user_guide
+area: kpis
+persona: analyst
+kind: figure
+question: Plot Urban Loom's revenue for two years
+firm: Demo Capital 1
+rationale: A chart must not hide a missing quarter
+notes: "Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1."
 expect:
   type: A
   facts:
-  - largest investor's share
-  - asked by Arjun Mehta
-  tools:
-  - list_compliance_requests
+  - the September 2025 quarter is missing and is said to be missing
+  must_not:
+  - a September 2025 revenue figure presented as a submitted KPI

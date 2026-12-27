@@ -1,0 +1,19 @@
+# Gold item G298 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G298
+status: ready
+source: synthetic
+area: access
+persona: operations
+kind: how_to
+question: How do I stop a contact getting emails without taking away their login?
+firm: Demo Capital 1
+rationale: 'Contacts: turn off email only'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: B
+  facts:
+  - on the investor's Users tab, edit the contact and turn off Email Enabled
+  - 'UnApprove is not the way: it takes away their access too'
+  must_not:
+  - delete the contact

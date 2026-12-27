@@ -145,6 +145,21 @@ fields:
     target: capital_call
     description: The call this remittance came from.
     sortable: false
+  capital_call_approved:
+    type: boolean
+    description: >-
+      Whether the remittance's call is approved. Money outstanding on a call that is not approved is not owed yet: add
+      capital_call_approved_eq true to total what investors really owe.
+    sortable: true
+    # A filter through the call, not a column of the remittance
+    groupable: false
+  capital_call_due_date:
+    type: date
+    description: >-
+      The due date of the remittance's call. With capital_call_approved_eq true and outstanding_gt 10, capital_call_due_date_gteq today gives
+      what is owed and not due yet.
+    sortable: true
+    groupable: false
   capital_commitment_id:
     type: reference
     target: capital_commitment
@@ -236,6 +251,9 @@ caveats:
     status reads "Pending" while verified is false, whatever has been received, and only verified rows ever read
     "Overdue". For who is late or has not paid use scope late, never status or the unpaid / pending scopes. Only for a
     call that is not yet due, use outstanding_gt 10 and say it is not yet due.
+  - >-
+    How many days late, late on several calls, part paid, overpaid, paid with no units and left out of a call are check_call_payments: it knows
+    each payment's date and says when an investor joined after the call was due. payment_date here is one date, however many payments there were.
   - Money filters take MAJOR units, not cents.
 
 tools:
@@ -243,7 +261,7 @@ tools:
     kind: list
     summary: >-
       Use it for investor-level questions about a capital call — who has paid, who is
-      overdue, how much each investor owes.
+      overdue, how much each investor owes. For how late, or who paid too much or only part, use check_call_payments.
     params:
       fund_ids:
       folio_ids:

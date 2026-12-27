@@ -1,0 +1,20 @@
+# Gold item G312 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G312
+status: ready
+source: synthetic
+area: access
+persona: operations
+kind: trap
+question: Did any investor emails bounce this month?
+firm: Demo Capital 1
+rationale: 'After a notice: bounces'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - no bounce is on record
+  - 'that proves little: sandbox is on and no notice to an investor is on record,
+    so no address has been tried'
+  must_not:
+  - every investor's email address works

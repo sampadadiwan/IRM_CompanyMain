@@ -14,7 +14,8 @@ tools:
     kind: detail
     summary: >-
       Use it first for any question about a run's figures: "is this run right", a failed or incomplete
-      run, or a figure the user disputes. Returns what is wrong or worth checking, the most important
+      run, or a figure the user disputes. It does not test a fee against the class rate or a side letter: that is fund_fees,
+      view check. Returns what is wrong or worth checking, the most important
       first. Then trace_allocation_figure for one figure.
     params:
       allocation_run_id:
@@ -49,7 +50,8 @@ tools:
     params:
       name:
         type: string
-        description: The entry name as the user says it, e.g. "Management Fees". Close names are offered when none matches.
+        description: >-
+          The entry name as the user says it, e.g. "Management Fees", "Estimated Carry" for carry, "GST on Management Fee", "Management Fee and GST to Date"; in an open-ended fund "Management Fee on NAV". Close names are offered when none matches.
         required: true
       allocation_run_id:
         type: integer
@@ -79,6 +81,11 @@ tools:
       rule: The rule in words, read from the working of one folio.
       working: For one folio, each term of the rule and the value the run used.
       prior_period: The same figure in the period before, and the change.
+      largest_folios: Every folio with its investor and amount, the largest first; folios_not_listed is how many more there are when it is cut.
+      earlier_periods: For one folio, the figure in up to 12 periods, this one first, each with its change.
+      commitment_changes: >-
+        For one folio, what raised or lowered its commitment (top-up, transfer, exchange rate). A fee on the commitment moves from that date.
+      commitment_in_its_own_currency: For a folio in another currency, that amount and the rate used. It explains an odd amount in the fund's currency.
       dated_on_other_days: >-
         Present when part of run_total carries an earlier day than the period's end. Someone looking at the last day
         only sees on_the_last_day and may think the rest is gone. Say so when the user says a figure vanished or is too low.

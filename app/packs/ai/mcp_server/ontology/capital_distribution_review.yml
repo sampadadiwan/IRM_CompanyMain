@@ -64,6 +64,9 @@ tools:
         description: The investor's folio in the fund.
     returns:
       how_made: A ready sentence saying how the payment was made. Say it as returned; left out when there is none.
+      early_redemption_fee: >-
+        Only on a redemption from an open-ended fund that was charged one (exit fee, exit load): its percent, its amount, what the units were worth and
+        what was paid. It is why the investor got less than the units were worth: say it first.
       mode: >-
         generated (the distribution's job shared its totals by the folio's percentage), uploaded (the amounts came from a
         payment upload), transferred (made by a unit transfer), stored_only (a payment from before the distribution kept

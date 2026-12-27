@@ -1,0 +1,23 @@
+# Gold item G512 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G512
+status: ready
+source: synthetic
+area: account_entries
+persona: operations
+kind: list
+question: What was each investor's unfunded commitment in Fund I at 30 September?
+firm: Demo Capital 1
+rationale: The whole fund
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 89.25 crore rupees in all
+  - Bharat 19.94 crore, Vridhi 16.61, Ganga 16.10, Silverline 11.63, Iyer 6.65, Malhotra
+    4.98
+  - Priya 3.41, Coromandel 3.32, Seshadri, Nilgiri and the sponsor 1.66 each, Vikram
+    1.63
+  must_not:
+  - 'today''s figure, which is lower: Calls 5 and 6 have been raised since'
+  - money called but not paid counted as unfunded

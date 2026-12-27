@@ -19,7 +19,8 @@ tools:
     notes:
       - kind "documents" (the default) lists deleted files; kind "folders" lists deleted folders (deleting a folder deletes the files in it too).
       - A folder filter covers that folder AND all folders below it. Give folder_id, or folder_name for an exact folder name (several matches come back as a list to ask the user about).
-      - deleted_by is a person's name, or part of it. Documents deleted by a background job, an import or a cascade have no person and read "System".
+      - deleted_by is a person's name, or part of it. Documents deleted by a background job, an import or a cascade have no person and read "System". No person was recorded, so never name one.
+      - Why something was deleted is never recorded. owner_gone says the record it was filed on is gone too; that is a fact, not the reason.
       - Dates are YYYY-MM-DD and inclusive.
       - Every answer carries `deleted_list_link`, the screen that lists the same deleted records with a Restore button. Show it to the user; never read it out. This tool cannot restore anything.
       - At most 50 rows are returned; `total_matching` is how many there are.
@@ -69,6 +70,7 @@ tools:
       folder: Full folder path (documents).
       belongs_to: What it was filed on, e.g. "CapitalRemittance".
       owner: That record's name.
+      owner_gone: True when the record it was filed on no longer exists either.
       deleted_at: When it was deleted.
       deleted_by: The person, or "System" when no person was recorded.
       ip_address: Where the deletion came from, when recorded.

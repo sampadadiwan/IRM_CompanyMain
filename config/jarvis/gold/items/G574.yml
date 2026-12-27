@@ -1,0 +1,25 @@
+# Gold item G574 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G574
+status: ready
+source: synthetic
+area: formulas
+persona: operations
+kind: list
+question: What still has to be typed in before we run October to December for Fund
+  I?
+firm: Demo Capital 1
+rationale: Before a run
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'nothing is in yet: no legal, custody or trustee bill, and no fixed deposit interest;
+    all four were typed for every quarter so far'
+  - no company has a valuation after 30 September 2026, so the run would use the older
+    ones
+  - 'the dollar rate for Aster Labs is there: 88.04 on 1 December 2026'
+  - the quarter ends on 31 December, so it is not over
+  must_not:
+  - everything is in
+  - director sitting fees are due every quarter; they were typed once

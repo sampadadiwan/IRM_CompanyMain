@@ -17,7 +17,9 @@ module DistributionReview
     # @param user [User]
     # @param fund_id [Integer, nil]
     # @param waiting_for [String, nil] one of WAITING
-    def initialize(user, fund_id: nil, waiting_for: nil)
+    # @param limit [Integer] how many rows to return, the newest first
+    def initialize(user, fund_id: nil, waiting_for: nil, limit: MAX_LISTED)
+      @limit = limit
       @user = user
       @fund_id = fund_id
       @waiting_for = waiting_for.presence
@@ -29,7 +31,7 @@ module DistributionReview
       dists = distributions
       totals = payment_totals(dists)
       rows = dists.filter_map { |dist| row(dist, totals[dist.id] || [0, 0, 0, 0]) }
-      { rows: rows.first(MAX_LISTED), limited: rows.size > MAX_LISTED || dists.size == MAX_READ, note: note(dists) }.compact
+      { rows: rows.first(@limit), limited: rows.size > @limit || dists.size == MAX_READ, note: note(dists) }.compact
     end
 
     private

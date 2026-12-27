@@ -1,0 +1,23 @@
+# Gold item G594 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G594
+status: ready
+source: synthetic
+area: formulas
+persona: operations
+kind: list
+question: What breaks if I switch off Net Current Assets in Fund I?
+firm: Demo Capital 1
+rationale: Changing a rule
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'estimated carry and closing capital read it; the run would not stop: both would
+    count it as nil'
+  - for a new quarter the closing balances would be too high; on September's figures
+    by 1.53 crore rupees
+  - nobody would be warned
+  must_not:
+  - nothing uses it
+  - the run would stop with an error

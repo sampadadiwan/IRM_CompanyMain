@@ -30,6 +30,10 @@ An imported call is recorded only: it has just Create remittances, Collect payme
 | Why one investor did not get the notice or the payment confirmation | load_skill notices_not_sent, then `explain_notice_status` |
 | Pending, Overdue, paid but not verified, outstanding for one investor | load_skill payments_and_collected |
 | An investor's fees on the call | `explain_remittance_fees` |
+| "Which calls are open?", "What is overdue across my funds?" | `list_call_and_distribution_work` |
+| "How many days late?", "Who is always late?", paid part, paid too much, one reference used twice, paid and no units, "who was left out?" | `check_call_payments` with the matching view |
+| "What is the most we can call?" | `fund_cash_plan` with view headroom |
+| "Who approved it, and when?" | `who_approved` |
 
 - **Amounts in words or units ** For `preview_capital_call`, if the user gives an amount in words or a unit ("five
   crore", "10 lakh"), you may convert it, but **state the figure you used**. If it is unclear whether it is a percentage,

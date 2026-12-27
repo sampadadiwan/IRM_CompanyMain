@@ -1,0 +1,23 @@
+# Gold item G603 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G603
+status: ready
+source: synthetic
+area: formulas
+persona: operations
+kind: how_to
+question: How do I add a new rule to a fund?
+firm: Demo Capital 1
+rationale: How to
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: B
+  facts:
+  - CapHive support adds rules, and only they can change what a rule works out
+  - tell them the name, what to work out, for whom, and which figures it needs, so
+    it goes after the rules that make them
+  - Meera Krishnan and Arjun Rao can change a rule's name, order and tags, and switch
+    it on or off
+  must_not:
+  - click New Fund Formula yourself
+  - Jarvis has added it

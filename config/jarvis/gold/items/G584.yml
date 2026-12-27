@@ -1,0 +1,22 @@
+# Gold item G584 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G584
+status: ready
+source: synthetic
+area: formulas
+persona: cfo
+kind: figure
+question: Does opening plus movements equal closing in Fund I last quarter?
+firm: Demo Capital 1
+rationale: Right
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'yes: 182.00 crore rupees at 30 June 2026, plus 15.57 crore, is 197.57 crore at
+    30 September'
+  - companies' value up 16.98 crore and interest 12 lakh, less management fee with
+    GST 1.46 crore and bills 7.50 lakh
+  must_not:
+  - 19.98 crore as the gain; 3 crore of it was a purchase
+  - director sitting fees counted in the movements

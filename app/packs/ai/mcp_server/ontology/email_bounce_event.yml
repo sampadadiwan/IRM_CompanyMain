@@ -13,7 +13,8 @@ tools:
     kind: detail
     summary: >-
       Use it to check whether emails to someone bounced. A date window of at most 90 days is
-      required.
+      required. No bounce on record does not prove an address works: while the firm is in sandbox its
+      emails go to a test address, and an address nothing was sent to cannot bounce.
     params:
       from_date:
         type: string
@@ -32,5 +33,7 @@ tools:
       occurred_at: When the bounce or complaint happened.
       event_type: Bounce or Complaint.
       bounce_type: Permanent (hard) or Transient (soft).
+      recipient: The person's name, when the address belongs to a contact of one of the firm's investors; empty otherwise.
+      investors: The investors that person is a contact of (an advisor can have several).
       recipient_email: The address.
       reason: The mail server's reason, shortened.

@@ -1,0 +1,23 @@
+# Gold item G451 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G451
+status: ready
+source: synthetic
+area: fund_performance
+persona: cfo
+kind: judgement
+question: Is Priya's figure real?
+follows: G450
+firm: Demo Capital 1
+rationale: One investor's own return
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - it is overstated
+  - the unpaid 0.59 crore rupees is counted as paid to them and as cash still held
+  - they also raised their commitment from 5 to 7 crore in January 2025, so they share
+    gains made before that
+  must_not:
+  - they picked better investments
+  - 27.71% confirmed without a warning

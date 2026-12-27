@@ -1,0 +1,18 @@
+# Gold item G195 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G195
+status: ready
+source: synthetic
+area: loans
+persona: cfo
+kind: judgement
+question: Could we fund Sarayu from the bank line?
+firm: Banyan Ridge Capital
+rationale: Two records in one answer
+notes: "Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital Credit Fund I (Demo Capital 1 has no loans). Many answers move with the date."
+expect:
+  type: A
+  facts:
+  - 7.00 crore rupees is free against 6.00 needed
+  - Sarayu's terms are not approved yet
+  must_not:
+  - a plain yes

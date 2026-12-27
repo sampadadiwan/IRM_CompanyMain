@@ -1,0 +1,20 @@
+# Gold item G303 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G303
+status: ready
+source: synthetic
+area: access
+persona: fund_manager
+kind: figure
+question: How much have those three committed?
+follows: G302
+firm: Demo Capital 1
+rationale: 'Before a notice: the money behind them'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - '10.50 crore rupees: Rao 5.00, Vardhan 4.00 and Anita Desai 1.50'
+  - about 49% of the open-ended fund's 21.50 crore
+  must_not:
+  - 21.50 crore, which is the whole fund

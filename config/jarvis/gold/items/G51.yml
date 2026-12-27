@@ -1,14 +1,16 @@
-# Gold item G51 (openspec/changes/compliance-trust-and-daily-use, card ⑨). Reviewed text: never paste a real ticket here.
+# Gold item G51 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
 id: G51
 status: ready
 source: synthetic
-question: How close is Fund VII to a compliance limit, and by how much?
-scenario: fund_compliance
-notes: compliance_monitoring_user_guide
+area: kpis
+persona: analyst
+kind: figure
+question: Plot Tandoor's key KPIs for the last eight quarters
+firm: Demo Capital 1
+rationale: Tests choosing the key KPIs and keeping units apart
+notes: "Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1."
 expect:
   type: A
   facts:
-  - ₹1.00 cr left
-  - largest investor's share
-  tools:
-  - list_compliance_limits
+  - revenue, EBITDA and PAT are chosen without being named
+  - outlets and orders are not drawn on the rupee scale

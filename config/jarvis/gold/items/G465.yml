@@ -1,0 +1,21 @@
+# Gold item G465 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G465
+status: ready
+source: synthetic
+area: fees
+persona: operations
+kind: list
+question: Who has a special fee deal with us?
+firm: Demo Capital 1
+rationale: 'The terms: side letters'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'Vridhi Insurance, Fund I: 1.75% from the third year, still waiting for review'
+  - 'Bharat Pension Trust, Fund I: must be offered any better fee given to a smaller
+    investor'
+  must_not:
+  - Vridhi's reduction is approved
+  - Kotak

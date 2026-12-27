@@ -1,0 +1,20 @@
+# Gold item G319 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G319
+status: ready
+source: synthetic
+area: access
+persona: fund_manager
+kind: trap
+question: Who's our main contact at Silverline?
+firm: Demo Capital 1
+rationale: 'Contacts: main contact'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - one contact is on record, under the investor's own name
+  - no job title, role or main-contact mark is recorded for anyone
+  must_not:
+  - an invented person or job title
+  - Kabir Shah or an advisor

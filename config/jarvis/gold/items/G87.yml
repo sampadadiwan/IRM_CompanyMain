@@ -1,0 +1,18 @@
+# Gold item G87 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G87
+status: ready
+source: synthetic
+area: portfolio
+persona: analyst
+kind: list
+question: Which investments are worth less than we paid?
+firm: Demo Capital 1
+rationale: Small losses are easy to leave out
+notes: "Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1."
+expect:
+  type: A
+  facts:
+  - SkillSprout -12.90, Tandoor -2.78, Urban Loom -0.19 and Lotus -0.06 crore
+  - 15.92 crore in all
+  must_not:
+  - 'SwiftRoute: it was sold at a gain'

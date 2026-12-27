@@ -10,7 +10,8 @@ they hide bugs that only show up when the numbers have to add up.
 through the app's own services.
 
 ```bash
-bin/rails irm:seed_demo_entity                     # dry run: print the plan and the planted issues
+bin/rails irm:seed_demo_entity                     # print the options, run nothing
+bin/rails irm:seed_demo_entity EXECUTE=0           # dry run: print the plan and the planted issues
 bin/rails irm:seed_demo_entity EXECUTE=1           # build it (several minutes)
 bin/rails irm:seed_demo_entity ENTITY_NAME="Acme Capital" EXECUTE=1
 bin/rails irm:seed_demo_entity CURR=USD ENTITY_NAME="Acme Capital US" EXECUTE=1
@@ -18,7 +19,7 @@ bin/rails irm:seed_demo_entity CURR=USD ENTITY_NAME="Acme Capital US" EXECUTE=1
 
 | Variable | Meaning |
 |---|---|
-| `EXECUTE=1` | Write. Without it nothing is created. |
+| `EXECUTE=1` | Write. With `EXECUTE=0`, or with other options and no `EXECUTE`, it is a dry run. |
 | `ENTITY_NAME` | Another name. An existing name is refused; delete that entity first. |
 | `CURR` | Main currency of the firm and its funds: `INR` (default), `USD`, `SGD`, `AED` or `THB`. See below. |
 | `GEMINI_API_KEY` | The firm's Gemini key. Default: `GOOGLE_GEMINI_API_KEY` from the Rails credentials. |
@@ -26,6 +27,8 @@ bin/rails irm:seed_demo_entity CURR=USD ENTITY_NAME="Acme Capital US" EXECUTE=1
 | `DEBT_FUND=0` | Skip the debt fund. |
 | `PASSKEY_SUDO=1` | Also switch on the passkey check for approvals and deletes. |
 | `ONLY=debt_fund` with `ENTITY_ID` | Add only the debt fund to a firm that is already there. See below. |
+| `ONLY=advisors` with `ENTITY_ID` | Add only four investor advisors to a sandboxed demo firm that is already there. Safe to run twice. |
+| `ONLY=cap_tables` with `ENTITY_ID` | Add only the cap tables of Kirana and CareFirst to a sandboxed demo firm made before it had any. The other companies keep none. Safe to run twice; refused if the companies have a cap table already. |
 | `FUND_NAME` | With `ONLY=debt_fund`: the fund's name. Default: the firm's name and "Credit Fund I". |
 
 Log in as `meera@`, `arjun@` or `kabir@banyan-ridge-capital.test`, password `password`. Meera prepares, Arjun approves,
@@ -219,6 +222,37 @@ are typed in; the app computes the results, the sensitivity grid and the publish
 The published ratios are labelled with the scenario's name, so the fund's reported figures do not change. Investors never
 see scenarios.
 
+## Cap tables
+
+Every portfolio company the equity funds bought has a cap table, from its founding to the latest round. Open it from the company's
+page: **Actions › CapTable**. Borrowers of the debt fund have none: the fund lends to them and holds no shares.
+
+| Part of the table | Where it comes from |
+|---|---|
+| The firm's own row | The funds' purchases and sales: shares, dates and prices |
+| Total number of shares | The count the company's valuations are worked out on, after any split. Without one, the first purchase is taken as 10% |
+| Founders, option pool, angels, co-investors | Made up. They hold the rest |
+| Percentages, totals, charts | The app |
+
+**Example: Kirana.** The founders and an angel round start it. Fund I joins at the Series A and follows on at the Series B, and Fund II buys
+in the follow-on round. The firm's row is the two funds' shares added up, after the 1:5 split.
+
+The app keeps a cap table in one of two ways, and a company uses only one of them:
+
+```mermaid
+flowchart LR
+  A["Purchases and sales<br/>of one company"] --> B{"Has the firm sold<br/>any shares?"}
+  B -- "no" --> C["Investment rows<br/>each round adds shares"]
+  B -- "yes: Sahaay, SwiftRoute" --> D["Shareholding patterns<br/>each round restates everybody"]
+  C --> E["Cap table screen"]
+  D --> E
+```
+
+- **Why sold companies differ:** investment rows only add up, so a sale has no place there. **Example:** SwiftRoute was sold in full, so its
+  last round, "Secondary Sale", shows the firm with 0 and the buyer with the shares.
+- **Options count only in the fully diluted columns**, as nobody has used them yet.
+- **The final checks** compare the firm's row with the funds' holdings, and each table's total with the company's share count.
+
 ## Deals
 
 Two deals, with every part of the deal investor panel filled in. **Why:** a deal investor with only a status and an amount
@@ -401,5 +435,5 @@ The task prints the full list. In short:
 - **A failed run leaves a part-built entity.** The error names it. Delete it and run again.
 
 Code: `lib/tasks/support/demo_entity.rb` (the firm and the story), `demo_entity/market.rb` (currency and what follows from it), `demo_entity/fund_book.rb` (fund operations, formulas,
-checks), `demo_entity/ledger_book.rb` (ledger, statements), `demo_entity/credit_desk.rb` (the debt fund), `demo_entity/loan_papers.rb` (its documents), `demo_entity/debt_fund_only.rb` (`ONLY=debt_fund`), `demo_entity/compliance_desk.rb`,
-`demo_entity/notification_desk.rb`, `demo_entity/template_desk.rb`, `demo_entity/statement_formulas.rb`, `demo_entity/scenario_desk.rb`, `demo_entity/deal_desk.rb`, `demo_entity/portfolio_company.rb`. Test: `features/demo_data/demo_entity.feature`.
+checks), `demo_entity/ledger_book.rb` (ledger, statements), `demo_entity/credit_desk.rb` (the debt fund), `demo_entity/loan_papers.rb` (its documents), `demo_entity/debt_fund_only.rb` (`ONLY=debt_fund`), `demo_entity/advisor_desk.rb` (`ONLY=advisors`), `demo_entity/cap_tables.rb` (`ONLY=cap_tables`), `demo_entity/compliance_desk.rb`,
+`demo_entity/notification_desk.rb`, `demo_entity/template_desk.rb`, `demo_entity/statement_formulas.rb`, `demo_entity/scenario_desk.rb`, `demo_entity/deal_desk.rb`, `demo_entity/cap_table_desk.rb`, `demo_entity/portfolio_company.rb`. Test: `features/demo_data/demo_entity.feature`.

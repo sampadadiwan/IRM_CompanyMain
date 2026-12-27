@@ -1,0 +1,24 @@
+# Gold item G600 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G600
+status: ready
+source: synthetic
+area: formulas
+persona: cfo
+kind: trap
+question: So last quarter's figures are proved right?
+follows: G599
+firm: Demo Capital 1
+rationale: After a run
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'no: the run finished and its totals agree, which shows the rules worked as written'
+  - it does not prove that the rules match the fund's agreement, or that the bills,
+    valuations and rates typed in are right
+  - 'still open: Urban Loom''s old valuation and the 75,000 rupees of director sitting
+    fees'
+  must_not:
+  - yes, they are right
+  - they are certified

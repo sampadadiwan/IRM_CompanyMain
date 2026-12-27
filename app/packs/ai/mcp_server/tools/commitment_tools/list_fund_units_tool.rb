@@ -39,7 +39,8 @@ class ListFundUnitsTool < ApplicationMcpTool
                                                 field: q[:aggregate_field], group_by: q[:group_by])
     end
 
-    results = results.limit(FundAssistantDataManager.row_cap(limit))
+    # Each row reads its folio and its fund's currency
+    results = results.includes(:fund, :capital_commitment).limit(FundAssistantDataManager.row_cap(limit))
 
     json(CutList.map(results) do |unit|
       {
@@ -51,9 +52,18 @@ class ListFundUnitsTool < ApplicationMcpTool
         amount: unit.amount.format,
         issue_date: unit.issue_date,
         owner_type: unit.owner_type,
+        cause: cause(unit),
         folio_id: unit.capital_commitment.folio_id,
         view_link: "/fund_units/#{unit.id}"
       }
     end)
+  end
+
+  # Why the units moved, from the record behind them. The typed reason is not returned: it is somebody's free text
+  def self.cause(unit)
+    return "call" if unit.owner_type == "CapitalRemittance"
+    return "distribution" if unit.owner_type.to_s.start_with?("CapitalDistribution")
+
+    { "in" => "transfer in", "out" => "transfer out" }[unit.transfer] || "not recorded"
   end
 end

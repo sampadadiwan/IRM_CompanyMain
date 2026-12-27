@@ -1,0 +1,22 @@
+# Gold item G537 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G537
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: why
+question: Why can't we lock Fund I's September statements?
+firm: Demo Capital 1
+rationale: Closing the quarter
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - 'one entry has no account: director sitting fees, 75,000 rupees. This alone stops
+    the lock'
+  - the valuer's fee, 1.80 lakh, still waits for approval
+  - the 12,500 bank difference does not stop it, but locking will ask for a reason
+  must_not:
+  - the bank difference blocks the lock
+  - the ledger doesn't balance

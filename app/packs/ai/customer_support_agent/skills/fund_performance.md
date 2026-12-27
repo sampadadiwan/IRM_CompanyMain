@@ -67,6 +67,7 @@ from the fund's for reasons that are not errors.
 | One portfolio company's IRR or MOIC | `get_portfolio_company_snapshot` |
 | Units held, or no units | `list_fund_units`; for "why no units" load_skill capital_calls |
 | A list of stored ratios | `list_fund_ratios` |
+| Funds side by side, returns after carry, investors by return, what to check before returns are sent | `fund_performance` |
 
 - The fund's id comes from the page the user asked from or from `list_funds`. A ratio's id is in its link (`/fund_ratios/812`
   is 812) and in the `inputs` a result carries.
@@ -179,6 +180,11 @@ does this come from?", "show me the payments", "how can I check this?"), call `l
 | kyc_level | The fund reports at investor level, so the investor's ratio covers all of their folios |
 | formulas | Ratio formulas are set up separately for the investor and for the fund |
 | computed_at_different_times | The two ratios were computed on different days, so records entered between the runs are in one and not the other; name Compute Ratios |
+| share_of_value | The main reason: its part of the money paid in against its part of the value. Value is shared by commitment |
+| calls_not_paid_in_full, others_paid_less | A call it, or others, did not pay in full or were not in |
+| commitment_raised | It raised its commitment later, so it shares gains made before that money came in |
+| payment_not_completed | A payment to it is not marked completed; the IRR counts it as paid out |
+| class_without_fee | A class set up with no management fee |
 | currency | The investor invests in another currency; every ratio is in the fund's currency, with each payment at the rate it was converted at |
 
 - Each side-by-side row carries inputs for the folio and for the fund: open them with `list_ratio_inputs` when asked.

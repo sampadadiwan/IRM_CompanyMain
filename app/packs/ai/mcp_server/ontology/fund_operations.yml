@@ -1,0 +1,149 @@
+# Running capital calls and distributions from day to day, over MCP: what is waiting, what is odd about the money received, what is due in and out,
+# what to look at before paying, and who approved. Read only. Worked out by OpenFundWork, CallPaymentChecks, FundCashPlan, PaymentReadiness and
+# FundApprovalHistory (app/packs/ai/assistants/services).
+---
+entity: fund_operations
+label: Fund Operations
+model: CapitalCall
+area: funds
+description: >-
+  Capital calls and distributions across the firm's funds. Every amount, count and number of days is worked out for you: copy them as
+  returned. Never add amounts in different currencies, and never take money due out from money due in.
+
+tools:
+  list_call_and_distribution_work:
+    kind: detail
+    summary: >-
+      Use it first for "what is on my desk today", "which capital calls are still open", "which distributions can't be closed", "what is
+      waiting for approval", "what is overdue across my funds". A row for each call and distribution not finished: the step it is on, how
+      long it has been there, and the money in it. For everything about ONE of them use diagnose_capital_call or
+      diagnose_capital_distribution.
+    params:
+      fund_id:
+        type: integer
+        description: Only this fund. Leave out for all of them. Find the id with list_funds.
+      kind:
+        type: string
+        enum: [calls, distributions]
+        description: Only calls or only distributions. Leave out for both.
+    returns:
+      waiting_for: The step a call is on. For a distribution what it still needs (approval, payment, emails); detail then gives its step.
+      detail: What that step says, e.g. "Collected 74%".
+      days_waiting: Days on this step. Not the days a payment is late - that is days_overdue.
+      still_to_collect: Owed on the call. overdue is the same money when the call is approved and its due date has passed.
+      received_not_verified: Money received that the fund has not verified. It is not overdue.
+      to_pay_out: >-
+        Payments not completed on an approved distribution. With no payments created yet the amount is the distribution's own, and note says so.
+      amount_not_approved: >-
+        What a call would bring in, or a distribution would pay, once approved. Nobody owes it yet: never add it to what is owed.
+
+  check_call_payments:
+    kind: detail
+    summary: >-
+      Use it to find what is wrong with payments on capital calls: "who paid late and by how many days", "who is always late", "who paid only
+      part", "who paid too much", "is one payment reference used twice", "who paid but has no units", "who was left out of the call". Works for
+      every fund, one fund, one call or one investor.
+    params:
+      view:
+        type: string
+        enum: [late, repeat_late, part_paid, overpaid, shared_references, no_units, left_out]
+        required: true
+        description: >-
+          late - paid after the due date, or still owes and it has passed. repeat_late - investors late on two calls or more. part_paid - paid
+          some and still owes. overpaid - paid more than was called. shared_references - one payment reference on more than one investor's
+          payment. no_units - paid and given no units. left_out - has a commitment and no remittance in the call, by mistake or on purpose.
+      fund_id:
+        type: integer
+        description: Only this fund. Leave out for all of them.
+      capital_call_id:
+        type: integer
+        description: Only this call. From list_capital_calls.
+      investor_name:
+        type: string
+        description: Only investors whose name has this in it.
+    returns:
+      days_late: Days after the due date the call was paid in full. For somebody who still owes, up to today.
+      note: >-
+        Say it whenever it is there. "Commitment dated ... after this call was due" means the investor joined later: never call them a late payer.
+      shared_references: >-
+        A shared reference is NOT proof of a duplicate payment. Say who shares it and that the bank statement has to be checked.
+      left_out: >-
+        "on purpose" means the investor was excluded when the call was made: never call that a mistake. "no remittance" is for the fund to look into.
+      why_no_units: For no_units, the first thing to look at. The lookup why_no_units gives the reason for one investor.
+      still_owed: Money still owed. Different currencies are given side by side.
+
+  fund_cash_plan:
+    kind: detail
+    summary: >-
+      Use it for money ahead: "what is coming in and going out by the end of January", "can we pay the distribution from cash", "how much cash
+      does the fund have", "what is the most we can call before an investor runs out". Only capital calls and distributions are in it: purchases,
+      fees and expenses are not planned in CapHive - say so.
+    params:
+      view:
+        type: string
+        enum: [months, cash, headroom]
+        description: >-
+          months (the default) - money due in and out for each fund and month, what is overdue first. cash - the cash balance last recorded for
+          each fund and its date, with the money due beside it. headroom - how large the next call can be before an investor is called more than
+          they have left, and who is first; needs fund_id.
+      fund_id:
+        type: integer
+        description: Only this fund. Leave out for all of them, except for headroom.
+      to_date:
+        type: string
+        format: date
+        description: For months and cash - only money due up to this day (YYYY-MM-DD).
+    returns:
+      due_in_approved: >-
+        Owed on approved calls. due_in_not_approved is on calls nobody has approved yet, so it may change or not happen. due_out_approved and
+        due_out_not_approved are the same for distributions. Give in and out side by side, and never one figure for the two.
+      made_up_of: The calls and distributions behind the row, each with its amount and date.
+      cash_recorded: >-
+        The balance last recorded in CapHive, on as_of. It is not the bank balance today: always say the date. Empty when none is recorded.
+      capped_above_percent: >-
+        A call of up to this percent of commitments does not cap this investor. Calls not approved yet are already taken off what they have left.
+        The first row is the answer; call_of_that_size is what the whole call would then be. A folio in another currency is at today's rate.
+      capped_together: How many investors reach their limit at that same percent. Say the number, not only the first name; capped_first marks them.
+
+  check_before_paying:
+    kind: detail
+    summary: >-
+      Use it before money is paid on ONE distribution, and for "did we pay anybody whose KYC is not verified", "who has no bank details", "who
+      still owes on a call and would be paid", "how long has this payment been open". A row for each investor with something to look at. It
+      stops nothing and does not say whether to pay.
+    params:
+      capital_distribution_id:
+        type: integer
+        required: true
+        description: The distribution. From list_capital_distributions.
+      check:
+        type: string
+        enum: [all, kyc, bank, owes, open]
+        description: >-
+          all (the default). kyc - KYC not verified. bank - bank account not verified, or no details. owes - still owes on an approved call.
+          open - payments past their date and not completed.
+    returns:
+      payment_state: >-
+        paid, open, or "no payment yet": the distribution has no payments and the row is an investor it would go to - say so.
+      bank_details: On file or missing. Account numbers are never given.
+      still_owes_on_calls: Owed on this fund's approved calls, due yet or not. Whether it may be set off against the payment is for the fund's agreement.
+      days_open: Days since the payment date, for a payment not completed.
+      kyc_verified: As it is today, which for a payment made earlier may not be how it was then.
+      answer: '"Nothing found" when no investor has this, with how many were checked.'
+
+  who_approved:
+    kind: detail
+    summary: >-
+      Use it for "who approved Call 5 and when", "was the approval ever taken back". Give the call or the distribution. For every other change to a
+      record use list_record_history.
+    params:
+      capital_call_id:
+        type: integer
+        description: The call. From list_capital_calls.
+      capital_distribution_id:
+        type: integer
+        description: The distribution. From list_capital_distributions.
+    returns:
+      approved_by: Who approved it, and approved_on when. The day is when it was approved in CapHive, not the day of the call.
+      steps: Each time approval was given or taken back, newest first.
+      note: Said when it is not approved, or the history does not hold the day.

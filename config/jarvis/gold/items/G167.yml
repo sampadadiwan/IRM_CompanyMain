@@ -1,0 +1,16 @@
+# Gold item G167 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G167
+status: ready
+source: synthetic
+area: distributions
+persona: cfo
+kind: figure
+question: What was Distribution 2 made up of?
+firm: Demo Capital 1
+rationale: Capital back against gain
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - 14.60 crore rupees of cost and 6.71 of income
+  - from the SwiftRoute sale

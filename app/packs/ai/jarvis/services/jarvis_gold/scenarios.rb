@@ -11,7 +11,8 @@ module JarvisGold
     def call
       JarvisDemoSeed.refuse_unless_safe!
       JarvisDemoSeed.new.seed
-      items = Item.ready
+      # A question with no scenario is about a standing demo firm (Item#validate!): that firm already has the records
+      items = Item.ready.reject { |item| item.scenario.empty? }
       unknown = items.map(&:scenario).uniq - JarvisDemoSeed::SCENARIO_BUILDERS.keys
       raise ArgumentError, "unknown scenario #{unknown.join(', ')}" if unknown.any?
 

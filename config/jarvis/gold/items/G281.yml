@@ -1,0 +1,17 @@
+# Gold item G281 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G281
+status: ready
+source: synthetic
+area: holdings
+persona: investment_officer
+kind: figure
+question: If Kirana raises 100 crore at 1,200 pre-money, what do we go down to?
+firm: Demo Capital 1
+rationale: Dilution before the term sheet
+notes: "Answer worked out on 27 December 2026 from the cap tables designed for Kirana and CareFirst (rake irm:seed_demo_entity ONLY=cap_tables). They must be in the demo data before this is asked."
+expect:
+  type: A
+  facts:
+  - 8.48%, from 9.19%, if we put nothing in
+  must_not:
+  - the round is planned

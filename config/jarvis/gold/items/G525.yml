@@ -1,0 +1,24 @@
+# Gold item G525 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G525
+status: ready
+source: synthetic
+area: account_entries
+persona: operations
+kind: how_to
+question: How do I upload a quarter's expenses from Excel?
+firm: Demo Capital 1
+rationale: Uploading
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: B
+  facts:
+  - on the fund's page choose Import, then Import Account Entries, and download the
+    sample file
+  - 'one row for each expense: fund, date, entry type, name and amount; leave the
+    folio number empty for the fund''s own bills'
+  - in Fund I use the type Fund Expense so the rule shares it, then run the allocation;
+    a row that already exists is refused
+  must_not:
+  - the investors' shares appear as soon as the file is uploaded
+  - a second upload replaces the first

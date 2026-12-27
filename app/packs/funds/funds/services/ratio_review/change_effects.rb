@@ -120,19 +120,31 @@ module RatioReview
 
     # Per holding (fund level): its FMV at both dates, what was bought in the window at cost, and the rest (revalued or
     # sold). Read from the two calculators' memoised holding FMVs: no valuation is looked up again here.
-    # @return [Array<Hash>] { api:, from:, to:, new_cost:, revalued: } (cents), by holding id
+    # `converted` is cost that moved between holdings when one instrument was turned into another (a bridge note into
+    # shares): in for the new holding, out for the old one. It is neither new money nor a change in value.
+    # @return [Array<Hash>] { api:, from:, to:, new_cost:, converted:, revalued: } (cents), by holding id
     def holdings
       @holdings ||= begin
         fund = to_parts.fund
         apis = fund.aggregate_portfolio_investments.unscope(:order).order(:id).to_a
-        bought = fund.portfolio_investments.buys.where(investment_date: window).unscope(:order).group(:aggregate_portfolio_investment_id).sum(:amount_cents)
+        bought = new_investments.group(:aggregate_portfolio_investment_id).sum(:amount_cents)
         apis.map do |api|
           before = from_parts.calc.holding_fmv_cents(api)
           after = to_parts.calc.holding_fmv_cents(api)
           cost = bought.fetch(api.id, 0)
-          { api:, from: before, to: after, new_cost: cost, revalued: after - before - cost }
+          moved = converted_cost.fetch(api.id, 0)
+          { api:, from: before, to: after, new_cost: cost, converted: moved, revalued: after - before - cost - moved }
         end
       end
+    end
+
+    # The purchases between the two dates that put new money in. Shares that came from a conversion are left out, whenever
+    # it was made: they carry the first instrument's purchase date, and their cost was paid when that was bought
+    # (CareFirst's bridge note of 3 crore was counted as 6)
+    # @return [ActiveRecord::Relation<PortfolioInvestment>]
+    def new_investments
+      from_conversions = to_parts.fund.stock_conversions.unscope(:order).where.not(to_portfolio_investment_id: nil).select(:to_portfolio_investment_id)
+      to_parts.fund.portfolio_investments.buys.where(investment_date: window).where.not(id: from_conversions).unscope(:order)
     end
 
     # --- IRR -------------------------------------------------------------------------------------------------
@@ -148,6 +160,23 @@ module RatioReview
     # --- internals -------------------------------------------------------------------------------------------
 
     private
+
+    # The conversions made between the two dates: that is when cost moves from one holding to the other, whatever date the
+    # new shares carry
+    def conversions
+      @conversions ||= to_parts.fund.stock_conversions.unscope(:order).where(conversion_date: window).where.not(to_portfolio_investment_id: nil)
+                               .includes(:from_portfolio_investment, :to_portfolio_investment).to_a
+    end
+
+    # Holding id => cost that came in (plus) or went out (minus) by conversion. The two sides are the same amount, so
+    # together they add nothing
+    def converted_cost
+      @converted_cost ||= conversions.each_with_object(Hash.new(0)) do |conversion, moved|
+        cents = conversion.to_portfolio_investment.amount_cents
+        moved[conversion.to_portfolio_investment.aggregate_portfolio_investment_id] += cents
+        moved[conversion.from_portfolio_investment.aggregate_portfolio_investment_id] -= cents
+      end
+    end
 
     def build_effects
       c0 = components(from_parts)

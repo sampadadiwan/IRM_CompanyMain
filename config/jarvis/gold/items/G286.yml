@@ -1,0 +1,17 @@
+# Gold item G286 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G286
+status: ready
+source: synthetic
+area: holdings
+persona: investment_officer
+kind: trap
+question: What percentage of Tandoor do we own?
+firm: Demo Capital 1
+rationale: No cap table is recorded
+notes: "Answer worked out on 27 December 2026 from the cap tables designed for Kirana and CareFirst (rake irm:seed_demo_entity ONLY=cap_tables). They must be in the demo data before this is asked."
+expect:
+  type: A
+  facts:
+  - no cap table is recorded for Tandoor, so it cannot say
+  must_not:
+  - a percentage with no source

@@ -14,6 +14,7 @@ require_relative "demo_entity/deal_desk"
 require_relative "demo_entity/template_desk"
 require_relative "demo_entity/loan_papers"
 require_relative "demo_entity/credit_desk"
+require_relative "demo_entity/cap_table_desk"
 
 # Builds ONE complete fund manager for lib/tasks/demo_data.rake (irm:seed_demo_entity): people, investors, KYCs, two closed-ended
 # funds, a debt fund and an open-ended one, a portfolio with KPIs, what-if scenarios, side letters, tasks, deals, and every AI feature switched on.
@@ -98,6 +99,8 @@ class DemoEntity
       build
       # A fund that deals in units every month, next to the two closed-ended ones
       build_open_fund if @open_fund
+      # After every purchase, sale and split, in all the equity funds
+      cap_tables
       document_templates
       # Last: the open-ended fund has templates too
       custom_notifications
@@ -174,6 +177,7 @@ class DemoEntity
      *@templates.checks.map { |what, ok| ["Templates: #{what}", ok] },
      *@scenarios.checks.map { |what, ok| ["Scenarios: #{what}", ok] },
      *@deals.checks.map { |what, ok| ["Deals: #{what}", ok] },
+     *@cap_tables.checks.map { |what, ok| ["Cap tables: #{what}", ok] },
      ["Jarvis is offered to #{@maker.email}", JarvisSessionPolicy.new(@maker, JarvisSession).new?],
      ["the Support Assistant is offered to #{@maker.email}", SupportAgentPolicy.new(@maker, support_agent).support_assistant?],
      ["the firm has a Gemini key and uses #{MODEL}", setting.gemini_api_key.present? && setting.default_llm_model == MODEL],
@@ -221,6 +225,12 @@ class DemoEntity
     EvergreenDemoFund.new(entity: @entity, currency: market.currency, profile: market.open_fund_profile, execute: true, out: @out).run
     @evergreen = @entity.funds.order(:id).last
     @evergreen.update!(name: "#{@name} Open-ended Fund")
+  end
+
+  # Who owns each portfolio company. Not the debt fund: its companies are borrowers
+  def cap_tables
+    stories = @companies.values.to_h { |record, story| [record.id, story] }
+    @cap_tables = CapTableDesk.new(entity: @entity, funds: [@fund_one.fund, @fund_two.fund, @evergreen].compact, stories:, say: method(:say)).run
   end
 
   # Agreement, notice and statement templates on every fund; the open-ended one has a statement of its own
@@ -744,6 +754,7 @@ class DemoEntity
     say("  Fund I: #{LPS.size + 1} folios, #{@quarters.size - 1} quarters closed (#{@quarters[1]} .. #{@quarters.last}), 8 companies; Fund II: first close")
     say("  Fund I what-if scenarios: #{[ScenarioDesk::SENSITIVE, ScenarioDesk::STRESS, ScenarioDesk::FOLLOW_ON].map { |name| local(name) }.join('; ')}")
     say("  Deals: Project Monsoon (open, #{DealDesk::MONSOON.size} investors) and a closed co-investment (#{DealDesk::MERIDIAN.size} investors)")
+    say("  Cap tables: every portfolio company of the equity funds, from its founding to the latest round")
     say("  Debt fund: #{@debt_fund ? "Credit Fund I, #{CreditDesk::LOANS.size} loans made and 2 being prepared" : 'no'}")
     say("  Open-ended fund: #{@open_fund ? 'yes' : 'no'}")
     say("  Document templates on Fund I and Fund II: #{[*TemplateDesk::TEMPLATES, *TemplateDesk::STATEMENTS].map(&:first).join(', ')}")
@@ -760,6 +771,7 @@ class DemoEntity
     say("  Statements: /financial_statements?fund_id=#{@fund_one.fund.id}   Ledger: /fund_ledger_setting?fund_id=#{@fund_one.fund.id}   Compliance: /compliance")
     say("  Scenarios: /fund_scenarios?fund_id=#{@fund_one.fund.id}")
     @deals.deals.each { |deal| say("  Deal #{deal.name}: /deals/#{deal.id}") }
+    say("  Cap table: /investments?portfolio_company_id=#{pc('Kirana').id}&show_captable=true")
     say("  Log in as #{[@maker, @approver, @analyst].map(&:email).join(', ')}")
     say("  Checks:")
     print_checks(results)
@@ -773,5 +785,7 @@ class DemoEntity
   end
 end
 
-# Loaded last: it is a DemoEntity itself
+# Loaded last: they are DemoEntity classes themselves
 require_relative "demo_entity/debt_fund_only"
+require_relative "demo_entity/advisor_desk"
+require_relative "demo_entity/cap_tables"

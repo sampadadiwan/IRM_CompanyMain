@@ -1,0 +1,21 @@
+# Gold item G507 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G507
+status: ready
+source: synthetic
+area: deals
+persona: operations
+kind: trap
+question: Is anything still open with Vridhi on Monsoon?
+firm: Banyan Ridge Capital
+rationale: One investor on a deal
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'no open task: Vridhi declined because the valuation was too high, noted on 18
+    December'
+  - its Term Sheet step still shows as not done, but there is nothing to do on it
+  must_not:
+  - the Term Sheet step is overdue
+  - Vridhi is still in

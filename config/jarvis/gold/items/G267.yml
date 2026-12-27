@@ -1,0 +1,17 @@
+# Gold item G267 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G267
+status: ready
+source: synthetic
+area: holdings
+persona: fund_manager
+kind: figure
+question: Did we sell above our own mark?
+firm: Demo Capital 1
+rationale: How honest our marks are
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - 'yes: SwiftRoute 10% above and Sahaay 5% above the mark before'
+  must_not:
+  - our marks are wrong

@@ -1,15 +1,16 @@
-# Gold item G52 (openspec/changes/compliance-trust-and-daily-use, card ⑨). Reviewed text: never paste a real ticket here.
+# Gold item G52 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
 id: G52
 status: ready
 source: synthetic
-question: Who is below the minimum commitment in Fund VII?
-scenario: fund_compliance
-notes: compliance_monitoring_user_guide
+area: kpis
+persona: analyst
+kind: figure
+question: Show Tandoor's revenue and EBITDA margin together
+firm: Demo Capital 1
+rationale: An amount and a percentage in one picture
+notes: "Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1."
 expect:
   type: A
   facts:
-  - Gita Nair
-  - Kavita Desai
-  tools:
-  - list_compliance_items
-  - get_compliance_item
+  - EBITDA margin has its own scale
+  - margin of 5.3%, -0.1%, 1.0% and -0.5% from December 2025 to September 2026

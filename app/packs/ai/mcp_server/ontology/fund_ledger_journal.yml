@@ -13,7 +13,8 @@ tools:
     kind: detail
     summary: >-
       Use it for "why can't this statement be locked / why is the ledger out" questions: one fund's
-      journals in a date window of at most 366 days (the last 90 days when no dates are given).
+      journals in a date window of at most 366 days (the last 90 days when no dates are given). It also shows whether a bill or
+      invoice was paid. For "have we paid the manager" and what is still owed use fund_fees, view owed.
     params:
       fund_id:
         type: integer

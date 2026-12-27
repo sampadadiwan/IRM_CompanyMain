@@ -154,11 +154,16 @@ caveats:
   - >-
     Unapproved distributions are included unless you filter approved_true. "Distributed to
     date" almost always means approved only.
+  - >-
+    gross_amount and distribution_amount are 0 until the distribution has payments. Until then its size is income plus cost_of_investment, before
+    any deduction (fund_cash_plan gives it so).
   - Money filters take MAJOR units, not cents.
 
 tools:
   list_capital_distributions:
     kind: list
-    summary: Use it for fund-level questions about capital returned to investors.
+    summary: >-
+      Use it for fund-level questions about capital returned to investors. For which are not finished and why use
+      list_call_and_distribution_work; before paying one use check_before_paying; for who approved it use who_approved.
     params:
       fund_ids:

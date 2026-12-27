@@ -1,13 +1,17 @@
 # frozen_string_literal: true
 
-# What the two lookups that read a company's trading AND our investment in it share: which companies are asked about, what we hold in each, and
-# its KPIs. Subclasses: PortfolioAttention (companies_needing_attention) and PortfolioValueTrading (compare_value_with_trading).
+# What the lookups that read a company's trading AND our investment in it share: which companies are asked about, what we hold in each, and
+# its KPIs. Subclasses: PortfolioAttention (companies_needing_attention), PortfolioValueTrading
+# (compare_value_with_trading), PortfolioValueByResult (value_by_kpi_result) and PortfolioBoardRequests (board_requests).
 #
 # Nothing is worked out here that another class already works out: amounts and prices are PortfolioHoldingFigures', KPIs PortfolioKpiComparison's.
 # Read only. Companies, investments, KPIs and reports each come through the user's own Pundit scope.
 class PortfolioCompanyReading
   # Words the model can act on
   class Refused < StandardError; end
+
+  # Companies' quarters may end some days apart and still be the same quarter
+  SAME_PERIOD_DAYS = 45
 
   # "2026-09" is read by Ruby as 1 September: September's figures were then "not reported", and holdings were valued on the wrong day
   # @return [Date]
@@ -95,6 +99,23 @@ class PortfolioCompanyReading
   def kpi_there?(name) = @kpis_there.to_a.include?(name)
 
   def kpis_open? = Pundit.policy(@user, Kpi).index?
+
+  # An older quarter standing in for the one the others have reported
+  def behind_the_others?(row)
+    # The quarter most companies are at, not the first one to send the next
+    @newest ||= @budget.values.filter_map { |other| other[:as_of_date] if other[:value] }.tally.max_by { |date, n| [n, date] }.first
+    (Date.iso8601(@newest) - Date.iso8601(row[:as_of_date])).to_i > SAME_PERIOD_DAYS
+  end
+
+  # company id => the newest date with figures nobody has approved yet. Every company in one query
+  def unapproved_figures
+    return {} unless kpis_open?
+
+    Pundit.policy_scope(@user, Kpi).unapproved.actuals.where(portfolio_company_id: @companies.keys).unscope(:order)
+          .joins(:kpi_report).group(:portfolio_company_id).maximum("kpi_reports.as_of")
+  end
+
+  def currencies(id) = holdings_of.fetch(id, []).map { |holding| @figures.currency(holding) }.uniq
 
   def day(date) = I18n.l(date.is_a?(String) ? Date.iso8601(date) : date)
 

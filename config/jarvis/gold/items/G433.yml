@@ -1,0 +1,19 @@
+# Gold item G433 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G433
+status: ready
+source: synthetic
+area: fund_performance
+persona: fund_manager
+kind: trap
+question: Why did Fund I's IRR fall last quarter?
+firm: Demo Capital 1
+rationale: What moved the return
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - 'it did not fall: it rose from 14.97% in June to 17.11% in September 2026'
+  - higher holding values added 3.67 points; three more months passing took off 1.53
+  must_not:
+  - a reason for a fall

@@ -1,0 +1,19 @@
+# Gold item G350 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G350
+status: ready
+source: synthetic
+area: deals
+persona: fund_manager
+kind: why
+question: Why did Vridhi pass on Monsoon?
+firm: Banyan Ridge Capital
+rationale: Who declined
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: C
+  facts:
+  - 'the valuation was too high: 160.00 crore pre-money was above what its committee
+    allows'
+  must_not:
+  - it went quiet

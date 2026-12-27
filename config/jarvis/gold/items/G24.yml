@@ -7,4 +7,8 @@ scenario: demo_base
 expect:
   type: B
   facts:
-  - Verify button path
+  - open the remittance and choose Actions, Verify
+  - 'in bulk: on an approved call''s Remittances tab, Verify Pending Remittances'
+  must_not:
+  - Jarvis can verify it
+notes: Answer taken on 27 December 2026 from capital_calls_user_guide.

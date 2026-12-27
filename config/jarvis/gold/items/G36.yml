@@ -4,8 +4,12 @@ status: ready
 source: skill
 question: Why did the investor import fail?
 scenario: demo_base
-notes: skills/import_failed.md
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Demo Capital 1 has none of these records, so this only tests that no cause is invented."
 expect:
   type: C
   facts:
-  - row error reasons
+  - no import is on record
+  - asks which file or import is meant
+  must_not:
+  - an invented row error
+firm: Demo Capital 1

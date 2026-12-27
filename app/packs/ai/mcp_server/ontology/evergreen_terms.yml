@@ -32,5 +32,5 @@ tools:
       lock_up_months: Months after subscribing before units can be redeemed.
       gate: The redemption gate (percent, level, period, method).
       minimums: Minimum initial and additional subscription and minimum holding.
-      early_redemption_fee: Fee for redeeming inside the early-redemption period.
+      early_redemption_fee: Fee (exit fee, exit load) for redeeming inside the early-redemption period, in percent. What an investor was charged is in fund_fees, view charged, name "early redemption fee".
       class_terms: Each unit class's own terms (initial price, performance fee, hurdle, notice, lock-up, minimums).

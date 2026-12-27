@@ -1,0 +1,20 @@
+# Gold item G516 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G516
+status: ready
+source: synthetic
+area: account_entries
+persona: operations
+kind: why
+question: Why does Bharat carry 23.81% of Fund I's costs?
+firm: Demo Capital 1
+rationale: Costs shared out
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - 'costs are shared by commitment: Bharat has 60 crore of 251.99 crore rupees'
+  - it was 27.91% in the first quarter, before Silverline joined at the second close
+  must_not:
+  - it is Bharat's share of the money paid in, which is 24.99%
+  - someone typed the percentage in

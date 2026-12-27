@@ -24,7 +24,7 @@ tools:
         description: >-
           One to four KPIs by the firm's standard name, e.g. ["Revenue"] or ["Revenue", "EBITDA", "PAT"]; for one company up to
           25, or ["all"] for every KPI it reports. "EBITDA margin" is EBITDA as a percentage of revenue (any KPI name followed by
-          margin works), "Gross margin", "Return on equity" and "Rule of 40" are understood, "PAT % of Total Assets" is one KPI as
+          margin works), "Gross margin", "Return on equity", "Rule of 40" and "Cash runway" (months of cash left at the rate it has been falling) are understood, "PAT % of Total Assets" is one KPI as
           a percentage of another, "Revenue / Store Count" divides, and "Total Assets - Total Liabilities - Total Equity"
           subtracts. A name that does not exist is refused with the names that do.
       portfolio_company_ids:
@@ -68,6 +68,26 @@ tools:
         description: >-
           Adds one row across the companies - the portfolio's total revenue, or its average or median margin. The row's note says
           who is left out. Only this row may be quoted as a portfolio total; never add rows up yourself.
+      same_companies:
+        type: boolean
+        description: >-
+          With combine, and two or more periods or compare_with: keep only the companies that have a figure in every period, so that
+          a change in the total is trading and never who reported. Pass it whenever the question is whether the portfolio's total or
+          average has risen or fallen. The note names who is in it and who was left out.
+      latest:
+        type: string
+        enum: [same_period, each_company]
+        description: >-
+          What "latest" means across companies. same_period (the default) judges everyone on the newest period most of them have
+          reported; a company behind has no figure and its note says what it last sent. each_company gives each company's own newest
+          approved figure whatever its date: use it for "the latest figure for every company". The dates then differ, so say the date
+          of any row whose as_of is not the others'.
+      our_share:
+        type: boolean
+        description: >-
+          Give only our part of each amount - the company's figure times the fully diluted share of it our firm owns, from its cap
+          table, all funds together. With combine total it is our share of portfolio revenue. A company with no cap table is left
+          out and named. Amounts of money only.
       as_of:
         type: string
         format: date
@@ -81,6 +101,8 @@ tools:
         enum: [value_desc, value_asc, change_desc, change_asc]
         description: Order of the companies, by their latest figure (the default, highest first) or by its change.
     returns:
+      reported_name: >-
+        What the company itself calls the KPI, when that differs from name. Use the company's word and give name in brackets.
       rows: >-
         One row per company, KPI and period - rank, portfolio_company, name (the KPI), as_of, value with its unit and currency,
         compared_value, change (change_unit says percent or percentage points), change_amount (the same change in the KPI's own
@@ -88,4 +110,54 @@ tools:
         net burn after any funding received), growth_per_year (compound, percent, from growth_per_year_since) and note.
       note: >-
         Why a figure is missing, not ranked or has no percent. A company that has not reported the period has no value and its
-        note says when it last did: that is the answer to "who has not reported". Never call such a company zero.
+        note says when it last did: that is the answer to "who has not reported". Never call such a company zero. A period between two
+        others with no value is a gap: name it, and never estimate it or describe the trend as if it were there.
+  compare_kpi_against_kpi:
+    kind: detail
+    summary: >-
+      Use it to set ONE KPI AGAINST ANOTHER across companies: "plot EBITDA margin against revenue growth", "is bigger more profitable here",
+      "revenue versus cash". One row per company with both figures, always of the same period, ready for a scatter chart. For one KPI over
+      time, or a ranking, use compare_portfolio_kpis.
+    params:
+      x_kpi:
+        type: string
+        required: true
+        description: >-
+          The KPI along the bottom, named as in compare_portfolio_kpis ("Revenue", "EBITDA margin", "Revenue / Store Count"). Add "growth" for
+          its change on a year ago: "Revenue growth".
+      y_kpi:
+        type: string
+        required: true
+        description: The KPI up the side, named the same way.
+      portfolio_company_ids:
+        type: array
+        items:
+          type: integer
+        description: Only these companies. Leave out for all of them.
+      fund_id:
+        type: integer
+        description: Only companies this fund has invested in.
+      sector:
+        type: string
+        description: Only companies in this sector. An unknown sector is refused with the sectors there are.
+      as_of:
+        type: string
+        format: date
+        description: The period end to look at (YYYY-MM-DD). Leave out for the latest.
+      period:
+        type: string
+        enum: [month, quarter, half year, year, ytd]
+        description: Leave out to use the period most companies report in.
+      latest:
+        type: string
+        enum: [same_period, each_company]
+        description: >-
+          same_period (the default) puts every company at the newest period most have reported. each_company takes each one's newest period
+          with both figures, so the dates differ: say so.
+    returns:
+      x_value: The first KPI's figure, in x_unit. y_value is the second's, in y_unit.
+      reading: Both figures in words with their units. Say figures from here.
+      on_chart: >-
+        False for a company that is left off the chart, with the reason in note - a figure missing, or another unit. Name those companies.
+      rows: >-
+        Highest x_value first. A handful of companies shows no rule: say where companies sit, never that one KPI drives the other.

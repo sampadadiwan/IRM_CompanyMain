@@ -1,0 +1,21 @@
+# Gold item G362 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G362
+status: ready
+source: synthetic
+area: investors_kyc
+persona: fund_manager
+kind: list
+question: Who is in Fund I but hasn't come into Fund II?
+firm: Demo Capital 1
+rationale: Next fundraising
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'Eight: Ganga Endowment, Iyer Family Office, Malhotra Holdings, Coromandel, Priya
+    Raman, Seshadri Family Trust, Nilgiri Holdings and Vikram Bose'
+  - 101.99 crore rupees of Fund I commitments between them
+  must_not:
+  - Bharat, Vridhi, Silverline or the sponsor
+  - a reason for not joining, which is not recorded

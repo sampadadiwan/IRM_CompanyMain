@@ -17,7 +17,10 @@ module WorkflowChecks
       def call(call)
         verified = remittances(call).where(verified: true)
         units = ::FundUnit.where(owner_type: "CapitalRemittance", owner_id: verified.select(:id))
-        without = verified.where.not(id: units.select(:owner_id)).count
+        waiting = verified.where.not(id: units.select(:owner_id))
+        # A buyer's copy of a remittance whose units came with the transfer waits for nothing
+        without = waiting.count
+        without -= TransferredUnits.for_remittances(waiting).settled.size if without.positive?
         return pass(message: "Units allocated", passed_since: units.maximum(:created_at)) if verified.exists? && without.zero?
 
         fail_with(message: "#{without} verified #{'remittance'.pluralize(without)} have no units yet",

@@ -1,0 +1,21 @@
+# Gold item G442 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G442
+status: ready
+source: synthetic
+area: fund_performance
+persona: cfo
+kind: why
+question: Why is Fund II's IRR negative when its companies are up?
+firm: Demo Capital 1
+rationale: Why it stands where it does
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - the holdings gained 1.46 crore rupees, but fees and costs came to 2.34 crore
+  - that is on only 16 crore paid in, so investors' money is worth 15.11 crore, at
+    30 September 2026
+  must_not:
+  - a company has lost money
+  - an error in the figures

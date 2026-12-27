@@ -1,0 +1,19 @@
+# Gold item G472 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G472
+status: ready
+source: synthetic
+area: fees
+persona: cfo
+kind: list
+question: Split the July to September management fee by fund
+firm: Demo Capital 1
+rationale: 'What was charged: by fund'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - Fund I 1.23 crore, Fund II 95 lakh, Open-ended Fund 5.57 lakh
+  - 2.24 crore rupees in all, before GST
+  must_not:
+  - the open-ended fund left out without saying so

@@ -4,8 +4,9 @@ status: ready
 source: faq
 question: How do I import commitments from a spreadsheet?
 scenario: demo_base
-notes: capital_commitments_user_guide FAQ
+notes: Answer taken on 27 December 2026 from capital_commitments_user_guide.
 expect:
   type: B
   facts:
-  - import steps
+  - on the fund's Commitments tab choose Upload and use the sample file
+  - Update Only set to Yes changes an existing folio

@@ -161,7 +161,8 @@ class GenericChatAgent < SupportAgentService
     chat.with_tools(*ctx[:tools]) if ctx[:tools].any?
 
     # A background turn has already saved this question and its placeholder; they are not history.
-    load_conversation_history(ctx[:chat_session], chat, exclude_ids: [ctx[:question_message]&.id, ctx[:assistant_message]&.id].compact)
+    current = [ctx[:question_message]&.id, ctx[:assistant_message]&.id].compact
+    load_conversation_history(ctx[:chat_session], chat, exclude_ids: current, provider_class: ctx[:provider_class])
     # The provider may decide which tools the model is shown (no-op for other providers)
     provider.chat_ready(chat)
     ctx[:chat] = chat
@@ -250,7 +251,8 @@ class GenericChatAgent < SupportAgentService
 
   # E8 — questions and answers only: WhatsApp menus, taps and refusals (whatsapp_in / whatsapp_out) are in the
   # transcript, never in the model's history
-  def load_conversation_history(chat_session, chat, exclude_ids: [])
+  # @param provider_class [Class, nil] one with its own rule for what its model may read of the history (JarvisSlowBrainProvider.history_text)
+  def load_conversation_history(chat_session, chat, exclude_ids: [], provider_class: nil)
     messages = chat_session.agent_chat_messages.model_history.order(:created_at)
     messages = messages.where.not(id: exclude_ids) if exclude_ids.any?
     # Only the Support Assistant's history is tidied; every other chat keeps its history as saved
@@ -258,6 +260,7 @@ class GenericChatAgent < SupportAgentService
     messages.each do |msg|
       # The escalation note is the app's, not the model's: sent back, the model repeats it in its own words
       content = customer_support_agent? ? msg.content.to_s.delete_prefix("#{ESCALATION_NOTICE}\n\n") : msg.content
+      content = provider_class.history_text(content) if provider_class.respond_to?(:history_text)
       chat.add_message(role: msg.role, content: content)
     end
   end

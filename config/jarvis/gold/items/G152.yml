@@ -1,0 +1,17 @@
+# Gold item G152 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G152
+status: ready
+source: synthetic
+area: calls
+persona: operations
+kind: figure
+question: How long has each been overdue?
+follows: G151
+firm: Demo Capital 1
+rationale: Ageing; follows the question on overdue by call
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - 'Call 4: 619 days on 27 December 2026'
+  - 'Call 5: 11 days on 27 December 2026'

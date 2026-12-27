@@ -1,0 +1,18 @@
+# Gold item G278 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G278
+status: ready
+source: synthetic
+area: holdings
+persona: investment_officer
+kind: figure
+question: How has our share of Kirana changed with each round?
+firm: Demo Capital 1
+rationale: Were we diluted
+notes: "Answer worked out on 27 December 2026 from the cap tables designed for Kirana and CareFirst (rake irm:seed_demo_entity ONLY=cap_tables). They must be in the demo data before this is asked."
+expect:
+  type: A
+  facts:
+  - 8.28% after Series A and 8.29% after Series B
+  - 9.19% after Fund II bought in May 2026
+  must_not:
+  - we were diluted by Series B

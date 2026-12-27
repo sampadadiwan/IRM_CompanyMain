@@ -26,6 +26,10 @@ class JarvisSlowBrainProvider < FmCsChatProvider
 
   attr_reader :run, :call_refs
 
+  # The user's earlier Support Assistant answers are read as history: any email address in them is hidden, as in every lookup of a deep run
+  # (GenericChatAgent#load_conversation_history)
+  def self.history_text(text) = JarvisPrivateText.without_addresses(text)
+
   # @param run [JarvisDeepRun, nil]
   def initialize(support_agent:, target:, analyst:, channel: "web", run: nil)
     super(support_agent: support_agent, target: target, analyst: analyst, channel: channel)
@@ -140,6 +144,9 @@ class JarvisSlowBrainProvider < FmCsChatProvider
 
   # A deep run only reads (X320)
   def template_fix_tool = []
+
+  # A deep answer is read inside Jarvis, which draws its own charts from the lookups
+  def kpi_chart_tool(_lookup_tools) = []
 
   def read_recorder
     @read_recorder ||= lambda do |tool:, summary:, outcome:, reason: nil|

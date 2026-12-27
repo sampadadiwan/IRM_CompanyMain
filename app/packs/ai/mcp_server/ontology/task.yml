@@ -6,12 +6,9 @@ model: Task
 area: none
 description: >-
   A to-do the firm tracks, optionally about a record (an investor, a deal, a fund): what is to be
-  done, by whom and by when.
+  done, by whom and by when. Also called a to-do, a follow-up, a chase, or what is pending or on somebody's plate.
 
 fields:
-  details:
-    type: text
-    description: What the task says.
   category:
     type: string
     description: The task's category.
@@ -21,7 +18,7 @@ fields:
     description: Whether the task is done.
   completed_on:
     type: date
-    description: When it was done.
+    description: The day it was ticked as done in CapHive. The work itself may have been done earlier.
     sortable: true
   due_date:
     type: date
@@ -32,9 +29,33 @@ fields:
     description: Tags on the task.
 
 returned_only:
+  note:
+    type: string
+    description: On the first row - what this answer leaves out, such as colleagues' tasks. Say it.
   id:
     type: integer
     description: Task ID.
+  details:
+    type: text
+    description: What the task says, the first 300 characters.
+  ticked_done_on:
+    type: date
+    description: completed_on under a clearer name.
+  created_by:
+    type: string
+    description: Who asked for it. "not recorded" for a task CapHive made itself, such as a side letter promise.
+  response_written:
+    type: boolean
+    description: Whether anything is written as a response on the task. What it says is not returned.
+  investor:
+    type: string
+    description: The investor it is about, when it is filed on one of the investor's own records.
+  deal:
+    type: string
+    description: The deal it is about, when it is filed on a deal or on an investor's row in one.
+  fund:
+    type: string
+    description: The fund it is about, when it is filed on a fund's record.
   status:
     type: string
     description: todo, in_progress or done.
@@ -53,14 +74,22 @@ returned_only:
 
 unavailable:
   response:
-    reason: The running response notes on a task are not returned.
+    reason: What is written as a response on a task is not returned, only whether there is one. Give the link.
+    use_instead: response_written
 
 tools:
   list_tasks:
     kind: list
     summary: >-
-      Use it for "what is overdue / open for this investor or deal" questions. Pass record_type and
-      record_id to see only the tasks about one record.
+      Use it for "what is overdue or open", "what is on my plate", "what have I asked Kabir to do", "how many tasks does Kabir have, and how many
+      are late" and "what is still to be done on this deal". Pass record_type AND record_id for the tasks about one record.
+    notes:
+      - A deal's tasks are mostly on its investors' rows; they are included, and each row names its investor and deal.
+      - A task about an investor is often filed on the fund or on a side letter promise, not on the investor. An empty answer for the investor is
+        not "nothing to do" - look again without the record, with the investor's name in `words`.
+      - Why a task is not done is not recorded unless somebody wrote it. Say when it was due, whose it is, and whether a response is written.
+      - ticked_done_on is the day somebody ticked it, not the day the work was done.
+      - For a number of tasks pass counts_only. Never count the rows of a cut list.
     params:
       record_type:
         type: string
@@ -68,3 +97,29 @@ tools:
       record_id:
         type: integer
         description: That record's ID.
+      include_related:
+        type: boolean
+        description: >-
+          True (the default) also takes in what is filed under the record: an investor's commitments, KYCs, payments and rows on deals; a
+          deal's investors; a fund's calls, distributions, commitments and loans. False is the record alone.
+      words:
+        type: array
+        items:
+          type: string
+        description: "Up to five words or phrases to look for in what the tasks say, e.g. [\"Malhotra\"]. Any one of them is enough."
+      assigned_to:
+        type: string
+        description: Only tasks of this person, by name; "me" for the user.
+      created_by:
+        type: string
+        description: Only tasks this person asked for, by name; "me" for the user.
+      mine:
+        type: boolean
+        description: True for the tasks assigned to the user.
+      state:
+        type: string
+        enum: [open, overdue, done]
+        description: open (overdue ones included), overdue, or done. Leave out for all of them.
+      counts_only:
+        type: boolean
+        description: True for the numbers instead of the tasks - open, overdue, done, due this week - and the dates the overdue ones were due.

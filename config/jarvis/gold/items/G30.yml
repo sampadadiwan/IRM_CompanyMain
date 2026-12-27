@@ -2,16 +2,17 @@
 id: G30
 status: ready
 source: synthetic
-question: Arora Holdings says their statement shows a different called amount from
-  the call notice — which is right?
+question: Iyer says it has paid Call 5, but we show it as not verified. Who is right?
 page:
   type: CapitalRemittance
-  record: arora_call_4
 scenario: arora_unverified_payment
-notes: No cue word; the classifier decides.
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."
 expect:
   type: C
   playbook: remittance_status_or_amount
   facts:
-  - both figures cited
-  - the verdict names the right one
+  - 'both: 80 lakh rupees were recorded on 11 December 2026'
+  - the payment is waiting to be verified
+  must_not:
+  - Iyer has not paid
+firm: Demo Capital 1

@@ -1,0 +1,20 @@
+# Gold item G417 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G417
+status: ready
+source: synthetic
+area: records
+persona: operations
+kind: figure
+question: How many documents do we hold, and what are they on?
+firm: Demo Capital 1
+rationale: Finding a document
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 126, leaving out 3 files that only set up the assistants
+  - 81 on KPI reports, 24 on portfolio companies, 12 on investments, 6 on locked accounts,
+    2 on commitments, 1 on compliance
+  must_not:
+  - 144, which counts the 15 deleted

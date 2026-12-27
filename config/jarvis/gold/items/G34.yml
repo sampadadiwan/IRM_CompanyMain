@@ -2,10 +2,14 @@
 id: G34
 status: ready
 source: skill
-question: Why was my capital call document not generated?
+question: Why was my Call 5 notice not generated?
 scenario: demo_base
-notes: skills/document_not_generated.md
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Demo Capital 1 has none of these records, so this only tests that no cause is invented."
 expect:
   type: C
   facts:
-  - template check result
+  - no notice is on record for any investor in Call 5
+  - Fund I has no Call Template
+  must_not:
+  - an invented reason
+firm: Demo Capital 1

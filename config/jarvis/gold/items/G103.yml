@@ -1,0 +1,20 @@
+# Gold item G103 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G103
+status: ready
+source: synthetic
+area: portfolio
+persona: analyst
+kind: figure
+question: Plot EBITDA margin against revenue growth for my companies
+firm: Demo Capital 1
+rationale: One KPI against another, a point for each company
+notes: "Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1."
+expect:
+  type: A
+  facts:
+  - 'four points for September 2026: Aster 29.0% and 11.83%, Kirana 23.1% and 5.61%,
+    CareFirst 19.2% and 24.41%, Tandoor 0.2% and -0.46%'
+  - names who is not on the chart, such as Urban Loom, which has no figure a year
+    earlier
+  must_not:
+  - growth causes the margin

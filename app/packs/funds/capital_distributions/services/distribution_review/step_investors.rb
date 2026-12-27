@@ -88,7 +88,9 @@ module DistributionReview
       redeemable = payments(@dist).where(completed: true).where("capital_distribution_payments.cost_of_investment_with_fees_cents > 0")
                                   .joins(:capital_commitment).where.not(capital_commitments: { unit_type: [nil, ""] })
       units = ::FundUnit.where(owner_type: "CapitalDistributionPayment", owner_id: redeemable.select(:id))
-      payments(@dist).where(id: redeemable.select(:id)).where.not(id: units.select(:owner_id))
+      waiting = payments(@dist).where(id: redeemable.select(:id)).where.not(id: units.select(:owner_id))
+      # As the check: not those redeemed before a transfer
+      waiting.where.not(id: TransferredUnits.for_distribution_payments(waiting).settled)
     end
   end
 end

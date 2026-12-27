@@ -81,3 +81,70 @@ tools:
         themselves - price_then, price_now, revenue_then, revenue_now, ebitda_then, ebitda_now.
       reading: What moved, in a sentence. It does not say whether the price is right, and neither should you.
       note: Why a figure is missing or what it assumes. Say it when it affects the answer.
+  value_by_kpi_result:
+    kind: detail
+    summary: >-
+      Use it for how much of OUR VALUE sits behind a result: "how much of our value is in loss-making companies", "how much of the
+      portfolio has approved September numbers behind it", "what share of value missed budget". Each of three tests puts every company
+      held into one group, and the groups of a test add up to 100%. Never add shares up from other lookups instead.
+    params:
+      test:
+        type: string
+        enum: [profit, budget, reporting]
+        description: >-
+          profit - EBITDA below zero or not; budget - revenue against its budget; reporting - whether there is an approved figure for the
+          period. Leave out for all three.
+      portfolio_company_ids:
+        type: array
+        items:
+          type: integer
+        description: Only these companies. The shares are then of these companies' value.
+      fund_id:
+        type: integer
+        description: Only the companies this fund holds, and its own investment in them.
+      sector:
+        type: string
+        description: Only this sector. An unknown one is refused with the sectors there are.
+    returns:
+      rows: >-
+        One row for each group of each test, largest share first, after a row (test all) with the value of everything held. Funds in
+        different currencies have rows of their own: never add those.
+      result: The group. "No approved figure for the period" and "no budget to set it against" are unknown - never call them good or bad.
+      share_of_value_percent: The group's part of the value today, in percent. Say it with what it is a share of.
+      portfolio_companies: Who is in the group, each with its own share of value.
+      figures_to: The period end the KPIs are for. The value is today's.
+      note: The figures behind the group, why one is missing, and holdings counted at nothing for want of a price.
+  board_requests:
+    kind: detail
+    summary: >-
+      Use it for what boards asked for ACROSS companies: "which boards asked for a recovery plan", "what worries keep coming up across our
+      boards", "what are the boards chasing". It reads the latest board papers of every company still held and lists each matter once,
+      with how many meetings raised it. For one company, and what came of a request, use promises_and_results.
+    params:
+      portfolio_company_ids:
+        type: array
+        items:
+          type: integer
+        description: Only these companies. Leave out for all of them.
+      fund_id:
+        type: integer
+        description: Only the companies this fund holds.
+      sector:
+        type: string
+        description: Only this sector. An unknown one is refused with the sectors there are.
+      meetings:
+        type: integer
+        minimum: 1
+        maximum: 8
+        description: How many of each company's latest board papers to read. 4 if left out.
+    returns:
+      kind: >-
+        request (something management was asked to do), follow up (a matter the board wants progress on) or concern (what the board "noted
+        with concern").
+      request: The papers' own words, short. Quote them; do not sharpen them.
+      times_asked: At how many meetings it came up, of the meetings_read. The most repeated come first.
+      last_asked_for: The period end of the latest paper that has it; first_asked_for the earliest of those read.
+      documents: The papers it is in. Name them.
+      row_type: >-
+        The last row (others) says, in its note, which companies' papers had no request, which have none filed and what was not read. Say it
+        when it affects the answer. A request says nothing about whether it was met.

@@ -1,0 +1,25 @@
+# Gold item G571 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G571
+status: ready
+source: synthetic
+area: formulas
+persona: cfo
+kind: judgement
+question: Is Fund I's rule book sound?
+firm: Demo Capital 1
+rationale: Before a run
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'mostly: 14 rules, all switched on, in a workable order, and no two make the same
+    entry'
+  - 'worst first: the closing balance rule counts calls nobody has approved, today
+    Call 6, 12.61 crore rupees; director sitting fees of 75,000 are shared by no rule'
+  - 'also: the valuation check only warns, and Urban Loom was last valued on 30 September
+    2025; running quarters of 2024 again would change their figures'
+  - a check of the rules does not prove the figures are right
+  must_not:
+  - yes, there is nothing to look at
+  - the figures are proved right

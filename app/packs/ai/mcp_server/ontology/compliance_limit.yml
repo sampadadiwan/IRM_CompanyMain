@@ -52,8 +52,9 @@ tools:
   list_compliance_limits:
     kind: detail
     summary: >-
-      Use it for "how close are we to a limit", "how much more can we invest in one company" and "is this fund compliant".
-      It gives the latest result of each check, most urgent first.
+      Use it for which checks are close to a limit, on every fund at once, and for which funds nothing is monitored. It gives
+      the latest result of each check, most urgent first. For whether one fund is inside its limits or can put more into a
+      company, and what the firm says about a breach, use check_fund_limits.
     notes:
       - For "is this fund compliant", call it for the fund without state or close_to_limit, and answer from everything it returns.
       - For who fails, take the breach's id from list_compliance_items and call get_compliance_item.

@@ -84,7 +84,7 @@ Feature: Assistants answer compliance questions
       | list_compliance_duties   | {"query": {"severity_eq": "breach"}}       | due_on    |
       | list_compliance_requests | {"query": {"reason_cont": "x"}}            | kind      |
 
-  # The five gold questions (G51–G55) have records that answer them, and building them twice changes nothing
+  # The five gold questions (G606–G610) have records that answer them, and building them twice changes nothing
   Scenario: Gold questions have their records
     Given the gold compliance records are built twice
-    Then the lookups hold the answers to gold questions G51 to G55
+    Then the lookups hold the answers to gold questions G606 to G610

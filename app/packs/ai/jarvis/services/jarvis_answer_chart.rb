@@ -4,7 +4,8 @@
 # (the same shape as ReportBuilderChartSuggestion#chart), drawn by the existing chart-renderer Stimulus controller. The model
 # names the lookup, the x and y columns, an optional series column and a kind; it never writes chart code or figures.
 #
-#   kinds     line, bar, stacked_bar (a bar chart with stacked scales)
+#   kinds     line, bar, stacked_bar (a bar chart with stacked scales), scatter (one KPI against another, a point for each company: only from
+#             compare_kpi_against_kpi, whose rows hold both figures of one period)
 #   x         ordered by JarvisPeriodOrder, the newest 24 kept ("and 6 earlier points")
 #   series    A to Z, the first 8 kept ("and 3 more series")
 #   y         money in major units on a single currency (named in the axis title), or plain numbers. One column, or an array of up
@@ -25,7 +26,10 @@
 # @see openspec/changes/add-jarvis-console/design.md (D13, card ⑥), lld.md (Method Contracts)
 module JarvisAnswerChart
   PARTIAL = "jarvis/answer_chart"
-  KINDS = %w[line bar stacked_bar].freeze
+  KINDS = %w[line bar stacked_bar scatter].freeze
+  # Past the last colour the shape changes, so that no two companies look the same
+  SHAPES = %w[circle triangle rect rectRot].freeze
+  SCATTER_KEYS = %w[x_value y_value on_chart].freeze
   MAX_SERIES = 8
   MAX_Y = 4
   MAX_X = 24
@@ -55,13 +59,18 @@ module JarvisAnswerChart
     entry = picked.entry.merge("rows" => picked.entry["rows"].reject { |row| row["row_type"] == PortfolioHoldingComparison::TOTAL || (x.to_s == "portfolio_company" && JarvisKpiRows.combined?(picked.entry, row)) })
 
     kind = kind.to_s
-    return { refusal: "chart kind must be line, bar or stacked_bar" } unless KINDS.include?(kind)
+    return { refusal: "chart kind must be line, bar, stacked_bar or scatter" } unless KINDS.include?(kind)
 
     x = x.to_s
     # A `_spoken` column is the words for an amount; the chart plots the amount itself (same rule as show_table)
     ys = Array(y).map { |column| column.to_s.delete_suffix("_spoken") }.compact_blank.uniq
     series = series.to_s.presence
     return { refusal: "no chart shown: pass at least one y column" } if ys.empty?
+
+    # Two KPIs against each other are a scatter chart, even when a line was asked for: a line would join one company to the next
+    paired = SCATTER_KEYS.all? { |column| entry["columns"].include?(column) }
+    return { refusal: "a scatter chart is drawn from compare_kpi_against_kpi: look the two KPIs up with it first" } if kind == "scatter" && !paired
+    return draw_scatter(session, entry, title, turn_seq, picked.notes) if paired && (kind == "scatter" || x == "x_value")
 
     entry, ys, series, named = kpi_names_as_series(entry, ys, series)
     return { refusal: named } if named
@@ -89,6 +98,51 @@ module JarvisAnswerChart
     }
     html = ApplicationController.render(partial: PARTIAL, formats: [:html], locals: locals)
     { html: html, notes: picked.notes + built[:notes], drawn: drawn_words(charts), replace: replace?(session, turn_seq), snapshot: { kind: "chart", locals: locals } }
+  end
+
+  def draw_scatter(session, entry, title, turn_seq, notes)
+    built = scatter(entry["rows"])
+    return built if built[:refusal]
+
+    locals = { header: JarvisAnswerTable.header(session, entry), title: title.to_s.squish.truncate(TITLE_MAX).presence, heading: built[:heading], spec: built[:spec],
+               turn_seq: turn_seq.to_i, extra_charts: [] }
+    html = ApplicationController.render(partial: PARTIAL, formats: [:html], locals: locals)
+    { html:, notes: notes + built[:notes], drawn: drawn_words([[nil, built[:spec]]]), replace: replace?(session, turn_seq), snapshot: { kind: "chart", locals: } }
+  end
+
+  # One KPI against another, each company a point with its own colour, so that the legend and the tooltip name it. Shared with the Support Assistant
+  # @param rows [Array<Hash>] PortfolioKpiPairs' rows, string keys
+  # @return [Hash] { spec:, heading:, notes: } or { refusal: }
+  def scatter(rows)
+    drawn, left_out = rows.partition { |row| row["on_chart"] }
+    return { refusal: "no chart shown: only #{drawn.size} of these companies has both figures, and a scatter needs two or more" } if drawn.size < 2
+
+    notes = []
+    notes << "the #{MAX_X} with the highest #{drawn.first['x_kpi']} are drawn, #{drawn.size - MAX_X} more are not" if drawn.size > MAX_X
+    drawn = drawn.first(MAX_X)
+    notes << "not on the chart, say so: #{left_out.pluck('portfolio_company').to_sentence}" if left_out.any?
+    dates = drawn.pluck("as_of").uniq
+    notes << "the points are of different dates: say so" if dates.many?
+    datasets = drawn.each_with_index.map do |row, at|
+      color = COLORS[at % COLORS.size]
+      { "label" => row["portfolio_company"], "data" => [{ "x" => row["x_value"].to_f, "y" => row["y_value"].to_f }], "borderColor" => color, "backgroundColor" => color,
+        "pointStyle" => SHAPES[(at / COLORS.size) % SHAPES.size], "pointRadius" => 7, "pointHoverRadius" => 9 }
+    end
+    first = drawn.first
+    { spec: scatter_spec(datasets, axis_name(first, "x"), axis_name(first, "y")), notes:,
+      heading: ["#{first['y_kpi']} against #{first['x_kpi']}", (dates.first if dates.one?)].compact.join(" · ") }
+  end
+
+  # "Revenue (crores)"
+  def axis_name(row, side)
+    unit = row["#{side}_unit"].presence
+    [row["#{side}_kpi"], ("(#{unit})" if unit)].compact.join(" ")
+  end
+
+  def scatter_spec(datasets, across, up)
+    scales = { "x" => across, "y" => up }.transform_values { |text| { "title" => { "display" => true, "text" => text } } }
+    { "type" => "scatter", "data" => { "datasets" => datasets },
+      "options" => { "responsive" => true, "maintainAspectRatio" => false, "scales" => scales, "plugins" => { "legend" => { "labels" => { "usePointStyle" => true } } } } }
   end
 
   # "Plot the revenue, the EBITDA and the PAT" is asked for as y: [Revenue, EBITDA, PAT], but a KPI lookup has one `value` column and the KPI
@@ -159,8 +213,10 @@ module JarvisAnswerChart
     return { refusal: "the values are in #{groups.size} different units (#{groups.map { |unit, _| unit.presence || 'no unit' }.join(', ')}); use only to pick what to chart" } if groups.size > MAX_UNITS
 
     notes = ["drawn as #{groups.size} charts, one per unit (#{groups.map { |unit, _| unit.presence || 'no unit' }.join(', ')}), because different units cannot share a scale"]
+    # A skipped period has a unit and no value: it goes on its unit's chart, where the line breaks
+    gaps = (entry["rows"] - plotted(entry)).group_by { |row| unit_of(row) }
     charts = groups.map do |unit, rows|
-      built = build(entry.merge("rows" => rows), x:, ys:, series:, kind:)
+      built = build(entry.merge("rows" => unit.present? ? rows + gaps.fetch(unit, []) : rows), x:, ys:, series:, kind:)
       return built if built[:refusal]
 
       notes.concat(built[:notes])
@@ -270,11 +326,18 @@ module JarvisAnswerChart
     # A company with no figure is in the legend and nowhere on the chart: the model must not say it is shown
     blank = series ? datasets.select { |set| set["data"].none? }.pluck("label") : []
     notes << "#{blank.to_sentence} #{blank.one? ? 'has' : 'have'} no figure in this lookup and nothing is drawn for #{blank.one? ? 'it' : 'them'}: say so" if blank.any?
+    notes.concat(gap_notes(labels, datasets)) if kind == "line"
     currency = prefixes.first && JarvisAnswerTable.currency_for(prefixes.first)
     # "Crores", not "Value", when the rows say their unit
     unit = ys == ["value"] ? entry["rows"].filter_map { |row| unit_of(row).presence }.first : plain_currency(entry, ys)
     axis = currency || unit&.upcase_first || (ys.size > 1 ? ys.map(&:humanize).join(" / ") : ys.first.humanize)
     { spec: spec(kind, labels.map { |value| JarvisAnswerTable.cell(value) }, datasets, axis), notes: notes }
+  end
+
+  # Dates at which no line has a point: the picture shows a break and the voice has to say why
+  def gap_notes(labels, datasets)
+    empty = labels.each_index.select { |at| datasets.all? { |set| set["data"][at].nil? } }.map { |at| JarvisAnswerTable.cell(labels[at]) }
+    empty.any? ? ["no figure for #{empty.to_sentence}, so the line breaks there: say so"] : []
   end
 
   def x_labels(entry, x, notes)

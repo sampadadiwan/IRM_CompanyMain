@@ -1,0 +1,18 @@
+# Gold item G150 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G150
+status: ready
+source: synthetic
+area: calls
+persona: cfo
+kind: figure
+question: How much of Call 5 is in?
+firm: Demo Capital 1
+rationale: Received and verified are different
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - 7.49 of 10.09 crore rupees, 74%
+  - 0.80 of it is not verified
+  must_not:
+  - 6.69 with no mention of the unverified money

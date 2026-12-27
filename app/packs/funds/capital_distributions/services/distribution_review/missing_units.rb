@@ -21,6 +21,7 @@ module DistributionReview
       "No payment amount" => "This payment has no face value for redemption, so there is nothing to redeem",
       "No unit prices in distribution" => "Edit the distribution to add unit prices, then press Redeem Units",
       "No unit type in commitment" => "Set the unit type on the investor's commitment, then press Redeem Units",
+      "Units were already redeemed before a transfer" => "Nothing to do for this distribution",
       "The fund has no unit types" => "Add unit types to the fund, then press Redeem Units on the distribution"
     }.freeze
     NO_PRICE_TODO = "Edit the distribution to add a price for this unit type, then press Redeem Units"

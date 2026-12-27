@@ -2,9 +2,14 @@
 id: G03
 status: ready
 source: synthetic
-question: How much did we collect on Call 3?
+question: How much did we collect on Fund I's Call 3?
 scenario: demo_base
 expect:
   type: A
   facts:
-  - collected total from verified remittances
+  - 30.03 crore rupees collected, all of it verified
+  - 30.01 crore rupees were called
+  must_not:
+  - the called amount given as collected
+firm: Demo Capital 1
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."

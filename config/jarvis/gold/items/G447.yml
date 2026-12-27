@@ -1,0 +1,21 @@
+# Gold item G447 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G447
+status: ready
+source: synthetic
+area: fund_performance
+persona: fund_manager
+kind: list
+question: What return is Bharat getting from each fund?
+firm: Demo Capital 1
+rationale: One investor's own return
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'Fund I: 16.2% and 1.39 times'
+  - 'Fund II: minus 14.31% and 0.94 times'
+  - both at 30 September 2026, before carry
+  must_not:
+  - the funds' own 17.11% and minus 12.7%
+  - one combined return

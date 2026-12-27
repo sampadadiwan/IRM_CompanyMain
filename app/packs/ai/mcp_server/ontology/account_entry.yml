@@ -30,7 +30,8 @@ fields:
   entry_type:
     type: string
     description: >-
-      The entry's classification (income, expense, distribution and so on). Entity-defined,
+      The entry's classification (income, expense, distribution and so on). A fund's bill can be here twice: as
+      "Fund Expense" (the bill) and "Expense" (the investors' shares of it) — filter entry_type_eq to one. Entity-defined,
       up to 60 characters. Group by this to see a ledger broken down by type.
     sortable: true
   period:
@@ -45,14 +46,15 @@ fields:
     type: money
     stored_as: amount_cents
     currency: the fund's currency
-    description: The entry amount. Signed — expenses and distributions can be negative.
+    description: The entry amount. Fees and expenses are normally stored as positive amounts.
     sortable: true
     aggregatable: true
   cumulative:
     type: boolean
     description: >-
       True on running-total entries. Summing cumulative and non-cumulative entries together
-      double-counts — pick one with the 'cumulative' or 'not_cumulative' scope.
+      double-counts — pick one with the 'cumulative' or 'not_cumulative' scope. For fees and expenses always pass
+      not_cumulative: the fund total a run writes is marked cumulative even when it covers one quarter.
     sortable: false
   generated:
     type: boolean
@@ -60,7 +62,9 @@ fields:
     sortable: false
   folio_id:
     type: string
-    description: Folio the entry belongs to. Prefer the folio_ids parameter.
+    description: >-
+      Folio the entry belongs to. Prefer the folio_ids parameter. Empty on the fund's own entries: folio_id_null for those,
+      folio_id_not_null for the investors'. It can't be grouped: for fees or expenses by investor use fund_fees.
     sortable: true
     groupable: false
   fund_id:
@@ -161,7 +165,8 @@ caveats:
     detail, aggregate by a narrower group_by instead of asking for rows.
   - >-
     Cumulative and non-cumulative entries live in the same table. Summing across both
-    double-counts; choose the 'cumulative' or 'not_cumulative' scope.
+    double-counts; choose the 'cumulative' or 'not_cumulative' scope. A warning in the answer that the same money is in
+    it more than once means the total is wrong: ask again as it says.
   - >-
     Amounts are in each fund's currency. Sums are currency-resolved on this entity (they are
     grouped by the fund's currency), so a multi-currency total comes back split by currency.

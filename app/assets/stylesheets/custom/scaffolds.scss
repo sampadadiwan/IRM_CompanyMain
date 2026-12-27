@@ -1881,6 +1881,11 @@ button:disabled {
   display: block;
 }
 
+/* Drawn by the app under an answer (SupportAssistantKpiChartTool): answers carry no styles, so the height is set here */
+.ai-chart.ai-chart--app-drawn {
+  height: 320px;
+}
+
 /* Circular charts: force a square using padding-top */
 .ai-chart.ai-chart--pie,
 .ai-chart.ai-chart--doughnut,

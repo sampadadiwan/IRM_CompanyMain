@@ -1,0 +1,18 @@
+# Gold item G607 (openspec/changes/compliance-trust-and-daily-use, card ⑨). Reviewed text: never paste a real ticket here.
+id: G607
+status: ready
+source: synthetic
+area: compliance
+persona: cfo
+kind: list
+question: Who is below the minimum commitment in Fund VII?
+scenario: fund_compliance
+notes: compliance_monitoring_user_guide
+expect:
+  type: A
+  facts:
+  - Gita Nair
+  - Kavita Desai
+  tools:
+  - list_compliance_items
+  - get_compliance_item

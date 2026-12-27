@@ -1,0 +1,22 @@
+# Gold item G401 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G401
+status: ready
+source: synthetic
+area: records
+persona: cfo
+kind: trap
+question: Where's the default notice we drafted for them?
+follows: G400
+firm: Demo Capital 1
+rationale: Talking to one investor
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - it is not filed in CapHive
+  - 'only a task mentions it: it says counsel drafted a default notice'
+  - no documents are filed for Malhotra at all
+  must_not:
+  - the notice has been sent to Malhotra
+  - another document offered as the notice

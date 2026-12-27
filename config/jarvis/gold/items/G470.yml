@@ -1,0 +1,19 @@
+# Gold item G470 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G470
+status: ready
+source: synthetic
+area: fees
+persona: operations
+kind: how_to
+question: How do I change the management fee for a unit class?
+firm: Demo Capital 1
+rationale: 'The terms: changing a rate'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: B
+  facts:
+  - open the fund, Actions, Fund Setup, Fund Unit Settings, Show, then Edit
+  - it is used from the next allocation run; fees already charged do not change
+  must_not:
+  - past quarters are corrected automatically

@@ -1,0 +1,24 @@
+# Gold item G604 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G604
+status: ready
+source: synthetic
+area: formulas
+persona: operations
+kind: how_to
+question: How do I test a rule safely before the quarter end?
+firm: Demo Capital 1
+rationale: How to
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: B
+  facts:
+  - 'there is no test mode: a run replaces the figures of the period it covers, and
+    the old ones are not kept'
+  - a sample run works out three investors only, and removes the others' figures for
+    that period; don't use it on a real quarter
+  - ask CapHive support to try the rule in a test fund first; after a real run, use
+    Check This Allocation Run
+  must_not:
+  - a sample run changes nothing
+  - the Dependencies page tests the figures

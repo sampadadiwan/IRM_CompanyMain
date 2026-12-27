@@ -355,13 +355,13 @@ Sidebar → [**Funds → Funds**](/funds), open the fund, then click the **Ratio
 On a fund's ratios list, once a filter is applied, a **Bulk Actions** dropdown with **Delete** appears next to **Analytics**. Get there from the fund's **Ratios** tab via **Actions → Filter: …**, or with the **Filter** card and a fund selected. See [Bulk Actions on the Ratios List](#bulk-actions-on-the-ratios-list).
 
 **What permission do I need?**
-Any employee with read access to the fund (fund **Access** tab) can view ratios; the **Compute Ratios** button and cross-fund buttons require update rights on the fund, and delete/import require create rights. Investor logins see a fund's ratios only when **Show fund ratios to LPs** is ticked on **Actions → Edit Fund**.
+Any employee with read access to the fund (fund **Access** tab) can view ratios; the **Compute Ratios** button and cross-fund buttons require update rights on the fund, and delete/import require create rights. Investor logins see a fund's ratios only when **Fund ratios** is switched on under **What LPs see** on **Actions → Edit Fund**.
 
 **What are the loan ratios, and where do I find them?**
 For a fund that lends, **Compute Ratios** adds ratios such as **Average coupon**, **Running yield**, **Collection efficiency**, **At risk 90+ days**, **Loss rate** and **Largest borrower**. They sit on the fund's **Ratios** tab with the label **Loan ratio**. Open one to see **How it's worked out** and the loans behind it. See [Managing Loans](managing_loans_user_guide#loan-ratios).
 
 **Who can see loan ratios?**
-Only your own staff who can see the fund. Investors, advisors and relationship managers never see them, even when **Show fund ratios to LPs** is on, because the working names borrowers who are late. They are also left out of investor statements and letters.
+Only your own staff who can see the fund. Investors, advisors and relationship managers never see them, even when **Fund ratios** is on under **What LPs see**, because the working names borrowers who are late. They are also left out of investor statements and letters.
 
 ### Creating, updating and managing ratios
 
@@ -453,7 +453,7 @@ Yes. Import any custom ratio name and it's stored and displayed alongside the co
 Yes. Save it as a template under Sidebar → [**Funds → Ratio Templates**](/fund_ratio_run_templates) and trigger it per date, individually, with **Run All**, or by tag. See the [Ratio Run Templates User Guide](fund_ratio_run_templates_user_guide).
 
 **The Compute Ratios button is missing, or the Ratios tab is empty for an investor.**
-The button is shown only to users who can update the fund; ask a company admin for update rights on the fund's **Access** tab. Investors see the tab only when **Show fund ratios to LPs** is ticked on **Actions → Edit Fund**, and then only fund-level and their own folio rows.
+The button is shown only to users who can update the fund; ask a company admin for update rights on the fund's **Access** tab. Investors see the tab only when **Fund ratios** is switched on under **What LPs see** on **Actions → Edit Fund**, and then only fund-level and their own folio rows.
 
 **A fund ratio bulk delete finished but some ratios are still there — why?**
 Rows you are not allowed to delete (you need create rights on that ratio's fund) are skipped with "Not authorized to delete", and a row that fails to delete is skipped too. The final alert gives the error count and the email lists each skipped ratio. Ask a company admin for create rights on the fund's **Access** tab and run it again.

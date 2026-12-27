@@ -1,0 +1,19 @@
+# Gold item G132 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G132
+status: ready
+source: synthetic
+area: onboarding
+persona: operations
+kind: list
+question: Which investors have no advisor?
+firm: Demo Capital 1
+rationale: The gap in the other direction
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1, with the demo advisors added that day (rake irm:seed_demo_entity ONLY=advisors)."
+expect:
+  type: A
+  facts:
+  - '10: Anita Desai, Bharat Pension Trust, Ganga Endowment Fund, Malhotra Holdings,
+    Priya Raman, Rao Family Office, Seshadri Family Trust, Silverline, Vardhan Capital
+    and Vridhi Insurance'
+  must_not:
+  - portfolio companies in the list

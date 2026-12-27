@@ -1,0 +1,73 @@
+# frozen_string_literal: true
+
+# What a fund spent besides the management fee, by head, quarter or investor, and what of it was not shared with the investors (fund_fees, view
+# expenses). The fund's bills are the amounts; the investors' shares are shown beside them and never added to them.
+class FundFeeExpenses < FundFeeView
+  NOTHING = "No fund bill is recorded for this"
+  NOT_SHARED = "Not shared with the investors"
+
+  def call
+    @bills = FundFeeBills.new(data, period.range, words:)
+    return [{ row_type: TOTAL, expense: "Nothing", period: period.words, note: sentence(NOTHING, "A fee charged straight to investors is in view charged") }] if @bills.all.empty?
+    return investor_rows + totals(shared: true) if split == "investor"
+
+    rows = split == "quarter" ? quarter_rows : head_rows
+    rows + totals + (words || data.narrowed? ? [] : management_fee)
+  end
+
+  private
+
+  # The largest first
+  def head_rows
+    @bills.all.group_by { |bill| bill.values_at(:fund_id, :name, :kind) }.sort_by { |(fund, *), own| [fund_name(fund), -own.sum { |bill| bill[:cents] }] }.map do |(fund, name, kind), own|
+      left = own.sum { |bill| bill[:left] }
+      { expense: name, fund: fund_name(fund), **figures(own, fund), bills: own.size, dates: own.map { |bill| date(bill[:day]) }.last(4).join(", "), note: (left_note(kind, own) if left.nonzero?) }
+    end
+  end
+
+  def quarter_rows
+    @bills.all.group_by { |bill| [bill[:day].beginning_of_quarter, bill[:fund_id]] }.sort_by { |(quarter, fund), _| [quarter, fund_name(fund)] }
+          .map { |(quarter, fund), own| { period: FundFeePeriod.quarter_words(quarter), fund: fund_name(fund), **figures(own, fund), expense: own.pluck(:name).uniq.join("; "), note: nil } }
+  end
+
+  def figures(own, fund)
+    { fund_bill: amount(own.sum { |bill| bill[:cents] }, fund), shared_with_investors: amount(own.sum { |bill| bill[:shared] }, fund), not_shared: amount_or_nil(own.sum { |bill| bill[:left] }, fund) }
+  end
+
+  # Why a head was missed: no run has reached its day, or its type is not the one the other bills have
+  def left_note(kind, own)
+    fund = own.first[:fund_id]
+    run_to = data.runs.last_day(fund)
+    return "#{NOT_SHARED}: no allocation run has reached #{date(own.last[:day])} yet" if run_to.nil? || own.last[:day] > run_to
+
+    usual = @bills.all.select { |bill| bill[:fund_id] == fund && bill[:shared].nonzero? }.pluck(:kind).uniq - [kind]
+    sentence(NOT_SHARED, ("It was entered under the type #{kind.to_json}, and the bills that were shared are under #{usual.map(&:to_json).join(', ')}" if usual.any?))
+  end
+
+  # Who bore it: each folio's own shares
+  def investor_rows
+    funds_of = @bills.all.to_h { |bill| [bill[:id], bill[:fund_id]] }
+    own = @bills.by_folio.select { |_, folio, _| !data.narrowed? || folios.key?(folio) }
+    whole = own.group_by { |bill, *| funds_of[bill] }.transform_values { |rows| rows.sum(&:last) }
+    own.group_by { |bill, folio, _| [funds_of[bill], folio] }.sort_by { |_, rows| -rows.sum(&:last) }.map do |(fund, id), rows|
+      folio = data.all_folios[id]
+      { investor: folio&.investor || "A folio you cannot see", folio_id: folio&.folio_id, fund: fund_name(fund), investors_share: amount(rows.sum(&:last), fund),
+        share_percent: (percent((rows.sum(&:last) * 100 / whole[fund]).round(2)) if whole[fund].positive? && !data.narrowed?), sponsors_own_class: (folio && data.unit_class(folio)&.sponsor ? "yes" : nil), note: nil }
+    end
+  end
+
+  def totals(shared: false)
+    @bills.all.group_by { |bill| currency(bill[:fund_id]) }.values.map do |own|
+      named = shared ? { investor: "The fund's bills" } : { expense: "Total" }
+      { row_type: TOTAL, **named, **figures(own, own.first[:fund_id]), period: period.words, note: sentence("The fund's bills, without the management fee", (own.pluck(:name).uniq.join(", ") if shared),
+                                                                                                            "The investors' shares are the same money and are not added") }
+    end
+  end
+
+  # Kept apart from the bills: it comes from the allocation runs
+  def management_fee
+    data.sums(data.charge_names, period.range, :reporting_date).group_by { |row| currency(row.first) }.values.map do |rows|
+      { row_type: TOTAL, expense: "Management fee with its tax", fee_with_tax: amount(rows.sum(&:last), rows.first.first), period: period.words, note: "Charged by the allocation runs. Not in the total of the bills" }
+    end
+  end
+end

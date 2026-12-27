@@ -1,0 +1,19 @@
+# Gold item G457 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G457
+status: ready
+source: synthetic
+area: fund_performance
+persona: fund_manager
+kind: figure
+question: Can our investors see Fund I's returns when they log in?
+firm: Demo Capital 1
+rationale: Preparing for an investor's question
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'no: fund ratios are switched off for investors in Fund I'
+  - the same for Fund II and the open-ended fund
+  must_not:
+  - 'yes'

@@ -190,6 +190,7 @@ module RatioReview
       before = api.accepted_valuation_on(effects.from.end_date)
       after = api.accepted_valuation_on(effects.to.end_date)
       { name: [api.portfolio_company_name, api.investment_instrument&.name].compact_blank.join(" - "), from: money(row[:from], cur), to: money(row[:to], cur),
+        bought_at_cost: (money(row[:new_cost], cur) if row[:new_cost].nonzero?), converted_cost: (money(row[:converted], cur) if row[:converted].nonzero?),
         revalued: money(row[:revalued], cur), view_link: holding_link(api.id),
         valuation: after && { date: date(after.valuation_date), view_link: valuation_link(after.id) },
         was: before && { date: date(before.valuation_date), view_link: valuation_link(before.id) } }.compact

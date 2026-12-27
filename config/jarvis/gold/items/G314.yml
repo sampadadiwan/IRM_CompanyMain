@@ -1,0 +1,20 @@
+# Gold item G314 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G314
+status: ready
+source: synthetic
+area: access
+persona: operations
+kind: list
+question: Who can open the Fund I data room, and what's in it?
+firm: Demo Capital 1
+rationale: 'Shared: the data room'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - it is shared with all 12 Fund I investors, though Nilgiri's contact can't open
+    it until approved
+  - there is nothing in it
+  must_not:
+  - investors of the open-ended fund

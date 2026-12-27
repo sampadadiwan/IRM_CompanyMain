@@ -1,0 +1,21 @@
+# Gold item G552 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G552
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: figure
+question: What profit did Fund I make in the September quarter?
+firm: Demo Capital 1
+rationale: The profit and loss
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 15.57 crore rupees, July to September 2026
+  - interest 12 lakh, less costs of 1.53 crore, plus a 16.98 crore rise in the companies'
+    value
+  - the statement is still a draft
+  must_not:
+  - 23.42 crore, which is April to September

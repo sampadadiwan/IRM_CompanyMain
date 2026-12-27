@@ -30,7 +30,41 @@ class GetCommitmentDetailsTool < ApplicationMcpTool
       onboarding_completed: commitment.onboarding_completed,
       fund_close: commitment.fund_close,
       currency: commitment.folio_currency,
+      **extra_columns(server_context[:user], commitment),
       view_link: "/capital_commitments/#{commitment.id}"
     )
+  end
+
+  # The folio's own currency, and what only the fund's staff are told
+  def self.extra_columns(user, commitment)
+    waiting, folio_called, folio_waiting = calls(user, commitment)
+    # A share tells the size of the whole fund, and an unapproved call is not announced to investors
+    staff = !LoanPolicy.outsider?(user)
+    columns = folio_amounts(commitment, folio_called)
+    return columns unless staff
+
+    fund_currency = commitment.fund.currency
+    columns[:folio_call_amount_not_approved] = Money.new(folio_waiting, commitment.folio_currency).format if columns.any?
+    columns[:units_held] = commitment.total_fund_units_quantity if McpAreas.open?(user, "units")
+    columns.merge(percentage: commitment.percentage&.round(2), call_amount_not_approved: Money.new(waiting, fund_currency).format)
+  end
+
+  # As stored with each call: a conversion at today's rate would give another figure
+  def self.folio_amounts(commitment, called)
+    return {} if commitment.folio_currency.blank? || commitment.folio_currency == commitment.fund.currency
+
+    called = Money.new(called, commitment.folio_currency)
+    { folio_committed_amount: commitment.folio_committed_amount.format, folio_call_amount: called.format,
+      folio_uncalled: (commitment.folio_committed_amount - called).format, folio_collected_amount: commitment.folio_collected_amount.format }
+  end
+
+  # @return [Array<BigDecimal>] cents called on calls not approved; then in the folio's currency, all calls and those not approved - one query
+  def self.calls(user, commitment)
+    waiting = "CASE WHEN capital_calls.approved THEN 0 ELSE"
+    # An investor with two access rights gets each row twice from the scope: the ids only, so that nothing is added twice
+    mine = Pundit.policy_scope(user, CapitalRemittance).unscope(:order).where(capital_commitment_id: commitment.id).reselect(:id)
+    CapitalRemittance.unscope(:order).where(id: mine).joins(:capital_call)
+                     .pick(Arel.sql("SUM(#{waiting} capital_remittances.call_amount_cents END)"), Arel.sql("SUM(capital_remittances.folio_call_amount_cents)"),
+                           Arel.sql("SUM(#{waiting} capital_remittances.folio_call_amount_cents END)")).map(&:to_d)
   end
 end

@@ -1,0 +1,25 @@
+# Gold item G371 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G371
+status: ready
+source: synthetic
+area: investors_kyc
+persona: cfo
+kind: why
+question: Why is Priya so far ahead of them?
+follows: G370
+firm: Demo Capital 1
+rationale: Returns by investor
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - Priya raised their commitment from 5 to 7 crore rupees in January 2025, after paying
+    the first three calls on 5
+  - Value is shared out by commitment, so they hold a bigger share than they have paid
+    for
+  - Priya's figure also counts 0.59 crore rupees from Distribution 2 as paid, and it has
+    not been, so the return shown is too high
+  must_not:
+  - they chose better investments
+  - they pay a lower fee

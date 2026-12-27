@@ -1,0 +1,20 @@
+# Gold item G563 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G563
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: figure
+question: What was Fund I worth in the last statements we locked?
+firm: Demo Capital 1
+rationale: Draft or final
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 182.00 crore rupees at 30 June 2026
+  - Arjun Rao locked them on 21 December 2026
+  must_not:
+  - 197.57 crore, which is the September draft
+  - audited

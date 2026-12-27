@@ -1,0 +1,21 @@
+# Gold item G363 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G363
+status: ready
+source: synthetic
+area: investors_kyc
+persona: fund_manager
+kind: figure
+question: How much came in at each close of Fund I?
+firm: Demo Capital 1
+rationale: Commitments and closes
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - First Close 211.99 crore rupees from ten investors, Second Close 35.00 from Silverline,
+    Secondary 5.00 from Nilgiri
+  - 'The 5.00 under Secondary was bought from Seshadri Family Trust: it is not new
+    money'
+  must_not:
+  - the Secondary 5.00 described as newly raised

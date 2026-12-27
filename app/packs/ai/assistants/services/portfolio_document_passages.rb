@@ -12,6 +12,7 @@
 # Nothing is stored: the text is read from the file and dropped.
 class PortfolioDocumentPassages
   include AssistantDocumentAccess
+  include PortfolioCompanyPapers
 
   MAX_DOCUMENTS = 12
   MAX_PASSAGES = 6
@@ -21,11 +22,13 @@ class PortfolioDocumentPassages
 
   # @param words [Array<String>] what to look for, e.g. ["EBITDA", "margin", "lease"]
   # @param document_name [String, nil] only documents with this in their name, e.g. "IC Note"
-  def initialize(user:, portfolio_company_id:, words:, document_name: nil)
+  # @param as_of [String, nil] only documents filed with the KPI report of this period end (YYYY-MM-DD)
+  def initialize(user:, portfolio_company_id:, words:, document_name: nil, as_of: nil)
     @user = user
     @company_id = portfolio_company_id
     @words = Array(words).map { |word| word.to_s.squish.downcase }.reject { |word| word.length < 2 }.uniq.first(MAX_WORDS)
     @document_name = document_name.to_s.squish.presence
+    @as_of = as_of.presence
   end
 
   # @return [Array<Hash>, Hash] the passages, best first, or { error: }
@@ -36,8 +39,9 @@ class PortfolioDocumentPassages
     @company = AssistantRecordAccess.find(@user, Pundit.policy_scope(@user, Investor).portfolio_companies, @company_id)
     return { error: "Portfolio company not found or access denied." } unless @company
 
+    @period_end = PortfolioCompanyReading.whole_date(@as_of) if @as_of
     documents = readable_documents
-    return { error: "No document you can open is filed for #{@company.investor_name}#{" with \"#{@document_name}\" in its name" if @document_name}." } if documents.empty?
+    return { error: no_document } if documents.empty?
 
     found = documents.flat_map { |document| passages(document) }
     return { error: nothing_found(documents) } if found.empty?
@@ -45,9 +49,17 @@ class PortfolioDocumentPassages
     best = best_of(found).map { |passage| passage.except(:order) }
     best.first[:note] = not_searched
     best
+  rescue Date::Error
+    { error: "as_of must be a date as YYYY-MM-DD." }
   end
 
   private
+
+  def no_document
+    named = " with \"#{@document_name}\" in its name" if @document_name
+    period = " for the period to #{I18n.l(@period_end)}: leave as_of out to search its other documents" if @period_end
+    "No document you can open is filed for #{@company.investor_name}#{named}#{period}."
+  end
 
   # Sentences before tables of figures: the figures are in the KPI lookups already, and the reason for them is in the words. For "why did EBITDA
   # fall", ranked by words alone, every passage was a row of an annual summary and the board's own explanation was left out (Dec 21, 2026).
@@ -75,7 +87,7 @@ class PortfolioDocumentPassages
   def not_searched
     words = []
     words << "Could not be read, so not searched: #{unreadable.map(&:name).join(', ')}." if unreadable.any?
-    words << "Only the #{MAX_DOCUMENTS} newest documents were searched: pass document_name for an older one, such as the IC note." if @more
+    words << "Only the #{MAX_DOCUMENTS} newest documents were searched: pass as_of for the papers of one period, or document_name for one such as the IC note." if @more
     words.join(" ").presence
   end
 
@@ -83,14 +95,10 @@ class PortfolioDocumentPassages
 
   # The newest papers of the company, of our investments in it (where IC notes are often filed) and of its KPI reports
   def readable_documents
-    base = Pundit.policy_scope(@user, Document)
-    reports = Pundit.policy_scope(@user, KpiReport).unscope(:order).where(portfolio_company_id: @company.id).select(:id)
-    investments = Pundit.policy_scope(@user, PortfolioInvestment).unscope(:order).where(portfolio_company_id: @company.id).select(:id)
-    scope = base.where(owner_type: "Investor", owner_id: @company.id).or(base.where(owner_type: "KpiReport", owner_id: reports))
-                .or(base.where(owner_type: "PortfolioInvestment", owner_id: investments))
+    scope = filed_papers(period_end: @period_end)
     scope = scope.where("documents.name LIKE ?", "%#{Document.sanitize_sql_like(@document_name)}%") if @document_name
     # folder and owner are read by the policy, for each document
-    newest = scope.unscope(:order).includes(:folder, :owner).order(created_at: :desc, id: :desc).limit(MAX_DOCUMENTS + 1).to_a
+    newest = scope.includes(:folder, :owner).order(created_at: :desc, id: :desc).limit(MAX_DOCUMENTS + 1).to_a
     @more = newest.size > MAX_DOCUMENTS
     visible_documents(newest.first(MAX_DOCUMENTS))
   end
@@ -107,7 +115,7 @@ class PortfolioDocumentPassages
         hits = patterns.count { |pattern| paragraph.match?(pattern) }
         next if hits.zero?
 
-        { document: document.name, page: page + 1, passage: around(paragraph), words_found: hits, note: nil, order:, view_link: "/documents/#{document.id}" }
+        { document: document.name, as_of: paper_period(document)&.iso8601, page: page + 1, passage: around(paragraph), words_found: hits, note: nil, order:, view_link: "/documents/#{document.id}" }
       end
     end
   end

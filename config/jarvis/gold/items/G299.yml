@@ -1,0 +1,19 @@
+# Gold item G299 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G299
+status: ready
+source: synthetic
+area: access
+persona: operations
+kind: how_to
+question: How do I send someone only the capital call emails?
+firm: Demo Capital 1
+rationale: 'Contacts: one topic only'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: B
+  facts:
+  - edit the contact on the investor's Users tab and set Notification Topics to CapitalCall
+  - a blank box means every topic
+  must_not:
+  - leave the topics blank

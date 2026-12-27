@@ -1,0 +1,22 @@
+# Gold item G476 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G476
+status: ready
+source: synthetic
+area: fees
+persona: cfo
+kind: trap
+question: And on the open-ended fund?
+follows: G475
+firm: Demo Capital 1
+rationale: 'Tax on fees: the gap'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - no GST is recorded on its management fee
+  - 10.08 lakh rupees of fee charged from July to November
+  - whether GST should apply is for your tax adviser
+  must_not:
+  - a GST amount given as charged
+  - says no GST is due

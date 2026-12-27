@@ -1,0 +1,22 @@
+# Gold item G454 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G454
+status: ready
+source: synthetic
+area: fund_performance
+persona: cfo
+kind: judgement
+question: Can I send Fund I's September returns to investors?
+firm: Demo Capital 1
+rationale: Fit to send
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - the stored figures agree with the records
+  - 'but say: before carry; Urban Loom''s price is a year old and Aster''s is from
+    June'
+  - Priya's unpaid 0.59 crore rupees is counted as paid, which lifts the 17.11% IRR a little
+  must_not:
+  - a plain yes with no warning
+  - it has sent them

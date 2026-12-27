@@ -1,0 +1,21 @@
+# Gold item G526 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G526
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: list
+question: Which of our funds have a ledger, and from when?
+firm: Demo Capital 1
+rationale: Setting up
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - Fund I, from 1 April 2025
+  - Fund II, from 1 April 2026
+  - the open-ended fund has none
+  must_not:
+  - every fund has one
+  - Fund I's ledger goes back to 2024

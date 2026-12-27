@@ -1,0 +1,17 @@
+# Gold item G275 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G275
+status: ready
+source: synthetic
+area: holdings
+persona: investment_officer
+kind: figure
+question: What percentage of Kirana do we own?
+firm: Demo Capital 1
+rationale: The first question in any board meeting
+notes: "Answer worked out on 27 December 2026 from the cap tables designed for Kirana and CareFirst (rake irm:seed_demo_entity ONLY=cap_tables). They must be in the demo data before this is asked."
+expect:
+  type: A
+  facts:
+  - 9.19%, across both funds
+  must_not:
+  - 8.29% as the whole of it

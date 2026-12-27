@@ -41,4 +41,6 @@ caveats:
   - >-
     Always say that a scenario's figures are "if this happened". Never give one as the fund's IRR or multiple: those are in
     list_fund_ratios.
+  - >-
+    A published scenario also appears among the fund's ratios under its own name. Only the rows named Default are actual.
   - Scenarios can be read, not created, run or changed.

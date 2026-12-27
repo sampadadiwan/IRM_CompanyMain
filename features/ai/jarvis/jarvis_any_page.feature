@@ -8,7 +8,7 @@ Feature: Jarvis on any page
     Given "Meera Iyer" is a GP user at "Demo Capital" with Jarvis on
     And Demo Capital has the fund "Fund II" with the capital call "Call 4"
 
-  # H9 — Happy path: on a capital call's page Alt+J opens the floating panel and starts Jarvis
+  # H9 — Happy path: on a capital call's page Alt+J opens the panel and starts Jarvis
   @javascript
   Scenario: Alt+J opens Jarvis on a record page
     Given Meera visits the page of the capital call "Call 4"
@@ -16,17 +16,14 @@ Feature: Jarvis on any page
     When Meera presses Alt+J
     Then Jarvis is open and listening
 
-  # The floating window is narrow; wide comparison tables need the screen (owner, 2026-12-18). Expanding keeps the session.
+  # On top of the page and as wide as it, like the dashboard's card (owner, 2026-12-27: it was a small window in the corner)
   @javascript
-  Scenario: The floating window expands to most of the screen and back
+  Scenario: Jarvis opens at the top of the page, full width
     Given Meera visits the page of the capital call "Call 4"
+    Then Jarvis is closed
     When Meera presses Alt+J
     Then Jarvis is open and listening
-    When Meera clicks the Jarvis "Expand" button
-    Then the Jarvis window is expanded
-    And the panel state is "Listening"
-    When Meera clicks the Jarvis "Shrink" button
-    Then the Jarvis window is not expanded
+    And Jarvis sits above the page's content and is as wide as it
 
   # H10 — Happy path: the model is told which call Meera is looking at, and how to narrow its lookups to it
   @javascript
@@ -75,14 +72,15 @@ Feature: Jarvis on any page
     When Meera presses Alt+J
     Then Jarvis is open and listening
     And the instruction given to Gemini includes "screen"
-    And the instruction given to Gemini does not include "record_type"
+    And the instruction given to Gemini does not include "(record_type"
 
-  # E28 — Edge case: a record type with no lookup on Jarvis's list is named, and the model is told to say so, not guess a filter
+  # E28 — Edge case: a deal's page names the deal lookups, narrowed to this deal
   @rack_test
-  Scenario: Record without a lookup tool
+  Scenario: Deal page
     When Meera starts Jarvis from the page of the deal "Series B"
     Then the instruction answer includes "looking at the deal \"Series B\""
-    And the instruction answer includes "No lookup is available for deal records"
+    And the instruction answer includes "Use list_deal_pipeline with deal_id:"
+    And the instruction answer does not include "No lookup is available for deal records"
 
   # X22 — Error case: another firm's record, or an id that does not exist, gives no record reference
   @rack_test

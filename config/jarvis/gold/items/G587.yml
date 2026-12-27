@@ -1,0 +1,20 @@
+# Gold item G587 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G587
+status: ready
+source: synthetic
+area: formulas
+persona: operations
+kind: list
+question: Has anyone typed an investor, a company or a date into one of our rules?
+firm: Demo Capital 1
+rationale: Right
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'no, in none of the three funds: the rules treat every investor and company alike,
+    by class and share'
+  - the only numbers typed in are the 18% GST, a fourth of the year, and 365 days
+  must_not:
+  - names an investor or a company

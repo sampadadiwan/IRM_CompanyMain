@@ -38,11 +38,19 @@ fund itself has borrowed.
 | "Why can't I write off / draw / record a receipt / change this purchase?" | `why_no_loan_action` |
 | "Why can't I close the quarter?" | `get_loan_period_close` |
 | "How much of our bank line is used?" | `get_fund_borrowing` |
+| "Largest borrower?", "What can still be drawn?", "Valued below what is owed?", "When do loans mature?", "What did we lose?", "What if the rate goes up 1%?" | `loan_book` with that view |
+| "Who keeps paying late?", "Who was never late?" | `loan_payment_record` |
+| "Which tests are coming?", "Who is close to a limit?" | `loan_covenants_and_decisions` with view covenants |
+| "Which decisions wait?", "Did anyone approve their own request?" | `loan_covenants_and_decisions` with view decisions |
+| "What comes in next quarter?", "Will it cover our bank repayment?", "Can we fund the new loan?" | `loan_cash_plan` |
 
 - The loan's id comes from the page the user asked from, or from `list_loans` with the borrower's name. If the borrower has
   more than one loan, ask which one, or answer for each.
 - For "why does X owe this", call `list_loan_payments` with status overdue first: each late payment has its own date.
 - For "this quarter" or "in April", send the first and last day of that time.
+- A payment settled by a restructure was never paid late: say it went unpaid, and that the restructure then dealt with it.
+- The same person asking for and approving a decision is a fact to state. CapHive allows it: don't call it a breach.
+- `loan_cash_plan` keeps money in and money out apart. Don't subtract one from the other, and say what it leaves out.
 - An answer such as "Alpha Growth Fund has no loans" is the whole answer. Don't search further.
 
 ## Step 2 — explain a payment

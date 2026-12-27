@@ -1,0 +1,22 @@
+# Gold item G367 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G367
+status: ready
+source: synthetic
+area: investors_kyc
+persona: cfo
+kind: figure
+question: How much has Malhotra still to pay us?
+firm: Demo Capital 1
+rationale: Late payers
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - '2.52 crore rupees is overdue: 1.92 on Call 4 and 0.60 on Call 5'
+  - Another 0.75 falls due on 12 January 2027 if Call 6 is approved
+  - 3.63 of its commitment has not been called at all
+  - 6.90 of its 15.00 commitment is unpaid in all
+  must_not:
+  - one total with no split between overdue and not yet called
+  - 3.27 given as overdue

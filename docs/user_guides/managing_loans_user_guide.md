@@ -540,7 +540,7 @@ You can still add what-if (proforma) entries by hand, enter values on the ordina
 
 | Message | Why | Do this |
 |---|---|---|
-| "The fund already holds … as an investment" | One holding can't be both typed and made by a loan | **Open the holding** to look, or give the loan another name |
+| "The fund already holds … as an investment" | One holding can't be both typed and made by a loan | **Open the holding** to check. If it is the same deal, don't add the loan: the money would be counted twice. Use another name only for a different deal |
 | "Another fund already uses the name … for this borrower" | Two funds' loans would share one price | Give the loan a different name |
 | "Approve the terms before lending" | Nothing is agreed yet | Have the terms approved |
 | "Only … is left to draw" | It is more than the loan amount | Lend less, or change the terms to a larger loan |

@@ -1,0 +1,21 @@
+# Gold item G102 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G102
+status: ready
+source: synthetic
+area: portfolio
+persona: analyst
+kind: list
+question: Give me the latest revenue for every company, whatever quarter it is
+firm: Demo Capital 1
+rationale: 'Latest is not one date: each figure has to carry its own'
+notes: "Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1."
+expect:
+  type: A
+  facts:
+  - Kirana 96.63, Tandoor 28.64, CareFirst 27.02 and Urban Loom 20.82 crore, all September
+    2026
+  - Sahaay 30.92 crore for June 2026, with September not approved yet
+  - SkillSprout 18.14 crore for March 2026
+  - SwiftRoute is sold; Aster is 1.15 million with no currency recorded
+  must_not:
+  - figures of different quarters given as if they were one

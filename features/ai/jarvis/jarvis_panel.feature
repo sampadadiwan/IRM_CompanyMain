@@ -125,11 +125,11 @@ Feature: Jarvis panel
     And Meera's Jarvis session has 1 recorded turn
 
   # E209 — Edge case: the tail arrives after the turn was already reported: the same turn is reported again with the longer text,
-  # never a new turn
+  # never a new turn. The user says the amount: one Jarvis had made up would be sent back to be looked up (JarvisAnswerGuard)
   Scenario: Tail after the report
     Given the fake Gemini will reply:
       """
-      [{"heard": "undrawn commitments"}, {"spoken": "It is about 4.2 crore"}, {"audio": true}, {"turnComplete": true}]
+      [{"heard": "are undrawn commitments 4.2 crore"}, {"spoken": "It is about 4.2 crore"}, {"audio": true}, {"turnComplete": true}]
       """
     When Meera holds the mic button and lets go
     Then Jarvis recorded turn 1 with the spoken text "It is about 4.2 crore"
@@ -154,7 +154,8 @@ Feature: Jarvis panel
     Then Jarvis recorded turn 1 as interrupted with the question "who is late on call four"
     And Jarvis recorded turn 2 with the spoken text "Fund III then."
 
-  # X17 — Error case: markup in what was heard or said is shown as text; no element is created
+  # X17 — Error case: markup in what was heard is shown as text. In what Jarvis said the tags are dropped (Gemini sometimes adds layout
+  # code to its answer) and the words kept. Neither creates an element
   Scenario: Caption with markup
     Given the fake Gemini will reply:
       """
@@ -162,7 +163,7 @@ Feature: Jarvis panel
       """
     When Meera holds the mic button and lets go
     Then the caption "You said" reads "<img src=x onerror=alert(1)>"
-    And the caption "Jarvis" reads "<b>bold</b> <script>alert(2)</script>"
+    And the caption "Jarvis" reads "bold alert(2)"
     And the panel has no img, b or script element
 
   # Connection lost (proposal UI Behavior): one retry with a fresh token on the same session, then back to Listening

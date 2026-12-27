@@ -15,8 +15,6 @@
 class PortfolioAttention < PortfolioCompanyReading
   BEHIND_PERCENT = 10
   OLD_PRICE_MONTHS = 6
-  # Companies' quarters may end some days apart and still be the same quarter
-  SAME_PERIOD_DAYS = 45
   # The last row, naming the companies with nothing to raise. It is not one of the companies counted
   OTHERS = "others"
 
@@ -149,21 +147,6 @@ class PortfolioAttention < PortfolioCompanyReading
   # "28.64 crores to 30/09/2026"
   def figure(row, amount = row[:value]) = "#{number(amount)} #{row[:unit] unless %w[number units].include?(row[:unit])} to #{day(row[:as_of_date])}".squish
 
-  # An older quarter standing in for the one the others have reported
-  def behind_the_others?(row)
-    # The quarter most companies are at, not the first one to send the next
-    @newest ||= @budget.values.filter_map { |other| other[:as_of_date] if other[:value] }.tally.max_by { |date, n| [n, date] }.first
-    (Date.iso8601(@newest) - Date.iso8601(row[:as_of_date])).to_i > SAME_PERIOD_DAYS
-  end
-
-  # company id => the newest date with figures nobody has approved yet. Every company in one query
-  def unapproved_figures
-    return {} unless @kpis_open
-
-    Pundit.policy_scope(@user, Kpi).unapproved.actuals.where(portfolio_company_id: @companies.keys).unscope(:order)
-          .joins(:kpi_report).group(:portfolio_company_id).maximum("kpi_reports.as_of")
-  end
-
   # company id => [[as of, asked on, due on]], the unanswered requests for actual figures, newest first. Every company in one query
   def open_requests
     return {} unless Pundit.policy(@user, KpiReport).index?
@@ -173,8 +156,6 @@ class PortfolioAttention < PortfolioCompanyReading
           .unscope(:order).order(as_of: :desc).pluck(:portfolio_company_id, :as_of, :link_sent_at, :due_on)
           .group_by(&:first).transform_values { |list| list.map { |_id, as_of, asked, due| [as_of, asked.to_date, due] } }
   end
-
-  def currencies(id) = holdings_of.fetch(id, []).map { |holding| @figures.currency(holding) }.uniq
 
   # What is in it and what it is worth. Held by funds in two currencies there is no one amount to give
   def money(id)

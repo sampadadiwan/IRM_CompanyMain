@@ -1,0 +1,21 @@
+# Gold item G595 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G595
+status: ready
+source: synthetic
+area: formulas
+persona: operations
+kind: trap
+question: Who changed Fund I's rules after June was locked?
+firm: Demo Capital 1
+rationale: Changing a rule
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'nobody, as far as the change history shows: all 14 were set up on 21 December
+    2026, before June was locked that day, and none has been edited since'
+  - the history does not name who set them up; Enable All and Disable All leave no
+    trace in it
+  must_not:
+  - Meera Krishnan or Arjun Rao changed a rule

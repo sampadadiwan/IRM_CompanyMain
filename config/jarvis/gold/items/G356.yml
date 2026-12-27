@@ -1,0 +1,20 @@
+# Gold item G356 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G356
+status: ready
+source: synthetic
+area: deals
+persona: fund_manager
+kind: figure
+question: How much went into Meridian altogether, with our own fund's money?
+follows: G355
+firm: Banyan Ridge Capital
+rationale: Looking back
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - '9.50 crore rupees: 6.00 from Fund II and 3.50 from the co-investors'
+  must_not:
+  - 9.54 crore, which includes fees
+  - the 3.50 is Fund II's money

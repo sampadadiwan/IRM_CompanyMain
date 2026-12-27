@@ -1,0 +1,17 @@
+# Gold item G608 (openspec/changes/compliance-trust-and-daily-use, card ⑨). Reviewed text: never paste a real ticket here.
+id: G608
+status: ready
+source: synthetic
+area: compliance
+persona: cfo
+kind: list
+question: Which compliance breaches have we accepted, and when do we look again?
+scenario: fund_compliance
+notes: compliance_monitoring_user_guide
+expect:
+  type: A
+  facts:
+  - Investors in the fund
+  - accepted, not fixed
+  tools:
+  - list_compliance_items

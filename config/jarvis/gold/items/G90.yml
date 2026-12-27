@@ -1,0 +1,18 @@
+# Gold item G90 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G90
+status: ready
+source: synthetic
+area: portfolio
+persona: analyst
+kind: list
+question: Which boards have asked for a recovery plan?
+firm: Demo Capital 1
+rationale: Reads across every company's minutes
+notes: "Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1."
+expect:
+  type: A
+  facts:
+  - 'Urban Loom: all four meetings on record, for December 2025 to September 2026'
+  - 'Tandoor: the three for March, June and September 2026'
+  must_not:
+  - 'a plan has been delivered: none is on record'

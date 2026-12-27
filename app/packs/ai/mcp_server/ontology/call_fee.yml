@@ -12,7 +12,8 @@ tools:
   list_call_fees:
     kind: detail
     summary: >-
-      Use it for "which fees does this call collect, and for which period" questions.
+      Use it for "which fees does this call collect, and for which period" questions. An empty answer means no fee was set on the call; a call's name
+      proves nothing about its fees.
     params:
       capital_call_id:
         type: integer

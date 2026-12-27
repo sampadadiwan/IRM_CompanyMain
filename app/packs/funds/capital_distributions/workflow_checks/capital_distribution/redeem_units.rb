@@ -38,6 +38,8 @@ module WorkflowChecks
         units = ::FundUnit.where(owner_type: "CapitalDistributionPayment", owner_id: redeemable.select(:id))
         total = redeemable.count
         without_scope = redeemable.where.not(id: units.select(:owner_id))
+        # A buyer's copy of a payment whose units were redeemed before the transfer waits for nothing
+        without_scope = without_scope.where.not(id: TransferredUnits.for_distribution_payments(without_scope).settled)
         without = without_scope.count
         # Units are redeemed against completed payments only: say so rather than "0 of 0"
         return fail_with(message: "Units are redeemed once every payment is marked completed") unless completed_all?(dist)

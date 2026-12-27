@@ -113,7 +113,7 @@ class JarvisDeepRunJob < ApplicationJob
     GenericChatAgent.call(
       support_agent_id: agent.id, target: agent, user_message: @question.content, analyst_id: @run.user_id, channel: "web",
       assistant_message: @placeholder, question_message: @question, model: model,
-      code_rev: SupportAssistantCodeCopy.current_rev, request_id: @run.request_id, page_ref: SupportAssistantPageRef.from_h(@run.page_ref.to_h.stringify_keys),
+      code_rev: SupportAssistantCodeCopy.current_rev, request_id: @run.request_id, page_ref: SupportAssistantPageRef.from_h(JarvisPrivateText.without_addresses(@run.page_ref.to_h.stringify_keys)),
       on_progress: ->(labels) { progress(labels) },
       provider_class: JarvisSlowBrainProvider, provider_options: { run: @run }
     )

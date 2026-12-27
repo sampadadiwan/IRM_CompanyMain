@@ -1,0 +1,23 @@
+# Gold item G568 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G568
+status: ready
+source: synthetic
+area: ledger
+persona: operations
+kind: how_to
+question: How do I give the auditor the workings behind Fund I's June statements?
+firm: Demo Capital 1
+rationale: Sharing
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: B
+  facts:
+  - open the locked June set and use the file kept at the lock, named Close package
+    as locked or Audit support as locked
+  - it is an Excel with the statements, checks, trial balance and every transaction
+    behind the figures
+  - 'download it and send it yourself: CapHive doesn''t send it'
+  must_not:
+  - the auditor can see it in CapHive
+  - the September draft has this file too

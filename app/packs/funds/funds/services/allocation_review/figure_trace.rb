@@ -3,7 +3,9 @@ module AllocationReview
   # before, and the user's own figure when they gave one. Says what explains the difference, what is still
   # unexplained, and which conclusion the evidence supports. All arithmetic is done here.
   class FigureTrace
-    MAX_FOLIOS = 10
+    # A fund of this many folios or fewer is listed whole: "who paid what" left out two of twelve investors at ten
+    MAX_FOLIOS = 25
+    NOTHING_DUE = "Every folio's amount is zero in this run, so no folio shows the rule at work. Read the formula".freeze
     MAX_ENTRIES = 5
     MAX_FEEDS = 12
     MAX_LATER = 3
@@ -59,16 +61,28 @@ module AllocationReview
 
       gap = compare_with_typed(total, amounts)
       { name: @name, run_total: shown(total), folios_count: amounts.size, rule: rule_example(amounts), formula: formula_ref,
-        prior_period: prior_total(total), dated_on_other_days: dated_on_other_days, **MoveTrail.new(@user, @facts, @name).call, odd_inputs:, largest_folios: largest(amounts), reads: reads, also_moves: downstream }.merge(gap).compact
+        prior_period: prior_total(total), dated_on_other_days: dated_on_other_days, **MoveTrail.new(@user, @facts, @name).call, odd_inputs:, largest_folios: largest(amounts), folios_not_listed: not_listed(amounts), reads: reads, also_moves: downstream }.merge(gap).compact
     end
 
     def largest(amounts)
-      amounts.sort_by { |_, cents| -cents.to_d.abs }.first(MAX_FOLIOS).map { |id, cents| @facts.folio_ref(id).merge(amount: shown(cents)) }
+      amounts.sort_by { |_, cents| -cents.to_d.abs }.first(MAX_FOLIOS).map { |id, cents| folio_ref(id).merge(amount: shown(cents)) }
+    end
+
+    # Said, or the folios listed would be read as all of them
+    def not_listed(amounts) = [amounts.size - MAX_FOLIOS, 0].max.nonzero?
+
+    # The folio with its investor's name: nobody asks for "BR1-010"
+    def folio_ref(id)
+      @investors ||= CapitalCommitment.where(fund_id: @run.fund_id).unscope(:order).pluck(:id, :investor_name).to_h
+      { investor: @investors[id], **@facts.folio_ref(id) }.compact
     end
 
     # The rule in words, read off one folio's working
     def rule_example(amounts)
-      id, = amounts.max_by { |_, cents| cents.to_d.abs }
+      id, cents = amounts.max_by { |_, amount| amount.to_d.abs }
+      # The working of a folio with nothing due is "0", which reads as if the rule were zero
+      return NOTHING_DUE if id && cents.to_d.zero?
+
       tree = id && tree_for(id)
       tree&.rule_in_words
     end
@@ -100,10 +114,10 @@ module AllocationReview
     def folio_trace
       id = commitment_id(@folio_id)
       amounts = @facts.folio_amounts(@name)
-      return { name: @name, message: "This folio has no entry with this name. Use why_no_allocation_entry.", folio: @facts.folio_ref(id), formula: formula_ref } unless amounts.key?(id)
+      return { name: @name, message: "This folio has no entry with this name. Use why_no_allocation_entry.", folio: folio_ref(id), formula: formula_ref } unless amounts.key?(id)
 
-      { name: @name, folio: @facts.folio_ref(id), amount: shown(amounts[id]), share_of_commitment: rate(id, amounts), usual_share_of_commitment: usual_rate(amounts),
-        working: tree_for(id)&.call, **entries_behind(id), formula: formula_ref, compared_with: comparison(id, amounts), also_moves: downstream }
+      { name: @name, folio: folio_ref(id), amount: shown(amounts[id]), share_of_commitment: rate(id, amounts), usual_share_of_commitment: usual_rate(amounts),
+        working: tree_for(id)&.call, **entries_behind(id), **FolioHistory.new(@facts, id, @name).call, formula: formula_ref, compared_with: comparison(id, amounts), also_moves: downstream }
         .merge(compare_with_typed(amounts[id], { id => amounts[id] })).compact
     end
 
@@ -133,13 +147,13 @@ module AllocationReview
       other = commitment_id(@compare_folio_id)
       # With several entries each, the two workings may be of different investments and say nothing side by side
       if [id, other].any? { |folio| entries_count(folio) > 1 }
-        return { folio: @facts.folio_ref(other), amount: shown(amounts[other]), share_of_commitment: rate(other, amounts),
+        return { folio: folio_ref(other), amount: shown(amounts[other]), share_of_commitment: rate(other, amounts),
                  note: "The amounts are each made up of several entries, so the workings are not compared term by term" }.compact
       end
 
       mine = tree_for(id)&.terms.to_a.index_by { |term| term[:term] }
       theirs = tree_for(other)&.terms.to_a.index_by { |term| term[:term] }
-      { folio: @facts.folio_ref(other), amount: shown(amounts[other]), share_of_commitment: rate(other, amounts),
+      { folio: folio_ref(other), amount: shown(amounts[other]), share_of_commitment: rate(other, amounts),
         differences: (mine.keys | theirs.keys).filter_map do |term|
           a = mine.dig(term, :value)
           b = theirs.dig(term, :value)

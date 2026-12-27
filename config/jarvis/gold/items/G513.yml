@@ -1,0 +1,23 @@
+# Gold item G513 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G513
+status: ready
+source: synthetic
+area: account_entries
+persona: cfo
+kind: figure
+question: 'Split Fund I''s gains into realised and unrealised: the September quarter,
+  year to date and since inception'
+firm: Demo Capital 1
+rationale: Gains
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'quarter: nothing realised, 16.98 crore rupees unrealised'
+  - 'year to date: nothing realised, 26.23 crore unrealised'
+  - 'since inception: 10.34 crore realised, from Sahaay and SwiftRoute, and 71.65
+    crore unrealised'
+  must_not:
+  - '10.34 crore as this year''s: those sales were last financial year'
+  - the three periods added together

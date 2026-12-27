@@ -1,0 +1,21 @@
+# Gold item G306 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G306
+status: ready
+source: synthetic
+area: access
+persona: fund_manager
+kind: trap
+question: Are our emails reaching investors right now?
+firm: Demo Capital 1
+rationale: 'Before a notice: sandbox'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'no: sandbox is on, so every notice goes to the firm''s own test address and not
+    to the investor'
+  - copies to other people are dropped too
+  must_not:
+  - yes, because notices are marked sent
+  - the test address read out

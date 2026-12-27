@@ -4,8 +4,11 @@ status: ready
 source: faq
 question: How many capital calls are open on Fund II?
 scenario: demo_base
-notes: capital_calls_user_guide
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."
 expect:
   type: A
   facts:
-  - count of open calls
+  - 'none: its one call, 16 crore rupees, is fully collected'
+  must_not:
+  - 1 open call
+firm: Demo Capital 1

@@ -2,7 +2,7 @@
 # and /mcp automatically but never Jarvis; adding it here is a deliberate step.
 #
 # list_ and get_ tools for fund questions only. Left out on purpose: the diagnose / compare / explain / why_no / preview /
-# check tools (ten of them are reached through `explain` below), documents and notifications (not fund questions), and list_account_entries
+# check tools (seventeen of them are reached through `explain` below), documents and notifications (not fund questions), and list_account_entries
 # (the ledger is the largest table and a voice answer never needs it).
 tools:
   - list_funds
@@ -20,11 +20,28 @@ tools:
   - list_capital_remittance_payments
   - list_capital_distribution_payments
   - list_call_fees
+  # Fees, expenses and carry: terms, charged, checked, spent, built up, still owed (Dec 27, 2026). It answers list_fee_rates too (view terms),
+  # which stays for users it is not offered to, such as a relationship manager
+  - fund_fees
   - list_fee_rates
   - list_side_letters
+  # Running calls and distributions: what is waiting, odd payments, money in and out, checks before paying (Dec 27, 2026)
+  - list_call_and_distribution_work
+  - check_call_payments
+  - fund_cash_plan
+  - check_before_paying
   - get_evergreen_terms
   - list_investors
   - list_investor_kycs
+  # The people at our investors: access, emails, notices, what is shared, for company admins only. Staff who are not
+  # admins keep investors_without_login for who cannot sign in. And which advisor onboarded whom (Dec 27, 2026)
+  - investor_people
+  - investors_without_login
+  - advisor_onboarding
+  # Where investors stand: one across the funds, all side by side, commitments raised and holdings transferred (Dec 27, 2026)
+  - investor_positions
+  # Returns: funds side by side, each investor's and why they differ, and what to check before sending (Dec 27, 2026)
+  - fund_performance
   - list_portfolio_companies
   - get_portfolio_company_details
   - get_portfolio_company_snapshot
@@ -33,6 +50,9 @@ tools:
   - list_portfolio_holdings
   # Investments ranked, totalled and explained: shares, exits, marks and their age, price against currency, movement, past dates (Dec 21, 2026)
   - compare_portfolio_holdings
+  # Each fund against its limits, the regulator's and its own, as the last compliance run found them (Dec 27, 2026). Offered only to a user
+  # with Compliance access
+  - check_fund_limits
   # Saved scenarios and what each would do to the fund's returns; read only (Dec 21, 2026)
   - list_fund_scenarios
   - list_portfolio_cashflows
@@ -40,19 +60,40 @@ tools:
   - list_exchange_rates
   # KPIs compared across companies or over time, with margins, growth and budget gaps worked out on the server (Dec 21, 2026)
   - compare_portfolio_kpis
+  # One KPI against another across companies, for a scatter chart (Dec 27, 2026)
+  - compare_kpi_against_kpi
   - list_portfolio_kpis
   # Who has sent their KPI report, when, whether we asked, and what was written beside the figures (Dec 21, 2026)
   - list_kpi_reports
+  - company_submissions
+  # One company in depth: its papers against our figures, what was promised, which cost line moved a margin, and all of it for a board
+  # meeting. Quotes from papers go to Google's Gemini, a few hundred characters each: approved by the owner, Dec 27, 2026
+  - check_papers_against_kpis
+  - promises_and_results
+  - explain_margin_change
+  - prepare_board_meeting
   # "What needs my attention": KPIs, reports and valuations read together in one ranked list; and price against revenue (Dec 21, 2026)
   - companies_needing_attention
   - compare_value_with_trading
+  # How much of our value is in companies losing money, behind budget or not reporting (Dec 27, 2026)
+  - value_by_kpi_result
+  # Short quotes from every held company's latest board papers go to Google's Gemini: switched on by the owner, Dec 27, 2026
+  - board_requests
   # Short passages from one company's IC notes and board papers, sent to Google's Gemini: switched on by the owner, Dec 21, 2026
   - find_in_company_documents
   - list_valuations
   - get_cap_table
   - get_investments_in_cap_table
   - list_deals
+  # A deal's investors with the totals worked out on the server, who can see it, and its steps (Dec 27, 2026)
+  - list_deal_pipeline
+  - list_deal_steps
   - list_tasks
+  # The first 300 characters of each note go to Gemini: approved by the owner, Dec 27, 2026
+  - list_notes
+  # Documents on any record and under it, by name and link only, never what they say; and one record at a glance (Dec 27, 2026)
+  - find_documents
+  - about_record
   # Ops lookups (read only, no approve tool): approvals incl. "waiting for my approval", what side letters make us do and when,
   # uploads that failed, bounced emails. Each is still offered only where its MCP area is open (mcp_areas.yml).
   - list_approvals
@@ -89,6 +130,8 @@ jarvis_tools:
   # "Why is it that?" about ratios, calls, notices, distributions and balances (JarvisExplainTool): one lookup in front of the Support
   # Assistant's explain / diagnose / why_no lookups, which stay off the list above (Dec 22, 2026)
   - explain
+  # A debt fund's loans (JarvisLoansTool): one lookup in front of the loan lookups, declared only for a user who can see a loan (Dec 27, 2026)
+  - loans
   # add-jarvis-wow D65: reads the user's briefing (JarvisBriefingTool); counted, cached and recorded like any lookup
   - read_briefing
 

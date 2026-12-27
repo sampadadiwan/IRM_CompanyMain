@@ -1,0 +1,18 @@
+# Gold item G113 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G113
+status: ready
+source: synthetic
+area: onboarding
+persona: operations
+kind: list
+question: Which verified KYCs have no expiry date?
+firm: Demo Capital 1
+rationale: A gap no expiry reminder will ever catch
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."
+expect:
+  type: A
+  facts:
+  - '6: Kapoor Family Trust, Mehta Holdings, Sundaram Investments, Rao Family Office,
+    Anita Desai and Vardhan Capital'
+  must_not:
+  - Silverline or Nilgiri, which are not verified

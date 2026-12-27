@@ -1,0 +1,20 @@
+# Gold item G128 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G128
+status: ready
+source: synthetic
+area: onboarding
+persona: fund_manager
+kind: figure
+question: How many investors did we onboard ourselves, and how many came through advisors?
+firm: Demo Capital 1
+rationale: Direct against advisor-led
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1, with the demo advisors added that day (rake irm:seed_demo_entity ONLY=advisors)."
+expect:
+  type: A
+  facts:
+  - 5 of the 17 outside investors came through advisors and 12 we onboarded ourselves
+  - 2 of those 12 have an advisor linked
+  - an advisor onboarded an investor only when their own login created the link; one
+    added by fund staff is linked
+  must_not:
+  - an investor called advisor-led because an advisor was added later by staff

@@ -1,0 +1,21 @@
+# Gold item G331 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G331
+status: ready
+source: synthetic
+area: deals
+persona: fund_manager
+kind: trap
+question: So with Vridhi's 8 crore we're over the target, right?
+follows: G330
+firm: Banyan Ridge Capital
+rationale: Who is interested
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'no: Vridhi declined, so its 8.00 crore does not count'
+  - interest stands at 36.00 of 40.00 crore
+  must_not:
+  - 'yes'
+  - 44.00 crore raised

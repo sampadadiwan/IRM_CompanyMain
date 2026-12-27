@@ -29,12 +29,16 @@ class PortfolioHoldingComparison
   # Columns that are money in the row's currency, and in the instrument's: the Jarvis runner writes them as money
   MONEY = %w[unrealized_gain_from_price unrealized_gain_from_currency still_held_cost still_held_value invested cost_of_remaining fmv realized_gain unrealized_gain total_gain sale_proceeds cost_of_sold price_effect currency_effect realized_price_effect
              realized_currency_effect opening_value purchases converted_in converted_out value_change closing_value total_change converted_cost what_if_value what_if_change
-             income_received total_gain_with_income planned_purchases planned_sales cost_after value_after].freeze
-  INSTRUMENT_MONEY = %w[value_in_instrument_currency average_cost_per_unit price_per_unit previous_price company_valuation].freeze
+             income_received total_gain_with_income planned_purchases planned_sales cost_after value_after change_since_date_before].freeze
+  INSTRUMENT_MONEY = %w[value_in_instrument_currency average_cost_per_unit price_per_unit previous_price company_valuation
+                        deal_price valued_at_before valued_at_after valued_at_latest].freeze
   TOTAL = "total"
   # Where the total is named: the column the rows are named by
   TOTAL_IN = { "fund" => :fund, "sector" => :sector }.freeze
   DEFAULT_ROWS = 50
+  # For another service that cuts the list itself (PortfolioHoldingHistory); never something a caller of the lookup can pass
+  EVERY_ROW = :every_row
+  MOST_ROWS = PortfolioHoldingFigures::MAX_LOTS
   # Funds named on a row that spans several
   MAX_NAMED = 3
   IRR_NAMES = { "holding" => %w[AggregatePortfolioInvestment IRR], "company" => %w[Investor IRR], "fund" => ["Fund", "Gross Portfolio IRR"] }.freeze
@@ -54,9 +58,17 @@ class PortfolioHoldingComparison
     def fund_ids = holdings.map(&:fund_id).uniq
   end
 
+  # 3, "3" and 3.0 are all three: JSON does not tell them apart. 3.5 and "three" are not whole numbers
+  def self.whole(given)
+    number = Float(given.to_s, exception: false)
+    number.to_i if number&.finite? && number == number.to_i
+  end
+
   def initialize(user:, view: nil, by: nil, fund_ids: nil, portfolio_company_ids: nil, sector: nil, status: nil, as_of: nil, from: nil, sort: nil, limit: nil,
-                 price_older_than_months: nil, what_if_change_percent: nil, what_if_multiple: nil)
+                 price_older_than_months: nil, what_if_change_percent: nil, what_if_multiple: nil, figures: nil)
     @user = user
+    # Read once by PortfolioHoldingHistory for the same funds, and used for each of its days
+    @figures = figures
     @view = view.presence || "returns"
     @by = by.presence || "holding"
     @given = { fund_ids:, portfolio_company_ids:, limit:, price_older_than_months:, what_if_change_percent:, what_if_multiple: }
@@ -75,8 +87,7 @@ class PortfolioHoldingComparison
     read_numbers
     check_dates
     check_combination
-    figures = PriceResolver.with_cache { PortfolioHoldingFigures.new(user: @user, fund_ids: @fund_ids) }
-    @figures = figures
+    figures = @figures ||= PriceResolver.with_cache { PortfolioHoldingFigures.new(user: @user, fund_ids: @fund_ids) }
     check_found
     groups = grouped(figures.holdings.values.select { |holding| asked_for?(holding) })
     rows = groups.filter_map { |group| row(group) if shown?(group) }
@@ -108,7 +119,7 @@ class PortfolioHoldingComparison
   def read_numbers
     @fund_ids = ids(:fund_ids)
     @company_ids = ids(:portfolio_company_ids)
-    @limit = (whole_number(:limit, 1) || DEFAULT_ROWS).clamp(1, 200)
+    @limit = @given[:limit] == EVERY_ROW ? MOST_ROWS : (whole_number(:limit, 1) || DEFAULT_ROWS).clamp(1, 200)
     @older_than = whole_number(:price_older_than_months, 1)
     @what_if_percent = decimal(:what_if_change_percent)
     @what_if_multiple = decimal(:what_if_multiple)
@@ -126,11 +137,7 @@ class PortfolioHoldingComparison
     number && number >= least ? number : raise(Refused, "#{name} must be a whole number from #{least}.")
   end
 
-  # 3, "3" and 3.0 are all three: JSON does not tell them apart. 3.5 and "three" are not whole numbers
-  def whole(given)
-    number = Float(given.to_s, exception: false)
-    number.to_i if number&.finite? && number == number.to_i
-  end
+  def whole(given) = self.class.whole(given)
 
   def decimal(name)
     given = @given[name]
@@ -406,7 +413,9 @@ class PortfolioHoldingComparison
       change_since_cost_percent: (change_percent(cost, price.cents) if price), fmv: major(position.fmv),
       # The same value in dollars, for a dollar instrument in a rupee fund
       value_in_instrument_currency: (major(position.instrument_fmv) if @figures.foreign?(holding)),
-      company_valuation: (major(price.company_cents) if price&.company_cents.to_d.positive?) }
+      company_valuation: (major(price.company_cents) if price&.company_cents.to_d.positive?),
+      # What a paper written before a share split calls the same price
+      price_before_split: (major(price.cents * split_of(holding, price).factor) if price && split_of(holding, price)) }
   end
 
   def gain_split_columns(group)
@@ -576,7 +585,7 @@ class PortfolioHoldingComparison
   def fund_notes(group)
     first_on = group.position.first_on
     [("It first invested less than a year before this date, so its returns say little yet: say so when comparing it with an older fund." if first_on && first_on > @to - 1.year),
-     ("This IRR is before fees. What investors get, after fees, is the fund's XIRR (list_fund_ratios)." if irr_of(group))]
+     ("This IRR is before fees. The return to investors, after fees and before carry, is the fund's XIRR (fund_performance)." if irr_of(group))]
   end
 
   # Cost that went out of one instrument and into another inside the same row
@@ -592,9 +601,37 @@ class PortfolioHoldingComparison
 
     price, previous = prices[group.one.id]
     return unless price
-    return "Valued at what was paid: no valuation has been recorded since." if price.source == "cost" && previous.nil?
 
-    "The latest price is from a purchase, not a valuation." if price.source == "cost"
+    from = if price.source == "cost"
+             previous.nil? ? "Valued at what was paid: no valuation has been recorded since." : "The latest price is from a purchase, not a valuation."
+           end
+    [from, split_note(group.one, price)].compact.join(" ").presence
+  end
+
+  # Kirana's paper says 770.10 and the screen 154.02: the same price, before and after five shares were made of each one (G67)
+  def split_note(holding, price)
+    split = split_of(holding, price)
+    return unless split
+
+    "A share split is recorded on #{I18n.l(split.on)}: 1 share became #{split.factor.to_d.to_s('F').delete_suffix('.0')}. The prices on record were restated for it, " \
+      "so a paper written before it shows this price as price_before_split."
+  end
+
+  Split = Struct.new(:factor, :on)
+
+  # The splits recorded since this price, as one. StockAdjustmentJob divided every price recorded until then
+  def split_of(holding, price)
+    later = splits.fetch([holding.company_id, holding.instrument_id], []).select { |split| split.on >= price.date.to_date }
+    Split.new(later.map(&:factor).inject(:*), later.map(&:on).max) if later.any?
+  end
+
+  # [company id, instrument id] => its splits: one small query, for the marks only
+  def splits
+    @splits ||= Pundit.policy_scope(@user, StockAdjustment).unscope(:order).where(portfolio_company_id: @figures.holdings.values.map(&:company_id).uniq)
+                      .pluck(:portfolio_company_id, :investment_instrument_id, :adjustment, :created_at)
+                      # Below 1 shares were joined, not split: no price is put in words for that
+                      .select { |_company, _instrument, factor, _at| factor.to_d > 1 }
+                      .group_by { |company, instrument, *| [company, instrument] }.transform_values { |list| list.map { |*, factor, at| Split.new(factor.to_d, at.to_date) } }
   end
 
   # A holding with units and no price counts as nothing in a total: that must be said, on its row and on the total

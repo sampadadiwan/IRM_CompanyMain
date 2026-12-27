@@ -1,0 +1,21 @@
+# Gold item G318 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G318
+status: ready
+source: synthetic
+area: access
+persona: operations
+kind: judgement
+question: Does Kabir know about their overdue tasks?
+firm: Demo Capital 1
+rationale: 'Our team: tasks and email'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'probably not: they have never signed in, and no email went out'
+  - 5 of their tasks are overdue; CapHive holds an unread alert for 4 of them, from
+    21 December 2026, and none for the ESG statement to Bharat
+  must_not:
+  - they were emailed
+  - they are ignoring them

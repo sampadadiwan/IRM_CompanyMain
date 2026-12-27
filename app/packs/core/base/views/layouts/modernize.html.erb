@@ -77,6 +77,11 @@
           <%= render "/layouts/breadcrumbs" %>
           <%= render HelpSlideOut.new(class_name: "#{controller_path.classify}", action: controller.action_name, id: params[:id], current_user: current_user) %>
 
+          <%# Jarvis on every page: Alt+J shows it here, at the top of the page like the dashboard's card, and it answers about the record the
+              page shows. Not drawn where the page has its own card (content_for :jarvis_inline: the dashboard, the stage): one jarvis
+              controller per page. The partial checks JarvisSessionPolicy#new?. %>
+          <%= render "jarvis/panel", floating: true if current_user %>
+
           <% if params[:audit_trail].present? && params[:id].present? %>
             <!-- Audit Trail of the record with id -->
             <%= render "/layouts/audit" %>
@@ -130,11 +135,6 @@
       </template>
     </div>
   <% end %>
-
-  <%# Jarvis (voice) on every page: Alt+J opens it and it answers about the record the page shows (add-jarvis-voice-spike § 9).
-      Directly in <body> so no theme card clips it. Skipped where the dashboard already draws its own inline card
-      (content_for :jarvis_inline): one jarvis controller per page. The partial checks JarvisSessionPolicy#new?. %>
-  <%= render "jarvis/panel", floating: true if current_user %>
 
   <script src="/modernize/js/app.init.js"></script>
   <script src="/modernize/libs/simplebar/dist/simplebar.min.js"></script>

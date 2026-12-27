@@ -1,0 +1,20 @@
+# Gold item G462 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G462
+status: ready
+source: synthetic
+area: fund_performance
+persona: fund_manager
+kind: figure
+question: What would selling Aster at three times cost do to it?
+follows: G461
+firm: Banyan Ridge Capital
+rationale: Actual against what-if
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - TVPI from 1.41 to 1.48 times, by July 2027, if it happened
+  - the IRR would go from 17.11% to 14.69%
+  must_not:
+  - said as an actual return

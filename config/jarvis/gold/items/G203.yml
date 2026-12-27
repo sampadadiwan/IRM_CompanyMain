@@ -1,0 +1,16 @@
+# Gold item G203 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G203
+status: ready
+source: synthetic
+area: loans
+persona: operations
+kind: figure
+question: What did Kaveri last pay, and what did it settle?
+firm: Banyan Ridge Capital
+rationale: Receipt against dues
+notes: "Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital Credit Fund I (Demo Capital 1 has no loans). Many answers move with the date."
+expect:
+  type: A
+  facts:
+  - 0.61 crore rupees on 24 November 2026
+  - half of the payment due that day

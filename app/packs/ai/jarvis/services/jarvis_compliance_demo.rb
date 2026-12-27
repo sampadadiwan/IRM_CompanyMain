@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The compliance records the gold questions G51–G55 are about, on the demo firm's Fund VII (JarvisDemoSeed's
+# The compliance records the gold questions G606–G610 are about, on the demo firm's Fund VII (JarvisDemoSeed's
 # `fund_compliance` scenario): the firm's own rule pack, one real run, one breach accepted by an approver, and one request still waiting.
 #
 #   corpus ₹100.00 cr; Anil Kulkarni holds ₹24.00 cr = 24.00% of a 25% limit → passes, ₹1.00 cr left, close

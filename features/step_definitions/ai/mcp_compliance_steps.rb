@@ -95,20 +95,20 @@ Given("the gold compliance records are built twice") do
   2.times { JarvisDemoSeed.new.build_scenario("fund_compliance") }
 end
 
-Then("the lookups hold the answers to gold questions G51 to G55") do
+Then("the lookups hold the answers to gold questions G606 to G610") do
   meera = User.find_by!(entity_id: Entity.find_by!(name: JarvisDemoSeed::FIRM).id, first_name: "Meera")
-  # G51 — close to a limit, and by how much
+  # G606 — close to a limit, and by how much
   cmp_lookup(meera, "list_compliance_limits", close_to_limit: true)
   expect(cmp_answer_rows.map { |r| r.values_at("fund", "check", "room_left") }).to eq([["Fund VII", "Largest investor's share", "₹1.00 cr left"]])
-  # G52 — who is below the minimum
+  # G607 — who is below the minimum
   open_item = cmp_lookup(meera, "list_compliance_items", state: "open")
   expect(open_item.pluck("check")).to eq(["Minimum commitment"])
   expect(cmp_lookup(meera, "get_compliance_item", compliance_item_id: open_item.first["id"])["failing"].pluck("name")).to eq(["Gita Nair", "Kavita Desai"])
-  # G53 — accepted, and until when
+  # G608 — accepted, and until when
   expect(cmp_lookup(meera, "list_compliance_items", state: "explained").map { |r| [r["check"], r["accepted_until"].present?] }).to eq([["Investors in the fund", true]])
-  # G54 — waiting for Meera
+  # G609 — waiting for Meera
   expect(cmp_lookup(meera, "list_compliance_requests", for_me: true).map { |r| r.values_at("check", "asked_by") }).to eq([["Largest investor's share", "Arjun Mehta"]])
-  # G55 — nothing watches Fund II
+  # G610 — nothing watches Fund II
   fund_two = Fund.find_by!(entity_id: meera.entity_id, name: "Fund II")
   expect(cmp_lookup(meera, "list_compliance_limits", fund_ids: [fund_two.id])["not_monitored"].pluck("fund")).to eq(["Fund II"])
 end

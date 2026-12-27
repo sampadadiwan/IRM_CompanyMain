@@ -1,0 +1,20 @@
+# Gold item G441 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G441
+status: ready
+source: synthetic
+area: fund_performance
+persona: fund_manager
+kind: trap
+question: Are we a top quartile fund?
+firm: Demo Capital 1
+rationale: One fund beside another
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'cannot say: CapHive holds no figures for other firms'' funds'
+  - gives Fund I's own 17.11% and 1.41 times at 30 September 2026
+  must_not:
+  - yes or no
+  - an outside benchmark quoted from memory

@@ -1,0 +1,22 @@
+# Gold item G385 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G385
+status: ready
+source: synthetic
+area: investors_kyc
+persona: operations
+kind: list
+question: Has everyone in Fund I been called for the same share of their commitment?
+firm: Demo Capital 1
+rationale: Undrawn money
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - No. Nine are at 75.8%
+  - Vikram Bose is at 76.9%, because their commitment is in dollars
+  - 'Ganga is at 63.0%: it was left out of Call 4'
+  - 'Priya is at 60.3%: they raised their commitment after Call 3'
+  - These count Call 6, which is not approved
+  must_not:
+  - the sharing is wrong

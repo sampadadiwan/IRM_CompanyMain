@@ -1,0 +1,19 @@
+# Gold item G452 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G452
+status: ready
+source: synthetic
+area: fund_performance
+persona: fund_manager
+kind: list
+question: Which investors are below what they paid in?
+firm: Demo Capital 1
+rationale: One investor's own return
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - Bharat, Vridhi and Silverline, all in Fund II, at 0.94 times on 30 September 2026
+  - nobody in Fund I
+  must_not:
+  - the sponsor, which is at 1.08 times in Fund II

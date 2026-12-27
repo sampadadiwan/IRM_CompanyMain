@@ -1,0 +1,21 @@
+# Gold item G421 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G421
+status: ready
+source: synthetic
+area: records
+persona: cfo
+kind: why
+question: Then why does the task say it was done on 21 December?
+follows: G420
+firm: Demo Capital 1
+rationale: Proof and checking
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - that is the day the task was ticked in CapHive, not the day of filing
+  - the acknowledgement and the compliance record both say 13 October
+  must_not:
+  - the report was filed late
+  - it was filed twice

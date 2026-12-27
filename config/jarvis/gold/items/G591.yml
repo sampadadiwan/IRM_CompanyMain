@@ -1,0 +1,25 @@
+# Gold item G591 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G591
+status: ready
+source: synthetic
+area: formulas
+persona: cfo
+kind: judgement
+question: If we ran Fund I to 31 December as things stand, would Call 6 be in the
+  closing balances?
+firm: Demo Capital 1
+rationale: Right
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'yes: the closing balance rule counts every call dated by the last day, and does
+    not look at whether it is approved'
+  - Call 6 is dated 28 December 2026, 12.61 crore rupees, not approved, and due on
+    12 January 2027
+  - with it, 17.62 crore in the balances would be called and not received; approve
+    it, or move its date, before the run
+  must_not:
+  - no, only approved calls count
+  - only money received counts

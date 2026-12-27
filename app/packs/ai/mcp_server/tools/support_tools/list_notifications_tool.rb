@@ -13,7 +13,17 @@ class ListNotificationsTool < ApplicationMcpTool
     record, message = McpRecordLookup.find(server_context[:user], record_type, record_id)
     return error(message) unless record
 
-    json(rows_for(server_context[:user], [record]))
+    json(with_limits(server_context[:user], record, rows_for(server_context[:user], [record])))
+  end
+
+  # What the list cannot tell, for the firm's own people: older notices have been deleted, and in sandbox no email reached the person named.
+  # How the firm keeps its notices is not an investor's business, who gets the bare list.
+  def self.with_limits(user, record, rows)
+    firm = record.try(:entity)
+    return rows if firm.nil? || user.curr_role_investor?
+
+    { notices_kept_since: NoticeKeeping.kept_since(firm), none_on_record: (NoticeKeeping.none_on_record(firm) if rows.empty?), sandbox: NoticeKeeping.sandbox_note(firm),
+      limited: (true if rows.size == MAX_ROWS), rows: }.compact
   end
 
   # The notifications sent about these records (all of one class), newest first. Shared with

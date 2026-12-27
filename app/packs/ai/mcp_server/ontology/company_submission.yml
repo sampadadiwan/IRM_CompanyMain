@@ -1,0 +1,53 @@
+# What one portfolio company has sent us, over MCP. Read only. Worked out by PortfolioSubmissions.
+#
+# A file of its own, on the Investor model: the page limit gives a lookup's one id the page record's id, and under kpi_report that would put a
+# report's id where the company's belongs.
+---
+entity: company_submission
+label: Company Submissions
+model: Investor
+area: kpis
+description: >-
+  What one portfolio company has sent for each period, set side by side - the KPI figures, the papers filed with them (quarterly
+  update, board notes, investor presentation) and what is missing. Papers are named and linked here, not read.
+
+caveats:
+  - >-
+    Only papers this user may open are named. When a paper is missing say that none is on record here, never that the company did not
+    write one.
+  - >-
+    papers_filed_on is the day a paper was put into CapHive, not the day it was written or sent.
+  - >-
+    Which paper a figure was taken from is not recorded. Never name one as the source of a figure; say which papers are filed for
+    that period.
+
+tools:
+  company_submissions:
+    kind: detail
+    summary: >-
+      Use it for "which KPIs has this company submitted", "what is missing", "are there gaps", "which papers do we have for September"
+      and "do we have the board notes for every quarter", about ONE company. A quarter with no report at all has a row saying so. For
+      who is late across all companies use list_kpi_reports; for what a paper says use find_in_company_documents.
+    params:
+      portfolio_company_id:
+        type: integer
+        required: true
+        description: The company, from list_portfolio_companies.
+      periods:
+        type: integer
+        minimum: 1
+        maximum: 13
+        description: How many of the latest periods, 8 if left out.
+    returns:
+      as_of: The period end. Empty on the last row (row_type "other papers"), which names papers filed for none of these periods, such as the IC note.
+      figures: Whether the figures are in and approved, or where the request has got to.
+      kpis_missing: KPIs it sent for another of these periods and not for this one. Empty when none is missing or no figures are in.
+      kpis_never_sent: On the first row only. KPIs most of our other companies send and this one has not sent in these periods.
+      requested_on: The day we last asked. Empty when nobody asked.
+      submitted_on: The day the company submitted. Empty when our own team entered the figures.
+      days_after_period_end: How many days after the period end it came.
+      papers: The names of the papers filed for the period.
+      papers_missing: Kinds of paper this company regularly files (for two periods or more) and has not filed for this one.
+      paper_links: Each paper's name with its relative CapHive URL.
+      view_link: Relative CapHive URL for the KPI report.
+      note: What else to know. Say it when it affects the answer.

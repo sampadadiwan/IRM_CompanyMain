@@ -1,0 +1,91 @@
+# How the firm's funds, and each investor in them, are doing, over MCP. Read only. The figures are the stored ratios for real dates, with the
+# amounts behind them, by FundPerformance, FundPerformanceInvestors and FundPerformanceReadiness (app/packs/ai/assistants/services).
+---
+entity: fund_performance
+label: Fund Performance
+model: FundRatio
+area: funds
+description: >-
+  How a fund is doing for its investors, how each investor's own return compares and why, and what to check before figures are sent. Every
+  amount, share, rank and difference is worked out for you: copy them as returned.
+
+caveats:
+  - >-
+    irr_percent and multiple are after management fees and costs but BEFORE carry. Say "after fees, before carry", never "net" and never
+    "what investors get". The figures after carry are worked out now, not stored: say so.
+    When carry has been paid out already the note says "before carry not yet paid": use those words then.
+  - >-
+    Always say the date, as_of. Months may have passed since: money that came in after it is not in the return.
+  - >-
+    Never add or average the IRRs of funds or investors. No combined IRR, benchmark, target or quartile is held: say so when asked.
+  - >-
+    A payment not marked completed is counted in an IRR as paid out. A row it affects says so: say the figure is doubtful with it. A check
+    figure without it is never CapHive's own figure.
+  - Saved what-ifs are never in here. They are in list_fund_scenarios.
+
+tools:
+  fund_performance:
+    kind: detail
+    summary: >-
+      Use it FIRST for how a fund is doing for its investors, returns after carry, funds side by side or at the same age, how much was called,
+      given back and still held, how much a fund must gain or pay out before investors are whole, one investor's return in each fund, which
+      investors have the best return and why, who is below what they paid in, and what to check before returns are sent. For the working of
+      one figure use explain_fund_ratio, for every quarter list_fund_ratios, for the companies compare_portfolio_holdings. For investors
+      ranked by money, what they owe or their share of commitments use investor_positions.
+    params:
+      view:
+        type: string
+        enum: [funds, investors, readiness]
+        description: >-
+          funds (the default) - a row for each fund, open-ended ones too. investors - a row for each investor in a fund, best return first,
+          with the reasons one is ahead of another. readiness - what to check before one fund's returns are sent or relied on; needs one
+          fund in fund_ids. It takes any date, also one with no returns yet ("work out December's ratios").
+      fund_ids:
+        description: Only these funds. Resolve names to ids first. One fund for readiness.
+      as_of:
+        type: string
+        format: date
+        description: A date returns are stored for (YYYY-MM-DD), usually a quarter end. Leave out for the newest of each fund.
+      investor_id:
+        type: integer
+        description: For investors - only this investor, in every fund it is in. From list_investors.
+      below_paid_in:
+        type: boolean
+        description: For investors - true for only those whose holding and payments are worth less than they paid in.
+      same_age:
+        type: boolean
+        description: For funds - true to compare each fund at the age the youngest has now, such as "at five months old, how was Fund I doing".
+    returns:
+      as_of: The date of the returns. The amounts named to_date or today are as things stand today.
+      irr_percent: >-
+        Yearly return after fees and costs, before carry (stored as XIRR). irr_before_fees_percent is on the fund's investments alone. The
+        gap between them is fees, costs and cash waiting to be invested, not management fees alone, and carry is not in it.
+      multiple: >-
+        What came back and is still held, for each rupee paid in (TVPI), before carry. given_back_multiple (DPI) and still_held_multiple
+        (RVPI) are its two parts.
+      carry_built_up: >-
+        Carry that would be due on the date. irr_after_carry_percent and multiple_after_carry are the return once it is taken off, worked out
+        now. For an investor only the multiple is given. carry_as_of is the date the carry was recorded for, which can be earlier than as_of:
+        say so then. When the IRR after carry is missing, the note says why and what to ask instead.
+      above_or_below_paid_in: >-
+        Given back and still held, less paid in. With a minus it is how much the fund must gain to get back to what investors put in.
+      gain_on_investments: >-
+        What the companies have gained to the date. fees_costs_and_other is the difference between that and above_or_below_paid_in.
+      still_to_pay_back_today: >-
+        Money received and verified less money paid out, as of today: what must still be paid out before investors have their money back,
+        before any preferred return. It grows when more is called. It is not value_still_held.
+      called_to_date: Approved calls only. called_percent is of the commitments.
+      months_since_first_money: The fund's age on as_of. Under twelve, a yearly rate says little.
+      rank: The investor's place in its fund by return, 1 is best.
+      share_of_paid_in_percent: >-
+        The investor's part of all money paid in, beside share_of_value_percent, its part of the companies' value. The
+        companies are shared by commitment, so a larger share of the money than of the companies holds a return back, and a smaller one lifts it. This is the main reason investors differ, never better investments.
+      unpaid_calls: Calls due by the date and not paid in full today. not_in_calls are calls it was never in.
+      commitment_raised: When the commitment was raised, from what to what.
+      paid_not_completed: Payments not marked completed that the IRR counts as paid.
+      check: >-
+        View readiness. What was checked, with state (look at this, nothing found or not checked) and finding. Give every "look at this" and
+        "not checked". It never means the figures may be sent: say that a person decides.
+      note: >-
+        What must be said with the row. Read it before giving a figure. In view investors, a row with a fund and no investor is a
+        fund left out of the list, with why: name them.

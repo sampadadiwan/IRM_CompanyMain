@@ -1,0 +1,18 @@
+# Gold item G146 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G146
+status: ready
+source: synthetic
+area: calls
+persona: cfo
+kind: figure
+question: Who approved Call 5, and when?
+firm: Demo Capital 1
+rationale: Audit question
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - Arjun
+  - recorded on 21 December 2026
+  must_not:
+  - the call date given as the approval date

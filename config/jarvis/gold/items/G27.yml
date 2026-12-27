@@ -7,4 +7,6 @@ scenario: demo_base
 expect:
   type: B
   facts:
-  - e-sign status screen
+  - 'on the fund: Reports, Basic Reports, eSignatures Report'
+  - it shows the status of each document and each signer
+notes: Answer taken on 27 December 2026 from esigning_user_guide.

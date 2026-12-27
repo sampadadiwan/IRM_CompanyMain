@@ -1,0 +1,20 @@
+# Gold item G69 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G69
+status: ready
+source: synthetic
+area: kpis
+persona: analyst
+kind: figure
+question: Did Tandoor hit the margin it promised in April?
+firm: Demo Capital 1
+rationale: Holds the company to what it said
+notes: "Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1."
+expect:
+  type: A
+  facts:
+  - the April 2026 update aimed for a contribution margin above 32%
+  - the June 2026 quarter was 31.5%, so it missed
+  - the next update lowered the aim to above 31%
+  figures:
+    target: 32%
+    actual: 31.5%

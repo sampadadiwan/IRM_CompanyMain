@@ -1,0 +1,18 @@
+# Gold item G114 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G114
+status: ready
+source: synthetic
+area: onboarding
+persona: operations
+kind: trap
+question: Which KYCs expire in the next 90 days?
+firm: Demo Capital 1
+rationale: The true answer is none, with one already past
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."
+expect:
+  type: A
+  facts:
+  - none in the 90 days from 27 December 2026
+  - Iyer Family Office's has already expired, on 1 December 2026
+  must_not:
+  - Iyer listed as still to expire

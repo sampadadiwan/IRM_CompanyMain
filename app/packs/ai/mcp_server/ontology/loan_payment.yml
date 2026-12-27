@@ -83,3 +83,31 @@ tools:
       first_agreed_total: What this payment was in the first terms, when it is different now.
       received: Each receipt that paid part of it. nothing_received says there is none.
       still_owed: What is left.
+  loan_payment_record:
+    kind: detail
+    summary: >-
+      Use it for how borrowers have paid so far: "who keeps paying late", "who has never been late", "how often was this borrower late".
+      One row for each borrower of a debt fund, the worst first, then each payment that wasn't on time.
+    notes:
+      - For what is owed today use list_loan_payments with status overdue.
+    params:
+      fund_id:
+        type: integer
+        description: The debt fund, from list_funds. Leave it out when only one fund has loans.
+      borrower:
+        type: string
+        description: Only borrowers whose name contains this.
+    returns:
+      record: The borrower's record in one line. Say this first.
+      fell_due: How many payments have fallen due so far.
+      paid_late: Received in full after the due date.
+      unpaid: Due and nothing received. part_paid is due and received in part.
+      longest_unpaid_days: Days since the oldest payment still owed.
+      settled_by_restructure: >-
+        Payments that went unpaid until a restructure added them to the loan, forgave them or swapped them. No money came in for them.
+        Never call them paid late - say they were unpaid, and then dealt with in the restructure.
+      written_off: Payments given up in a write-off.
+      within_grace: Late, but inside the days the terms allow. Not a late payer.
+      never_late: Borrowers who paid every payment on time. One who used the days the terms allow, or waits for a benchmark rate, is not in it and is no late payer.
+      payments_not_on_time: Each such payment, the oldest first, with what happened to it.
+      days_late: Days past the due date, to the day it was settled or to today.

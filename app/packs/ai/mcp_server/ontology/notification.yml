@@ -36,6 +36,11 @@ tools:
       email_sent: Whether the email itself was sent (false when only the in-app notice was made).
       email_skipped_because: Why the email was not sent, when it was skipped.
       bounce_type: Permanent (the address is bad) or Transient (try again), when the email bounced.
+      notices_kept_since: Notices from before this day have been deleted.
+      none_on_record: Only when the list is empty. Say this; never say that nobody was notified.
+      sandbox: >-
+        Only when the firm's sandbox is on. Say it with the answer - the emails went to the firm's own test address, not to the people listed. It
+        says how things are today; whether it was on when an older notice went out is not recorded.
 
   explain_notice_status:
     kind: detail
@@ -66,6 +71,9 @@ tools:
       would_be_blocked_now: For a notice already sent, what would stop it being sent again today.
       marked_sent_but_nobody_notified: >-
         True when it is marked sent but nobody was notified: the team marked it by hand, or no contact
-        was subscribed when it was sent.
+        was subscribed when it was sent. "too old to tell" when the notice is from before the day CapHive still keeps
+        them for: then never say that nobody was notified.
+      why_too_old_to_tell: How long notices are kept, when it is too old to tell.
+      sandbox: As in list_notifications.
       recipients: Who was notified, when, and whether the email was sent, skipped or bounced (as list_notifications).
       view_link: Relative CapHive URL of the remittance or payment.
