@@ -80,17 +80,19 @@ class FundRatio < ApplicationRecord
   # The ratios shown as cards above the fund team's Ratios tab, in this order
   HEADLINE_RATIOS = ["XIRR", "TVPI", "DPI", "RVPI", "MOIC", "Gross Portfolio IRR"].freeze
 
-  # For each headline ratio the fund has in `scope` (the Ratios grid's rows): its fund-level row with the
-  # latest On date - Default scenario first when several share that date. Base names only ("TVPI", not
+  # For each headline ratio the fund has in `scope` (the Ratios grid's rows): its reported figure, the Default
+  # scenario's fund-level row with the latest On date. A published what-if is dated in the future, so it must not
+  # win by date; another scenario's row is used only when the scope has no Default row of that name. Base names only ("TVPI", not
   # "TVPI (USD)"): the fund's own currency. One query for all of them: each name's rows are numbered in
   # that order (ROW_NUMBER per name - MySQL 8 and SQLite both have it) and the first of each is kept.
   def self.headline_ratios(scope)
-    # The scope's rows for the headline names, each numbered within its name: latest end_date first, then
-    # the Default scenario, then the newest row (the order the per-name `.first` used to take)
+    # The scope's rows for the headline names, each numbered within its name: the Default scenario first,
+    # then the latest end_date, then the newest row
     ranked = scope.where(owner_type: "Fund", name: HEADLINE_RATIOS).unscope(:order, :select)
                   .select("fund_ratios.*",
-                          Arel.sql("ROW_NUMBER() OVER (PARTITION BY fund_ratios.name ORDER BY fund_ratios.end_date DESC, " \
-                                   "CASE WHEN fund_ratios.scenario = 'Default' THEN 0 ELSE 1 END, fund_ratios.id DESC) AS headline_rank"))
+                          Arel.sql("ROW_NUMBER() OVER (PARTITION BY fund_ratios.name ORDER BY " \
+                                   "CASE WHEN fund_ratios.scenario = 'Default' THEN 0 ELSE 1 END, " \
+                                   "fund_ratios.end_date DESC, fund_ratios.id DESC) AS headline_rank"))
     # Each name's first row (unscoped: the subquery already applied the scope's own conditions)
     latest = unscoped.from(ranked, :fund_ratios).where("fund_ratios.headline_rank = 1").index_by(&:name)
     # In the headline order, leaving out the ratios the fund has none of
@@ -260,10 +262,11 @@ class FundRatio < ApplicationRecord
     where(fund:).distinct.pluck(:scenario).each do |scenario|
       scoped = where(fund:, scenario:)
 
-      # Skip if a newer ratio already exists for this scenario — the incoming end_date
-      # is not the latest, so we must not demote whichever row currently holds that flag.
-      last = scoped.order(end_date: :desc).first
-      next unless last && last.end_date <= end_date
+      # Only a scenario whose newest rows are of this date changes. A newer date keeps its flag. An older one means
+      # this run wrote nothing for the scenario: publishing a what-if dated to its horizon used to clear the flag on
+      # the fund's real (Default) ratios this way, and they vanished from every screen that reads `latest`.
+      # Rows without a date (portfolio scenarios) are passed over by MAX, so a scenario with only those is skipped.
+      next unless scoped.maximum(:end_date) == end_date.to_date
 
       scoped.update_all(latest: false)
       scoped.where(end_date:).update_all(latest: true)
