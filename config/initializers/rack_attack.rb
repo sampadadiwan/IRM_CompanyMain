@@ -355,7 +355,7 @@ module Rack
 
     # add-jarvis-outbox (lld.md > Security Review): passkey registration and Outbox approval confirmations. TwoFactorVerifier and
     # the approval's own 3-attempt cap bound code guesses; these bound raw request volume per IP and per signed-in user.
-    OUTBOX_CONFIRM_PATH = %r{\A/(?:(?:agent_outbox_approvals|distribution_action_proposals)/\d+/confirm|passkeys|passkey_sudo(?:/options)?)(?:\.\w+)?\z}
+    OUTBOX_CONFIRM_PATH = %r{\A/(?:(?:agent_outbox_approvals|distribution_action_proposals)/\d+/confirm|jarvis_plans/\d+/approve|passkeys|passkey_sudo(?:/options)?)(?:\.\w+)?\z}
 
     throttle('outbox/confirm/ip', limit: 20, period: 60.seconds) do |req|
       client_ip(req) if req.post? && OUTBOX_CONFIRM_PATH.match?(req.path)

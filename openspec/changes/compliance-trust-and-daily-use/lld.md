@@ -66,7 +66,7 @@ Compliance paths are under `app/packs/funds/compliance/`.
 | ⑧ | `services/compliance_help.rb`, `views/compliance_shared/{_page_guide,_guide_body,_guide_details,_meanings}.html.erb`, `app/javascript/controllers/help_popup_controller.js` (focus goes back to the button), `config/locales/compliance_help.en.yml` | New | Guides, meanings, popup words |
 | ⑨ | `app/packs/ai/mcp_server/tools/*compliance*`, `ontology/compliance_*.yml` | New | Lookups |
 | — | `lib/tasks/compliance.rake` | Modified | Backfill |
-| — | `db/migrate/20270101100000_add_acceptance_to_compliance_register_items.rb` | New | Columns |
+| — | `db/migrate/20270101130000_add_acceptance_to_compliance_register_items.rb` | New | Columns |
 
 Help words get their own locale file, `compliance_help.en.yml`, because the glossary file is already 400+ lines. Keys stay under `compliance.help`.
 

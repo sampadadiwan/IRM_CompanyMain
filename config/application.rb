@@ -124,7 +124,7 @@ module CapHive
       config.paths['app/helpers'].unshift("#{Rails.root}/app/packs/startups/#{view_path}/helpers")
     end
 
-    ai_view_paths = %w[ai_rules chats agent_charts support_agents faqs guide_faqs ai_portfolio_reports assistants assistant_tasks report_insights customer_support_agent portfolio_company_dashboard portfolio_scoring_dashboard presentation_analyst_dashboard support_console ai_chat support_assistant jarvis agent_outbox distribution_actions]
+    ai_view_paths = %w[ai_rules chats agent_charts support_agents faqs guide_faqs ai_portfolio_reports assistants assistant_tasks report_insights customer_support_agent portfolio_company_dashboard portfolio_scoring_dashboard presentation_analyst_dashboard support_console ai_chat support_assistant jarvis agent_outbox distribution_actions jarvis_actions]
 
     ai_view_paths.each do |view_path|
       config.paths['app/views'].unshift("#{Rails.root}/app/packs/ai/#{view_path}/views")

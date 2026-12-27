@@ -67,6 +67,8 @@ class EntitySetting < ApplicationRecord
 
   # add-jarvis-wow D70, E424: allowing or stopping stage mode is a security event, whoever saves it (the admin form is super-admin only)
   after_commit :record_jarvis_stage_allowed, on: :update
+  # Letting Jarvis make changes, or stopping it (JarvisChanges), is a security event too
+  after_commit :record_jarvis_changes_allowed, on: :update
 
   before_save :check_esign_provider
   before_create :set_kanban_steps
@@ -106,6 +108,13 @@ class EntitySetting < ApplicationRecord
     return unless change
 
     SecurityEvents.record("jarvis_stage_allowed", entity_id: entity_id, details: { entity: entity&.name, allowed: change.last })
+  end
+
+  def record_jarvis_changes_allowed
+    change = saved_change_to_jarvis_changes_allowed
+    return unless change
+
+    SecurityEvents.record("jarvis_changes_allowed", entity_id: entity_id, details: { entity: entity&.name, allowed: change.last })
   end
 
   # X19 — the messages are exact: "Jarvis lookups per minute must be at most 120", "Jarvis retention must be between 30
