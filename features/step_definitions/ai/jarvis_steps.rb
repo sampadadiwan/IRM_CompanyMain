@@ -33,7 +33,7 @@ module JarvisSteps
     firm.permissions.set(:enable_jarvis)
     firm.save!(validate: false)
     setting = jarvis_setting(firm_name)
-    setting.update!(mcp_enabled: true, mcp_allowed_roles_list: %w[employee company_admin], gemini_api_key: KEY)
+    setting.update!(mcp_enabled: true, mcp_allowed_roles_list: %w[employee company_admin], gemini_api_key: KEY, jarvis_changes_allowed: true)
   end
 
   def jarvis_user_named(first) = User.find(@jarvis_users.fetch(first).id)

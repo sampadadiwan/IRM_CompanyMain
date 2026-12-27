@@ -10,6 +10,11 @@ Feature: Jarvis making changes, on or off for a firm
     And "Meera Iyer" is a company admin of "Demo Capital"
     And Meera uses Jarvis at Demo Capital
 
+  # D11 — off until CapHive switches it on
+  @rack_test
+  Scenario: Off until it is switched on
+    Then a firm that has just been given Jarvis does not let it make changes
+
   # E13 — nothing that leads to a change is offered, and the questions still are
   @rack_test
   Scenario: Switched off, Jarvis only answers

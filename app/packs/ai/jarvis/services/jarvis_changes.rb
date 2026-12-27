@@ -10,7 +10,7 @@ module JarvisChanges
   def on?(entity)
     return false unless entity&.permissions&.enable_jarvis?
 
-    # A firm with no settings row has the column's default: on
-    entity.entity_setting.nil? || entity.entity_setting.jarvis_changes_allowed?
+    # Off until CapHive switches it on, so a firm with no settings row is off too
+    entity.entity_setting&.jarvis_changes_allowed? || false
   end
 end

@@ -15,7 +15,7 @@ Switching Jarvis on records a security event and alerts the firm's admins by ema
 
 ## Letting Jarvis answer but not change anything
 
-A firm can have Jarvis for questions only. A **super admin** opens [**Admin → Entities**](/admin/entities) → the firm → **Edit** → **AI & Jarvis** and switches **Jarvis changes allowed** off. It is on by default.
+Jarvis only answers questions until CapHive switches changes on for your firm. A **super admin** opens [**Admin → Entities**](/admin/entities) → the firm → **Edit** → **AI & Jarvis** and switches **Jarvis changes allowed** on. It is off by default.
 
 | With it off | What happens |
 |---|---|

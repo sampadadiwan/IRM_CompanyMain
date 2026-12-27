@@ -22,7 +22,7 @@ voice runs in the browser against Google Gemini Live, using the firm's own Gemin
 | 4 | Deep answers | "Why..." questions get a checked, slower answer | Front door `both` or `jarvis` (CapHive super admin) |
 | 5 | Typed mode, front door | Jarvis without voice; Jarvis in place of the Support Assistant window | `jarvis_voice_enabled`, `jarvis_front_door` (CapHive super admin) |
 | 6 | Outbox drafting | Draft and propose reminders; a person approves | `enable_agent_outbox` permission (CapHive super admin) |
-| 6b | Managing distributions | Propose approving, paying, emailing or creating a distribution; the person confirms with a passkey ([design](jarvis_distribution_management_design.md)) | `enable_jarvis` + `jarvis_changes_allowed` (on by default) |
+| 6b | Managing distributions | Propose approving, paying, emailing or creating a distribution; the person confirms with a passkey ([design](jarvis_distribution_management_design.md)) | `enable_jarvis` + `jarvis_changes_allowed` (off by default) |
 | 7 | IC deck | The sitting's answers (up to 12) become slides | Same as 1 |
 | 8 | Stage mode | Full-screen Jarvis for demos | `jarvis_stage_allowed` (CapHive super admin) |
 | 9 | Chart reveal | The chart grows as Jarvis speaks | Same as 1 |
@@ -36,7 +36,7 @@ voice runs in the browser against Google Gemini Live, using the firm's own Gemin
 |---|---|---|
 | `enable_jarvis`, `enable_agent_outbox` (permissions) | CapHive super admin | `/admin/entities` (Admin › Entities › permissions) |
 | `jarvis_front_door`, `jarvis_voice_enabled`, `jarvis_stage_allowed` | CapHive super admin | `/admin/entities` (entity settings) |
-| `jarvis_changes_allowed`: may Jarvis make changes (plans, distribution changes, Outbox drafts)? On by default; off, it only answers | CapHive super admin | `/admin/entities` (entity settings) |
+| `jarvis_changes_allowed`: may Jarvis make changes (plans, distribution changes, Outbox drafts)? Off by default: it then only answers | CapHive super admin | `/admin/entities` (entity settings) |
 | Allowances: sessions a day, lookups per session and per minute, retention days, deep answers a day, lookups per deep answer, Support Assistant questions a day | CapHive super admin | `/admin/entities`; each is checked against a ceiling in `JarvisLimits::CEILINGS` and `JarvisDeepLimits::CEILINGS` |
 | Deep-answer model pin (`jarvis_slow_brain_model`) | CapHive super admin, or the firm's company admin | `/admin/entities`, or "Model for deep answers" on `/jarvis_house_rules/edit` |
 | `mcp_enabled` and allowed roles | Firm admin | Entity edit screen (`/entities/edit`); Jarvis needs the same switches as `/mcp` |
