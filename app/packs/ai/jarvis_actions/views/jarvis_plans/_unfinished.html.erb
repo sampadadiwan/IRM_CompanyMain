@@ -1,0 +1,7 @@
+<%# On the Jarvis panel: the person's plans that stopped partway, until each is finished or dismissed %>
+<% plans = policy_scope(JarvisPlan).unfinished.order(id: :desc).limit(5).pluck(:id, :title) %>
+<% if plans.any? %>
+  <p class="small mb-2" id="jarvis_unfinished_plans"><i class="ti ti-alert-triangle text-warning me-1"></i>Unfinished:
+    <% plans.each_with_index do |(id, title), index| %><%= ", " if index.positive? %><%= link_to title, jarvis_plan_path(id), target: "_blank", rel: "noopener" %><% end %>
+  </p>
+<% end %>

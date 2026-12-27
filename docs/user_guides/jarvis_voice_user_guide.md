@@ -13,6 +13,20 @@ Jarvis lets a fund manager ask a question out loud on any page (press **Alt+J**)
 
 Switching Jarvis on records a security event and alerts the firm's admins by email and bell, so it cannot be done quietly. Switching it off records nothing and takes effect at the next lookup: a session already open is refused on its next call.
 
+## Letting Jarvis answer but not change anything
+
+A firm can have Jarvis for questions only. A **super admin** opens [**Admin → Entities**](/admin/entities) → the firm → **Edit** → **AI & Jarvis** and switches **Jarvis changes allowed** off. It is on by default.
+
+| With it off | What happens |
+|---|---|
+| Questions | Answered as before |
+| Plans, distribution changes, Outbox reminders | Jarvis doesn't offer them and says it can only look things up |
+| A card already on screen | Approving it is refused: "Jarvis can't make changes for you." |
+| A plan that is running | It stops before its next step. Steps already done stay |
+| Reminders already in the Outbox | They stay there. A person can still approve or discard them |
+
+The switch is for the whole firm; there is none per fund. Each change of it is recorded as a security event.
+
 ## Setting a firm's allowances
 
 Four limits sit in Entity settings. Leave a box blank to use the default shown in grey.
@@ -236,6 +250,52 @@ From the Jarvis panel on any page but the dashboard (Alt+J) you can say "open Ca
 
 A company admin opens [**Settings → Jarvis house rules**](/jarvis_house_rules/edit) to choose how Jarvis says amounts (always crore and lakh, always million and billion, or by currency), the decimals (0 to 2), whether it always answers in English, and up to ten short preferences ("Say drawdown, not capital call", 200 characters each). Jarvis never reads PAN, bank account or address details whatever is written here. A change applies from the next Jarvis session; a session already open keeps the rules it started with. The page lists who changed what and when.
 
+## Asking Jarvis to create or change tasks and notes
+
+Ask for one thing or several in one sentence. Jarvis prepares them as one **plan**, a card with numbered steps, and you approve the whole plan with one click.
+
+Example: "Give Arjun a task to call Arora by 1 February, move the Q3 pack task to 31 January, and note that the GP asked today." The card shows three steps. Press **Approve 3 steps** and all three are done, in that order.
+
+If something needed is missing ("Give Arjun a task" with no task), or a name fits two people, Jarvis asks for all of it in one question before the card appears. As the card appears, Jarvis says in a sentence or two what it will do and any default it used, such as dating a note today. Say what to correct, or approve the card.
+
+| Jarvis can | Jarvis can't |
+|---|---|
+| Create a task, give it to a colleague, set its due date and category | Delete a task or a note |
+| Change a task's text, due date, person or category | Clear a value that is filled in |
+| Mark a task done | Set a done task back to not done |
+| Create a note on a record, or a note of your own (dated today unless you say another date) | Replace what a note already says |
+| Add words to the end of a note | Change a repeating task (use its page) |
+
+| On the card | What it does |
+|---|---|
+| Pencil | Changes that step's values. You still approve afterwards |
+| Cross | Leaves that step out |
+| **Approve** | Starts the plan. Saying "yes" out loud does not |
+| **Dismiss** | Drops the plan. No record changes |
+| **Stop after this step** | Shown while a plan runs. The current step finishes, then the plan stops |
+| **Finish the rest** | Shown when a plan stopped. Prepares the steps that are left, for you to approve |
+
+### Calls, distributions, investors and the portfolio
+
+The same card also works for these. Several of them can go in one plan, up to 10 steps.
+
+| Ask for | Approve with | Done elsewhere |
+|---|---|---|
+| Create a capital call for a percentage of commitment, change its name or dates, request its approval, make its notices | Click | A call for an amount, with a fee, or leaving an investor out: New Capital Call form |
+| Approve a capital call, email its notices | Passkey | Reading and approving each notice: the call's page |
+| Create a distribution, or make one change to it | Passkey | Uploading payments, changing amounts: the distribution's page |
+| Create a stakeholder; change a name, category or city | Click | Email, PAN and bank details: the stakeholder's page |
+| Create a commitment in the fund's currency | Click | A commitment in another currency: New Commitment form |
+| Record a purchase or sale, a price per unit, or income from a portfolio company; create a fund scenario | Click | Loans: the loan's page |
+| Send reminders already drafted in the Outbox | Passkey | Editing a draft: the Outbox |
+| Create or change a deal, add an investor to it, move an investor to a later step, mark a step done | Click. Passkey when the step emails the investor | Moving back, archiving: the deal's page |
+| Send loan terms for approval, add a charge or a covenant, record a covenant result, ask for a credit decision | Click | Writing the terms, restructures, waivers: the loan's page |
+| Approve loan terms or a credit decision, record money lent, received or borrowed by the fund | Passkey | Settlements, recoveries, reversals, period close: the loan's page |
+
+Example: "Raise a 10% call on Demo Fund II due 15 March, make the notices, and give Arjun a task to read them." The card shows three steps, with each investor's amount. Press **Approve 3 steps**. The call is created but not approved, and nobody is emailed. Once the notices are read and approved on screen, say "Approve Call 1 and email the notices": that is a second plan, and it asks for your passkey.
+
+Every plan is kept under **My Jarvis plans** (the link at the bottom of the Jarvis panel), with what each step did. Only you can see your plans.
+
 ## Jarvis activity
 
 [**Settings → Jarvis activity**](/jarvis_turns) lists every question Jarvis was asked in the last 7 days (widen the dates up to the retention period): what it heard, what it said, voice or typed, how many lookups, whether every amount it spoke was found in what it looked up, and the time to the first word. Four cards count exactly the filtered rows. Company admins see the whole firm and can filter by person; every other Jarvis user sees only their own turns. Click a turn for the timing bar (thinking, looking up, answering), each lookup with its time and size, and the figure notes. Investors, RMs and CapHive support using "Login as" cannot open it.
@@ -255,7 +315,46 @@ A user past the daily session limit sees "You've reached today's Jarvis limit of
 It keeps what was heard, what was said and a short summary of each lookup so a spike run can be scored. These are deleted each night once older than the firm's retention days (default 90). Gemini keys and tokens are never stored or logged.
 
 **Can Jarvis change or send anything?**
-No. Its lookups are read-only. Jarvis can also propose a change to a distribution, but nothing happens until you confirm it on screen with your passkey.
+Not by itself. Jarvis can prepare tasks, notes, capital calls, distributions, investors and portfolio entries, but nothing happens until you approve them on screen: a click for everyday changes, your passkey for approving a call, emailing investors or changing a distribution. It can never delete anything. See [Asking Jarvis to create or change tasks and notes](#asking-jarvis-to-create-or-change-tasks-and-notes).
+
+**Why did nothing happen when I said "yes, do it"?**
+A spoken yes is never an approval. Press the **Approve** button on the card.
+
+**Why does the card say "as Jarvis heard it"?**
+That value came from your words, so check it before you approve. "Looked up" means Jarvis found it in CapHive, for example a colleague's name.
+
+**Why does the card say something changed after it was made?**
+A record in the plan was changed between the card being made and your click. Nothing was done. The card now shows how things stand: read it and approve again.
+
+**What happens if one step fails?**
+The plan stops there. Steps already done stay done, the failed step says why, and the rest are not run. Press **Finish the rest** to try again, or **Dismiss** to leave it.
+
+**How long can a plan wait for my approval?**
+Until the end of the day it was made. After that, ask Jarvis again. A new request also replaces a plan you have not approved.
+
+**Can a colleague approve my plan?**
+No. Only the person who asked can see or approve it.
+
+**Does anyone get an email when a plan runs?**
+Only when a step says so on the card, such as "Email Call 4's notices to 2 investors", and such a plan needs your passkey. Otherwise no investor does. A task sends the same alert as one made on the Tasks page, to you and to the person it is given to.
+
+**Why does Jarvis want a second plan?**
+Because one step would change what another step's card shows, or because a person must read something in between. For example, a call's notices must be read before the call is approved, and a call can't be raised in the same plan as a new commitment to that fund, since the commitment changes every investor's share. Approve the first plan, then ask for the next.
+
+**What happens when Jarvis moves an investor in a deal?**
+The same as moving their card on the board. The step they were on is marked done, the tasks of the new step are given to you, and people are emailed if the deal's step is set to do so. The card lists all of it first. If the investor would be emailed, it asks for your passkey.
+
+**How does Jarvis split money received on a loan?**
+As the loan's page does: the oldest unpaid payments first. The card shows how much goes to fees, interest and principal before you approve. If you received more than is owed, Jarvis asks whether to keep the extra on account or repay early. If someone records another receipt while your card is open, nothing is saved and the card shows the new split.
+
+**Why doesn't Jarvis offer loans or deals at my firm?**
+They are offered only where the firm has them switched on. You also need access to the fund or the deal.
+
+**Does recording an investment, a price or a loan payment pay anyone?**
+No. It records what happened. A price per unit changes the value of the fund's holdings, as on the New Valuation form.
+
+**Can I close the page while a plan runs?**
+Yes. It carries on, and you get an alert in CapHive when it finishes or stops.
 
 **Why did I get "Only super admins can change Jarvis limits."?**
 Allowances are commercial, so the Admin form refuses any change to them unless you are a super admin. Save without touching the four boxes, or ask a super admin.

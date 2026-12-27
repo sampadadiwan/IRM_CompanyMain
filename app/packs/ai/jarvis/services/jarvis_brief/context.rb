@@ -33,7 +33,7 @@ module JarvisBrief
     def paths = Rails.application.routes.url_helpers
 
     # The outbox is the firm's own switch; "Draft reminders" is only offered when it is on (JarvisToolAllowlist)
-    def outbox? = user.entity&.permissions&.enable_agent_outbox? || false
+    def outbox? = (user.entity&.permissions&.enable_agent_outbox? && JarvisChanges.on?(user.entity)) || false
 
     # After the user's marker: the one thing the week window marks as new
     def new_since_marker?(time) = week? && time.present? && time > marker

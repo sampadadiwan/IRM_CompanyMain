@@ -150,7 +150,7 @@ class EntityDashboard < Administrate::BaseDashboard
     { key: "ai", label: "AI & Jarvis", icon: "ti-robot",
       entity: [],
       setting: %i[default_llm_model openai_api_key gemini_api_key anthropic_api_key openrouter_api_key
-                  jarvis_front_door jarvis_voice_enabled jarvis_stage_allowed jarvis_slow_brain_model
+                  jarvis_front_door jarvis_voice_enabled jarvis_changes_allowed jarvis_stage_allowed jarvis_slow_brain_model
                   jarvis_sessions_per_day jarvis_lookups_per_session jarvis_lookups_per_minute jarvis_retention_days
                   jarvis_deep_runs_per_day jarvis_deep_lookups_per_run support_questions_per_day
                   outbox_drafts_per_day outbox_sends_per_day] },
