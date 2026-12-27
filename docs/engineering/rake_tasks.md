@@ -367,7 +367,7 @@ entities.
 | `irm:generateFakeFunds` | Generates fake funds. | ⚠️ Dev/demo-only |
 | `irm:generateAll` | Runs `generateFakeEntities` → `Investors` → `Documents` → `Notes` → `Sales` → `Offers` → `Funds` → `Portfolios` in sequence. | ⚠️ Dev/demo-only, large combined write | depends on the seven tasks it chains |
 | `irm:seed_demo_deals[entity_id]` | Seeds two fully-populated demo deals for `DealManagementAgent` testing. | ⚠️ Dev/demo-only |
-| `irm:seed_demo_entity` | **Use this for demos.** One complete fund manager: funds, investors, KYCs, portfolio with KPIs, ledger and statements, compliance, custom notifications, planted real-world issues, Jarvis and all AI agents on. FMV, fees and ratios come from the app's own runs. See [demo_entity.md](demo_entity.md). | Dry run unless `EXECUTE=1`; `ENTITY_NAME`, `CURR` (INR, USD, SGD, AED, THB), `GEMINI_API_KEY`, `OPEN_FUND=0`, `PASSKEY_SUDO=1`; refuses production |
+| `irm:seed_demo_entity` | **Use this for demos.** One complete fund manager: funds (a debt fund with loans too), investors, KYCs, portfolio with KPIs, ledger and statements, compliance, custom notifications, planted real-world issues, Jarvis and all AI agents on. FMV, fees and ratios come from the app's own runs. See [demo_entity.md](demo_entity.md). | Dry run unless `EXECUTE=1`; `ENTITY_NAME`, `CURR` (INR, USD, SGD, AED, THB), `GEMINI_API_KEY`, `OPEN_FUND=0`, `DEBT_FUND=0`, `PASSKEY_SUDO=1`; refuses production |
 
 ### `lib/tasks/deal_demo_activity.rake` — namespace `deal`
 

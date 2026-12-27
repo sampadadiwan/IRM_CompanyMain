@@ -11,9 +11,10 @@ require_relative "demo_entity/notification_desk"
 require_relative "demo_entity/scenario_desk"
 require_relative "demo_entity/deal_desk"
 require_relative "demo_entity/template_desk"
+require_relative "demo_entity/credit_desk"
 
 # Builds ONE complete fund manager for lib/tasks/demo_data.rake (irm:seed_demo_entity): people, investors, KYCs, two closed-ended
-# funds and an open-ended one, a portfolio with KPIs, what-if scenarios, side letters, tasks, deals, and every AI feature switched on.
+# funds, a debt fund and an open-ended one, a portfolio with KPIs, what-if scenarios, side letters, tasks, deals, and every AI feature switched on.
 #
 # Why it exists: the older irm:generate* tasks fill tables with unrelated random rows, so totals do not tie, ratios are blank and
 # no screen tells a story. Here one story is played forward in date order (calls → receipts → purchases → quarter closes →
@@ -56,13 +57,13 @@ class DemoEntity
   FUND_TWO = { "BR2-001" => ["Bharat Pension Trust", 80], "BR2-002" => ["Vridhi Insurance Co Ltd", 60],
                "BR2-003" => ["Silverline Fund of Funds", 50], "BR2-GP" => ["Banyan Ridge Sponsor LLP", 10] }.freeze
 
-  attr_reader :entity, :fund_one, :fund_two, :market
+  attr_reader :entity, :fund_one, :fund_two, :credit, :market
 
   delegate :local, to: :market
 
   # currency: the firm's and its funds' main currency (Market::CURRENCIES).
-  # gemini_key: overrides the app's own key (Rails credentials). open_fund: also build the open-ended fund.
-  def initialize(name: DEFAULT_NAME, currency: "INR", execute: false, gemini_key: nil, open_fund: true, passkey_sudo: false, password: "password", out: $stdout)
+  # gemini_key: overrides the app's own key (Rails credentials). open_fund: also build the open-ended fund; debt_fund: the credit fund.
+  def initialize(name: DEFAULT_NAME, currency: "INR", execute: false, gemini_key: nil, open_fund: true, debt_fund: true, passkey_sudo: false, password: "password", out: $stdout)
     @name = name
     @market = Market.new(currency)
     @cr = @market.unit_cents
@@ -70,6 +71,7 @@ class DemoEntity
     # CapHive's own Gemini key is where LlmService falls back to; it is copied to the firm because Jarvis reads the FIRM's key only
     @gemini_key = gemini_key.presence || Rails.application.credentials["GOOGLE_GEMINI_API_KEY"]
     @open_fund = open_fund
+    @debt_fund = debt_fund
     @left_off = passkey_sudo ? LEFT_OFF.except(:enable_passkey_sudo) : LEFT_OFF
     @password = password
     @out = out
@@ -143,7 +145,19 @@ class DemoEntity
      ["Compliance, Fund II", "this year's costs never entered, so the expense cap cannot be checked; quarterly filings overdue"],
      ["Custom notifications, Fund I", "Call 5's own notice is switched off, so the fund's is used; the side letter email skips investors without one"],
      ["Project Monsoon (deal)", "Ganga Endowment silent for three weeks with an overdue NDA; Vridhi Insurance declined on price"],
+     *(@debt_fund ? credit_issues : []),
      ["Side letters", "a fee discount clause awaiting review, an MFN right, a recurring report, one overdue item"]].map { |row| row.map { |text| local(text) } }
+  end
+
+  def credit_issues
+    [["Orion Textiles (loan)", "in default since it stopped paying; valued at 60%, penal interest charged, a part write-off waits for approval"],
+     ["Vela Solar (loan)", "settled at 60%, the rest written off, a little recovered later"],
+     ["Mandovi Hotels (loan)", "missed two payments; restructured, with the unpaid interest added to the loan"],
+     ["Tapti Packaging (loan)", "on Watch: broke its debt covenant, and the newest quarter's figures have not come in"],
+     ["Kaveri Logistics (loan)", "paid only half of its latest payment"],
+     ["Straits Marine (loan)", "lent and repaid in #{market.foreign}"],
+     ["Sarayu Chemicals, Palar Ceramics (loans)", "terms waiting for approval; terms still a draft"],
+     ["Credit fund's own borrowing", "an open draw on the bank facility"]]
   end
 
   # Everything that must tie after the build, as [what, ok?]
@@ -151,6 +165,7 @@ class DemoEntity
     setting = @entity.entity_setting.reload
     books = [@fund_one, @fund_two, @ledger_one, @ledger_two]
     [*books.flat_map { |book| book.checks.map { |what, ok| ["#{book.fund.name}: #{what}", ok] } },
+     *(@credit ? @credit.checks : []).map { |what, ok| ["#{@credit.fund.name}: #{what}", ok] },
      *@compliance.checks.map { |what, ok| ["Compliance: #{what}", ok] },
      *no_messages_checks,
      *@notifications.checks.map { |what, ok| ["Notifications: #{what}", ok] },
@@ -206,11 +221,13 @@ class DemoEntity
 
   # Agreement, notice and statement templates on every fund; the open-ended one has a statement of its own
   def document_templates
-    @templates = TemplateDesk.new(entity: @entity, funds: [@fund_one.fund, @fund_two.fund], open_fund: @evergreen, user: @maker, say: method(:say)).run
+    @templates = TemplateDesk.new(entity: @entity, funds: closed_ended_funds, open_fund: @evergreen, user: @maker, say: method(:say)).run
   end
 
+  def closed_ended_funds = [@fund_one, @fund_two, @credit].compact.map(&:fund)
+
   def custom_notifications
-    @notifications = NotificationDesk.new(entity: @entity, market:, funds: [@fund_one.fund, @fund_two.fund], open_fund: @evergreen, user: @maker, say: method(:say)).run
+    @notifications = NotificationDesk.new(entity: @entity, market:, funds: closed_ended_funds, open_fund: @evergreen, user: @maker, say: method(:say)).run
   end
 
   def build
@@ -220,6 +237,7 @@ class DemoEntity
     create_exchange_rates
     create_investors
     open_fund_one
+    @credit = credit_desk if @debt_fund
     # The story, oldest event first. Order matters: a quarter close must not see later sales, and a conversion changes the
     # cost of the original holding for earlier dates too, so those quarters have to be closed before it happens.
     story.sort_by.with_index { |(date, _), i| [date, i] }.map(&:last).each(&:call)
@@ -338,6 +356,12 @@ class DemoEntity
 
   def book_for = FundBook.new(entity: @entity, market:, maker: @maker, approver: @approver, say: method(:say))
 
+  # The debt fund: its loans and their troubles are played in the same story, by date
+  def credit_desk
+    CreditDesk.new(book: book_for, entity: @entity, name: @name, investors: @investors, kycs: @kycs, maker: @maker, approver: @approver,
+                   quarters: @quarters, today: @today, say: method(:say))
+  end
+
   def open_fund_one
     @opened = @quarters.first + 10.days
     @fund_one = book_for.open(name: "#{@name} Fund I", start: @opened, details: local("Growth equity in Indian mid-market companies"))
@@ -355,17 +379,18 @@ class DemoEntity
     q = @quarters
     closes = ["First Close", "Second Close"]
     [
-      *calls_and_folios(q, closes), *purchases(q), *exits(q), *running_costs(q),
+      *calls_and_folios(q, closes), *purchases(q), *exits(q), *running_costs(q), *@credit&.events,
       [q[9] + 20.days, -> { open_fund_two(q[9] + 20.days) }],
       *q.drop(1).map { |quarter_end| [quarter_end, -> { close_books(quarter_end) }] },
       # After the last close: what is on the team's desk this week
-      [@today, -> { open_items(closes) }]
+      [@today, -> { open_items(closes) }], [@today, -> { @credit&.open_items }]
     ]
   end
 
   def close_books(quarter_end)
     @fund_one.close_quarter(quarter_end)
     @fund_two&.close_quarter(quarter_end)
+    @credit&.close_quarter(quarter_end)
     keep_accounts(quarter_end)
   end
 
@@ -711,6 +736,7 @@ class DemoEntity
     say("  Fund I: #{LPS.size + 1} folios, #{@quarters.size - 1} quarters closed (#{@quarters[1]} .. #{@quarters.last}), 8 companies; Fund II: first close")
     say("  Fund I what-if scenarios: #{[ScenarioDesk::SENSITIVE, ScenarioDesk::STRESS, ScenarioDesk::FOLLOW_ON].map { |name| local(name) }.join('; ')}")
     say("  Deals: Project Monsoon (open, #{DealDesk::MONSOON.size} investors) and a closed co-investment (#{DealDesk::MERIDIAN.size} investors)")
+    say("  Debt fund: #{@debt_fund ? "Credit Fund I, #{CreditDesk::LOANS.size} loans made and 2 being prepared" : 'no'}")
     say("  Open-ended fund: #{@open_fund ? 'yes' : 'no'}")
     say("  Document templates on Fund I and Fund II: #{[*TemplateDesk::TEMPLATES, *TemplateDesk::STATEMENTS].map(&:first).join(', ')}")
     say("  Document templates on the open-ended fund: #{[*TemplateDesk::TEMPLATES, *TemplateDesk::OPEN_FUND_STATEMENTS].map(&:first).join(', ')}") if @open_fund
@@ -721,7 +747,8 @@ class DemoEntity
   def print_summary
     results = checks
     say("\nDone: #{@entity.name} — entity #{@entity.id}")
-    [@fund_one, @fund_two].each { |book| say("  #{book.fund.name}: /funds/#{book.fund.id} — #{book.headline}") }
+    [@fund_one, @fund_two, @credit&.book].compact.each { |book| say("  #{book.fund.name}: /funds/#{book.fund.id} — #{book.headline}") }
+    say("  Loans: /funds/#{@credit.fund.id}?tab=loans-tab") if @credit
     say("  Statements: /financial_statements?fund_id=#{@fund_one.fund.id}   Ledger: /fund_ledger_setting?fund_id=#{@fund_one.fund.id}   Compliance: /compliance")
     say("  Scenarios: /fund_scenarios?fund_id=#{@fund_one.fund.id}")
     @deals.deals.each { |deal| say("  Deal #{deal.name}: /deals/#{deal.id}") }

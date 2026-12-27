@@ -4962,7 +4962,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_100000) do
     t.json "details"
     t.datetime "out_of_date_at"
     t.bigint "share_instrument_id"
-    t.index ["share_instrument_id"], name: "index_loan_credit_decisions_on_share_instrument_id"
     t.index ["decided_by_id"], name: "index_loan_credit_decisions_on_decided_by_id"
     t.index ["entity_id", "status"], name: "index_loan_credit_decisions_on_entity_id_and_status"
     t.index ["loan_covenant_test_id"], name: "index_loan_credit_decisions_on_loan_covenant_test_id"
@@ -4970,6 +4969,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_100000) do
     t.index ["open_key"], name: "index_loan_credit_decisions_on_open_key", unique: true
     t.index ["portfolio_investment_id"], name: "index_loan_credit_decisions_on_portfolio_investment_id"
     t.index ["requested_by_id"], name: "index_loan_credit_decisions_on_requested_by_id"
+    t.index ["share_instrument_id"], name: "index_loan_credit_decisions_on_share_instrument_id"
     t.index ["valuation_id"], name: "index_loan_credit_decisions_on_valuation_id"
   end
 
@@ -5130,14 +5130,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_100000) do
     t.datetime "updated_at", null: false
     t.decimal "added_principal_cents", precision: 20, scale: 2, default: "0.0", null: false
     t.bigint "loan_credit_decision_id"
-    t.index ["loan_credit_decision_id"], name: "index_loan_receipts_on_loan_credit_decision_id"
     t.bigint "fund_ledger_journal_id"
     t.decimal "uplift_cents", precision: 20, scale: 2, default: "0.0", null: false
     t.bigint "capital_distribution_id"
     t.index ["capital_distribution_id"], name: "index_loan_receipts_on_capital_distribution_id"
-    t.index ["fund_ledger_journal_id"], name: "index_loan_receipts_on_fund_ledger_journal_id"
     t.index ["entity_id", "reference"], name: "index_loan_receipts_on_entity_id_and_reference"
     t.index ["entity_id"], name: "index_loan_receipts_on_entity_id"
+    t.index ["fund_ledger_journal_id"], name: "index_loan_receipts_on_fund_ledger_journal_id"
+    t.index ["loan_credit_decision_id"], name: "index_loan_receipts_on_loan_credit_decision_id"
     t.index ["loan_id", "client_token"], name: "index_loan_receipts_on_loan_id_and_client_token", unique: true
     t.index ["loan_id", "received_on"], name: "index_loan_receipts_on_loan_id_and_received_on"
     t.index ["portfolio_cashflow_id"], name: "index_loan_receipts_on_portfolio_cashflow_id"
@@ -8008,8 +8008,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_100000) do
   add_foreign_key "loan_receipt_matches", "loan_dues"
   add_foreign_key "loan_receipt_matches", "loan_receipts"
   add_foreign_key "loan_receipts", "capital_distributions", on_delete: :nullify
-  add_foreign_key "loan_receipts", "fund_ledger_journals", on_delete: :nullify
   add_foreign_key "loan_receipts", "entities"
+  add_foreign_key "loan_receipts", "fund_ledger_journals", on_delete: :nullify
   add_foreign_key "loan_receipts", "loan_credit_decisions"
   add_foreign_key "loan_receipts", "loan_receipts", column: "reversal_of_id"
   add_foreign_key "loan_receipts", "loans"

@@ -23,6 +23,7 @@ bin/rails irm:seed_demo_entity CURR=USD ENTITY_NAME="Acme Capital US" EXECUTE=1
 | `CURR` | Main currency of the firm and its funds: `INR` (default), `USD`, `SGD`, `AED` or `THB`. See below. |
 | `GEMINI_API_KEY` | The firm's Gemini key. Default: `GOOGLE_GEMINI_API_KEY` from the Rails credentials. |
 | `OPEN_FUND=0` | Skip the open-ended fund. |
+| `DEBT_FUND=0` | Skip the debt fund. |
 | `PASSKEY_SUDO=1` | Also switch on the passkey check for approvals and deletes. |
 
 Log in as `meera@`, `arjun@` or `kabir@banyan-ridge-capital.test`, password `password`. Meera prepares, Arjun approves,
@@ -95,9 +96,49 @@ show locking. The open-ended fund has no ledger.
 A fund-level total made by a formula is always stored as a *running total*, even when it holds one quarter's amount. The
 ledger would read that wrongly for the management fee, so a separate formula, `Management Fee and GST to Date`, feeds it.
 
+## The debt fund
+
+**Banyan Ridge Capital Credit Fund I** is a closed-ended fund that lends money (Rs 100 Cr committed). **Why:** a loans screen with
+only good loans shows nothing, so there is one of each trouble a lender meets. Open it at `/funds/<id>?tab=loans-tab`; the task
+prints the link. The firm's *Debt funds* switch and the fund's *Loans* switch are both on.
+
+| Borrower | Loan | What it shows |
+|---|---|---|
+| Nila Foods | Rs 18 Cr, 14% | A good loan: paid on time, upfront fee, interest cover covenant met |
+| Kaveri Logistics | Rs 12 Cr, repo rate + 9% | A floating rate, principal repaid every quarter, latest payment half paid |
+| Mira Hospitals | Rs 8 Cr, 12% + 3% PIK | Interest added to the loan |
+| Straits Marine | USD 600,000, 11% | A loan in another currency |
+| Tapti Packaging | Rs 10 Cr, Rs 6 Cr drawn, 15% | Two draws, broken debt covenant, Watch, newest result missing |
+| Mandovi Hotels | Rs 8 Cr, 15% | Missed two payments; restructured, unpaid interest added to the loan |
+| Orion Textiles | Rs 5 Cr, 16% | In default, penal interest, worth 60%, a part write-off waiting for approval |
+| Vela Solar | Rs 4 Cr, 18% | Settled at 60%, the rest written off, a little recovered; closed |
+| Sarayu Chemicals, Palar Ceramics | Not lent | Terms waiting for approval; a draft |
+
+The fund also has two calls, three distributions of interest and repaid principal, and a Rs 10 Cr bank facility: one draw repaid, one open.
+
+**What happens at a quarter end**
+
+```mermaid
+flowchart LR
+  A[Loans valued] --> B["Loan period close<br/>Meera sends, Arjun approves"]
+  B --> C[Prices saved on the holdings]
+  B --> D[Interest receivable]
+  R[Loan receipts] --> E[Interest received,<br/>entered on the fund]
+  C --> F[Quarter close]
+  E --> F
+  F --> G[Fund ratios and loan ratios]
+  D --> G
+```
+
+- **Interest received is entered on the fund once a quarter.** The quarter close can't read loans. The amount is added up from the
+  loan receipts, and a final check compares the two.
+- **Each loan step runs with the clock set to its own day.** Loan services compare dates with today. **Example:** without it, Vela's
+  default of November 2025 would say the payment was over a year late instead of 97 days.
+- **Not built for this fund:** a fund ledger, financial statements, compliance packs, and tax withheld by borrowers.
+
 ## Compliance
 
-Both funds have the SEBI pack and an LPA pack of the firm's own limits. Nothing writes a result: the real nightly run tests
+Fund I and Fund II have the SEBI pack and an LPA pack of the firm's own limits. Nothing writes a result: the real nightly run tests
 the rules on four dates.
 
 **Example.** The LPA allows 13% of investable funds in one company. The follow-on took Kirana to 14.54%, so the run opens a
@@ -198,7 +239,7 @@ and tells the sender.
 
 Every fund has Word templates. **Why:** without a template, "Generate" on a fund, call or folio has nothing to work from.
 
-| Template | Tag | Needs a verified KYC | Fund I and II | Open-ended fund |
+| Template | Tag | Needs a verified KYC | Fund I, Fund II and the debt fund | Open-ended fund |
 |---|---|---|---|---|
 | Contribution Agreement | Commitment Template | Yes | Yes | Yes |
 | Drawdown Notice | Call Template | No | Yes | Yes |
@@ -240,7 +281,7 @@ flowchart LR
 | Setup Fees | Fund Set-up Costs |
 | Other Expenses | Trustee Fees |
 | Income from Temporary Investments | Interest on Fixed Deposits |
-| Miscelleneous Income (the template's spelling) | Equalisation interest from the second close |
+| Miscelleneous Income (the template's spelling) | Equalisation interest from the second close; on the debt fund, interest and fees from loans |
 | Realised gain | The folio's share of sales less their cost |
 | Unrealised gain | What is left to reach the closing balance |
 | Carry, catch-up | `Estimated Carry`; catch-up is zero |
@@ -297,6 +338,8 @@ The task prints the full list. In short:
   split, a dollar holding, and one company held by two funds.
 - **KPIs:** budgets missed (red and amber), a missing report, a company that stopped reporting, unapproved figures, a
   restated figure, and a company with no revenue.
+- **Loans:** a default, a settlement with a write-off, a restructure, a broken covenant, a part payment, and terms and a write-off
+  waiting for approval.
 - **Deals:** an investor gone silent with an overdue task, and one that declined on price.
 - **Side letters:** a fee discount awaiting review, an MFN right, a recurring report, an overdue item.
 
@@ -311,5 +354,5 @@ The task prints the full list. In short:
 - **A failed run leaves a part-built entity.** The error names it. Delete it and run again.
 
 Code: `lib/tasks/support/demo_entity.rb` (the firm and the story), `demo_entity/market.rb` (currency and what follows from it), `demo_entity/fund_book.rb` (fund operations, formulas,
-checks), `demo_entity/ledger_book.rb` (ledger, statements), `demo_entity/compliance_desk.rb`,
+checks), `demo_entity/ledger_book.rb` (ledger, statements), `demo_entity/credit_desk.rb` (the debt fund), `demo_entity/compliance_desk.rb`,
 `demo_entity/notification_desk.rb`, `demo_entity/template_desk.rb`, `demo_entity/statement_formulas.rb`, `demo_entity/scenario_desk.rb`, `demo_entity/deal_desk.rb`, `demo_entity/portfolio_company.rb`. Test: `features/demo_data/demo_entity.feature`.

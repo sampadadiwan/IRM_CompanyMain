@@ -103,6 +103,34 @@ Then('the written-off demo company is worth nothing and still has a cost') do
   expect(holding.cost_of_remaining_cents).to be_positive
 end
 
+# On the real screen, opened from the fund's own page, as Meera
+Then("the demo credit fund's loan book, as Meera sees it, is:") do |table|
+  @user = User.find_by!(entity: @demo.entity, first_name: "Meera")
+  log_in(@user)
+  visit fund_path(@demo.credit.fund, tab: "loans-tab")
+  expect(page).to have_text("Loan book", wait: 20)
+  badges = %w[current waiting].flat_map do |view|
+    visit fund_loans_path(@demo.credit.fund, view:)
+    find("#loan_views .nav-link.active", text: view == "current" ? "Current" : "Waiting for approval")
+    all("#loans tbody tr", minimum: 1).map { |row| row.first("td").text }
+  end
+  table.raw.each { |borrower, status| expect(badges).to include(/\A#{Regexp.escape(borrower)}\s+#{Regexp.escape(status)}/) }
+end
+
+Then('the demo credit fund has overdue money, a loss that was written off and a loan in {string}') do |currency|
+  loans = @demo.credit.fund_loans
+  expect(loans.sum(:overdue_cents)).to be_positive
+  expect(LoanCreditDecision.where(loan_id: loans.select(:id), kind: "write_off", status: "approved").sum(:amount_cents)).to be_positive
+  expect(loans.where(currency:).pluck(:status)).to eq(["active"])
+end
+
+Then('the demo credit fund is in {string}, with a loan in {string} and a floating loan on {string}') do |currency, foreign, benchmark|
+  loans = @demo.credit.fund_loans
+  expect(@demo.credit.fund.currency).to eq(currency)
+  expect(loans.distinct.pluck(:currency)).to contain_exactly(currency, foreign)
+  expect(BenchmarkRate.where(entity: @demo.entity).distinct.pluck(:benchmark)).to eq([benchmark])
+end
+
 Then('the demo KPIs show red, amber and green against budget') do
   expect(Kpi.where(entity_id: @demo.entity.id).filter_map(&:rag_status).uniq).to match_array(%w[red amber green])
 end

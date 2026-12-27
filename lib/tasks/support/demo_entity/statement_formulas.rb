@@ -20,7 +20,7 @@ class DemoEntity
                  "Miscellaneous Expenses", "Office and Administration Expenses", "Organisational Expenses", "Postage and Courier Charges",
                  "Printing and Stationery Expense", "Registration and License Fees", "Tax Related Expenses", "Travelling Expenses"].freeze
     # "Miscelleneous" is how the template's field is spelt
-    INCOME = { "Income from Temporary Investments" => ["Interest on Fixed Deposits"], "Miscelleneous Income" => ["Equalisation Interest (Second Close)"] }.freeze
+    INCOME = { "Income from Temporary Investments" => ["Interest on Fixed Deposits"], "Miscelleneous Income" => ["Equalisation Interest (Second Close)", "Interest and Fees on Loans"] }.freeze
 
     # Column => [the helper that adds entries up, first day (nil: from the start), opening balance]
     PERIODS = {
