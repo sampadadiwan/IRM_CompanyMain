@@ -13,7 +13,7 @@ module JarvisToolAllowlist
 
   # @return [Array<String>] the names on the read list
   def names
-    @names ||= (config.fetch("tools") + jarvis_names + outbox_names + distribution_names).freeze
+    @names ||= (config.fetch("tools") + jarvis_names + outbox_names + distribution_names + plan_names).freeze
   end
 
   # The lookups Jarvis answers itself (JarvisLookupTools), listed in the same file
@@ -29,6 +29,11 @@ module JarvisToolAllowlist
   # Managing distributions: on the read list, but only offered where DistributionActionProposalPolicy allows it (tools_for)
   def distribution_names
     config.fetch("distribution_tools", [])
+  end
+
+  # Making changes through an approved plan: on the read list, but only offered where JarvisPlanPolicy allows it (tools_for)
+  def plan_names
+    config.fetch("plan_tools", [])
   end
 
   def config
@@ -53,6 +58,7 @@ module JarvisToolAllowlist
     manages = DistributionActionProposalPolicy.new(user, DistributionActionProposal).create?
     mcp = mcp.except(*distribution_names) unless manages
     distributions = manages ? JarvisDistributionTools.for(user: user, session: session || JarvisSession.new(created_at: Time.current)) : {}
-    mcp.merge(own).merge(explain).merge(briefing).merge(outbox).merge(distributions)
+    plans = JarvisPlanPolicy.new(user, JarvisPlan).create? ? JarvisPlanTools.for(user: user, session: session || JarvisSession.new(created_at: Time.current)) : {}
+    mcp.merge(own).merge(explain).merge(briefing).merge(outbox).merge(distributions).merge(plans)
   end
 end

@@ -1,0 +1,46 @@
+<%# One numbered step. Locals: plan, step, editable (the pencil and the cross) %>
+<% look = jarvis_step_look(plan, step) %>
+<% shown = step.shown %>
+<div class="action-summary__item action-summary__item--<%= look[:tone] %>" data-jarvis-plan-step="<%= step.position %>">
+  <span class="action-summary__icon"><i class="ti ti-<%= look[:icon] %>"></i></span>
+  <div class="flex-grow-1" style="min-width: 0">
+    <div class="d-flex flex-wrap justify-content-between align-items-start">
+      <div class="action-summary__title"><%= step.position %>. <%= step.title %>
+        <% if editable && shown["mark"] %><span class="badge bg-info ms-1">Changed</span><% end %>
+      </div>
+      <% if look[:working] %><span class="content-loading jv-wait" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><% end %>
+      <% if editable %>
+        <span class="text-nowrap ms-2">
+          <% if step.action_class&.editable_fields.present? %>
+            <%= link_to edit_jarvis_plan_step_path(plan, step.position, version: plan.version), class: "btn btn-link btn-sm p-0 text-muted", title: "Change this step",
+                        "aria-label": "Change step #{step.position}", data: { turbo_stream: true } do %><i class="ti ti-pencil"></i><% end %>
+          <% end %>
+          <% if plan.steps.size > 1 %>
+            <%= button_to jarvis_plan_step_path(plan, step.position), method: :delete, params: { version: plan.version }, class: "btn btn-link btn-sm p-0 text-muted ms-1",
+                          form_class: "d-inline", title: "Remove this step", "aria-label": "Remove step #{step.position}" do %><i class="ti ti-x"></i><% end %>
+          <% end %>
+        </span>
+      <% end %>
+    </div>
+    <% if shown["problem"] && plan.draft? %>
+      <div class="action-summary__desc"><%= shown["problem"] %></div>
+      <div class="mt-1"><span class="fw-semibold">What to do:</span> change or remove this step.</div>
+    <% else %>
+      <% unless plan.draft? %><div class="action-summary__desc text-break"><%= shown["desc"] %></div><% end %>
+      <div class="action-summary__desc text-break"><%= look[:line] %>
+        <% if step.done? && step.record %><%= link_to "Open", polymorphic_path(step.record), target: "_blank", rel: "noopener" %><% end %>
+      </div>
+      <% if step.failed? %><div class="mt-1"><span class="fw-semibold">What to do:</span> press Finish the rest to try again or change this step.</div><% end %>
+      <% if plan.draft? %>
+        <% Array(shown["changes"]).each do |change| %>
+          <div class="action-summary__desc text-break"><%= change["label"] %>: <%= change["before"] %> <i class="ti ti-arrow-right" aria-label="to"></i> <span class="fw-semibold"><%= change["after"] %></span></div>
+        <% end %>
+        <% if shown["sources"].present? %>
+          <div class="action-summary__desc">
+            <% shown["sources"].each_with_index do |source, index| %><%= " · " if index.positive? %><%= source["label"] %>: <span class="fst-italic"><%= source["from"] %></span><% end %>
+          </div>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

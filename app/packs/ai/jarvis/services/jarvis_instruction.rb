@@ -31,6 +31,8 @@ module JarvisInstruction
       outbox: entity.permissions&.enable_agent_outbox? || false,
       # Managing distributions comes with Jarvis, but not for a user the policy refuses (no funds, an RM): they are told they can only look
       distributions: DistributionActionProposalPolicy.new(user, DistributionActionProposal).create?,
+      # Tasks and notes, through a plan the person approves
+      plans: JarvisPlanPolicy.new(user, JarvisPlan).create?,
       # D46 — "N answers ready" is said at the start only when there are some (the badge's own count: one COUNT)
       ready_count: ready_count(user),
       page: JarvisPageContext.instruction_for(page_ref, first_name: line(user.first_name)),

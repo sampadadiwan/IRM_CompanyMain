@@ -1,0 +1,111 @@
+# frozen_string_literal: true
+
+require "digest"
+
+# One thing Jarvis may ask for. A subclass answers the design's questions (jarvis_actions_design.md §7):
+#
+#   FIELDS       what values do I take? Anything else is refused
+#   problem      may this person do it, and is it possible now? (the page's own policy and the model's own validations)
+#   preview      what will happen? Written here, never by the model
+#   apply        do it, by the same save the page's button makes
+#   fingerprint  the figures that must not move between the card and the change
+#
+# `risk` is fixed per class: approving, marking paid and emailing investors have one, and the whole plan then needs a passkey.
+class JarvisAction
+  # Said to the person as it is
+  class Failed < StandardError; end
+
+  # type: text, date, person (a colleague), record (record_type + record_id), task, note, or a list of allowed words in `in`
+  Field = Struct.new(:name, :type, :label, :about, :required, :in, keyword_init: true)
+
+  # Where a value came from, on the card
+  HEARD = "as Jarvis heard it"
+  LOOKED_UP = "looked up"
+
+  attr_reader :user, :inputs
+
+  class << self
+    # @return [String] the name Jarvis calls it by
+    def key = self::KEY
+    def label = self::LABEL
+    def about = self::ABOUT
+    def fields = self::FIELDS
+
+    # Why this kind of step needs a passkey, as "step 2 ...": "emails investors", "approves the call". nil: a click is enough
+    def risk = nil
+    def risky? = risk.present?
+    def emails_investors? = false
+
+    def field(name) = fields.find { |field| field.name == name.to_s }
+
+    # Only text, dates, colleagues and lists can be corrected on the card; which record a step is about cannot
+    def editable_fields = fields.select { |field| %w[text date person list].include?(field.type) && field.name != "record_type" }
+
+    # Turns what the model (or the card's form) sent into stored values. Names become ids here.
+    # @return [Array(Hash, nil), Array(nil, String)] the values, or what is wrong in words
+    def read(user, raw)
+      JarvisActionInputs.new(self, user, raw).read
+    end
+  end
+
+  # @param inputs [Hash{String => String}] values already read by .read
+  def initialize(user, inputs)
+    @user = user
+    @inputs = inputs.to_h.stringify_keys
+  end
+
+  # @return [String, nil]
+  def problem = raise(NotImplementedError)
+
+  # @return [Hash] title, desc, icon, tone, sources
+  def preview = raise(NotImplementedError)
+
+  # @return [ApplicationRecord] what was created or changed
+  # @raise [Failed]
+  def apply = raise(NotImplementedError)
+
+  # Did it finish as the person was shown? Asked after the save. For a save that is all or nothing there is nothing to compare
+  # @return [String, nil] what is different, in words; the plan then stops (E2)
+  def difference(_record) = nil
+
+  # What must still be true when the change is made. The id alone is not enough: a changed value must differ
+  def figures = {}
+
+  def fingerprint = Digest::SHA256.hexdigest(JarvisPlan.canonical({ "key" => self.class.key, "inputs" => inputs, "figures" => figures }))
+
+  # The record two steps of one plan must not both be about in the same way, or nil
+  def subject = nil
+
+  private
+
+  def policy_allows?(record, query) = Pundit.policy!(user, record).public_send(query)
+
+  # The page's own save, or the model's own words for why not
+  def save!(record)
+    raise Failed, "#{record.errors.full_messages.to_sentence}." unless record.save
+
+    record
+  end
+
+  def errors_of(record) = record.valid? ? nil : "#{record.errors.full_messages.to_sentence}."
+
+  def person(id) = id.present? ? EntityStaff.for(user.entity).users.find_by(id:) : nil
+
+  def about_record
+    return if inputs["record_id"].blank?
+
+    @about_record ||= QuickCaptureOwner.resolve(user, inputs["record_type"], inputs["record_id"])
+  end
+
+  def about_problem
+    "The #{inputs['record_type'].to_s.titleize.downcase} it is about was not found, or you can't open it." if inputs["record_id"].present? && about_record.nil?
+  end
+
+  def day(value) = I18n.l(Date.iso8601(value))
+
+  # Plain words into the rich-text field: anything that looks like markup is shown, not obeyed
+  def html(text) = ActionController::Base.helpers.simple_format(ERB::Util.html_escape(text))
+
+  # Where each value came from. "As Jarvis heard it" asks the person to check it: the server can't prove what was said
+  def source(label, from) = { "label" => label, "from" => from }
+end

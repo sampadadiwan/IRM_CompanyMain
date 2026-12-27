@@ -236,6 +236,31 @@ From the floating panel (Alt+J on any page) you can say "open Call 4" or "show m
 
 A company admin opens [**Settings → Jarvis house rules**](/jarvis_house_rules/edit) to choose how Jarvis says amounts (always crore and lakh, always million and billion, or by currency), the decimals (0 to 2), whether it always answers in English, and up to ten short preferences ("Say drawdown, not capital call", 200 characters each). Jarvis never reads PAN, bank account or address details whatever is written here. A change applies from the next Jarvis session; a session already open keeps the rules it started with. The page lists who changed what and when.
 
+## Asking Jarvis to create or change tasks and notes
+
+Ask for one thing or several in one sentence. Jarvis prepares them as one **plan**, a card with numbered steps, and you approve the whole plan with one click.
+
+Example: "Give Arjun a task to call Arora by 1 February, move the Q3 pack task to 31 January, and note that the GP asked today." The card shows three steps. Press **Approve 3 steps** and all three are done, in that order.
+
+| Jarvis can | Jarvis can't |
+|---|---|
+| Create a task, give it to a colleague, set its due date and category | Delete a task or a note |
+| Change a task's text, due date, person or category | Clear a value that is filled in |
+| Mark a task done | Set a done task back to not done |
+| Create a note on a record, or a note of your own (dated today unless you say another date) | Replace what a note already says |
+| Add words to the end of a note | Change a repeating task (use its page) |
+
+| On the card | What it does |
+|---|---|
+| Pencil | Changes that step's values. You still approve afterwards |
+| Cross | Leaves that step out |
+| **Approve** | Starts the plan. Saying "yes" out loud does not |
+| **Dismiss** | Drops the plan. No record changes |
+| **Stop after this step** | Shown while a plan runs. The current step finishes, then the plan stops |
+| **Finish the rest** | Shown when a plan stopped. Prepares the steps that are left, for you to approve |
+
+Every plan is kept under **My Jarvis plans** (the link at the bottom of the Jarvis panel), with what each step did. Only you can see your plans.
+
 ## Jarvis activity
 
 [**Settings → Jarvis activity**](/jarvis_turns) lists every question Jarvis was asked in the last 7 days (widen the dates up to the retention period): what it heard, what it said, voice or typed, how many lookups, whether every amount it spoke was found in what it looked up, and the time to the first word. Four cards count exactly the filtered rows. Company admins see the whole firm and can filter by person; every other Jarvis user sees only their own turns. Click a turn for the timing bar (thinking, looking up, answering), each lookup with its time and size, and the figure notes. Investors, RMs and CapHive support using "Login as" cannot open it.
@@ -255,7 +280,31 @@ A user past the daily session limit sees "You've reached today's Jarvis limit of
 It keeps what was heard, what was said and a short summary of each lookup so a spike run can be scored. These are deleted each night once older than the firm's retention days (default 90). Gemini keys and tokens are never stored or logged.
 
 **Can Jarvis change or send anything?**
-No. Its lookups are read-only. Jarvis can also propose a change to a distribution, but nothing happens until you confirm it on screen with your passkey.
+Not by itself. Jarvis can prepare tasks and notes, and changes to a distribution, but nothing happens until you approve them on screen: a click for tasks and notes, your passkey for a distribution. It can never delete anything. See [Asking Jarvis to create or change tasks and notes](#asking-jarvis-to-create-or-change-tasks-and-notes).
+
+**Why did nothing happen when I said "yes, do it"?**
+A spoken yes is never an approval. Press the **Approve** button on the card.
+
+**Why does the card say "as Jarvis heard it"?**
+That value came from your words, so check it before you approve. "Looked up" means Jarvis found it in CapHive, for example a colleague's name.
+
+**Why does the card say something changed after it was made?**
+A record in the plan was changed between the card being made and your click. Nothing was done. The card now shows how things stand: read it and approve again.
+
+**What happens if one step fails?**
+The plan stops there. Steps already done stay done, the failed step says why, and the rest are not run. Press **Finish the rest** to try again, or **Dismiss** to leave it.
+
+**How long can a plan wait for my approval?**
+Until the end of the day it was made. After that, ask Jarvis again. A new request also replaces a plan you have not approved.
+
+**Can a colleague approve my plan?**
+No. Only the person who asked can see or approve it.
+
+**Does anyone get an email when a plan runs?**
+No investor does. A task sends the same alert as one made on the Tasks page, to you and to the person it is given to.
+
+**Can I close the page while a plan runs?**
+Yes. It carries on, and you get an alert in CapHive when it finishes or stops.
 
 **Why did I get "Only super admins can change Jarvis limits."?**
 Allowances are commercial, so the Admin form refuses any change to them unless you are a super admin. Save without touching the four boxes, or ask a super admin.

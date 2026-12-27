@@ -126,6 +126,8 @@
       <div data-jarvis-target="tiles"></div>
       <%# Phase 6: the Outbox cards (drafted batch, Approve card). Approve's popup is appended to <body> by the server (no host here) %>
       <div data-jarvis-target="outbox" class="jv-slot mb-2"></div>
+      <%# Plans that stopped partway stay in sight until finished or dismissed; kept out of the slot above, which each new card replaces %>
+      <%= render "jarvis_plans/unfinished" if policy(JarvisPlan).index? %>
       <div class="jv-answer-row">
         <div class="jv-slot" data-jarvis-target="answer"></div>
         <div class="jv-slot" data-jarvis-target="chart"></div>
@@ -135,6 +137,9 @@
         <%# H320, E378 — the Support Assistant's window (its conversation list, with the PDF of each) is still there: Jarvis's deep answers are in it too (E371) %>
         <p class="small mt-2 mb-0"><button type="button" class="btn btn-link btn-sm p-0 text-muted" id="jarvis_earlier_conversations"
                                            data-controller="support-assistant-open" data-action="support-assistant-open#open">Earlier conversations ›</button></p>
+      <% end %>
+      <% if policy(JarvisPlan).index? %>
+        <p class="small mt-2 mb-0"><%= link_to "My Jarvis plans ›", jarvis_plans_path, id: "jarvis_my_plans", class: "text-muted", title: "Every plan you approved, and what each step did" %></p>
       <% end %>
       <% if policy(JarvisTurn).index? %>
         <p class="small mt-2 mb-0"><%= link_to "My activity ›", jarvis_turns_path, id: "jarvis_my_activity", class: "text-muted", title: "Every question you asked Jarvis, what it said and what it read" %></p>

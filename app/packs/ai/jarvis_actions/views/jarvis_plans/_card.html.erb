@@ -1,0 +1,71 @@
+<%# A plan, in every state: waiting, running, done, stopped, closed. Drawn by Jarvis's tools, the approval, the runner's broadcast and the plan's
+    page, so they can't differ. Everything here comes from the server's previews. Jarvis cannot press these buttons.
+    Locals: plan, problem (a sentence to show, or nil) %>
+<% problem = local_assigns[:problem] %>
+<% words, colour = jarvis_plan_badge(plan) %>
+<% blocked = plan.steps.any? { |step| step.shown["problem"] } %>
+<% open_draft = plan.draft? && !plan.lapsed? %>
+<div class="jv-outbox-card" data-jarvis-plan="<%= plan.id %>" data-controller="jarvis-plan"
+     data-jarvis-plan-id-value="<%= plan.id %>" data-jarvis-plan-status-value="<%= plan.status %>" data-jarvis-plan-url-value="<%= jarvis_plan_path(plan) %>"
+     data-jarvis-plan-mark-value="<%= "#{plan.status}-#{plan.version}-#{plan.steps.map(&:status).join}-#{plan.stop_requested_at.to_i}#{"-stalled" if plan.stalled?}" %>"
+     data-jarvis-plan-outcome-value="<%= JarvisPlanWords.outcome(plan) if plan.done? || plan.stopped? %>">
+  <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+    <span class="fw-semibold"><%= plan.title %></span><span class="badge <%= colour %>"><%= words %></span>
+  </div>
+  <div class="action-summary__list mb-2">
+    <% plan.steps.each do |step| %>
+      <%= render "jarvis_plans/step", plan:, step:, editable: open_draft %>
+    <% end %>
+    <% if plan.draft? && !jarvis_emails_investors?(plan) %>
+      <div class="action-summary__item action-summary__item--grey">
+        <span class="action-summary__icon"><i class="ti ti-mail-off"></i></span>
+        <div><div class="action-summary__title">No investor is emailed</div></div>
+      </div>
+    <% end %>
+  </div>
+  <div class="jarvis-plan-message" aria-live="polite"><%= render "jarvis_plans/refusal", sentence: problem if problem %></div>
+
+  <% if open_draft %>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <% if blocked %>
+        <button type="button" class="btn btn-success btn-sm" disabled><i class="ti ti-circle-check me-1"></i><%= jarvis_approve_label(plan) %></button>
+      <% elsif plan.passkey_needed? %>
+        <%= link_to confirm_jarvis_plan_path(plan), class: "btn btn-success btn-sm", data: { turbo_stream: true } do %><i class="ti ti-fingerprint me-1"></i><%= jarvis_approve_label(plan) %><% end %>
+      <% else %>
+        <%= button_to approve_jarvis_plan_path(plan), params: { version: plan.version }, class: "btn btn-success btn-sm", form_class: "d-inline",
+                      data: { action: "jarvis-plan#watch", turbo_submits_with: "Starting..." } do %><i class="ti ti-circle-check me-1"></i><%= jarvis_approve_label(plan) %><% end %>
+      <% end %>
+      <%= button_to "Dismiss", dismiss_jarvis_plan_path(plan), class: "btn btn-outline-secondary btn-sm", form_class: "d-inline" %>
+      <span class="small text-muted">
+        <% if blocked %>Change or remove the step in red first.
+        <% elsif plan.passkey_needed? %><%= jarvis_passkey_reason(plan) %>
+        <% else %>Nothing happens until you approve. Open until the end of today.<% end %>
+      </span>
+    </div>
+  <% elsif plan.running? && !plan.stalled? %>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <% if plan.stop_requested_at %>
+        <span class="small text-muted">Stopping after this step.</span>
+      <% else %>
+        <% if plan.undone_steps.size > 1 %>
+          <%= link_to confirm_stop_jarvis_plan_path(plan), class: "btn btn-outline-secondary btn-sm", data: { turbo_stream: true } do %><i class="ti ti-player-stop me-1"></i>Stop after this step<% end %>
+        <% end %>
+        <span class="small text-muted">You can leave this page. You get an alert when it finishes.</span>
+      <% end %>
+    </div>
+  <% elsif plan.resumable? %>
+    <%# A failed step gives its own reason, in red %>
+    <% if plan.outcome.present? && plan.steps.none?(&:failed?) %><p class="small mb-2"><%= plan.outcome %></p><% end %>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <% if plan.undone_steps.any? %>
+        <%= button_to finish_jarvis_plan_path(plan), class: "btn btn-success btn-sm", form_class: "d-inline" do %><i class="ti ti-player-play me-1"></i>Finish the rest<% end %>
+      <% end %>
+      <% if plan.stopped? %><%= button_to "Dismiss", dismiss_jarvis_plan_path(plan), class: "btn btn-outline-secondary btn-sm", form_class: "d-inline" %><% end %>
+      <span class="small text-muted">
+        <%= "Finish the rest prepares what is left for you to approve." if plan.undone_steps.any? %> Dismissing changes no records.
+      </span>
+    </div>
+  <% elsif plan.lapsed? %>
+    <span class="small text-muted">This plan is from an earlier day and was never approved. Ask Jarvis again.</span>
+  <% end %>
+</div>
