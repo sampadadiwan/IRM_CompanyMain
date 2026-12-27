@@ -46,12 +46,14 @@ class DemoEntity
 
     delegate :fund, to: :book
 
+    # benchmark: what the floating loan follows, when not the usual one of the place
     # book: a FundBook not opened yet; quarters: DemoEntity's twelve; investors, kycs: by name
-    def initialize(book:, entity:, name:, investors:, kycs:, maker:, approver:, quarters:, today:, say:)
+    def initialize(book:, entity:, name:, investors:, kycs:, maker:, approver:, quarters:, today:, say:, fund_name: "#{name} Credit Fund I", benchmark: nil)
       @book = book
       @entity = entity
       @market = book.market
-      @name = name
+      @fund_name = fund_name
+      @benchmark = benchmark
       @investors = investors
       @kycs = kycs
       @maker = maker
@@ -140,7 +142,7 @@ class DemoEntity
     # ---------- The fund ----------
 
     def open_fund(date)
-      @book.open(name: "#{@name} Credit Fund I", start: date, details: "Closed-ended private credit fund: secured loans to mid-market companies", management_fee: 1.5, carry: 15)
+      @book.open(name: @fund_name, start: date, details: "Closed-ended private credit fund: secured loans to mid-market companies", management_fee: 1.5, carry: 15)
       # What the fund's Edit › Features › Loans switch does
       fund.features.set(:enable_loans)
       fund.save!
@@ -195,7 +197,7 @@ class DemoEntity
     def add_loan(plan, date)
       borrower = EvergreenDemoPortfolio.portfolio_company(@entity, local(plan[:borrower]))
       borrower.update!(sector: plan[:sector]) if borrower.sector.blank?
-      loan = Loan.new(fund:, entity_id: @entity.id, name: plan[:name], portfolio_company: borrower, currency: plan[:foreign] ? market.foreign : market.currency)
+      loan = Loan.new(fund:, entity_id: @entity.id, name: free_name(borrower, plan[:name]), portfolio_company: borrower, currency: plan[:foreign] ? market.foreign : market.currency)
       saved = as_request { LoanCreator.call(loan, user: @maker) }
       raise "Loan #{plan[:name]}: #{loan.errors.full_messages.to_sentence}" unless saved
 
@@ -204,6 +206,12 @@ class DemoEntity
       ok!(LoanTermsAction.save(version, { terms: terms(plan, cents, date) }, user: @maker), "Terms of #{loan}")
       LoanTermsAction.keep_commitment(version, loan)
       loan.reload
+    end
+
+    # "14% Secured NCD", or "14% Secured NCD - Series 2" when another fund of the firm lent under that name
+    def free_name(borrower, name)
+      taken = InvestmentInstrument.where(entity_id: @entity.id, portfolio_company_id: borrower.id).pluck(:name)
+      (1..).lazy.map { |n| n == 1 ? name : "#{name} - Series #{n}" }.find { |one| taken.exclude?(one) }
     end
 
     def terms(plan, cents, date)
@@ -225,7 +233,7 @@ class DemoEntity
     def draw(key, crores, date) = lend(loan(key), crores * cr, date)
 
     # India's floating loans follow the central bank's repo rate
-    def benchmark = market.india? ? "Repo rate" : "SOFR"
+    def benchmark = @benchmark || (market.india? ? "Repo rate" : "SOFR")
 
     # ---------- Money in ----------
 

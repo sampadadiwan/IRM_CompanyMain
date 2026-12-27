@@ -204,7 +204,7 @@ class DemoEntity
     adapter = ActiveJob::Base.queue_adapter
     deliveries = ActionMailer::Base.perform_deliveries
     fresh_copy = ENV.fetch("ALLOCATION_FRESH_SCRATCH_DB", nil)
-    ActiveJob::Base.queue_adapter = EvergreenDemoFund::InlineDropDelayedAdapter.new(->(_) {})
+    ActiveJob::Base.queue_adapter = queue_adapter
     ActionMailer::Base.perform_deliveries = false
     # In development an allocation run reuses the last run's copy of the fund's data; each quarter here needs today's
     ENV["ALLOCATION_FRESH_SCRATCH_DB"] = "1"
@@ -214,6 +214,8 @@ class DemoEntity
     ActionMailer::Base.perform_deliveries = deliveries
     ENV["ALLOCATION_FRESH_SCRATCH_DB"] = fresh_copy
   end
+
+  def queue_adapter = EvergreenDemoFund::InlineDropDelayedAdapter.new(->(_) {})
 
   def build_open_fund
     EvergreenDemoFund.new(entity: @entity, currency: market.currency, profile: market.open_fund_profile, execute: true, out: @out).run
@@ -317,21 +319,25 @@ class DemoEntity
   def localised(lp) = lp.merge(name: local(lp[:name]), city: local(lp[:city]))
 
   def create_investors
-    [*lps.values, secondary_buyer].each do |lp|
-      # Short and stable: the investor-entity email lock name (MySQL GET_LOCK) is capped at 64 characters
-      email = "demo+#{Digest::MD5.hexdigest(lp[:name]).first(10)}@example.com"
-      firm = Entity.find_by(primary_email: email) || Entity.create!(name: lp[:name], entity_type: "Investor", primary_email: email)
-      investor = @entity.investors.create!(investor_name: lp[:name], investor_entity: firm, category: lp[:category] || "LP", primary_email: email, city: lp[:city])
-      @investors[lp[:name]] = investor
-      @kycs[lp[:name]] = create_kyc(investor, lp)
-      # The person who logs in for the investor; the access row creates the user
-      first, last = lp[:name].split(" ", 2)
-      access = InvestorAccess.create!(entity: @entity, investor:, email: "lp+#{Digest::MD5.hexdigest("#{@name}#{lp[:name]}").first(10)}@example.com",
-                                      first_name: first, last_name: last, approved: lp[:kyc] != :not_sent, whatsapp_enabled: false)
-      # InvestorAccess#update_user switches WhatsApp on for every user it creates
-      access.user.update_columns(whatsapp_enabled: false)
-    end
+    [*lps.values, secondary_buyer].each { |lp| create_investor(lp) }
     say("  #{@investors.size} investors with contacts and KYCs")
+  end
+
+  # Short and stable: the investor-entity email lock name (MySQL GET_LOCK) is capped at 64 characters
+  def seed_email(name) = "demo+#{Digest::MD5.hexdigest(name).first(10)}@example.com"
+
+  def create_investor(lp)
+    email = seed_email(lp[:name])
+    firm = Entity.find_by(primary_email: email) || Entity.create!(name: lp[:name], entity_type: "Investor", primary_email: email)
+    investor = @entity.investors.create!(investor_name: lp[:name], investor_entity: firm, category: lp[:category] || "LP", primary_email: email, city: lp[:city])
+    @investors[lp[:name]] = investor
+    @kycs[lp[:name]] = create_kyc(investor, lp)
+    # The person who logs in for the investor; the access row creates the user
+    first, last = lp[:name].split(" ", 2)
+    access = InvestorAccess.create!(entity: @entity, investor:, email: "lp+#{Digest::MD5.hexdigest("#{@name}#{lp[:name]}").first(10)}@example.com",
+                                    first_name: first, last_name: last, approved: lp[:kyc] != :not_sent, whatsapp_enabled: false)
+    # InvestorAccess#update_user switches WhatsApp on for every user it creates
+    access.user.update_columns(whatsapp_enabled: false)
   end
 
   def create_kyc(investor, lp)
@@ -756,9 +762,16 @@ class DemoEntity
     @deals.deals.each { |deal| say("  Deal #{deal.name}: /deals/#{deal.id}") }
     say("  Log in as #{[@maker, @approver, @analyst].map(&:email).join(', ')}")
     say("  Checks:")
+    print_checks(results)
+  end
+
+  def print_checks(results)
     results.each { |what, ok| say("    #{ok ? 'ok  ' : 'FAIL'} #{what}") }
     failed = results.reject(&:last)
     # A demo whose numbers do not tie is worse than none: end with an error, so nobody presents it by mistake
     raise "#{failed.size} check(s) failed: #{failed.map(&:first).join('; ')}" if failed.any?
   end
 end
+
+# Loaded last: it is a DemoEntity itself
+require_relative "demo_entity/debt_fund_only"

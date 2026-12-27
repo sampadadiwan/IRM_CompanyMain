@@ -72,6 +72,24 @@ Feature: Demo fund manager rake task (irm:seed_demo_entity)
     And the demo firm has no GST and no SEBI rules
     And the written-off demo company is worth nothing and still has a cost
 
+  # DE7 — Happy path: only the debt fund, in a firm that already works. Its own fund, rates and people stay as they were
+  Scenario: DE7 Debt fund added to a firm already there
+    Given a firm of its own with a fund, a repo rate and two people
+    When only the debt fund is added to that firm
+    Then every demo entity check passes
+    And the added fund's floating loan follows "SOFR" and the firm's repo rate is unchanged
+    And the firm's administrator sees "Nila Foods Pvt Ltd" in the added fund's loan book
+    # E — a second time under the same name is refused, and nothing is half built
+    When only the debt fund is added to that firm
+    Then the demo entity task fails with "already has a fund called"
+
+  # DE8 — Error case: a firm that lacks what the fund needs is told everything at once, and nothing is created
+  Scenario: DE8 Debt fund refused in a firm that isn't ready
+    Given a firm of its own without an approver
+    When only the debt fund is added to that firm
+    Then the demo entity task fails with "no active approver"
+    And that firm has no funds and loans are still off
+
   # DE4 — Regression: agent setup stopped for every new firm on the Presentation Analyst's "llm_model" field
   Scenario: DE4 Support agents can be set up for a new firm
     Given a new firm without support agents

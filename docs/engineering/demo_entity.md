@@ -25,12 +25,47 @@ bin/rails irm:seed_demo_entity CURR=USD ENTITY_NAME="Acme Capital US" EXECUTE=1
 | `OPEN_FUND=0` | Skip the open-ended fund. |
 | `DEBT_FUND=0` | Skip the debt fund. |
 | `PASSKEY_SUDO=1` | Also switch on the passkey check for approvals and deletes. |
+| `ONLY=debt_fund` with `ENTITY_ID` | Add only the debt fund to a firm that is already there. See below. |
+| `FUND_NAME` | With `ONLY=debt_fund`: the fund's name. Default: the firm's name and "Credit Fund I". |
 
 Log in as `meera@`, `arjun@` or `kabir@banyan-ridge-capital.test`, password `password`. Meera prepares, Arjun approves,
 Kabir is an analyst.
 
 It refuses to run in production and on the copy of production data (port 33066). It needs Redis, Elasticsearch and the
 XIRR service on port 8000.
+
+## Only a debt fund, in a firm already there: `ONLY=debt_fund`
+
+```bash
+bin/rails irm:seed_demo_entity ONLY=debt_fund ENTITY_ID=2108             # dry run: what it would use and add
+bin/rails irm:seed_demo_entity ONLY=debt_fund ENTITY_ID=2108 EXECUTE=1
+```
+
+It plays the debt fund's story alone (see [The debt fund](#the-debt-fund)), in the firm's own currency, and a last check compares
+the firm's other funds with how they were.
+
+```mermaid
+flowchart LR
+  A["Firm already there"] --> B{"Anything in<br/>the way?"}
+  B -- "yes" --> C["Stops, says why,<br/>creates nothing"]
+  B -- "no" --> D["Loans and the loan<br/>agents switched on"]
+  D --> E["Missing investors added"]
+  E --> F["Debt fund, ten loans,<br/>papers, quarter closes"]
+  F --> G["Checks: it ties, and the<br/>other funds are unchanged"]
+```
+
+| Shared by the whole firm | What the task does |
+|---|---|
+| People | Uses the firm's own: an approver, and a company administrator to prepare. Creates nobody |
+| Investors | Uses those of an earlier seed; adds the missing ones with a verified KYC |
+| Benchmark rates | Takes one nothing in the firm uses, as a rate sets the interest of every loan that follows it. **Example:** a firm with repo rates gets the floating loan on SOFR |
+| Exchange rates | Uses the firm's own. Adds made-up ones only when it has none for the pair |
+| Loan names | A name already lent under gets another ending: "14% Secured NCD - Series 2" |
+| Messages | No email, WhatsApp or phone notice while it builds. In-app notices do appear |
+
+It stops before creating anything when: there is no approver; funds, portfolios or KYCs are off; the fund's name is taken; an
+investor of the same name is the firm's own; an integration is working (pause it, or old steps are posted there); every
+benchmark is in use; or the firm's exchange rates start too late.
 
 ## Another currency: `CURR=USD`
 
@@ -366,5 +401,5 @@ The task prints the full list. In short:
 - **A failed run leaves a part-built entity.** The error names it. Delete it and run again.
 
 Code: `lib/tasks/support/demo_entity.rb` (the firm and the story), `demo_entity/market.rb` (currency and what follows from it), `demo_entity/fund_book.rb` (fund operations, formulas,
-checks), `demo_entity/ledger_book.rb` (ledger, statements), `demo_entity/credit_desk.rb` (the debt fund), `demo_entity/loan_papers.rb` (its documents), `demo_entity/compliance_desk.rb`,
+checks), `demo_entity/ledger_book.rb` (ledger, statements), `demo_entity/credit_desk.rb` (the debt fund), `demo_entity/loan_papers.rb` (its documents), `demo_entity/debt_fund_only.rb` (`ONLY=debt_fund`), `demo_entity/compliance_desk.rb`,
 `demo_entity/notification_desk.rb`, `demo_entity/template_desk.rb`, `demo_entity/statement_formulas.rb`, `demo_entity/scenario_desk.rb`, `demo_entity/deal_desk.rb`, `demo_entity/portfolio_company.rb`. Test: `features/demo_data/demo_entity.feature`.
