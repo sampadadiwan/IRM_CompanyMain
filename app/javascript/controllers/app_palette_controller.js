@@ -11,9 +11,9 @@ import { Controller } from "@hotwired/stimulus"
 //   Ctrl+Space also opens it (the old palette's key, kept for people used to it; on
 //              systems where it switches input language the OS gets it first)
 //   g then x   go to a section (see GO_TO)  /        find in the sidebar menu
-//   t / n / e  quick-add a task / note / event to this page's record (QUICK_CAPTURE_KEYS) - Ctrl+T can't be used:
+//   Alt+T / N / E  quick-add a task / note / event to this page's record (QUICK_CAPTURE_KEYS) - Ctrl+T can't be used:
 //              every browser keeps it for "new tab" and never passes it to the page
-//   d          quick-add a document, on a page with a record that holds documents
+//   Alt+D      quick-add a document, on a page with a record that holds documents
 //   q          open / close the Quick view sidebar of this page's record
 //   s          open the Support Assistant, where this user has it (any page; add-support-assistant H36)
 //
@@ -55,10 +55,11 @@ const REPORT_CATEGORIES = {
   capital_distributions: "Distributions",
 }
 
-// Single keys that open the Quick Capture popup on a tab (openspec/changes/
+// Alt + these keys open the Quick Capture popup on a tab (openspec/changes/
 // quick-capture-notes-tasks-events, design.md D1/D7).
 // The URL comes from the breadcrumb Quick menu (layouts/_quick_menu), which knows this page's record.
-export const QUICK_CAPTURE_KEYS = { t: "task", n: "note", e: "event", d: "document" }
+// By physical key (event.code), like Jarvis's Alt+J: on a Mac, Option+N / Option+E give an accent, not the letter.
+export const QUICK_CAPTURE_KEYS = { KeyT: "task", KeyN: "note", KeyE: "event", KeyD: "document" }
 
 const RECENT_MAX = 8
 const SEQUENCE_TIMEOUT_MS = 1500
@@ -108,6 +109,18 @@ export default class extends Controller {
       return
     }
 
+    // H1, H2, H3 — Alt+T / N / E / D open Quick Capture on the Task / Note / Event / Document tab. Not while typing or with a
+    // popup open (E1, E2, E4). Ctrl is excluded because AltGr, which types special characters, reports as Ctrl+Alt.
+    const quickTab = event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && QUICK_CAPTURE_KEYS[event.code]
+    if (quickTab) {
+      if (this.isTyping(event.target) || this.anyModalOpen()) return
+      if (!this.quickCaptureAllowed() || !this.quickCaptureOffers(quickTab)) return
+      // Also stops the browser's own use of the key (Alt+D address bar, Alt+E menu)
+      event.preventDefault()
+      this.openQuickCapture(quickTab)
+      return
+    }
+
     if (event.metaKey || event.ctrlKey || event.altKey) return
     if (this.isTyping(event.target) || this.anyModalOpen()) return
 
@@ -123,7 +136,7 @@ export default class extends Controller {
     }
 
     // H23 — Q opens the Quick view sidebar of this page's record (only on a page that has one), and
-    // closes it when it is already open. After the guards above, like T / N / E.
+    // closes it when it is already open. After the guards above.
     if (event.key.toLowerCase() === "q" && this.quickCaptureAllowed()) {
       event.preventDefault()
       this.toggleQuickView()
@@ -137,15 +150,6 @@ export default class extends Controller {
     if (event.key.toLowerCase() === "s" && document.querySelector("[data-support-assistant-window]") && !document.querySelector("[data-jarvis-front-door]")) {
       event.preventDefault()
       window.dispatchEvent(new CustomEvent("support-assistant:open"))
-      return
-    }
-
-    // H1, H2, H3 — T / N / E open Quick Capture on the Task / Note / Event tab. After the pending-g branch above, so "g t" still goes to Tasks
-    // (E3); after the typing / open-popup guards, so a "t" typed in a box stays a "t" (E1, E2, E4)
-    const quickTab = QUICK_CAPTURE_KEYS[event.key.toLowerCase()]
-    if (quickTab && this.quickCaptureAllowed() && this.quickCaptureOffers(quickTab)) {
-      event.preventDefault()
-      this.openQuickCapture(quickTab)
       return
     }
 
@@ -175,7 +179,7 @@ export default class extends Controller {
     return !!this.roleValue && this.roleValue !== "investor" && !!document.getElementById("event_modal")
   }
 
-  // D needs a record to put the document on: the Quick menu carries its URL only where there is one
+  // Alt+D needs a record to put the document on: the Quick menu carries its URL only where there is one
   quickCaptureOffers(tab) {
     return tab !== "document" || !!document.getElementById("quick-capture-menu")?.dataset.quickCaptureDocumentUrl
   }
@@ -194,7 +198,7 @@ export default class extends Controller {
     return el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)
   }
 
-  // The Quick view sidebar doesn't count: it is a side panel, and T / N / E / Q must keep working
+  // The Quick view sidebar doesn't count: it is a side panel, and Alt+T / N / E and Q must keep working
   // while it is open (E21) - what they add shows up in it
   anyModalOpen() {
     return !!document.querySelector(".modal.show, .offcanvas.show:not(.quick-view)")
@@ -406,9 +410,9 @@ export default class extends Controller {
     const staff = this.roleValue && this.roleValue !== "investor"
 
     // H13 — Quick Capture from the palette, for fund-side users on any page (the popup links the
-    // page's record the same way the T / N / E keys do)
+    // page's record the same way the Alt+T / N / E keys do)
     if (this.quickCaptureAllowed()) {
-      ;[["task", "ti-checkbox", "t"], ["note", "ti-notes", "n"], ["event", "ti-calendar-plus", "e"], ["document", "ti-file-plus", "d"]].forEach(([tab, icon, key]) => {
+      ;[["task", "ti-checkbox", "Alt T"], ["note", "ti-notes", "Alt N"], ["event", "ti-calendar-plus", "Alt E"], ["document", "ti-file-plus", "Alt D"]].forEach(([tab, icon, key]) => {
         if (!this.quickCaptureOffers(tab)) return
         items.push({ group: "page", label: this.t(`add_${tab}`), icon, shortcut: key, afterClose: true,
                      action: () => this.openQuickCapture(tab) })
