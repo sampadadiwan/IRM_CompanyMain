@@ -1,0 +1,22 @@
+# Gold item G376 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G376
+status: ready
+source: synthetic
+area: investors_kyc
+persona: cfo
+kind: trap
+question: Are we counting Seshadri's money twice now?
+firm: Demo Capital 1
+rationale: Transfers
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'No: the transfer halved Seshadri''s records when it made Nilgiri''s, so the two
+    add up to the same 6.70 crore rupees for Calls 1 to 4'
+  - Fund I's 167.03 collected is right
+  - 'One figure does count it twice: the value of units issued, 170.34, which includes
+    the 3.34 that moved'
+  must_not:
+  - yes, the money collected is overstated

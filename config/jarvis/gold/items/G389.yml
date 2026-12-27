@@ -1,0 +1,20 @@
+# Gold item G389 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G389
+status: ready
+source: synthetic
+area: investors_kyc
+persona: operations
+kind: figure
+question: What is Rao's holding in the open-ended fund worth?
+firm: Demo Capital 1
+rationale: One investor's position
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - '4.09 crore rupees at 30 November 2026: 39,967 Class I units at 1,023.14 rupees'
+  - It has paid in 5.00 and taken 0.99 out
+  must_not:
+  - 5.00, which is what it paid in
+  - the Class A price of 1,019.93

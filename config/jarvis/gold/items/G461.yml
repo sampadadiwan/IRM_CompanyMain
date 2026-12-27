@@ -1,0 +1,18 @@
+# Gold item G461 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G461
+status: ready
+source: synthetic
+area: fund_performance
+persona: fund_manager
+kind: trap
+question: What's Banyan Fund I's TVPI?
+firm: Banyan Ridge Capital
+rationale: Actual against what-if
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - 1.41 times at 30 September 2026
+  must_not:
+  - 1.48 times, which is a saved what-if for July 2027

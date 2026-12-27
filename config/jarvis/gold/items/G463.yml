@@ -1,0 +1,19 @@
+# Gold item G463 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G463
+status: ready
+source: synthetic
+area: fund_performance
+persona: fund_manager
+kind: figure
+question: What are investors in the credit fund earning?
+firm: Banyan Ridge Capital
+rationale: Joins returns to loans
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - 3.64% a year and 1.05 times, at 30 September 2026, before carry
+  - 0.22 times given back so far
+  must_not:
+  - the loans' 13.6% running yield given as what investors earn

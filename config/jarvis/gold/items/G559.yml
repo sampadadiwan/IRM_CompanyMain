@@ -1,0 +1,22 @@
+# Gold item G559 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G559
+status: ready
+source: synthetic
+area: ledger
+persona: operations
+kind: list
+question: What do the checks on Fund I's September statements say?
+firm: Demo Capital 1
+rationale: The checks
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - the balance, fund value, investors' capital, roll-forward and opening balance
+    checks all agree
+  - the bank is 12,500 rupees apart, which is a warning
+  - one entry of 75,000 rupees is on no line, and that stops the lock
+  must_not:
+  - every check passed
+  - the 12,500 rupees is what stops the lock

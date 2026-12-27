@@ -1,0 +1,21 @@
+# Gold item G509 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G509
+status: ready
+source: synthetic
+area: account_entries
+persona: cfo
+kind: trap
+question: So Bharat has been charged 60 lakh since January?
+follows: G508
+firm: Demo Capital 1
+rationale: Three bases
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'no: 60 lakh rupees is since April, when Fund I''s financial year starts'
+  - January to September is 90 lakh, plus 16.20 lakh of GST
+  must_not:
+  - 'yes'
+  - 'October to December counted: that quarter has not been run'

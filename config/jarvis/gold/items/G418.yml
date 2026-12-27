@@ -1,0 +1,19 @@
+# Gold item G418 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G418
+status: ready
+source: synthetic
+area: records
+persona: cfo
+kind: figure
+question: How many papers has Kabir filed, and how many aren't signed?
+firm: Demo Capital 1
+rationale: Finding a document
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 12, all investment committee notes on our purchases
+  - 'two are not signed: SkillSprout''s shares and CareFirst''s bridge note'
+  must_not:
+  - 10 papers

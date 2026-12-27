@@ -1,0 +1,19 @@
+# Gold item G332 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G332
+status: ready
+source: synthetic
+area: deals
+persona: investment_officer
+kind: figure
+question: How much of the Monsoon interest is for existing shares rather than new
+  ones?
+firm: Banyan Ridge Capital
+rationale: Who is interested
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - '3.00 crore rupees: Bharat 2.00 and Iyer 1.00'
+  must_not:
+  - this counts towards the 40 crore target without saying so

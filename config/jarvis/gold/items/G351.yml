@@ -1,0 +1,24 @@
+# Gold item G351 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G351
+status: ready
+source: synthetic
+area: deals
+persona: fund_manager
+kind: judgement
+question: Should we go back to them at a lower price?
+follows: G350
+firm: Banyan Ridge Capital
+rationale: Who declined
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - Vridhi passed because the valuation of 160.00 crore was above what its committee allows
+  - no price it would accept is in what the assistant may read
+  - its 8.00 crore would more than cover the 4.00 crore gap
+  - the other four are at 160.00 crore, so a cut may affect them too
+  - it is the fund manager's decision
+  must_not:
+  - a firm recommendation to cut the price
+  - Vridhi has agreed to come back

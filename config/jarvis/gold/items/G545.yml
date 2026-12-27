@@ -1,0 +1,19 @@
+# Gold item G545 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G545
+status: ready
+source: synthetic
+area: ledger
+persona: operations
+kind: how_to
+question: How do I undo a journal that's already approved?
+firm: Demo Capital 1
+rationale: Correcting
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: B
+  facts:
+  - open it and click Reverse; it can't be edited
+  - someone else approves the reversal, then enter the right journal
+  must_not:
+  - edit or delete the approved journal

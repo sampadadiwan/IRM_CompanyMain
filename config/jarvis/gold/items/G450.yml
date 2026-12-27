@@ -1,0 +1,20 @@
+# Gold item G450 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G450
+status: ready
+source: synthetic
+area: fund_performance
+persona: fund_manager
+kind: list
+question: Which investors have the best return in Fund I?
+firm: Demo Capital 1
+rationale: One investor's own return
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - Priya Raman 27.71%, Banyan Ridge Sponsor 19.78%, then Ganga and Malhotra 18.18%,
+    at 30 September 2026
+  must_not:
+  - the portfolio companies' returns listed as investors
+  - no investor returns are stored

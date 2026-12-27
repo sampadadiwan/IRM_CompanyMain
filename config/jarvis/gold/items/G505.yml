@@ -1,0 +1,22 @@
+# Gold item G505 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G505
+status: ready
+source: synthetic
+area: deals
+persona: fund_manager
+kind: judgement
+question: Is Silverline on track for Monsoon?
+firm: Banyan Ridge Capital
+rationale: One investor on a deal
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'nothing is late yet: the Management Meeting step is due 31 December, and the
+    task to fix a date with the founders is due 29 December'
+  - it is still pending, with 2 of 8 steps done
+  - its last step is planned for 16 March, after the deal's closing date of 10 February
+  must_not:
+  - it will close by 10 February
+  - a percentage chance

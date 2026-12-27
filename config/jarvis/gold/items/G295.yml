@@ -1,0 +1,21 @@
+# Gold item G295 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G295
+status: ready
+source: synthetic
+area: access
+persona: fund_manager
+kind: list
+question: Who gave Farah Qureshi access, and to which investors?
+firm: Demo Capital 1
+rationale: 'Logins: who let them in'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - Meera Krishnan
+  - Iyer Family Office on 31 July 2026, Coromandel Capital on 5 November and Sundaram
+    Investments on 10 November
+  must_not:
+  - Farah gave herself access
+  - Farah onboarded these investors

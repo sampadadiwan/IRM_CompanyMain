@@ -1,0 +1,20 @@
+# Gold item G360 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G360
+status: ready
+source: synthetic
+area: investors_kyc
+persona: fund_manager
+kind: figure
+question: How much of our money rests on the top three of them?
+follows: G359
+firm: Demo Capital 1
+rationale: Concentration
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 335.00 of 473.49 crore rupees committed, about 71%
+  - Bharat Pension Trust, Vridhi Insurance and Silverline
+  must_not:
+  - a share of one fund given as the share of the firm

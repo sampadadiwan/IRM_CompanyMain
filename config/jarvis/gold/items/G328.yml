@@ -1,0 +1,21 @@
+# Gold item G328 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G328
+status: ready
+source: synthetic
+area: deals
+persona: investment_officer
+kind: list
+question: Who's in on Monsoon, and for how much?
+firm: Banyan Ridge Capital
+rationale: Who is interested
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'four still in: Bharat 15.00 crore of new shares plus 2.00 existing, Silverline
+    10.00 (pending), Ganga 6.00, Iyer 5.00 plus 1.00 existing'
+  - Vridhi declined
+  must_not:
+  - Vridhi counted as in
+  - amounts called signed commitments

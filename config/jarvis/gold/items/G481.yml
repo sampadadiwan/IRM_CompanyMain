@@ -1,0 +1,21 @@
+# Gold item G481 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G481
+status: ready
+source: synthetic
+area: fees
+persona: cfo
+kind: judgement
+question: Are last quarter's fees right?
+firm: Demo Capital 1
+rationale: 'Is it right: before statements go out'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - every Fund I and Fund II fee agrees with the class rate, and GST with 18%
+  - 'one open point: Vridhi''s letter says 1.75% but 2% was charged'
+  - the runs are not locked yet
+  must_not:
+  - simply yes, with no mention of Vridhi
+  - the formulas were changed after the run

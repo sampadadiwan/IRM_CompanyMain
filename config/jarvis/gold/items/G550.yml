@@ -1,0 +1,23 @@
+# Gold item G550 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G550
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: figure
+question: How does that compare with March?
+follows: G549
+firm: Demo Capital 1
+rationale: The balance sheet
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - what is left for the investors is up 23.42 crore rupees, from 174.16 to 197.57
+    crore
+  - the companies are up 29.23 crore, 3 crore of it a new purchase
+  - cash is down 5.90 crore, from 7.97 to 2.07 crore
+  must_not:
+  - 15.57 crore, which is the change since June
+  - September last year as the comparison

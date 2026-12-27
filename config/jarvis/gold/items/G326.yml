@@ -1,0 +1,22 @@
+# Gold item G326 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G326
+status: ready
+source: synthetic
+area: deals
+persona: operations
+kind: how_to
+question: How do I let Bharat into the Monsoon data room?
+firm: Banyan Ridge Capital
+rationale: Opening the data room
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: B
+  facts:
+  - open the deal, Manage, Access Rights, Grant Access, All Users for Specific Stakeholder,
+    Bharat
+  - that access is copied to the data room folder, not to the Deal Documents folder,
+    which needs its own access
+  must_not:
+  - Jarvis has given the access
+  - adding Bharat to the deal is enough

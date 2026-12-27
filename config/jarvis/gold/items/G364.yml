@@ -1,0 +1,22 @@
+# Gold item G364 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G364
+status: ready
+source: synthetic
+area: investors_kyc
+persona: operations
+kind: list
+question: Has anyone's commitment to Fund I changed since they joined?
+firm: Demo Capital 1
+rationale: Commitments and closes
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - Priya Raman raised hers from 5.00 to 7.00 crore rupees on 30 January 2025
+  - Seshadri Family Trust went from 10.00 to 5.00 and Nilgiri from 0 to 5.00, by a
+    transfer on 12 October 2025
+  must_not:
+  - Seshadri's fall described as a cut or a default
+  - dates the transfer 10 January 2024, which is only the date the change is counted
+    from

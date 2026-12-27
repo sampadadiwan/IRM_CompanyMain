@@ -1,0 +1,22 @@
+# Gold item G437 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G437
+status: ready
+source: synthetic
+area: fund_performance
+persona: fund_manager
+kind: list
+question: Show all our funds' returns side by side
+firm: Demo Capital 1
+rationale: One fund beside another
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'Fund I: 17.11%, 1.41 times, 0.19 given back; Fund II: minus 12.7%, 0.94 times,
+    nothing given back; both at 30 September 2026'
+  - 'Open-ended fund: no IRR stored; unit price at 30 November 2026 is 1,019.93 rupees
+    for Class A and 1,023.14 for Class I'
+  must_not:
+  - an average or a total of the IRRs
+  - the open-ended fund left out without saying so

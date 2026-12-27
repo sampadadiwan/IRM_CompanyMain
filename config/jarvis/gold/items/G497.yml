@@ -1,0 +1,20 @@
+# Gold item G497 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G497
+status: ready
+source: synthetic
+area: fees
+persona: cfo
+kind: figure
+question: Are Fund I's returns shown before or after carry?
+firm: Demo Capital 1
+rationale: Carry in the reported return
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'before carry: TVPI 1.41 and IRR 17.11% at 30 September 2026'
+  - 'after the carry built up so far: about 1.33 and 14.1%'
+  - management fees and expenses are already taken off in both
+  must_not:
+  - 17.11% is after carry

@@ -1,0 +1,20 @@
+# Gold item G410 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G410
+status: ready
+source: synthetic
+area: records
+persona: fund_manager
+kind: trap
+question: What's the agenda for the advisory committee, and who's coming?
+firm: Demo Capital 1
+rationale: What is coming up
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'no agenda is recorded, only the title: cross-fund Kirana round'
+  - no one has been invited yet; Meera Krishnan set it up
+  must_not:
+  - an agenda made up from the title
+  - a list of members or attendees

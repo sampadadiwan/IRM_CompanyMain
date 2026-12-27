@@ -1,0 +1,21 @@
+# Gold item G340 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G340
+status: ready
+source: synthetic
+area: deals
+persona: fund_manager
+kind: why
+question: Why are they stuck?
+follows: G339
+firm: Banyan Ridge Capital
+rationale: What is stuck
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: C
+  facts:
+  - Ganga was sent the NDA on 3 December and said its lawyers needed a week
+  - the NDA step was due on 7 December, 20 days ago
+  - the Send the NDA task is still open although the note says it was sent
+  must_not:
+  - Ganga declined

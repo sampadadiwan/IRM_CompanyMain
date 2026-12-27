@@ -1,0 +1,20 @@
+# Gold item G429 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G429
+status: ready
+source: synthetic
+area: fund_performance
+persona: fund_manager
+kind: figure
+question: How's Fund I doing for its investors?
+firm: Demo Capital 1
+rationale: How it is doing now
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 17.11% a year (XIRR) and 1.41 times, at 30 September 2026
+  - 0.19 times given back, 1.22 times still held
+  must_not:
+  - 24.39% given as what investors get
+  - a figure said without its date

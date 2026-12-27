@@ -1,0 +1,24 @@
+# Gold item G471 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G471
+status: ready
+source: synthetic
+area: fees
+persona: cfo
+kind: list
+question: How much management fee did each Fund I investor pay for July to September?
+firm: Demo Capital 1
+rationale: What was charged, and to whom
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - Bharat 30 lakh, Vridhi 25 lakh, Ganga and Silverline 17.5 lakh each, Iyer 10 lakh,
+    Malhotra 7.5 lakh
+  - Coromandel 5 lakh, Priya Raman 3.5 lakh, Seshadri and Nilgiri 2.5 lakh each, Vikram
+    Bose 2.49 lakh
+  - the sponsor pays none
+  - 1.23 crore rupees in all, before GST
+  must_not:
+  - 18.69 crore or any figure that adds running totals
+  - folio numbers instead of names

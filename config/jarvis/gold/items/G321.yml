@@ -1,0 +1,20 @@
+# Gold item G321 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G321
+status: ready
+source: synthetic
+area: access
+persona: fund_manager
+kind: figure
+question: How many investors haven't we spoken to in 90 days?
+firm: Demo Capital 1
+rationale: 'Contacts: going quiet'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 16 of the 18 with a commitment have no note at all, our own sponsor included
+  - only Bharat Pension Trust and Malhotra Holdings have one, both on 15 December
+    2026
+  must_not:
+  - last contact was in 2016; that date only stands for never

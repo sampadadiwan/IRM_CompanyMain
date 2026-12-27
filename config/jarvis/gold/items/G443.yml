@@ -1,0 +1,20 @@
+# Gold item G443 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G443
+status: ready
+source: synthetic
+area: fund_performance
+persona: cfo
+kind: figure
+question: How much must Fund II gain to get back to what investors put in?
+follows: G442
+firm: Demo Capital 1
+rationale: Why it stands where it does
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'about 0.89 crore rupees at 30 September 2026: 16 crore paid in, worth 15.11 crore'
+  - fees after September add to it
+  must_not:
+  - 1.46 crore

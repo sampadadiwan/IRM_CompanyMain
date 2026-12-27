@@ -1,0 +1,21 @@
+# Gold item G557 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G557
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: figure
+question: Is Fund II in profit for the year so far?
+firm: Demo Capital 1
+rationale: Quarter or year to date
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'no: a loss of 88.52 lakh rupees, April to September 2026'
+  - the September quarter alone made 28.58 lakh, after a 1.46 crore rise in value
+  - April to June lost 1.17 crore
+  must_not:
+  - yes, because the last quarter was up
+  - 'a final figure: September is a draft'

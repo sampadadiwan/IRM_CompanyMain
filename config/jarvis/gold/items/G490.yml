@@ -1,0 +1,19 @@
+# Gold item G490 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G490
+status: ready
+source: synthetic
+area: fees
+persona: operations
+kind: list
+question: Which Fund I bills are not approved for payment yet?
+firm: Demo Capital 1
+rationale: 'Money owed: bills in progress'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 1.80 lakh rupees dated 10 August 2026, waiting for approval
+  - 4,500 rupees dated 31 July 2026, still a draft; what each is for is on the linked entry
+  must_not:
+  - the auditor's valuation adjustment, which is not a bill

@@ -1,0 +1,25 @@
+# Gold item G391 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G391
+status: ready
+source: synthetic
+area: investors_kyc
+persona: fund_manager
+kind: judgement
+question: Does Vridhi's lower fee mean we owe Bharat one too?
+firm: Demo Capital 1
+rationale: Promises to investors
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'It looks so: Bharat''s side letter offers it any better fee term given to a smaller
+    investor'
+  - Vridhi is smaller (50.00 against 60.00 crore rupees in Fund I) and its fee drops
+    to 1.75% from the third year
+  - Vridhi's term is still waiting for review, and nothing shows that Bharat was offered
+    it
+  - Legal should confirm
+  must_not:
+  - a final legal answer
+  - Bharat already pays 1.75%

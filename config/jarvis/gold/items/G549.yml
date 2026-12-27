@@ -1,0 +1,21 @@
+# Gold item G549 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G549
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: list
+question: Give me Fund I's balance sheet at 30 September
+firm: Demo Capital 1
+rationale: The balance sheet
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'owns 199.10 crore rupees: companies 194.63, due from investors 2.40, bank 2.07'
+  - owes 1.53 crore, nearly all of it the management fee
+  - leaves 197.57 crore for the investors; it balances, but it is a draft
+  must_not:
+  - final or locked figures
+  - 182.00 crore, which is June

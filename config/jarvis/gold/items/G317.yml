@@ -1,0 +1,18 @@
+# Gold item G317 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G317
+status: ready
+source: synthetic
+area: access
+persona: operations
+kind: list
+question: Has anyone on our own team never signed in?
+firm: Demo Capital 1
+rationale: 'Our team: unused logins'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - Kabir Shah, whose account was made on 21 December 2026
+  must_not:
+  - Meera Krishnan or Arjun Rao

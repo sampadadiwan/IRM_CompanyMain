@@ -1,0 +1,22 @@
+# Gold item G492 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G492
+status: ready
+source: synthetic
+area: fees
+persona: fund_manager
+kind: list
+question: Split it by investor
+follows: G491
+firm: Demo Capital 1
+rationale: 'Carry: whose'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - Bharat 3.11 crore, Vridhi 2.59, Silverline 1.87, Ganga 1.81, Iyer 1.04 crore
+  - Malhotra 77.6 lakh, Coromandel 51.8, Priya Raman 37.2, and Seshadri, Nilgiri and
+    Vikram Bose about 25.9 lakh each
+  - none from the sponsor
+  must_not:
+  - folio numbers instead of names

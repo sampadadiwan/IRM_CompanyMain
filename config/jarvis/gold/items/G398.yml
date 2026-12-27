@@ -1,0 +1,19 @@
+# Gold item G398 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G398
+status: ready
+source: synthetic
+area: records
+persona: operations
+kind: figure
+question: How many tasks does Kabir have open, and how many are late?
+firm: Banyan Ridge Capital
+rationale: Start of the day
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - 13 open
+  - '5 of them late: due 27 November, 7, 12, 15 and 24 December'
+  must_not:
+  - 80 tasks, which counts the finished ones

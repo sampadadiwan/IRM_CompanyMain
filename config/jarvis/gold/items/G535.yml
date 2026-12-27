@@ -1,0 +1,20 @@
+# Gold item G535 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G535
+status: ready
+source: synthetic
+area: ledger
+persona: operations
+kind: why
+question: Why was the courier payment sent back in Fund I?
+firm: Demo Capital 1
+rationale: Approving
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - it was paid from the manager's account, not the fund's
+  - 4,500 rupees, dated 31 July 2026; it is a draft again
+  must_not:
+  - it is waiting for approval
+  - no reason was given

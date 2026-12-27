@@ -1,0 +1,20 @@
+# Gold item G292 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G292
+status: ready
+source: synthetic
+area: access
+persona: operations
+kind: figure
+question: How many investors have an approved login they've never used?
+firm: Demo Capital 1
+rationale: 'Logins: approved but unused'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 10 investors' own logins, out of 11 approved
+  - the three advisors have not signed in either; if counted, they are said separately
+  must_not:
+  - 18, which counts an advisor once for each investor
+  - Nilgiri counted as approved

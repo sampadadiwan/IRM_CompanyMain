@@ -1,0 +1,20 @@
+# Gold item G419 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G419
+status: ready
+source: synthetic
+area: records
+persona: cfo
+kind: figure
+question: Do we have proof the last quarterly report to the regulator was filed?
+firm: Demo Capital 1
+rationale: Proof and checking
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'for Fund I, yes: a filing acknowledgement for July to September 2026'
+  - 'for Fund II, no: nothing is filed, and it was due on 15 October 2026 and is still
+    open'
+  must_not:
+  - yes for both funds

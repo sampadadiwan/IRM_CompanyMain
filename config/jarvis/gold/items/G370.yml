@@ -1,0 +1,21 @@
+# Gold item G370 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G370
+status: ready
+source: synthetic
+area: investors_kyc
+persona: cfo
+kind: list
+question: Rank Fund I's investors by return
+firm: Demo Capital 1
+rationale: Returns by investor
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'Yearly return (XIRR) at 30 September 2026: Priya Raman 27.7%, the sponsor 19.8%,
+    Ganga and Malhotra 18.2%, Silverline 17.5%, Coromandel 17.0%, Bharat, Vridhi and
+    Iyer 16.2%, Seshadri and Nilgiri 16.2%, Vikram Bose 16.1%'
+  - Priya's figure counts 0.59 crore rupees they have not been paid
+  must_not:
+  - the fund's own 17.11% given for every investor

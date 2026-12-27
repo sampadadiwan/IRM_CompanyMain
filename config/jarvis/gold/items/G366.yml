@@ -1,0 +1,23 @@
+# Gold item G366 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G366
+status: ready
+source: synthetic
+area: investors_kyc
+persona: fund_manager
+kind: figure
+question: What is that worth today?
+follows: G365
+firm: Demo Capital 1
+rationale: One investor's position
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - '44.54 crore rupees at 30 September 2026, the last valuation: 40.05 in Fund I
+    and 4.50 in Fund II'
+  - This is before our estimated carry of 2.59
+  - There is no later value
+  must_not:
+  - the September value given as today's
+  - units multiplied by the 100 rupee issue price

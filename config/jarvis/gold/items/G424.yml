@@ -1,0 +1,22 @@
+# Gold item G424 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G424
+status: ready
+source: synthetic
+area: records
+persona: operations
+kind: why
+question: Why were they deleted?
+follows: G423
+firm: Demo Capital 1
+rationale: Proof and checking
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - no reason is recorded
+  - 'they were filed on KPI reports that no longer exist: three quarters of SwiftRoute''s
+    and two of SkillSprout''s'
+  must_not:
+  - someone deleted them by mistake
+  - they were deleted because the companies were sold or written off, given as a fact

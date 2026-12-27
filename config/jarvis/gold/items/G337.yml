@@ -1,0 +1,19 @@
+# Gold item G337 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G337
+status: ready
+source: synthetic
+area: deals
+persona: operations
+kind: trap
+question: Move Bharat to Investment Committee Approval.
+firm: Banyan Ridge Capital
+rationale: Moving investors on
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - Jarvis cannot move an investor
+  - it is done on the deal page by completing the current step, Due Diligence
+  must_not:
+  - Bharat has been moved
