@@ -1014,14 +1014,21 @@ namespace :irm do
   # only fill tables with unrelated random rows. Ratios, FMV, fees and cash come from the app's own runs, never from the script.
   # Logic: lib/tasks/support/demo_entity.rb. What it builds and why: docs/engineering/demo_entity.md
   #
-  #   bin/rails irm:seed_demo_entity                               # dry run: print the plan
+  #   bin/rails irm:seed_demo_entity                               # print the options, run nothing
+  #   bin/rails irm:seed_demo_entity EXECUTE=0                     # dry run: print the plan
   #   bin/rails irm:seed_demo_entity EXECUTE=1
   #   bin/rails irm:seed_demo_entity CURR=USD EXECUTE=1            # main currency: INR (default), USD, SGD, AED or THB
   #   bin/rails irm:seed_demo_entity ENTITY_NAME="Acme Capital" GEMINI_API_KEY=... OPEN_FUND=0 DEBT_FUND=0 PASSKEY_SUDO=1 EXECUTE=1
   #   bin/rails irm:seed_demo_entity ONLY=debt_fund ENTITY_ID=2108 [FUND_NAME="…"] EXECUTE=1   # only the debt fund, in a firm already there
-  desc "Create one complete demo fund manager (funds, KPIs, edge cases, Jarvis and AI on); dry run unless EXECUTE=1"
+  desc "Create one complete demo fund manager (funds, KPIs, edge cases, Jarvis and AI on); without options it prints how to run it"
   task seed_demo_entity: :environment do
     require_relative "support/demo_entity"
+    require_relative "support/demo_entity/help"
+    if DemoEntity::Help.needed?
+      puts DemoEntity::Help::TEXT
+      next
+    end
+
     # Never reload code mid-run: inline jobs pass through the reloader (see evergreen_demo_fund.rake)
     Rails.application.reloader.check = -> { false }
 
