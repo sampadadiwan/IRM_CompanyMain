@@ -1,0 +1,23 @@
+# Gold item G572 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G572
+status: ready
+source: synthetic
+area: formulas
+persona: operations
+kind: list
+question: What order do Fund I's rules run in?
+firm: Demo Capital 1
+rationale: Before a run
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - the valuation check; fund expenses and income; management fee, then GST on it;
+    each company's value and cost; portfolio value; cash; net current assets; estimated
+    carry; closing capital; fee and GST to date
+  - the financial statement lines are last in the list, but run only when the statements
+    are made
+  must_not:
+  - GST before the management fee
+  - closing capital before cash

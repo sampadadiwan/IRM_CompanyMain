@@ -78,6 +78,7 @@ Both lists start small and grow. An area is opened when somebody writes its firs
 | `records` | Notes, tasks, meetings, deadlines and documents on any record: finding, counting, summing up | G394 to G428 |
 | `account_entries` | What an allocation run books for a fund and each investor: fees, income, cash, closing balances, and what was typed in by hand | G508 to G525 |
 | `ledger` | The fund's own books and its financial statements: journals, trial balance, bank by the books, balance sheet, income, capital accounts, what is waiting or locked | G526 to G570 |
+| `formulas` | Are the fund's allocation rules sound: order, missing inputs, investors and companies left out, wrong or doubled figures, and what a change would break | G571 to G605 |
 | `ops` | Tasks, approvals, side letters, deadlines | 40 CFO and ops questions |
 | `how_to` | "How do I…" | Gold set |
 

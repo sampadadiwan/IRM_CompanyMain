@@ -1,0 +1,23 @@
+# Gold item G593 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G593
+status: ready
+source: synthetic
+area: formulas
+persona: fund_manager
+kind: list
+question: What does Fund I's carry rule do, in plain words?
+firm: Demo Capital 1
+rationale: Changing a rule
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - for each investor it adds companies' value, cash and what has been paid out, less
+    what the fund owes and what the investor paid in; that is the profit
+  - if the profit is above an 8% hurdle, carry is 20% of the whole profit; if not,
+    it is nil; the sponsor's class has no carry
+  - 12.86 crore rupees at 30 September 2026; it is not taken off the closing balances
+  must_not:
+  - 20% of only the profit above the hurdle
+  - closing balances are after carry

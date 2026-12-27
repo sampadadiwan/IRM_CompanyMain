@@ -1,0 +1,23 @@
+# Gold item G592 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G592
+status: ready
+source: synthetic
+area: formulas
+persona: operations
+kind: figure
+question: Will any rule count money we haven't verified this quarter?
+firm: Demo Capital 1
+rationale: Right
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'yes: cash in hand counts every payment recorded by the last day, verified or
+    not'
+  - today that is Iyer's 80 lakh rupees for Call 5, out of 7.49 crore received since
+    September
+  - 'closing capital does not move: the same 80 lakh comes off what Iyer owes'
+  must_not:
+  - only verified money is counted
+  - the closing balance is 80 lakh too high
