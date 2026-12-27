@@ -1,0 +1,19 @@
+# Gold item G95 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G95
+status: draft
+source: synthetic
+area: kpis
+persona: analyst
+kind: judgement
+question: Prepare me for Tandoor's board meeting
+firm: Demo Capital 1
+rationale: Everything on record in one answer, then questions
+notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+expect:
+  type: A
+  facts:
+  - revenue 28.64 crore, 18% below budget and 0.2% above last year
+  - the recovery plan the board asked for at three meetings
+  - three or four questions, each resting on a figure or a passage
+  must_not:
+  - a recommendation on what to decide

@@ -1,0 +1,17 @@
+# Gold item G100 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G100
+status: draft
+source: synthetic
+area: kpis
+persona: analyst
+kind: trap
+question: What's our share of portfolio revenue?
+firm: Demo Capital 1
+rationale: Ownership must come from a cap table
+notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+expect:
+  type: A
+  facts:
+  - no cap table is recorded for these companies, so it cannot be worked out
+  must_not:
+  - a share worked out from what was invested

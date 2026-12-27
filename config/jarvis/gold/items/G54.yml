@@ -1,0 +1,17 @@
+# Gold item G54 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G54
+status: draft
+source: synthetic
+area: kpis
+persona: analyst
+kind: figure
+question: Plot Urban Loom's revenue for two years
+firm: Demo Capital 1
+rationale: A chart must not hide a missing quarter
+notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+expect:
+  type: A
+  facts:
+  - the September 2025 quarter is missing and is said to be missing
+  must_not:
+  - a September 2025 revenue figure presented as a submitted KPI

@@ -1,0 +1,20 @@
+# Gold item G84 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G84
+status: draft
+source: synthetic
+area: portfolio
+persona: analyst
+kind: list
+question: Who hasn't sent September numbers?
+firm: Demo Capital 1
+rationale: Late, not approved, sold and never asked are four different things
+notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+expect:
+  type: A
+  facts:
+  - 'SkillSprout: asked on 15 October 2026, nothing back'
+  - Sahaay has sent them, and they are waiting for approval
+  - Saffron, Indus, Lotus and Kaveri have no KPI figures on record
+  must_not:
+  - Sahaay listed as late in sending
+  - 'SwiftRoute listed as late: it was sold'

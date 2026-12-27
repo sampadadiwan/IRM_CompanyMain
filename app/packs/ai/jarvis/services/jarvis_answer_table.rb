@@ -32,7 +32,7 @@ module JarvisAnswerTable
   # Lists of values as at a date (four quarters of NAV, each valuation) and per-unit figures: a sum of them means nothing,
   # yet it was given to the model as "the total" (review finding 12)
   # Column names that read badly as headings
-  HEADINGS = { "fmv" => "Value", "moic" => "Multiple", "irr_percent" => "IRR %", "cost_of_remaining" => "Cost of what is held", "share_of_value_percent" => "Share of value %",
+  HEADINGS = { "kpis_missing" => "KPIs missing", "kpis_never_sent" => "KPIs never sent", "fmv" => "Value", "moic" => "Multiple", "irr_percent" => "IRR %", "cost_of_remaining" => "Cost of what is held", "share_of_value_percent" => "Share of value %",
                "running_share_of_value_percent" => "Running share %", "price_age_days" => "Days since the price", "price_change_percent" => "Change %",
                "change_since_cost_percent" => "Change since cost %", "value_change_percent" => "Change %", "change_percent" => "Change %",
                "price_change_over_year_percent" => "Price change %", "revenue_change_percent" => "Revenue change %", "value_ahead_by_points" => "Price ahead of revenue (points)",
@@ -42,7 +42,8 @@ module JarvisAnswerTable
                "actual_irr_percent" => "IRR now %", "scenario_irr_percent" => "IRR in the scenario %", "actual_moic" => "Multiple now", "scenario_moic" => "Multiple in the scenario",
                "scenario_dpi" => "DPI in the scenario", "grouping_field" => "Holder", "percentage" => "Share %", "fully_diluted_percentage" => "Fully diluted %" }.freeze
   # compare_portfolio_holdings carries its own total row, and list_portfolio_investments has purchases and sales in one column
-  BALANCE_TOOLS = %w[list_fund_navs list_valuations list_fund_ratios list_exchange_rates list_portfolio_kpis compare_portfolio_kpis list_kpi_reports get_cap_table
+  BALANCE_TOOLS = %w[list_fund_navs list_valuations list_fund_ratios list_exchange_rates list_portfolio_kpis compare_portfolio_kpis list_kpi_reports company_submissions check_papers_against_kpis
+                     promises_and_results explain_margin_change prepare_board_meeting get_cap_table
                      compare_portfolio_holdings list_portfolio_investments companies_needing_attention compare_value_with_trading
                      find_in_company_documents list_fund_scenarios explain].freeze
   KPI_LOOKUPS = %w[list_portfolio_kpis compare_portfolio_kpis].freeze

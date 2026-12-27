@@ -1,0 +1,19 @@
+# Gold item G59 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G59
+status: draft
+source: synthetic
+area: kpis
+persona: analyst
+kind: figure
+question: Did Sahaay report September on time?
+firm: Demo Capital 1
+rationale: Sets a promise in a paper against the date of submission
+notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+expect:
+  type: A
+  facts:
+  - the IC note asks for quarterly figures within 45 days
+  - figures were submitted on 18 December 2026, 79 days after the quarter ended
+  - the quarterly update is dated 30 October 2026, which does not show when we received it
+  figures:
+    days: '79'

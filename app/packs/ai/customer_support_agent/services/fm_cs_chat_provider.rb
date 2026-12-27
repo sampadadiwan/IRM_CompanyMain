@@ -69,6 +69,7 @@ class FmCsChatProvider < BaseChatProvider
   TEMPLATE_GUIDE_LABEL = "Reading the template guide"
   GUIDE_LABEL = "Reading the troubleshooting guide"
   FIX_PREVIEW_LABEL = "Preparing the fix"
+  CHART_LABEL = "Drawing the chart"
   FIX_APPLY_LABEL = "Fixing the template"
 
   # The Support Assistant's own guides, loaded on demand with load_skill (one .md file each). A guide added to the
@@ -91,6 +92,9 @@ class FmCsChatProvider < BaseChatProvider
     fund_performance — why a fund's or an investor's IRR, TVPI, DPI, RVPI or MOIC is what it is, what moved it between
     two dates, which cash flows and records went into any of its figures, why an investor's differs from the fund's,
     why a ratio is missing or 0, and where NAV per unit comes from.
+    portfolio_companies — a portfolio company's KPIs, their trend and charts, against budget, which KPIs and papers it has
+    sent and what is missing, what its board notes, updates or IC note say, why a paper and a record disagree, and what to
+    ask it.
     document_templates — how Word
     templates are filled in, the merge-field problems the Template Check reports, how to fix each in Word, and how to
     answer template questions.
@@ -145,6 +149,8 @@ class FmCsChatProvider < BaseChatProvider
       - **Fund performance** (IRR, TVPI, DPI, RVPI, MOIC, a ratio that moved, an investor's ratio against the fund's, a
         missing ratio, NAV per unit): your first call is load_skill with fund_performance. Follow it. Do not work out a
         ratio or an IRR from calls and distributions yourself, and do not add up input lines.#{loans_prompt}
+      - **A portfolio company** (its KPIs, a chart or trend of them, what it has sent, gaps, its board notes and other
+        papers, a share price that differs from a paper): your first call is load_skill with portfolio_companies. Follow it.
       - **What next**: get_workflow_status for the record, then the guide for the step it is on. Give the next one or
         two actions only.
       - **Several questions in one**: answer each part, in the order asked.
@@ -301,6 +307,8 @@ class FmCsChatProvider < BaseChatProvider
       *(SupportAssistantOpenLookupsTool.new(lookups: @lookups) if @lookups.topic_keys.any?),
       *lookup_tools,
       *SupportAssistantCodeTool.all(guard: code_guard, recorder: read_recorder),
+      # KPI charts, drawn by the app under the answer, in the web chat only
+      *kpi_chart_tool(lookup_tools),
       # add-sablon-template-check D8, E55 — the only write, in the web chat only (never WhatsApp or MCP)
       *template_fix_tool
     ]
@@ -464,6 +472,7 @@ class FmCsChatProvider < BaseChatProvider
     when SupportAssistantOpenLookupsTool::TOOL_NAME then nil
     when /escalate/ then ESCALATE_LABEL
     when "check_document_template" then TEMPLATE_CHECK_LABEL
+    when SupportAssistantKpiChartTool::TOOL_NAME then CHART_LABEL
     when "load_skill"
       arguments.to_h.transform_keys(&:to_s)["skill_name"] == "document_templates" ? TEMPLATE_GUIDE_LABEL : GUIDE_LABEL
     when /\A(?:list|get|explain|search|count|aggregate)_(.+)\z/ then "Looking up #{Regexp.last_match(1).tr('_', ' ')}"
@@ -543,6 +552,13 @@ class FmCsChatProvider < BaseChatProvider
       The person asking is CapHive support, signed in as this user. Never offer to escalate or to pass the question to
       CapHive support, whatever a rule or a guide says: say what you checked and what is still unknown.
     PROMPT
+  end
+
+  # Offered only to a user who has the lookup it draws from. WhatsApp shows no charts
+  def kpi_chart_tool(lookup_tools)
+    return [] if channel != "web" || lookup_tools.none? { |tool| tool.name == "compare_portfolio_kpis" }
+
+    [SupportAssistantKpiChartTool.new(user: analyst, notices: answer_notices, recorder: read_recorder)]
   end
 
   # D8, E55 — the fix tool, in the web chat only, and never under "Login as" (it would change the client's file as them)

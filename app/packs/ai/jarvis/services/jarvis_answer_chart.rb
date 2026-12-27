@@ -159,8 +159,10 @@ module JarvisAnswerChart
     return { refusal: "the values are in #{groups.size} different units (#{groups.map { |unit, _| unit.presence || 'no unit' }.join(', ')}); use only to pick what to chart" } if groups.size > MAX_UNITS
 
     notes = ["drawn as #{groups.size} charts, one per unit (#{groups.map { |unit, _| unit.presence || 'no unit' }.join(', ')}), because different units cannot share a scale"]
+    # A skipped period has a unit and no value: it goes on its unit's chart, where the line breaks
+    gaps = (entry["rows"] - plotted(entry)).group_by { |row| unit_of(row) }
     charts = groups.map do |unit, rows|
-      built = build(entry.merge("rows" => rows), x:, ys:, series:, kind:)
+      built = build(entry.merge("rows" => unit.present? ? rows + gaps.fetch(unit, []) : rows), x:, ys:, series:, kind:)
       return built if built[:refusal]
 
       notes.concat(built[:notes])
@@ -270,11 +272,18 @@ module JarvisAnswerChart
     # A company with no figure is in the legend and nowhere on the chart: the model must not say it is shown
     blank = series ? datasets.select { |set| set["data"].none? }.pluck("label") : []
     notes << "#{blank.to_sentence} #{blank.one? ? 'has' : 'have'} no figure in this lookup and nothing is drawn for #{blank.one? ? 'it' : 'them'}: say so" if blank.any?
+    notes.concat(gap_notes(labels, datasets)) if kind == "line"
     currency = prefixes.first && JarvisAnswerTable.currency_for(prefixes.first)
     # "Crores", not "Value", when the rows say their unit
     unit = ys == ["value"] ? entry["rows"].filter_map { |row| unit_of(row).presence }.first : plain_currency(entry, ys)
     axis = currency || unit&.upcase_first || (ys.size > 1 ? ys.map(&:humanize).join(" / ") : ys.first.humanize)
     { spec: spec(kind, labels.map { |value| JarvisAnswerTable.cell(value) }, datasets, axis), notes: notes }
+  end
+
+  # Dates at which no line has a point: the picture shows a break and the voice has to say why
+  def gap_notes(labels, datasets)
+    empty = labels.each_index.select { |at| datasets.all? { |set| set["data"][at].nil? } }.map { |at| JarvisAnswerTable.cell(labels[at]) }
+    empty.any? ? ["no figure for #{empty.to_sentence}, so the line breaks there: say so"] : []
   end
 
   def x_labels(entry, x, notes)

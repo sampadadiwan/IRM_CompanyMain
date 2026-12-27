@@ -1,0 +1,22 @@
+# Gold item G53 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G53
+status: draft
+source: synthetic
+area: kpis
+persona: analyst
+kind: figure
+question: Now add the budget
+follows: G52
+firm: Demo Capital 1
+rationale: A follow-up on a chart, with a partly recorded budget
+notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+expect:
+  type: A
+  facts:
+  - budget exists only from the December 2025 quarter
+  - September 2026 revenue 28.64 crore against a budget of 34.94 crore
+  must_not:
+  - a budget for the quarters before December 2025
+  figures:
+    revenue: 28.64 crore
+    budget: 34.94 crore

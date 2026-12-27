@@ -35,12 +35,18 @@ class JarvisToolRunner
   CURRENCY_SAID_NOTE = "Some KPI amounts have no currency recorded: say the figure with its unit only (\"966 crore\"), and never guess rupees or dollars. " \
                        "The user has been told in this conversation that the currency is not recorded: do not say it again unless they ask."
   HOLDING_MONEY = %w[invested cost_of_remaining fmv unrealized_gain realized_gain sale_proceeds portfolio_income].freeze
-  PORTFOLIO_REVIEWS = %w[companies_needing_attention compare_value_with_trading].freeze
-  WORDED = %w[companies_needing_attention find_in_company_documents].freeze
+  PORTFOLIO_REVIEWS = %w[companies_needing_attention compare_value_with_trading company_submissions check_papers_against_kpis promises_and_results
+                         explain_margin_change prepare_board_meeting].freeze
+  WORDED = %w[companies_needing_attention find_in_company_documents company_submissions check_papers_against_kpis promises_and_results explain_margin_change
+              prepare_board_meeting list_notes].freeze
   SNAPSHOT_MONEY = %w[money_paid fmv unrealized_gain sale_proceeds].freeze
   # The figures of a KPI row that are in the KPI's own unit
   KPI_AMOUNTS = %w[value compared_value change_amount change_per_month].freeze
   # A price per unit is said as it is written: in the words for large amounts 90.33 and 90.72 both came out near "90"
+  # The papers' own links are for an assistant that writes them; Jarvis speaks
+  SUBMISSION_SCREEN_ONLY = %w[view_link paper_links row_type].freeze
+  # Lookups whose rows are each about a period, which must be said
+  BY_PERIOD = %w[company_submissions check_papers_against_kpis promises_and_results explain_margin_change prepare_board_meeting].freeze
   HOLDING_SCREEN_ONLY = %w[view_link as_of average_cost_per_unit_spoken price_per_unit_spoken previous_price_spoken].freeze
   # Money columns that say how big a row is, most telling first
   SIZE_COLUMNS = %w[outstanding overdue due_amount committed_amount call_amount amount fmv total net_payable collected_amount].freeze
@@ -296,7 +302,7 @@ class JarvisToolRunner
     summary["note"] = notes.join(" ") if notes.any?
     answer = { "call_ref" => @call_ref, "data" => spoken, "summary" => summary }
     # What is empty for a row says nothing; the columns are named once, for a table or chart
-    return answer.merge("data" => spoken.map { |row| slim_holding(row) }, "columns" => list.first.keys - HOLDING_SCREEN_ONLY) if (compared_holdings? || PORTFOLIO_REVIEWS.include?(@name)) && spoken.is_a?(Array) && list.any?
+    return answer.merge("data" => spoken.map { |row| slim_holding(row) }, "columns" => list.first.keys - screen_only) if (compared_holdings? || PORTFOLIO_REVIEWS.include?(@name)) && spoken.is_a?(Array) && list.any?
     return answer unless spoken.is_a?(Array) && list.any? && list.all? { |row| kpi?(row) }
 
     # The columns are named once, so a table or chart can still ask for one the rows no longer show the model
@@ -313,7 +319,10 @@ class JarvisToolRunner
   def kpi?(row) = @name.to_s.include?("kpi") && row.key?("value") && !row["value"].is_a?(Hash)
 
   # An investment as the model reads it: no link, no empty column, one form of the date, and no words for nothing
-  def slim_holding(row) = row.except(*HOLDING_SCREEN_ONLY).compact.reject { |key, value| key.end_with?("_spoken") && value.start_with?("0 ") }
+  # A submission keeps its as_of: there it is the period the row is about
+  def slim_holding(row) = row.except(*screen_only).compact.reject { |key, value| key.end_with?("_spoken") && value.start_with?("0 ") }
+
+  def screen_only = BY_PERIOD.include?(@name) ? SUBMISSION_SCREEN_ONLY : HOLDING_SCREEN_ONLY
 
   # Only what an answer needs: whose, which KPI, when, how much, against what
   def slim_kpi(row)
@@ -382,7 +391,8 @@ class JarvisToolRunner
     number = kpi_number(row["value"])
     case kpi_unit_kind(row)
     when :percentage then "#{number} percent"
-    when :number then number
+    # A runway is "19.32 months", not a bare number
+    when :number then row["unit"] == "months" ? "#{number} months" : number
     when :money then kpi_money_words(row, number)
     else "#{number}, units not recorded"
     end

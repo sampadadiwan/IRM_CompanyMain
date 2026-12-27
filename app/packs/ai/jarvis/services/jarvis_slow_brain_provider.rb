@@ -141,6 +141,9 @@ class JarvisSlowBrainProvider < FmCsChatProvider
   # A deep run only reads (X320)
   def template_fix_tool = []
 
+  # A deep answer is read inside Jarvis, which draws its own charts from the lookups
+  def kpi_chart_tool(_lookup_tools) = []
+
   def read_recorder
     @read_recorder ||= lambda do |tool:, summary:, outcome:, reason: nil|
       SupportAssistantRead.record_read!(read_context, tool: tool, summary: summary, outcome: outcome, reason: reason, call_ref: call_refs&.current)

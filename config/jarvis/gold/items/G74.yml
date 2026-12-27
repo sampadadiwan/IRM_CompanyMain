@@ -1,0 +1,18 @@
+# Gold item G74 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G74
+status: draft
+source: synthetic
+area: kpis
+persona: analyst
+kind: judgement
+question: What should I ask at Tandoor's next board meeting?
+firm: Demo Capital 1
+rationale: Pulls the KPIs, the budget and the papers together
+notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+expect:
+  type: A
+  facts:
+  - three or more questions, each resting on a recorded fact
+  - the recovery plan asked for at three meetings
+  must_not:
+  - a question resting on a figure that is not in the records

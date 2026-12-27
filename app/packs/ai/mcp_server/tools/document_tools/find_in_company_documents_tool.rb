@@ -13,8 +13,8 @@ class FindInCompanyDocumentsTool < ApplicationMcpTool
     !user.curr_role_investor?
   end
 
-  def self.call(server_context:, portfolio_company_id:, words:, document_name: nil)
-    result = PortfolioDocumentPassages.new(user: server_context[:user], portfolio_company_id:, words:, document_name:).call
+  def self.call(server_context:, portfolio_company_id:, words:, document_name: nil, as_of: nil)
+    result = PortfolioDocumentPassages.new(user: server_context[:user], portfolio_company_id:, words:, document_name:, as_of:).call
     result.is_a?(Hash) ? error(result[:error]) : json(result)
   end
 end

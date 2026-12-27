@@ -12,8 +12,12 @@
 #   rank             among the companies reporting in the commonest unit; crores and millions of unknown currency are never ranked together
 #   change_amount    the same change as an amount, in the KPI's unit ("10 stores", "0.82 crores")
 #   growth_per_year  the compound yearly growth over the periods shown, when they span whole years
+#   reported_name    what the company itself calls the KPI, when that is another name (Sahaay's COGS is its Interest Expense)
 #   note             why a figure is missing or not ranked. A company that has not reported still gets a row, so "who has not reported" is
 #                    answered by the same lookup, and nobody is dropped silently
+#
+# "Cash runway" is the latest cash over its average monthly fall (runway), and our_share gives only our part of each amount, by the cap table
+# (PortfolioOwnership). Both were left out until their definitions were agreed (Dec 27, 2026).
 #
 # What a KPI may be made of is read by PortfolioKpiFormula ("Gross margin", "PAT % of Total Equity"); twelve-month and yearly sums are
 # PortfolioKpiTotals; the total, average or median across companies is PortfolioKpiCombined.
@@ -49,6 +53,12 @@ class PortfolioKpiComparison
   # Enough history for three years, the twelve months before the oldest of them, and the year before that to compare with
   WINDOW = 63.months
 
+  # A quarter between two others with nothing on record. It has a row, so that a chart breaks there instead of joining across it (G54)
+  GAP_NOTE = "No approved figure on record for this period: say so."
+
+  # Runway looks back over this many periods: one bad quarter alone is a noisy rate to divide by
+  RUNWAY_PERIODS = 2
+
   # Words the model can act on, from anywhere below
   class Refused < StandardError; end
 
@@ -58,7 +68,7 @@ class PortfolioKpiComparison
   # One reported figure. `stored` is as the database holds it; `scale` turns it into the unit it is reported in
   # `months` is how much of the year a year-to-date sum covers.
   Point = Struct.new(:id, :company_id, :as_of, :period, :stored, :scale, :data_type, :denomination, :unit, :currency, :doubtful, :reported_in, :nature,
-                     :made_of, :months, keyword_init: true) do
+                     :made_of, :months, :reported_name, keyword_init: true) do
     def value = stored.to_d / scale
     # Figures are only ranked or subtracted within one of these. `reported_in` is the denomination before a tiny ratio was given in full, so
     # that a company in crores and one in millions of unknown currency stay apart. Nine months of one year are not set beside six of another's.
@@ -69,9 +79,10 @@ class PortfolioKpiComparison
   # @param add_up [String, nil] one of PortfolioKpiTotals::MODES
   # @param annualise [Boolean] one period's figure as a yearly rate
   # @param combine [String, nil] one of PortfolioKpiCombined::MODES
+  # @param our_share [Boolean] only our part of each amount: the figure times the share of the company we own
   # @param skip_unknown [Boolean] leave out a KPI nobody reports instead of refusing: for callers that ask for fixed names
   def initialize(user:, kpis:, portfolio_company_ids: nil, fund_id: nil, sector: nil, period: nil, as_of: nil, periods: nil, compare_with: nil, sort: nil,
-                 add_up: nil, annualise: false, combine: nil, skip_unknown: false)
+                 add_up: nil, annualise: false, combine: nil, our_share: false, skip_unknown: false)
     @user = user
     @asked = Array(kpis).map { |name| name.to_s.squish }.compact_blank.uniq(&:downcase)
     @company_ids = Array(portfolio_company_ids).compact_blank.map(&:to_i)
@@ -88,6 +99,7 @@ class PortfolioKpiComparison
     @labels = {}
     @annualise = annualise == true
     @combine = combine.presence
+    @our_share = our_share == true
   end
 
   def period_type(words) = words && PERIOD_WORDS.fetch(words.to_s.downcase, words.to_s.downcase)
@@ -195,11 +207,14 @@ class PortfolioKpiComparison
     @chosen_period = nil
     @tiny = []
     @nothing_below = nil
+    @no_share = []
     actuals = series(:actuals)
+    actuals = our_part(actuals, :actuals) if @our_share
     # Twelve months against "the period before" means the twelve months before, not the twelve that ended a quarter ago and share nine of them
     # (spoken test, Dec 21, 2026: 362.37 was set against 344.25 instead of 304.05). A year so far is the same: two quarters against one is not growth
     @compare_with = @asked_against == "previous" && (%w[last_12_months year_to_date].include?(@add_up) || @base_period == "ytd") ? "year_ago" : @asked_against
     budgets = PLANS.key?(@compare_with) ? series(@compare_with) : {}
+    budgets = our_part(budgets, @compare_with) if @our_share
     @plans = budgets
     @pending = pending_dates(@formula.names)
     @days = days_between(actuals)
@@ -212,7 +227,7 @@ class PortfolioKpiComparison
       # A quarter before a month: one month is a noisy thing to judge by
       @other_periods[id] = (own & QUARTER_FIRST).max || own.first if own.any?
     end
-    build_rows(@formula.label, actuals, budgets)
+    build_rows(@our_share ? "Our share of #{@formula.label}" : @formula.label, actuals, budgets)
   end
 
   # How far apart two reports of this kind are. Year-to-date ones come monthly in one firm and quarterly in another, so that is read from them
@@ -281,10 +296,75 @@ class PortfolioKpiComparison
     @formula = asked
   end
 
+  # Our part of every amount: the figure times the share we own today, whatever the period, as nothing says what we owned at each date
+  # @param series [Hash{Integer => Array<Point>}]
+  def our_part(series, tag)
+    raise Refused, "#{@formula.label} is not an amount of money, so our share of it means nothing. Ask for it without our_share." if series.values.flatten.any? { |point| point.data_type != "money" }
+
+    @ownership ||= PortfolioOwnership.new(user: @user)
+    series.filter_map do |id, points|
+      share, round = @ownership.share_of(id)
+      unless share
+        # Left out and named, never guessed
+        @gaps[id] = @ownership.why_not(id) if tag == :actuals
+        @no_share << id if tag == :actuals
+        next
+      end
+
+      made_of = "Our #{share.round(2).to_f}%#{" (fully diluted, #{round})" if round} of the company's figure."
+      [id, points.map { |point| point.dup.tap { |part| part.assign(stored: point.stored * share / 100, made_of: [made_of, point.made_of].compact.join(" ")) } }]
+    end.to_h
+  end
+
+  # Months of cash left: the cash at each date over its average monthly fall across the periods before it. Cash that rose is not being burnt,
+  # which is said and never given as a number. New funding cannot be told from trading, so the note says that it hides the burn
+  def runway(points, tag)
+    points.group_by { |point| [point.company_id, point.period] }.flat_map do |(id, _period), list|
+      list = list.sort_by(&:as_of)
+      found = list.each_index.filter_map { |at| runway_at(list, at) }
+      # Said for the newest figure only: an old quarter with a runway does not stand in for it
+      @gaps[id] = no_runway(list) if tag == :actuals && found.last&.as_of != list.last.as_of
+      found
+    end
+  end
+
+  def runway_at(list, at)
+    now = list[at]
+    earlier = runway_base(list, at)
+    return unless earlier && now.stored.positive? && earlier.stored > now.stored
+
+    fall = (earlier.stored - now.stored) / months_apart(earlier, now)
+    now.dup.tap do |left|
+      left.assign(stored: now.stored / fall, scale: 1, data_type: "numeric", denomination: nil, unit: "months", currency: nil, reported_name: nil,
+                  made_of: "Cash of #{short(now.value, now.unit)} #{now.unit}, which has fallen by #{short(fall / now.scale, now.unit)} a month on average since " \
+                           "#{I18n.l(earlier.as_of)}. At that rate, not a forecast; any funding received since then hides part of the fall.")
+    end
+  end
+
+  # The figure two periods back, or one when that is all there is. Not one from before a long silence
+  def runway_base(list, at)
+    now = list[at]
+    longest = (RUNWAY_PERIODS * PERIOD_DAYS.fetch(now.period, 92)) + 15
+    list[[at - RUNWAY_PERIODS, 0].max...at].find { |point| point.signature == now.signature && (now.as_of - point.as_of) <= longest }
+  end
+
+  def no_runway(list)
+    now = list.last
+    earlier = runway_base(list, list.size - 1)
+    return "Cash is reported for one period only, so there is no rate to work a runway out from." unless earlier
+    return "No cash is left: #{short(now.value, now.unit)} #{now.unit} at #{I18n.l(now.as_of)}." unless now.stored.positive?
+
+    "Cash went from #{short(earlier.value, earlier.unit)} to #{short(now.value, now.unit)} #{now.unit} between #{I18n.l(earlier.as_of)} and #{I18n.l(now.as_of)}: it is not " \
+      "falling, so there is no runway to give. Funding received in that time would hide a burn."
+  end
+
+  def months_apart(first, last) = [((last.as_of.year - first.as_of.year) * 12) + last.as_of.month - first.as_of.month, 1].max
+
   # The formula worked out: each side added up (and over time, when asked), then one divided by the other
   def divided(tops, bottoms, tag)
     remember_periods(tops.flat_map(&:last), tag)
     top, bottom = [tops, bottoms].map { |terms| over_time(added(terms), terms, tag) if terms.any? }
+    return runway(top, tag) if @formula.runway?
     return top unless bottom
     return growth_plus_margin(top, bottom) if @formula.growth_plus_margin?
     # Both sides times four is the same margin
@@ -454,7 +534,7 @@ class PortfolioKpiComparison
     row = data_manager.send(:kpi_row, kpi)
     scale = row[:unit] == "number" ? 1 : KpiUnit.scale(kpi.investor_kpi_mapping)
     Point.new(id: kpi.id, company_id:, as_of:, period:, stored: kpi.value.to_d, scale:, data_type: row[:data_type], denomination: row[:denomination],
-              unit: row[:unit], currency: row[:currency], doubtful: row[:unit_doubtful],
+              unit: row[:unit], currency: row[:currency], doubtful: row[:unit_doubtful], reported_name: kpi.investor_kpi_mapping&.reported_kpi_name.presence,
               nature: PortfolioKpiTotals.nature(kpi.investor_kpi_mapping&.standard_kpi_name.presence || kpi.name, row[:category], kpi.investor_kpi_mapping&.autofill, row[:data_type]))
   end
 
@@ -519,13 +599,34 @@ class PortfolioKpiComparison
     rows = rank(reported, main_unit).flatten + behind_rows + combined + missing_rows(name, @companies.keys - current.keys - behind, actuals)
     # What the rows were built from is not part of the answer
     rows.each { |built| built.except!(:signature, :point, :base) }
+    # Last of all: ranking and totals read what a row was built from, and a gap was built from nothing
+    with_gaps(rows)
+  end
+
+  # A row for each period skipped between two figures of one company. Sums over a year are left alone: they say themselves what they lack
+  def with_gaps(rows)
+    # A quarter in which cash rose has no runway, though its figure is on record: it is no gap
+    return rows if @periods == 1 || @add_up || @formula.runway?
+
+    rows.each_cons(2).flat_map { |row, following| [row, *gaps_between(row, following)] } + rows.last(1)
+  end
+
+  def gaps_between(row, following)
+    # Rows run company by company, oldest first; a row with no date is a company that reported nothing
+    return [] unless row[:portfolio_company_id] && row[:portfolio_company_id] == following[:portfolio_company_id] && row[:as_of_date] && following[:as_of_date]
+
+    PortfolioPeriodGaps.between(Date.iso8601(row[:as_of_date]), Date.iso8601(following[:as_of_date]), row[:period]).map do |date|
+      # The unit of the figure before it, so that the gap is drawn on that figure's chart
+      blank_row(row[:name], row[:portfolio_company_id]).merge(row.slice(:reported_name, :period, :data_type, :denomination, :unit, :currency),
+                                                              as_of: I18n.l(date), as_of_date: date.iso8601, note: GAP_NOTE)
+    end
   end
 
   # The total, average or median across the companies, one row for each period shown
   def combined_rows(name, rows, main_unit)
-    raise Refused, "#{name} is a rate, so a total of it means nothing. Use combine average or median." if @combine == "total" && (@formula.ratio? || main_unit&.first == "percentage")
+    raise Refused, "#{name} is a rate, so a total of it means nothing. Use combine average or median." if @combine == "total" && (@formula.ratio? || @formula.runway? || main_unit&.first == "percentage")
 
-    PortfolioKpiCombined.new(@combine, main_unit, @companies.except(*no_longer_held), tolerance: @tolerance, waiting: @pending.to_h).call(rows).map do |found|
+    PortfolioKpiCombined.new(@combine, main_unit, @companies.except(*no_longer_held, *@no_share), tolerance: @tolerance, waiting: @pending.to_h).call(rows).map do |found|
       point = found[:point]
       now = point.dup.tap { |total| total.stored = found[:value] * point.scale }
       base = point.dup.tap { |total| total.stored = found[:base] * point.scale } if found[:base]
@@ -534,10 +635,13 @@ class PortfolioKpiComparison
         portfolio_company: found[:label], view_link: nil, as_of: I18n.l(found[:as_of]), as_of_date: found[:as_of].iso8601, period: point.period,
         value: short(now.value, point.unit), data_type: point.data_type, denomination: point.denomination, unit: point.unit, currency: point.currency,
         compared_with: (@compare_with if base), compared_value: (short(base.value, point.unit) if base), change:, change_unit: change_unit(point, change),
-        change_amount: change_amount(now, base), note: [found[:note], change_note, ("Not compared as a whole: not every company has the other figure." if @compare_with && base.nil?)].compact.join(" ").presence
+        change_amount: change_amount(now, base), note: [found[:note], no_share_note, change_note, ("Not compared as a whole: not every company has the other figure." if @compare_with && base.nil?)].compact.join(" ").presence
       )
     end
   end
+
+  # Left out of a total of our shares for a reason of its own: it has reported, and we hold no cap table
+  def no_share_note = ("Left out, no usable cap table: #{@companies.values_at(*@no_share).to_sentence.delete_suffix('.')}." if @no_share.any?)
 
   # How old a company's last figure may be and still stand in for the latest: the periods asked for, or for one period the one before it
   def behind_since = @target - ([@periods - 1, 1].max * @days) - @tolerance
@@ -639,7 +743,7 @@ class PortfolioKpiComparison
     base, base_note = usable(*base_for(point, history, budget))
     change, change_note = change_between(point, base)
     blank_row(name, point.company_id).merge(
-      as_of: I18n.l(point.as_of), as_of_date: point.as_of.iso8601, period: point.period, value: short(point.value, point.unit), data_type: point.data_type,
+      reported_name: own_name(point), as_of: I18n.l(point.as_of), as_of_date: point.as_of.iso8601, period: point.period, value: short(point.value, point.unit), data_type: point.data_type,
       denomination: point.denomination, unit: point.unit, currency: point.currency, compared_with: (@compare_with if base),
       compared_as_of: (I18n.l(base.as_of) if base), compared_as_of_date: base&.as_of&.iso8601, compared_value: (short(base.value, base.unit) if base), change:,
       change_unit: change_unit(point, change), change_amount: change_amount(point, base), change_per_month: change_per_month(point, base), unit_doubtful: point.doubtful,
@@ -648,6 +752,9 @@ class PortfolioKpiComparison
       signature: point.signature || main_unit, point:, base:
     )
   end
+
+  # The company's own word for one KPI. A margin or a ratio is ours, and has none
+  def own_name(point) = (point.reported_name unless @formula.ratio? || @formula.names.many? || point.reported_name.to_s.casecmp?(@formula.label))
 
   def change_unit(point, change)
     return unless change
@@ -673,7 +780,7 @@ class PortfolioKpiComparison
 
   # Every row has every key: the table's columns are read from the first row
   def blank_row(name, company_id)
-    { rank: nil, portfolio_company: @companies[company_id], portfolio_company_id: company_id, name:, as_of: nil, as_of_date: nil, period: nil, value: nil,
+    { rank: nil, portfolio_company: @companies[company_id], portfolio_company_id: company_id, name:, reported_name: nil, as_of: nil, as_of_date: nil, period: nil, value: nil,
       data_type: nil, denomination: nil, unit: nil, currency: nil, compared_with: nil, compared_as_of: nil, compared_as_of_date: nil, compared_value: nil, change: nil,
       change_unit: nil, change_amount: nil, change_per_month: nil, growth_per_year: nil, growth_per_year_since: nil, unit_doubtful: false, note: nil, view_link: ("/investors/#{company_id}" if company_id) }
   end
@@ -729,7 +836,8 @@ class PortfolioKpiComparison
   def missing_note(name, id, history, waiting)
     last = history.to_a.last
     gone = "No longer held. " if no_longer_held.include?(id)
-    last_words = if @gaps[id] && !waiting
+    # Without a cap table there is no share of it, approved or not
+    last_words = if @gaps[id] && (!waiting || @no_share.include?(id))
                    @gaps[id]
                  elsif last
                    figure = last.doubtful ? "" : " (#{short(last.value, last.unit)} #{last.unit unless last.unit == 'number'})".squeeze(" ").sub(" )", ")")

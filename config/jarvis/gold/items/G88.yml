@@ -1,0 +1,18 @@
+# Gold item G88 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G88
+status: draft
+source: synthetic
+area: portfolio
+persona: analyst
+kind: figure
+question: How much of our value sits in loss-making companies?
+firm: Demo Capital 1
+rationale: Joins KPIs and holdings
+notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+expect:
+  type: A
+  facts:
+  - 'about 15.1% of value: Tandoor 8.4%, Urban Loom 4.0% and Meridian 2.7%'
+  - loss making means negative EBITDA in September 2026
+  must_not:
+  - SkillSprout's share added as if it had value

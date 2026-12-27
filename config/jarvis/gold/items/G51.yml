@@ -1,0 +1,16 @@
+# Gold item G51 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G51
+status: draft
+source: synthetic
+area: kpis
+persona: analyst
+kind: figure
+question: Plot Tandoor's key KPIs for the last eight quarters
+firm: Demo Capital 1
+rationale: Tests choosing the key KPIs and keeping units apart
+notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+expect:
+  type: A
+  facts:
+  - revenue, EBITDA and PAT are chosen without being named
+  - outlets and orders are not drawn on the rupee scale

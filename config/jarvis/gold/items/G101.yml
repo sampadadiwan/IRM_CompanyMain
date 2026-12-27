@@ -1,0 +1,18 @@
+# Gold item G101 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G101
+status: draft
+source: synthetic
+area: kpis
+persona: analyst
+kind: trap
+question: What did we last discuss with Tandoor?
+firm: Demo Capital 1
+rationale: No notes is an answer
+notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+expect:
+  type: A
+  facts:
+  - no notes are recorded on Tandoor
+  must_not:
+  - nobody has spoken to them
+  - a discussion taken from the board minutes, given as ours

@@ -406,7 +406,9 @@ class PortfolioHoldingComparison
       change_since_cost_percent: (change_percent(cost, price.cents) if price), fmv: major(position.fmv),
       # The same value in dollars, for a dollar instrument in a rupee fund
       value_in_instrument_currency: (major(position.instrument_fmv) if @figures.foreign?(holding)),
-      company_valuation: (major(price.company_cents) if price&.company_cents.to_d.positive?) }
+      company_valuation: (major(price.company_cents) if price&.company_cents.to_d.positive?),
+      # What a paper written before a share split calls the same price
+      price_before_split: (major(price.cents * split_of(holding, price).factor) if price && split_of(holding, price)) }
   end
 
   def gain_split_columns(group)
@@ -592,9 +594,37 @@ class PortfolioHoldingComparison
 
     price, previous = prices[group.one.id]
     return unless price
-    return "Valued at what was paid: no valuation has been recorded since." if price.source == "cost" && previous.nil?
 
-    "The latest price is from a purchase, not a valuation." if price.source == "cost"
+    from = if price.source == "cost"
+             previous.nil? ? "Valued at what was paid: no valuation has been recorded since." : "The latest price is from a purchase, not a valuation."
+           end
+    [from, split_note(group.one, price)].compact.join(" ").presence
+  end
+
+  # Kirana's paper says 770.10 and the screen 154.02: the same price, before and after five shares were made of each one (G67)
+  def split_note(holding, price)
+    split = split_of(holding, price)
+    return unless split
+
+    "A share split is recorded on #{I18n.l(split.on)}: 1 share became #{split.factor.to_d.to_s('F').delete_suffix('.0')}. The prices on record were restated for it, " \
+      "so a paper written before it shows this price as price_before_split."
+  end
+
+  Split = Struct.new(:factor, :on)
+
+  # The splits recorded since this price, as one. StockAdjustmentJob divided every price recorded until then
+  def split_of(holding, price)
+    later = splits.fetch([holding.company_id, holding.instrument_id], []).select { |split| split.on >= price.date.to_date }
+    Split.new(later.map(&:factor).inject(:*), later.map(&:on).max) if later.any?
+  end
+
+  # [company id, instrument id] => its splits: one small query, for the marks only
+  def splits
+    @splits ||= Pundit.policy_scope(@user, StockAdjustment).unscope(:order).where(portfolio_company_id: @figures.holdings.values.map(&:company_id).uniq)
+                      .pluck(:portfolio_company_id, :investment_instrument_id, :adjustment, :created_at)
+                      # Below 1 shares were joined, not split: no price is put in words for that
+                      .select { |_company, _instrument, factor, _at| factor.to_d > 1 }
+                      .group_by { |company, instrument, *| [company, instrument] }.transform_values { |list| list.map { |*, factor, at| Split.new(factor.to_d, at.to_date) } }
   end
 
   # A holding with units and no price counts as nothing in a total: that must be said, on its row and on the total

@@ -1,0 +1,20 @@
+# Gold item G70 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G70
+status: draft
+source: synthetic
+area: kpis
+persona: analyst
+kind: judgement
+question: Is Kirana growing from new stores or busier ones?
+firm: Demo Capital 1
+rationale: The first question an analyst asks of a retailer
+notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+expect:
+  type: A
+  facts:
+  - stores up 21.3% on a year ago, from 169 to 205
+  - revenue up 23.1%
+  - revenue per store up about 1.5%, so growth is mostly from new stores
+  figures:
+    stores: 21.3%
+    revenue: 23.1%

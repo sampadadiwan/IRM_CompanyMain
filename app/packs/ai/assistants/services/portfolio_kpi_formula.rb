@@ -11,6 +11,7 @@
 #   "Revenue / Store Count"         one divided by the other
 #   "Total Assets - Total Equity"   KPIs added or subtracted, spaces around the sign
 #   "Rule of 40"                    revenue growth on a year ago plus EBITDA margin, in percentage points
+#   "Cash runway"                   months until the cash is gone at the rate it has been falling
 #
 # A name the firm reports is always taken first, so a firm that reports its own "Gross margin" gets that figure and not ours.
 class PortfolioKpiFormula
@@ -19,6 +20,8 @@ class PortfolioKpiFormula
   # What firms call the top line when nothing is called Revenue
   REVENUE_NAMES = ["Revenue", "Total Revenue", "Net Revenue", "Revenue from Operations", "Net Sales", "Turnover"].freeze
   SIGNS = { "-" => -1, "+" => 1 }.freeze
+  CASH_NAMES = ["Cash Balance", "Cash and Bank", "Cash & Bank", "Cash and Bank Balance", "Cash and Cash Equivalents", "Closing Cash", "Cash"].freeze
+  RUNWAY = /\A(cash )?runway( in months)?\z/i
   RULE_OF_40 = /\Arule of (40|forty)\z/i
 
   # top and bottom are lists of [sign, name]; bottom is empty when nothing is divided
@@ -38,6 +41,7 @@ class PortfolioKpiFormula
   end
 
   def growth_plus_margin? = @growth_plus_margin == true
+  def runway? = @runway == true
   def ratio? = @bottom.any?
   def names = (@top + @bottom).map(&:last).uniq
 
@@ -74,6 +78,7 @@ class PortfolioKpiFormula
   def read
     return single(@asked) if @known.call(@asked)
     return growth_plus_margin if @asked.match?(RULE_OF_40)
+    return runway if @asked.match?(RUNWAY)
 
     named_ratio || percent_of || margin || divided || sum_only
   end
@@ -89,6 +94,13 @@ class PortfolioKpiFormula
     @label = "Rule of 40"
     @top = [[1, "EBITDA"]]
     @bottom = [[1, proper("Revenue")]]
+  end
+
+  # Worked out from the cash figures alone, over time (PortfolioKpiComparison#runway)
+  def runway
+    @runway = true
+    @label = "Cash runway"
+    @top = [[1, first_known(CASH_NAMES)]]
   end
 
   # Ratios with a name of their own

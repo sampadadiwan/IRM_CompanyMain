@@ -33,6 +33,11 @@ module McpToolRegistry
     ListPortfolioKpisTool
     ComparePortfolioKpisTool
     ListKpiReportsTool
+    CompanySubmissionsTool
+    CheckPapersAgainstKpisTool
+    PromisesAndResultsTool
+    ExplainMarginChangeTool
+    PrepareBoardMeetingTool
     CompaniesNeedingAttentionTool
     CompareValueWithTradingTool
     ListValuationsTool

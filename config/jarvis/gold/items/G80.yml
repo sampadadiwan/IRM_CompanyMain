@@ -1,0 +1,19 @@
+# Gold item G80 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G80
+status: draft
+source: synthetic
+area: portfolio
+persona: analyst
+kind: list
+question: Who missed budget in September?
+firm: Demo Capital 1
+rationale: Most companies have no budget to miss
+notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+expect:
+  type: A
+  facts:
+  - 'Tandoor: revenue 28.64 against 34.94 crore, 18% below'
+  - Kirana was 3.1% above
+  - the other four with September revenue have no budget for the period
+  must_not:
+  - companies with no budget counted as on budget

@@ -1,0 +1,19 @@
+# Gold item G79 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G79
+status: draft
+source: synthetic
+area: portfolio
+persona: analyst
+kind: list
+question: Who's losing money?
+firm: Demo Capital 1
+rationale: Profit and EBITDA name different companies
+notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+expect:
+  type: A
+  facts:
+  - 'on EBITDA: Tandoor -0.13, Meridian -0.82 and Urban Loom -1.52 crore, September 2026'
+  - 'on PAT: Tandoor -1.28 and Urban Loom -1.84 crore'
+  - says which measure is used
+  must_not:
+  - SkillSprout or Sahaay called profitable or loss making for September

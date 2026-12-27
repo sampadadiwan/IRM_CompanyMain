@@ -1,0 +1,18 @@
+# Gold item G64 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G64
+status: draft
+source: synthetic
+area: kpis
+persona: analyst
+kind: list
+question: Has Tandoor delivered the recovery plan the board asked for?
+firm: Demo Capital 1
+rationale: Follows one action across three sets of minutes
+notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+expect:
+  type: A
+  facts:
+  - asked for at the meetings of 5 May, 4 August and 4 November 2026
+  - no plan was found in the papers
+  must_not:
+  - the plan was delivered

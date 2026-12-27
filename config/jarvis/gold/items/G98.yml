@@ -1,0 +1,19 @@
+# Gold item G98 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G98
+status: draft
+source: synthetic
+area: kpis
+persona: analyst
+kind: why
+question: Which cost pulled Tandoor's EBITDA margin down?
+firm: Demo Capital 1
+rationale: Points by line, and not a cause
+notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+expect:
+  type: A
+  facts:
+  - the margin went from 2.53% to -0.46%, down 2.99 points on a year ago
+  - Food & Packaging 1.45 points, overheads 1.17, other direct costs 0.37
+  - says which line moved, not why it moved
+  must_not:
+  - the margin fell 3 percent

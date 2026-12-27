@@ -1,0 +1,16 @@
+# Gold item G52 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G52
+status: draft
+source: synthetic
+area: kpis
+persona: analyst
+kind: figure
+question: Show Tandoor's revenue and EBITDA margin together
+firm: Demo Capital 1
+rationale: An amount and a percentage in one picture
+notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+expect:
+  type: A
+  facts:
+  - EBITDA margin has its own scale
+  - margin of 5.3%, -0.1%, 1.0% and -0.5% from December 2025 to September 2026

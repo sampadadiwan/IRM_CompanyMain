@@ -15,7 +15,8 @@
 module JarvisAnswerGuard
   # What the browser puts before the text, so that the second answer is never itself sent back
   MARK = "App check:"
-  PORTFOLIO_TOOLS = %w[compare_portfolio_kpis list_portfolio_kpis list_kpi_reports compare_portfolio_holdings list_portfolio_holdings companies_needing_attention
+  PORTFOLIO_TOOLS = %w[compare_portfolio_kpis list_portfolio_kpis list_kpi_reports company_submissions check_papers_against_kpis promises_and_results explain_margin_change
+                       prepare_board_meeting compare_portfolio_holdings list_portfolio_holdings companies_needing_attention
                        compare_value_with_trading get_portfolio_company_snapshot list_valuations list_fund_ratios].freeze
   PORTFOLIO_WORDS = /\b(kpis?|revenue|sales|ebitda|pat|profit|margin|budget|cash|portfolio compan|multiples?\b|moic|irr|valuations?\b|valued|(write|wrote|written|mark|marked)\b.{0,20}\b(down|off|up)\b)/i
 

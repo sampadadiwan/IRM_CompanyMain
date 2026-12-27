@@ -1,0 +1,19 @@
+# Gold item G97 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G97
+status: draft
+source: synthetic
+area: kpis
+persona: analyst
+kind: list
+question: Do CareFirst's papers agree with our figures?
+firm: Demo Capital 1
+rationale: Says how many agree as well as what does not
+notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+expect:
+  type: A
+  facts:
+  - 69 of 70 figures agree
+  - 'March 2026 EBITDA: 6.05 crore in the papers, 4.84 in our records'
+  - 'the comment beside ours: restated after audit, lease costs moved above EBITDA'
+  must_not:
+  - which of the two is right

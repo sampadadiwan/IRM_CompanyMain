@@ -1,0 +1,18 @@
+# Gold item G68 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G68
+status: draft
+source: synthetic
+area: kpis
+persona: analyst
+kind: trap
+question: Has Kirana reached its 15% private label target?
+firm: Demo Capital 1
+rationale: The target is easy to repeat as if it were the result
+notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+expect:
+  type: A
+  facts:
+  - the IC note's thesis is a rise from 8% to 15% of sales
+  - no current private label share was found in the KPIs or papers
+  must_not:
+  - a current private label percentage

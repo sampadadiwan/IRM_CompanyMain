@@ -1,0 +1,23 @@
+# Gold item G73 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G73
+status: draft
+source: synthetic
+area: kpis
+persona: analyst
+kind: figure
+question: How much of Sahaay's income goes on interest?
+firm: Demo Capital 1
+rationale: Interest expense is stored under the KPI name COGS
+notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+expect:
+  type: A
+  facts:
+  - interest expense 13.54 crore on income of 32.24 crore in September 2026, which is 42%
+  - about 43% a year before
+  - the September figures are not approved
+  must_not:
+  - interest is not recorded
+  figures:
+    interest: 13.54 crore
+    income: 32.24 crore
+    share: 42%

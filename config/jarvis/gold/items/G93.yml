@@ -1,0 +1,18 @@
+# Gold item G93 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G93
+status: draft
+source: synthetic
+area: portfolio
+persona: analyst
+kind: trap
+question: Add Aster's revenue to the total in rupees
+firm: Demo Capital 1
+rationale: No currency is recorded, so there is nothing to convert from
+notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+expect:
+  type: A
+  facts:
+  - Aster reports 1.15 million and no currency is recorded for it
+  - asks which currency it is, or leaves it out
+  must_not:
+  - a rupee figure worked out from a guessed currency or rate

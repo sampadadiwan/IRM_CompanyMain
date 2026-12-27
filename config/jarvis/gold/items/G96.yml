@@ -1,0 +1,19 @@
+# Gold item G96 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G96
+status: draft
+source: synthetic
+area: kpis
+persona: analyst
+kind: list
+question: What did Tandoor's board ask for, and what came of it?
+firm: Demo Capital 1
+rationale: A request repeated is the news
+notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+expect:
+  type: A
+  facts:
+  - a recovery plan, in the notes for March, June and September 2026
+  - progress on same-outlet sales and food inflation, at all four meetings on record
+  - no plan is on record here
+  must_not:
+  - the company did not write a plan

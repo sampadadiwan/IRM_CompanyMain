@@ -13,7 +13,8 @@ module JarvisAutoTable
   RATIO = %w[fund_name display_value].freeze
   MAX_COLUMNS = 6
   COMPARISONS = %w[compare_portfolio_kpis compare_portfolio_holdings get_portfolio_company_snapshot companies_needing_attention compare_value_with_trading
-                   find_in_company_documents get_cap_table].freeze
+                   find_in_company_documents get_cap_table company_submissions check_papers_against_kpis promises_and_results explain_margin_change
+                   prepare_board_meeting].freeze
   # KPI rows: whose, which, when, how much, against what. (The rule below took "/kpis/123" for an amount and left out the company and the
   # value, Dec 21, 2026.) Columns with nothing in them are not drawn
   KPI_COLUMNS = %w[portfolio_company name as_of value unit compared_value change_amount change note].freeze
@@ -46,6 +47,15 @@ module JarvisAutoTable
   # Scenarios: which, on what fund, and the fund before and after. Cap table: who holds how much
   SCENARIO_COLUMNS = %w[name fund actual_irr_percent scenario_irr_percent actual_moic scenario_moic scenario_dpi status].freeze
   CAP_TABLE_COLUMNS = %w[grouping_field instrument quantity percentage fully_diluted fully_diluted_percentage].freeze
+  # What a company sent: the period, its figures, its papers, and what is missing of each
+  SUBMISSION_COLUMNS = %w[as_of figures kpis_missing kpis_never_sent requested_on submitted_on papers papers_missing note].freeze
+  # The lookups about one company that read its papers or its cost lines, each named by a column only it has
+  COMPANY_COLUMNS = {
+    "paper_figure" => %w[kpi as_of paper_figure our_figure unit status documents our_comment note],
+    "times_said" => %w[said_for kind words times_said target result_for result documents note],
+    "points" => %w[line percent_of_revenue_before percent_of_revenue_now points note],
+    "section" => %w[section item period figure unit year_ago budget detail]
+  }.freeze
   # KPI reports: whose, for when, where it has got to
   REPORT_COLUMNS = %w[portfolio_company as_of report_type status requested_on due_on submitted_on days_late kpis_waiting_for_approval report_notes kpi_comments note].freeze
 
@@ -79,6 +89,12 @@ module JarvisAutoTable
     keys = rows.first.keys
     # Any lookup of KPIs carries both the figure and its unit
     return KPI_COLUMNS & keys if %w[value unit].all? { |key| keys.include?(key) }
+
+    return filled(SUBMISSION_COLUMNS, rows) if keys.include?("papers_missing")
+
+    # "points" is also a column of companies_needing_attention, whose rows have no line
+    own = COMPANY_COLUMNS.find { |column, _| keys.include?(column) && (column != "points" || keys.include?("line")) }
+    return filled(own.last, rows) if own
 
     return filled(ATTENTION_COLUMNS, rows) if keys.include?("points")
     return filled(TRADING_COLUMNS, rows) if keys.include?("value_ahead_by_points")

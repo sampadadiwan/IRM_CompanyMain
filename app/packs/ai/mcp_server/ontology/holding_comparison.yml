@@ -131,6 +131,8 @@ tools:
         investors is XIRR in list_fund_ratios.
       value_in_instrument_currency: What we hold, in the instrument's own currency, when that is not the fund's.
       company_valuation: The whole company's value recorded with the price, in instrument_currency. Not our share of it.
+      price_before_split: >-
+        View marks. The same price as it was called before a recorded share split, and as an older paper gives it. The two are one price.
       price_source: manual (a valuation the firm recorded), market (a price feed) or cost (the price of a purchase, not a valuation).
       value_change: >-
         What the value rose or fell by, leaving out money put in and taken out. When something was bought or sold it is not the whole

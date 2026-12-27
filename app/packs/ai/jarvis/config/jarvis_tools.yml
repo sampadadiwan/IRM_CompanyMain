@@ -43,6 +43,13 @@ tools:
   - list_portfolio_kpis
   # Who has sent their KPI report, when, whether we asked, and what was written beside the figures (Dec 21, 2026)
   - list_kpi_reports
+  - company_submissions
+  # One company in depth: its papers against our figures, what was promised, which cost line moved a margin, and all of it for a board
+  # meeting. Quotes from papers go to Google's Gemini, a few hundred characters each: approved by the owner, Dec 27, 2026
+  - check_papers_against_kpis
+  - promises_and_results
+  - explain_margin_change
+  - prepare_board_meeting
   # "What needs my attention": KPIs, reports and valuations read together in one ranked list; and price against revenue (Dec 21, 2026)
   - companies_needing_attention
   - compare_value_with_trading
@@ -53,6 +60,8 @@ tools:
   - get_investments_in_cap_table
   - list_deals
   - list_tasks
+  # The first 300 characters of each note go to Gemini: approved by the owner, Dec 27, 2026
+  - list_notes
   # Ops lookups (read only, no approve tool): approvals incl. "waiting for my approval", what side letters make us do and when,
   # uploads that failed, bounced emails. Each is still offered only where its MCP area is open (mcp_areas.yml).
   - list_approvals

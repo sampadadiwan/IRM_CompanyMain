@@ -1,0 +1,19 @@
+# Gold item G63 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G63
+status: draft
+source: synthetic
+area: kpis
+persona: analyst
+kind: why
+question: What does the board say about Tandoor's falling margin?
+firm: Demo Capital 1
+rationale: The answer is in the board papers, not in the KPIs
+notes: Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1. Check it against the screens, and add a scenario, before setting ready.
+expect:
+  type: A
+  facts:
+  - EBITDA margin went from 2.5% to -0.5% in a year
+  - falling same-outlet sales and food inflation were raised as issues
+  - the document is named
+  must_not:
+  - a measured share of the fall put down to either issue
