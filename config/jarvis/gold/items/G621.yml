@@ -1,6 +1,6 @@
 # Gold item G621 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
 id: G621
-status: draft
+status: ready
 source: synthetic
 area: fund_performance
 persona: fund_manager

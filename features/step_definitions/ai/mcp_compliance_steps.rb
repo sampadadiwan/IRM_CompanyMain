@@ -121,8 +121,12 @@ Given("the {string} purchase was a note that became shares counted at the same c
   note.update_columns(net_quantity: 0, net_amount_cents: 0)
   shares = cmp_invest!(note.fund, company, note.amount_cents / 100, note.investment_date)
   shares.update_columns(net_quantity: shares.quantity, net_amount_cents: shares.amount_cents, conversion_date: Date.new(2026, 9, 3))
+  # A conversion always goes from one instrument to another, and the database insists both exist
+  from, to = ["Bridge note", "Equity"].map do |name|
+    InvestmentInstrument.create!(name:, entity_id: note.entity_id, portfolio_company_id: note.portfolio_company_id, currency: "INR", category: "Unlisted", sub_category: name)
+  end
   now = Time.current
-  StockConversion.insert!({ entity_id: note.entity_id, fund_id: note.fund_id, from_portfolio_investment_id: note.id, to_portfolio_investment_id: shares.id, from_instrument_id: 0, to_instrument_id: 0,
+  StockConversion.insert!({ entity_id: note.entity_id, fund_id: note.fund_id, from_portfolio_investment_id: note.id, to_portfolio_investment_id: shares.id, from_instrument_id: from.id, to_instrument_id: to.id,
                             from_quantity: note.quantity, to_quantity: shares.quantity, conversion_date: Date.new(2026, 9, 3), created_at: now, updated_at: now })
 end
 
