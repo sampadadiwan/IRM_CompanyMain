@@ -77,7 +77,7 @@ class JarvisApproveCreditDecision < JarvisLoanAction
   def value
     before = LoanHoldingPrice.new(loan).value_cents(LoanHoldingSale.held(loan))
     holders = LoanHolders.new(loan, user:)
-    others = holders.visible.map { |holder| holder.fund.name } - [loan.fund.name]
+    others = holders.visible.map(&:fund).reject { |fund| fund.id == loan.fund_id }.map(&:name)
     others << "#{holders.hidden_count} #{'fund'.pluralize(holders.hidden_count)} you can't open" if holders.hidden_count.positive?
     { changes: [["Value of the loan", cash(before), cash(today.amount_cents)]], notes: [("The holding of #{others.to_sentence} is revalued too." if others.any?)].compact }
   end

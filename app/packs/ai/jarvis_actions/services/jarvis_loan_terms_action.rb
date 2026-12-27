@@ -26,8 +26,9 @@ class JarvisLoanTermsAction < JarvisLoanAction
     others = loans.reject { |row| row.id == loan.id }
     return if others.empty?
 
-    seen = Pundit.policy_scope!(user, Loan).where(id: others.map(&:id)).includes(:fund).map { |row| row.fund.name }.uniq
-    hidden = others.map(&:fund_id).uniq.size - seen.size
-    "The same terms are used by #{[*seen, ("#{hidden} #{'fund'.pluralize(hidden)} you can't open" if hidden.positive?)].compact.to_sentence}."
+    # Counted by fund, not by name: two funds can share one
+    seen = Pundit.policy_scope!(user, Loan).where(id: others.map(&:id)).includes(:fund).map(&:fund).uniq
+    hidden = (others.map(&:fund_id).uniq - seen.map(&:id)).size
+    "The same terms are used by #{[*seen.map(&:name), ("#{hidden} #{'fund'.pluralize(hidden)} you can't open" if hidden.positive?)].compact.to_sentence}."
   end
 end

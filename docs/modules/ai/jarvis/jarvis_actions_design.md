@@ -235,7 +235,6 @@ flowchart LR
 | LN4 | Two changes to one loan | One a plan. Covenants stand apart, so they may share one | The second depends on what the first leaves | A chain of forecasts |
 | LN5 | Writing terms, restructures, waivers, settlements, recoveries, reversals, period close | On the loan's own screens | Each needs a schedule or a document read | A long list of spoken values |
 | LN6 | A firm without loans or deals | Jarvis is not told of those actions | Shorter instructions, fewer wrong offers. The policies refuse them anyway | One list for everyone |
-
 | LN7 | On MySQL, a transaction goes on seeing what its first read saw | Each step runs at read committed, so the service sees a colleague's receipt once it has the loan's lock | The step reads the loan and the policies before the service locks it | Locking in every action |
 | LN8 | A receipt can take back a suggested credit decision before the step is saved | The step locks open decisions first, then the loan, as everyone else does | Two people could otherwise wait for each other | Changing the shared receipt service |
 
