@@ -253,7 +253,7 @@ flowchart LR
 
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
-| H19 | Page guide everywhere | Every compliance page | Click "How this page works" | Popup: purpose, what to do, example, words | SH: Every page has a guide | on_screen_help |
+| H19 | Page guide everywhere (removed 2026-12-28: Key concepts replaces the page guides) | Every compliance page | Click "How this page works" | Popup: purpose, what to do, example, words | SH: Every page has a guide | on_screen_help |
 | H20 | Tooltips everywhere | Every compliance page | Check headers, cards and labels | Each has a tooltip | SH: Every column is explained | on_screen_help |
 | H21 | Meanings popup | A list with results | Click "What do these mean?" | Each result: meaning and what to do | SH: Results are explained | on_screen_help |
 | H22 | Before-you-click popup | Monitoring is on | Turn monitoring off | Says what stops and what is kept; Cancel changes nothing | SH: Actions say what happens | on_screen_help |
@@ -262,9 +262,9 @@ flowchart LR
 
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
-| E46 | Guide from a hub tab | Duties tab in the hub | Open its guide | The Duties guide opens | SH: Every page has a guide | on_screen_help |
-| E47 | Guide on the fund page | Fund page, Compliance tab | Open the guide | The Fund guide opens | SH: Every page has a guide | on_screen_help |
-| E48 | Viewer's guide | Can't edit | Open the guide | Says who can make changes | SH: Guide fits the role | on_screen_help |
+| E46 | Guide from a hub tab (removed 2026-12-28: Key concepts replaces the page guides) | Duties tab in the hub | Open its guide | The Duties guide opens | SH: Every page has a guide | on_screen_help |
+| E47 | Guide on the fund page (removed 2026-12-28: Key concepts replaces the page guides) | Fund page, Compliance tab | Open the guide | The Fund guide opens | SH: Every page has a guide | on_screen_help |
+| E48 | Viewer's guide (removed 2026-12-28: Key concepts replaces the page guides) | Can't edit | Open the guide | Says who can make changes | SH: Guide fits the role | on_screen_help |
 | E49 | Phone width | 390 px screen | Open a guide | Fits; tooltips open on tap | SH: Every page has a guide | on_screen_help |
 | E50 | Keyboard | No mouse | Tab to a tooltip and a popup | Both open; focus returns on close | SH: Help works by keyboard | on_screen_help |
 

@@ -1,0 +1,30 @@
+<%# Key concepts, slide 1: fund and borrower, the loan between them, and what the loan adds to the fund's investments %>
+<div class="key-concepts__ends">
+  <%= kc_card(:loans, :fund, "building-bank", :blue) %>
+  <div class="text-center d-flex flex-column gap-2">
+    <% draw, receipt = kc_item(:loans, :draw), kc_item(:loans, :receipt) %>
+    <div data-concept="draw"><strong class="text-primary"><%= draw[:title] %></strong> <%= draw[:desc] %> <i class="ti ti-arrow-right text-primary"></i><%= kc_tip(draw[:tip]) %></div>
+    <div data-concept="receipt"><i class="ti ti-arrow-left text-primary"></i> <strong class="text-primary"><%= receipt[:title] %></strong> <%= receipt[:desc] %><%= kc_tip(receipt[:tip]) %></div>
+  </div>
+  <%= kc_card(:loans, :borrower, "building", :purple) %>
+</div>
+<%= kc_down(:loans, :kept_on) %>
+<div class="border rounded p-3 bg-body-tertiary">
+  <div class="fw-semibold mb-2"><i class="ti ti-file-dollar"></i> <%= kc_words(:loans, :the_loan) %></div>
+  <div class="key-concepts__grid key-concepts__grid--2">
+    <%= kc_card(:loans, :terms, "file-text", :blue) %>
+    <%= kc_card(:loans, :dues, "calendar", :blue) %>
+    <%= kc_card(:loans, :covenants, "shield-check", :amber) %>
+    <%= kc_card(:loans, :status, "heartbeat", :green) %>
+  </div>
+</div>
+<%= kc_down(:loans, :updates_fund) %>
+<div class="border rounded p-3 bg-body-tertiary">
+  <div class="fw-semibold mb-2"><i class="ti ti-briefcase"></i> <%= kc_words(:loans, :investments) %></div>
+  <div class="key-concepts__grid key-concepts__grid--3">
+    <% %i[purchase income sale].each do |key| %>
+      <% entry = kc_item(:loans, key) %>
+      <div class="border rounded p-2 text-center bg-body" data-concept="<%= key %>"><%= entry[:from] %> <i class="ti ti-arrow-right text-primary"></i> <strong><%= entry[:title] %></strong><%= kc_tip(entry[:tip]) %></div>
+    <% end %>
+  </div>
+</div>

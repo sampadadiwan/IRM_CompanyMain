@@ -400,7 +400,7 @@ Feature: Compliance — tenant isolation and maker–checker
   @security @rack_test
   Scenario: X16 Investor asks for help
     Given I am signed in to compliance as "Lata"
-    When I request the compliance help page "home"
+    When I request the compliance help page "results"
     Then the compliance request is denied
 
   # X18 — Error case: Sana works at the firm without Compliance: no lookup is offered, so none can be called

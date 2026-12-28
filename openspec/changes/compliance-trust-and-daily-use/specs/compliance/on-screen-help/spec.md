@@ -5,16 +5,12 @@ Explains every compliance screen on the screen itself, so that a person with no 
 
 ## ADDED Requirements
 
-### Requirement: Page guides
-Every compliance page, hub section and the fund page's Compliance tab SHALL offer "How this page works", which opens a popup saying what the page is for, what to do there, an example and what its words mean. It SHALL never open by itself, and SHALL fit a phone.
+### Requirement: Key concepts
+Compliance home and the fund page's Compliance tab SHALL offer "Key concepts", which opens a popup of three slides showing how packs, checks, results and breaches fit together, with the detail of each idea behind its information icon. It SHALL never open by itself, and SHALL fit a phone. Pages SHALL NOT have a guide button of their own (it was "How this page works" until 2026-12-28, removed as not useful).
 
-#### Scenario: Every page has a guide
-- **WHEN** a user presses "How this page works" on any compliance page
-- **THEN** that page's guide opens; an unknown page name is not found
-
-#### Scenario: Guide fits the role
-- **WHEN** a viewer opens a guide
-- **THEN** it says who can make changes
+#### Scenario: Key concepts from a fund with no pack
+- **WHEN** a user presses "Key concepts" on the Compliance tab of a fund
+- **THEN** the first of three slides opens, and "Got it" on the last one closes the popup
 
 ### Requirement: Terms and results explained
 Every column heading, card and field label on a compliance page SHALL have a tooltip. Lists with results or statuses SHALL offer a popup giving each one's meaning and what to do.

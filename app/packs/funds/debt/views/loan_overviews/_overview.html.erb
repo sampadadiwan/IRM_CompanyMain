@@ -1,11 +1,14 @@
 <% f = @figures %>
 <% money = ->(cents) { loan_money(cents, @fund.currency) } %>
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
-  <h1 class="h3 mb-0 text-gray-800">Loans<%= loan_tip("Everything this fund has lent: what needs you today, who has paid, and which loans are late") %></h1>
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-2 mb-sm-0">
+    <h1 class="h3 mb-0 text-gray-800">Loans<%= loan_tip("Everything this fund has lent: what needs you today, who has paid, and which loans are late") %></h1>
+    <%= key_concepts_button(:loans) %>
+  </div>
   <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
     <%# Inside the fund page the header's guide icon opens the fund's guide, not this one %>
-    <% if params[:embedded].present? %><%= loan_guide_link("the-screens", "User guide", class: "btn btn-link btn-sm text-muted", id: "loans_guide") %><% end %>
-    <% if f.as_of %><span class="text-muted" id="loans_as_of">Balances as of <%= l(f.as_of) %><%= loan_tip("Principal and accrued interest are worked out every morning, and again whenever a loan changes") %></span><% end %>
+    <% if params[:embedded].present? %><%= loan_guide_link("the-screens", "User guide", class: "btn btn-link btn-sm text-muted mt-0", id: "loans_guide") %><% end %>
+    <% if f.as_of %><%# mt-0: the theme gives .text-muted a top margin, which pushed this below the buttons beside it %><span class="text-muted mt-0" id="loans_as_of">Balances as of <%= l(f.as_of) %><%= loan_tip("Principal and accrued interest are worked out every morning, and again whenever a loan changes") %></span><% end %>
     <%# phase9-agents.md H-GE: reading is enough %>
     <% if (review = LoanReviewAgent.latest(@fund)) %><%= link_to loan_agent_report_path(review), class: "btn btn-outline-primary d-inline-flex align-items-center gap-1", id: "latest_review" do %><i class="ti ti-report"></i> Review of <%= l(review.run_at.to_date) %><% end %><% end %>
     <% if loan_editor? %>

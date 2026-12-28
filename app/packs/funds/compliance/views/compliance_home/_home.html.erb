@@ -3,7 +3,7 @@
 <%# R175: the standard grid filter over the funds (Fund's own ransack allowlist), opened by the Filter button %>
 <%= render "/layouts/filter", associations: [], url: compliance_home_path, hidden_fields: { tab: ComplianceHub.pane_id(:home) },
            form_html: { data: { turbo_frame: "_top" } } %>
-<%= render layout: "compliance_shared/header", locals: { intro: :home, title: "Compliance", icon: :compliance, no_section_bar: true } do %>
+<%= render layout: "compliance_shared/header", locals: { intro: :home, title: "Compliance", icon: :compliance, no_section_bar: true, key_concepts: true } do %>
   <%= cmp_meanings_button("results") %>
   <%= link_to compliance_home_path(filter: true, q: params[:q]&.to_unsafe_h.presence, tab: ComplianceHub.pane_id(:home)),
               class: "btn btn-outline-primary d-inline-flex align-items-center", id: "funds_filter_btn",

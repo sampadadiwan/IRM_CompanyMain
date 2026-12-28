@@ -5,7 +5,7 @@
 module ComplianceGuidanceHelper
   GUIDE = "compliance_monitoring_user_guide".freeze
 
-  # Which section bar pill is active (H89). The page's guide is ComplianceHelp::PAGES
+  # Which section bar pill is active (H89)
   PAGE_SECTIONS = {
     "compliance_home" => :home, "fund_compliance_packs" => :home, "compliance_results" => :register, "compliance_register_items" => :register,
     "compliance_requests" => :approvals, "compliance_duties" => :duties, "document_facts" => :facts, "compliance_packs" => :packs,
@@ -36,12 +36,6 @@ module ComplianceGuidanceHelper
     cmp_tip(t("compliance.glossary.#{key}"))
   end
 
-  # H19, E46, E47: "How this page works", beside every page title. Opens the page's guide in the remote modal
-  def cmp_guide_button(page = nil)
-    page ||= ComplianceHelp.page_for(controller_name, action_name)
-    cmp_help_link(page, t("compliance.help.button"), id: "guide_btn_#{page}") if page
-  end
-
   # H21: "What do these mean?" beside a list with results or statuses (list: one of ComplianceHelp::MEANINGS)
   def cmp_meanings_button(list)
     cmp_help_link(list, t("compliance.help.meanings_button"), id: "meanings_btn_#{list}")
@@ -61,14 +55,6 @@ module ComplianceGuidanceHelper
   def cmp_confirm(key, http_method:, **vars)
     words = ComplianceHelp.confirm(key, **vars)
     { action: "click->confirm#popup", title: words.title, method: http_method, msg: action_summary(words.cards, action: words.button) }
-  end
-
-  # E48: who can make changes, for someone who can only read
-  def cmp_editor_names
-    editors = User.where(entity_id: current_user.entity_id, active: true).includes(:roles, :entity).order(:id).select { |u| ComplianceAccess.editor?(u) }
-    names = editors.first(5).map(&:full_name)
-    names << "#{editors.size - 5} more" if editors.size > 5
-    names.to_sentence.presence || "nobody yet"
   end
 
   def cmp_help_link(page, label, id:)

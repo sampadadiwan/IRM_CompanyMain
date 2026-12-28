@@ -25,18 +25,15 @@ class ComplianceHomeController < ApplicationController
     compliance_crumbs
   end
 
-  # ⑧ A page guide, or what each result or status means, for the remote modal. The name is only looked up in
-  # ComplianceHelp's fixed lists (X15: unknown → 404). CapHive's own staff read the Customer setup guide from their page
+  # ⑧ What each result or status means, for the remote modal. The name is only looked up in ComplianceHelp's fixed list
+  # (X15: unknown → 404)
   def help
+    authorize :compliance_home, :index?
     page = params[:page].to_s
-    page == "onboarding" ? authorize(:compliance_onboarding, :index?) : authorize(:compliance_home, :index?)
-    if (guide = ComplianceHelp.guide(page))
-      render partial: "compliance_shared/page_guide", locals: { guide: }
-    elsif (meanings = ComplianceHelp.meanings(page))
-      render partial: "compliance_shared/meanings", locals: { list: page, meanings: }
-    else
-      head :not_found
-    end
+    meanings = ComplianceHelp.meanings(page)
+    return head(:not_found) unless meanings
+
+    render partial: "compliance_shared/meanings", locals: { list: page, meanings: }
   end
 
   # ⑩ The Getting started frame on its own (refreshes in place; X90: viewers of the firm only)

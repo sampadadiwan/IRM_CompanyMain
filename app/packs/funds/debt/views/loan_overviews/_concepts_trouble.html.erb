@@ -1,0 +1,12 @@
+<%# Key concepts, slide 3: the statuses of a loan, the ways out of Default, what suggests a change and who makes it %>
+<%= kc_chain(kc_step(:loans, :performing, "circle-check", :green), kc_step(:loans, :watch, "eye", :blue), kc_step(:loans, :default, "alert-octagon", :red)) %>
+<%= kc_down(:loans, :ways_out) %>
+<div class="key-concepts__grid key-concepts__grid--3">
+  <%= kc_card(:loans, :performing_again, "arrow-back-up", :green) %>
+  <%= kc_card(:loans, :restructure, "refresh", :amber) %>
+  <%= kc_card(:loans, :write_off, "trash", :red) %>
+</div>
+<div class="key-concepts__grid key-concepts__grid--2 mt-3">
+  <%= kc_card(:loans, :flag, "bell", :blue) %>
+  <%= kc_card(:loans, :decides, "user-check", :purple) %>
+</div>

@@ -69,11 +69,11 @@ flowchart TB
 
 Every compliance page has the same **section bar** (Home · Register · Approvals · Duties · Facts to confirm · Packs · Setup, with counts; **Approvals** shows only to people who can ask for a change or approve one), an **i** beside the title that says what the page is for, and a **What's next** box with up to three things you can do now. The sections below match those pages.
 
-Help on every page:
+Help on the screens:
 
 | Help | What it gives you |
 |---|---|
-| **How this page works**, beside the title | What the page is for, what to do, an example and the words used. Its **Open the user guide** link opens the matching section here |
+| **Key concepts**, on Compliance home and on a fund's **Compliance** tab | Three slides on how packs, checks, results and breaches fit together. Rest the mouse on an **ⓘ** for more |
 | **What do these mean?**, above a list | Each result or status, what it means and what to do |
 | The **i** beside a heading, card or field | One sentence about it. On a phone, tap it |
 | The popup before a button acts | What will happen, and what will not. **Cancel** changes nothing |
@@ -224,6 +224,9 @@ The compliance grids have no bulk actions. Use **Filter** and search to narrow a
 
 **Where do I find Compliance?**
 Open the Company menu (house icon, top right) and choose [**Compliance**](/compliance). Each fund also shows a **Compliance** tab on its own page with that fund's results, one tab per pack.
+
+**Is there a quick introduction to compliance for someone new?**
+Yes. Click **Key concepts** on [**Compliance**](/compliance) home, or at the top of a fund's **Compliance** tab. Three slides show how packs, checks and results fit together, how a rule becomes a result, and what happens to a breach. Each idea has an **ⓘ** with more detail. It opens only when you click it.
 
 **Why don't I see Compliance in the Company menu?**
 Your user needs the **Compliance** permission and your firm must have Compliance switched on. Investors and investor advisors never see Compliance, and a user who is currently acting in their investor role is refused until they switch back to their staff role.

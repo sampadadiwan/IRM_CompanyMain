@@ -1,0 +1,13 @@
+<%# Key concepts, slide 3: a breach from the night it opens to the day it is fixed or accepted, and the work that is done by people %>
+<%= kc_chain(kc_step(:compliance, :open, "flag", :red), kc_step(:compliance, :progress, "user", :blue)) %>
+<%= kc_down(:compliance, :two_ways) %>
+<div class="key-concepts__grid key-concepts__grid--2">
+  <%= kc_card(:compliance, :fix, "tool", :green, badge: "success") %>
+  <%= kc_card(:compliance, :explain, "message", :amber, badge: "warning") %>
+</div>
+<h6 class="mt-3"><%= kc_words(:compliance, :people) %></h6>
+<div class="key-concepts__grid key-concepts__grid--3">
+  <%= kc_card(:compliance, :do_duties, "clipboard-check", :purple) %>
+  <%= kc_card(:compliance, :do_facts, "file-search", :amber) %>
+  <%= kc_card(:compliance, :do_approvals, "user-check", :blue) %>
+</div>

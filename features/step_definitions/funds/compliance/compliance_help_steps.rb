@@ -1,6 +1,6 @@
 # Help on every compliance screen — openspec/changes/compliance-trust-and-daily-use/business-rules.md (group 7)
 module ComplianceHelpWorld
-  # Every compliance page with the guide it must open: [path, guide, what to press before looking]
+  # Every compliance page with a short name for it: [path, name]
   def cmp_every_page
     fund = cmp_fund("Horizon Growth Fund I")
     item = cmp_item("Single-investee concentration")
@@ -51,21 +51,19 @@ Given('one of everything in compliance') do
                                                          "divided_by" => { "measure" => cmp_fa_draft.measures.first["key"] } })
 end
 
-Then('every compliance page opens its own guide') do
-  parts = ["What this page is for", "What to do here", "Example", "Words used here"]
-  cmp_every_page.each do |path, guide|
+Then('no compliance page has a {string} button') do |label|
+  cmp_every_page.each do |path, name|
     visit path
-    find("#guide_btn_#{guide}").click
-    within("#page_guide_#{guide}") do
-      parts.each { |part| expect(page).to have_text(part) }
-    end
+    expect(page).to have_css("#key_concepts_btn_compliance") if name == "fund" # its tab loads later
+    cmp_settled
+    expect(page).to have_no_link(label)
   end
 end
 
 Then('every heading, card and field label on every compliance page has a tooltip') do
   bare = cmp_every_page.filter_map do |path, guide|
     visit path
-    expect(page).to have_css("#guide_btn_#{guide}")
+    expect(page).to have_css("#key_concepts_btn_compliance") if guide == "fund" # its tab loads later
     cmp_settled
     found = cmp_unexplained
     "#{guide} (#{path}): #{found.uniq.join('; ')}" if found.any?
@@ -75,14 +73,6 @@ end
 
 When('I press the link {string}') do |label|
   click_link label
-end
-
-When('I press the guide button of {string}') do |guide|
-  find("#guide_btn_#{guide}").click
-end
-
-Then('the guide {string} is open') do |name|
-  expect(page).to have_css("#pageGuideModal_label", text: "How this page works: #{name}")
 end
 
 Then('the popup explains {string}') do |labels|
@@ -144,12 +134,8 @@ When('I open the Compliance tab of the fund page of {string}') do |fund_name|
   visit fund_path(cmp_fund(fund_name), tab: "compliance-tab")
 end
 
-Then('the guide names {string} as someone who can make changes') do |name|
-  expect(find_by_id("guide_read_only")).to have_text("Changes are made by").and have_text(name)
-end
-
-Then('the guide fits the screen') do
-  expect(page).to have_css("#pageGuideModal_label")
+Then('the help popup fits the screen') do
+  expect(page).to have_css("#meaningsModal_label")
   # The popup has stopped moving before it is measured
   expect(page).to have_css("#remote_modal .modal.show")
   box = page.evaluate_script("(() => { const r = document.querySelector('#remote_modal .modal-content').getBoundingClientRect(); return { left: r.left, right: r.right, screen: window.innerWidth } })()")
@@ -157,7 +143,7 @@ Then('the guide fits the screen') do
   expect(box["right"]).to be <= box["screen"]
 end
 
-When('I close the guide') do
+When('I close the help popup') do
   within("#remote_modal .modal-footer") { click_button "Close" }
   expect(page).to have_no_css("#remote_modal .modal.show")
 end
@@ -177,8 +163,8 @@ Then('the tooltip says {string}') do |text|
   expect(page).to have_css(".tooltip.show", text:)
 end
 
-When('I open the guide of {string} with the Enter key') do |guide|
-  find("#guide_btn_#{guide}").send_keys(:enter)
+When('I open the meanings of {string} with the Enter key') do |list|
+  find("#meanings_btn_#{list}").send_keys(:enter)
 end
 
 When('I press the Escape key') do
@@ -186,9 +172,9 @@ When('I press the Escape key') do
   find("#remote_modal .modal").send_keys(:escape)
 end
 
-Then('the focus is back on the guide button of {string}') do |guide|
+Then('the focus is back on the meanings button of {string}') do |list|
   expect(page).to have_no_css("#remote_modal .modal.show")
-  expect(page).to have_css("#guide_btn_#{guide}:focus")
+  expect(page).to have_css("#meanings_btn_#{list}:focus")
 end
 
 Then('the help page {string} is not found') do |name|
