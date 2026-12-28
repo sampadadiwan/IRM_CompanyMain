@@ -29,7 +29,7 @@ class DealPipelineDetails
   # @param row [DealInvestor]
   # @return [Hash]
   def for(row)
-    money(row).merge(steps_of(row), tasks_of(row), documents_on_file: documents[row.id], decline_reason: decline_reason(row))
+    money(row).merge(steps_of(row), tasks_of(row), documents_on_file: documents[row.id], **firms_own_words(row))
   end
 
   # Stuck is for somebody still being worked on: never an investor who declined or has finished
@@ -136,10 +136,12 @@ class DealPipelineDetails
 
   # ---- Declined --------------------------------------------------------------------------------------------------------------------------
 
-  # The reason picked from the deal's list. The comment beside it is never returned
-  def decline_reason(row)
-    return unless row.declined? && Pundit.policy(@user, row).crm?
+  # What the firm keeps for itself about an investor: its tags, and why the investor declined with the comment typed beside the reason (the owner
+  # allowed the comment and the tags on 28 December 2026). Only for the deal firm's own staff, as on the investor's page
+  def firms_own_words(row)
+    return {} unless Pundit.policy(@user, row).crm?
 
-    row.decline_reason.presence || NOT_RECORDED
+    declined = { decline_reason: row.decline_reason.presence || NOT_RECORDED, decline_comment: row.decline_comment.presence } if row.declined?
+    { tags: row.tags.presence, **declined.to_h }
   end
 end

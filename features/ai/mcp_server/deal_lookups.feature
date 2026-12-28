@@ -44,11 +44,11 @@ Feature: Deal lookups
     And the tool result names '"days_late":23'
     And the tool result does not name "Vridhi"
 
-  Scenario: The decline reason is returned, never the comment
+  Scenario: The decline reason is returned with the comment beside it
     Given "Vridhi" declined the deal "Monsoon" for "Valuation too high", adding "Would look again at a fifth lower"
     When the MCP client asks "list_deal_pipeline" about the deal "Monsoon" with '{"who": "declined"}'
     Then the tool result names '"decline_reason":"Valuation too high"'
-    And the tool result does not name "a fifth lower"
+    And the tool result names "a fifth lower"
 
   # The same people Bulk Nudge would write to, without an email address
   Scenario: Who can see the deal, and whom a nudge would reach

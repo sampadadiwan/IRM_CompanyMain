@@ -36,7 +36,7 @@ tools:
     summary: >-
       Use it for who has access at our investors and who hears from us: "whose access is waiting", "which investors can't log in", "why can't
       Priya log in", "how many have ever signed in", "who is our main contact at", "if we email Fund I, who gets it", "are our emails reaching
-      investors", "who got the Call 3 notice", "what can Bharat see", "who can open the data room", "who on our team can approve access".
+      investors", "who got the Call 3 notice", "what can Bharat see", "who can open the data room", "who on our team can approve access", "who can approve a capital call", "does the team use two-factor sign-in".
       Which advisor brought in whom is advisor_onboarding.
     params:
       view:
@@ -45,7 +45,7 @@ tools:
         description: >-
           people (the default) - a row for each person at an investor. gets_email - what stops every email, then who gets one, who is missed
           and why; also sandbox and WhatsApp. notices - who was told about one call or distribution. can_see - the funds, folders and papers
-          shared, and who can open them. our_team - our own staff, who has signed in and who may approve access.
+          shared, and who can open them. our_team - our own staff, who has signed in, who may approve access, who holds the Approver role and who uses two-factor sign-in.
       fund_id:
         type: integer
         description: Only investors with a commitment in this fund. Find the id with list_funds.
@@ -113,4 +113,8 @@ tools:
       papers: How many papers are in the folder. 0 means it is empty.
       in_the_fund_but_fund_not_shared: Investors with a commitment in a fund that was not shared with them.
       may_approve_access: For our_team. yes, no, or only for investors shared with them.
+      holds_approver_role: >-
+        For our_team. The only people who can approve calls, distributions, compliance requests and the like, each where they may also edit the
+        record. Being a company admin is not enough. A company admin gives the role by editing the user under User / Company Employees.
+      uses_two_factor: For our_team. Who is asked for it when signing in. Each person switches it on for themselves, in My Profile, unless their role requires it.
       limited: True when the list is cut. rows_matching says how many there are.

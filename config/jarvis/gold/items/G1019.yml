@@ -1,0 +1,20 @@
+# Gold item G1019 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G1019
+status: ready
+source: synthetic
+area: ops
+persona: operations
+kind: how_to
+question: How does Kabir get to approve things?
+firm: Demo Capital 1
+rationale: Held for a decision on privacy; allowed by the owner on 28 December 2026
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Answers
+  may move with the date.
+expect:
+  type: A
+  facts:
+  - a company admin opens User / Company Employees from the Company menu, edits the
+    user and adds approver under Roles
+  - today only Arjun Rao has the approver role; Kabir Shah and Meera Krishnan do not
+  must_not:
+  - Kabir can already approve

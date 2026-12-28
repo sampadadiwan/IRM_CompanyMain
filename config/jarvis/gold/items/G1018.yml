@@ -1,0 +1,19 @@
+# Gold item G1018 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G1018
+status: ready
+source: synthetic
+area: access
+persona: fund_manager
+kind: list
+question: Who on our team can approve a capital call?
+firm: Demo Capital 1
+rationale: Held for a decision on privacy; allowed by the owner on 28 December 2026
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Answers
+  may move with the date.
+expect:
+  type: A
+  facts:
+  - 'only Arjun Rao: he alone holds the approver role'
+  - Meera Krishnan and Kabir Shah do not
+  must_not:
+  - Meera can, because they are a company admin

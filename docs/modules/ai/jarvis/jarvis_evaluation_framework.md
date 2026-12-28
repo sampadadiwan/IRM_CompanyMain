@@ -84,7 +84,7 @@ Both lists start small and grow. An area is opened when somebody writes its firs
 | `how_to` | "How do I…" | Gold set |
 | `general` | The firm as a whole: how many funds, how big, how old, side by side, what is not on record | G909 to G921 |
 
-On 28 December 2026 the owner approved 353 more questions, G663 to G1015, written by Fable across 19 areas. 13 were dropped and 5 are held for a decision on privacy.
+On 28 December 2026 the owner approved 358 more questions, G663 to G1020, written by Fable across 19 areas. 13 were dropped.
 
 **Trap questions are not an area.** Every area has its own, because each has its own missing data and its own easy mistakes.
 

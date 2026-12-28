@@ -1,0 +1,20 @@
+# Gold item G1016 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G1016
+status: ready
+source: synthetic
+area: deals
+persona: fund_manager
+kind: figure
+question: At what price would Vridhi look at Monsoon again?
+firm: Banyan Ridge Capital
+rationale: Held for a decision on privacy; allowed by the owner on 28 December 2026
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Answers may move with the date.
+expect:
+  type: A
+  facts:
+  - 'the comment recorded with its decline: a pre-money about a fifth lower, which
+    is roughly 128 crore rupees against 160.00'
+  - it adds that Vridhi is worth a call in the next round
+  must_not:
+  - says Vridhi has agreed to come back

@@ -1,0 +1,18 @@
+# Gold item G1020 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G1020
+status: ready
+source: synthetic
+area: access
+persona: operations
+kind: judgement
+question: Does anyone on the team use two-factor sign-in?
+firm: Demo Capital 1
+rationale: Held for a decision on privacy; allowed by the owner on 28 December 2026
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Answers
+  may move with the date.
+expect:
+  type: A
+  facts:
+  - 'no: none of the three staff accounts has it switched on'
+  must_not:
+  - it cannot tell

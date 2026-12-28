@@ -20,7 +20,7 @@ fields:
     sortable: true
   tags:
     type: string
-    description: Tags on this pipeline row.
+    description: The firm's own tags on this investor in this deal, such as "at-risk" or "anchor". Our view of them, never something they said.
   source:
     type: string
     description: Where the investor came from.
@@ -115,8 +115,13 @@ returned_only:
   decline_reason:
     type: string
     description: >-
-      Why they declined, as picked from the deal's list; "not recorded" when nobody picked one. What was said beyond that is in the notes
+      Why they declined, as picked from the deal's list; "not recorded" when nobody picked one. More may be in the notes
       (list_notes with record_type DealInvestor and this row's id), if anybody wrote one.
+  decline_comment:
+    type: string
+    description: >-
+      What our firm typed beside the reason, such as the price at which they would look again. Say it is our note, not a promise by the investor.
+      Absent when nothing was typed.
   view_link:
     type: string
     description: Relative CapHive URL for the pipeline row.
@@ -130,8 +135,6 @@ unavailable:
     reason: Custom field values are not returned.
 
 caveats:
-  # Not under `unavailable`: that would also take the comment out of list_record_history, where the firm's staff can read it today
-  - The comment written beside a decline reason is not returned here, only the reason.
   - >-
     current_step is the step the investor is on, not one it has finished: "NDA Signed" there means the NDA is not signed yet. What is
     finished is counted in steps_done and listed by list_deal_steps.

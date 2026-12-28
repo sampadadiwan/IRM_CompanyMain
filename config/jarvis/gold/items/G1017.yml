@@ -1,0 +1,19 @@
+# Gold item G1017 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G1017
+status: ready
+source: synthetic
+area: deals
+persona: fund_manager
+kind: list
+question: Which Monsoon investors have we tagged as at risk?
+firm: Banyan Ridge Capital
+rationale: Held for a decision on privacy; allowed by the owner on 28 December 2026
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Answers may move with the date.
+expect:
+  type: A
+  facts:
+  - Ganga Endowment Fund
+  - Bharat is tagged anchor, Iyer fast-mover and Vridhi revisit
+  must_not:
+  - the tag given as something the investor said
