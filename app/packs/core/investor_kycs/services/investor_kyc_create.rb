@@ -29,7 +29,7 @@ class InvestorKycCreate < InvestorKycAction
     ft = investor_kyc.form_type || investor_kyc.entity&.form_types&.where(name: type_name)&.last
     return true if ft.blank?
 
-    missing = ft.form_custom_fields.where(field_type: "File", required: true, internal: [false, nil]).reject do |fcf|
+    missing = ft.form_custom_fields.where(field_type: "File", required: true, internal: [false, nil], read_only: [false, nil]).reject do |fcf|
       document_name = fcf.label.presence || fcf.name.humanize
       investor_kyc.documents.any? { |d| d.name == document_name }
     end

@@ -1,6 +1,6 @@
 <%# Renders each custom field for a form type, with optional extraction indicator badges.
     Locals: model, form, required, struct, fields, extraction_results (optional Array<Hash>) %>
-<%# Internal fields are for the fund's own team: not shown to an investor, signed in or on the KYC email link %>
+<%# For an investor, signed in or on the KYC email link: Internal fields are not shown, Read only ones are locked %>
 <%# Only the KYC link: a KPI report's signed link also carries signed_id, and its reader need not be an investor %>
 <% investor_viewing = current_user&.curr_role_investor? || (params[:signed_id].present? && model.is_a?(InvestorKyc)) %>
 <div data-controller="form-custom-fields">
@@ -14,8 +14,9 @@
             <% field.required = required if required == false %>
             <%# Still rendered (CSS hides it), so the stored value is posted and kept %>
             <% field.hidden_from_viewer = investor_viewing && field.internal %>
-            <%# Required asks the team only: the browser must not block an investor on a field they can't see %>
-            <% field.required = false if field.hidden_from_viewer %>
+            <% field.locked_for_viewer = investor_viewing && field.read_only %>
+            <%# Required asks the team only: the browser must not block an investor on a field they can't fill %>
+            <% field.required = false if field.hidden_from_viewer || field.locked_for_viewer %>
             <% if field.show_to_user(current_user) %>
               <%= render "form_custom_fields/#{field.field_type.underscore}", model:,
                           field: field, f: builder, struct: struct, mandatory: %>

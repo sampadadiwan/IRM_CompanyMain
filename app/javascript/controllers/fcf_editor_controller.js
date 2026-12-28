@@ -506,15 +506,15 @@ export default class extends Controller {
     this.renderList()
   }
 
-  // Required cannot be on with Read only or Hidden (FormCustomField#read_only_and_required and friends):
+  // Required cannot be on with Hidden (FormCustomField#hidden_and_required):
   // turning one on turns the conflicting one(s) off
   flagChanged(event) {
     const pane = this.paneOf(event.target)
     const flag = event.target.dataset.fcfFlag
     const note = this.input(pane, "[data-fcf-flag-note]")
     note.classList.add("d-none")
-    if (!event.target.checked || !["required", "read_only", "hidden"].includes(flag)) return
-    const others = flag === "required" ? ["read_only", "hidden"] : ["required"]
+    if (!event.target.checked || !["required", "hidden"].includes(flag)) return
+    const others = flag === "required" ? ["hidden"] : ["required"]
     others.forEach((o) => {
       const other = this.input(pane, `input[type=checkbox][data-fcf-flag='${o}']`)
       if (other?.checked) {
@@ -809,7 +809,7 @@ export default class extends Controller {
     if (!box) return
     const f = this.fieldOf(pane)
     const label = `<label class="form-label">${esc(f.label || "New field")}${f.required ? ' <span class="text-danger">*</span>' : ""}</label>`
-    const disabled = f.readOnly ? "disabled" : ""
+    const disabled = "" // the preview is the team's form, where a Read only field can be edited
     const choices = pane.fcfChoices || []
     const blankFirst = this.input(pane, "[data-fcf-blank-first]").checked
     let control
@@ -843,7 +843,7 @@ export default class extends Controller {
         control = `<input class="form-control" ${disabled}>`
     }
     const notes = [
-      f.readOnly ? "Read only: shown, but can't be changed." : null,
+      f.readOnly ? "Read only: investors see it but can't change it." : null,
       f.hidden ? "Hidden: not shown on the form, but its value is saved." : null,
       f.internal ? "Internal: investors don't see it on forms." : null,
       f.conditional ? "Appears only when its condition matches." : null,

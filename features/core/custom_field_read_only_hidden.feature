@@ -1,8 +1,8 @@
 @form_custom_fields @core
 Feature: Read only and Hidden custom fields on a record's form
-  Read only: the field is shown to everyone, but its input can't be changed, and saving the form keeps its value.
-  Choice inputs (select, check box) can't be made readonly in HTML, so they are disabled and the stored value is
-  posted from a hidden input instead (form_custom_fields/_locked_value).
+  Read only: the fund's team edits the field; an investor sees it but can't change it. Choice inputs (select, check
+  box) can't be made readonly in HTML, so they are disabled and the stored value is posted from a hidden input
+  instead (form_custom_fields/_locked_value).
   Hidden: the field is not shown on the form, but its input is still there, so its value is posted and kept.
   Internal: the same, but only when the person filling the form is an investor.
 
@@ -10,31 +10,21 @@ Feature: Read only and Hidden custom fields on a record's form
     Given Im logged in as a user "" for an entity "name=Fund1;entity_type=Investment Fund"
     Given the user has role "company_admin"
 
-  Scenario: A read only text field is shown, locked, and keeps its value on save
-    Given the entity has a persisted TextField FCF named "Ref Code" for "Investor"
-    And the "Ref Code" FCF is read only
-    And there is a test investor
-    And the test investor has custom field "ref_code" set to "ABC-1"
-    When I visit the investor edit page
-    Then custom field "ref_code" is shown but cannot be changed
-    When I submit the investor form
-    Then the investor's custom field "ref_code" is "ABC-1"
-
-  Scenario: A read only select is shown, disabled, and keeps its value on save
-    Given the entity has a persisted Select FCF named "Tier" for "Investor" with the choices "Gold,Silver"
+  Scenario: A read only field is edited by the fund team and locked for the investor
+    Given there is an existing investor "name=Investor 1" with "1" users
+    And the entity has a persisted TextField FCF named "Ref Code" for "IndividualKyc"
+    And the "Ref Code" FCF is read only and required
+    And the entity has a persisted Select FCF named "Tier" for "IndividualKyc" with the choices "Gold,Silver"
     And the "Tier" FCF is read only
-    And there is a test investor
-    And the test investor has custom field "tier" set to "Silver"
-    When I visit the investor edit page
-    Then custom field "tier" is shown but cannot be changed
-    When I submit the investor form
-    Then the investor's custom field "tier" is "Silver"
-
-  Scenario: A field that is not read only can still be changed
-    Given the entity has a persisted TextField FCF named "Ref Code" for "Investor"
-    And there is a test investor
-    When I visit the investor edit page
-    Then custom field "ref_code" can be changed
+    And there is an individual KYC with custom field "tier" set to "Silver"
+    When I visit that KYC's edit page
+    Then KYC custom field "ref_code" can be changed by me
+    And KYC custom field "tier" can be changed by me
+    Given I log out
+    When I log in as the investor user
+    And I visit that KYC's edit page
+    Then KYC custom field "ref_code" is locked for me
+    And KYC custom field "tier" is locked for me, keeping "Silver"
 
   Scenario: A hidden field is not shown, but its value is still posted and kept
     Given the entity has a persisted TextField FCF named "Source" for "Investor"

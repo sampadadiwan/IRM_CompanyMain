@@ -15,16 +15,7 @@ export default class extends Controller {
   toggleFlag(event) {
     const button = event.currentTarget
     const row = button.closest("[data-form-type-fields-row]")
-    const flag = button.dataset.flag
     const on = !button.classList.contains("on")
-    this.setFlag(row, button, on)
-    // Required and Read only cannot both be on (FormCustomField#read_only_and_required): one turns the other off
-    const other = { required: "read_only", read_only: "required" }[flag]
-    const otherButton = on && other && row.querySelector(`[data-flag='${other}']`)
-    if (otherButton) this.setFlag(row, otherButton, false)
-  }
-
-  setFlag(row, button, on) {
     button.classList.toggle("on", on)
     button.setAttribute("aria-pressed", on ? "true" : "false")
     row.dataset[this.flagKey(button.dataset.flag)] = on ? "true" : "false"

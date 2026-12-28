@@ -260,7 +260,7 @@ class InvestorKyc < ApplicationRecord
 
     # Values the fields' conditions are evaluated against (json_fields + kyc_type)
     condition_values = custom_field_condition_values
-    ft.form_custom_fields.where(field_type: "File", required: true, internal: [false, nil]).order(:id).filter_map do |fcf|
+    ft.form_custom_fields.where(field_type: "File", required: true, internal: [false, nil], read_only: [false, nil]).order(:id).filter_map do |fcf|
       # A conditional File field is required only when its condition is met (the form hides it otherwise)
       next unless custom_field_condition_met?(fcf, condition_values)
 
@@ -776,7 +776,7 @@ class InvestorKyc < ApplicationRecord
   def create_registry_custom_field(target, name, label, help_text:, filter: false, read_only: false)
     target.form_custom_fields.create(name:, label:, field_type: "TextField", help_text:,
                                      position: target.form_custom_fields.maximum(:position).to_i + 1,
-                                     filter_in_search: filter, read_only:, internal: read_only) # the lookup's fields are for the fund team
+                                     filter_in_search: filter, read_only:)
   end
 
   # kyc-registry-status-filters: the latest CKYC and KRA answers for this KYC's PAN, kept as four read-only custom
