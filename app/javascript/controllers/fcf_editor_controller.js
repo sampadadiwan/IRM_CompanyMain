@@ -260,7 +260,7 @@ export default class extends Controller {
       filter: this.input(pane, "input[type=checkbox][data-fcf-flag='filter']").checked,
       conditional: this.input(pane, "[data-fcf-condition-on]").value !== "",
       someUsers: this.userIds(pane).value.trim() !== "",
-      internal: pane.dataset.fcfInternal === "true",
+      internal: this.input(pane, "input[type=checkbox][data-fcf-flag='internal']")?.checked || false,
       clash: pane.dataset.fcfClash === "true",
       error: pane.dataset.fcfError === "true",
       isNew: pane.dataset.fcfPersisted !== "true",
@@ -506,7 +506,7 @@ export default class extends Controller {
     this.renderList()
   }
 
-  // Required cannot be on with Read only or Hidden (FormCustomField#read_only_and_required, #hidden_and_required):
+  // Required cannot be on with Read only or Hidden (FormCustomField#read_only_and_required and friends):
   // turning one on turns the conflicting one(s) off
   flagChanged(event) {
     const pane = this.paneOf(event.target)
@@ -845,6 +845,7 @@ export default class extends Controller {
     const notes = [
       f.readOnly ? "Read only: shown, but can't be changed." : null,
       f.hidden ? "Hidden: not shown on the form, but its value is saved." : null,
+      f.internal ? "Internal: investors don't see it on forms." : null,
       f.conditional ? "Appears only when its condition matches." : null,
       f.someUsers ? "Only the picked users see it." : null
     ].filter(Boolean).map((n) => `<div class="small text-muted mt-1"><i class="ti ti-info-circle me-1"></i>${n}</div>`).join("")

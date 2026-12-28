@@ -338,6 +338,9 @@ class FormCustomField < ApplicationRecord
     errors.add(:hidden, "Hidden fields cannot be required")
   end
 
+  # Set while a form is drawn for an investor (form_types/_custom_form_fields) on an Internal field
+  attr_accessor :hidden_from_viewer
+
   # Read only: shown to everyone, but the input can't be changed. Text-like inputs take `readonly` (still posted);
   # choice inputs (select, radio, check box) ignore `readonly`, so the partials disable them and post the stored value
   # in a hidden input instead (see form_custom_fields/_locked_value).
@@ -440,7 +443,7 @@ class FormCustomField < ApplicationRecord
     # Hidden: the input is still rendered (so its value is posted with the form), just never shown.
     # Read only fields are shown to everyone, locked (readonly_attrs / disabled_attrs) - they used to be hidden from
     # investors and editable by everyone else, which made "Read only" mean neither.
-    css_class += " hidden_form_field" if hidden
+    css_class += " hidden_form_field" if hidden || hidden_from_viewer
     if condition_on.present?
       css_class += " conditional #{form_type.name.underscore}_properties_#{condition_on} #{form_type.name.underscore}_#{condition_on}"
       css_class += " #{condition_state}"

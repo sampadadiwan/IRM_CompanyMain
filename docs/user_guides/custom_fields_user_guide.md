@@ -196,6 +196,7 @@ Click a field in the list to open its settings on the right. They are in four se
 | 3 · Rules | **Required** | The record can't be saved until the field is filled. |
 | | **Read only** | Shown on the form (to staff and investors alike), but nobody can change it; the saved value is kept when the form is saved. Turning it on turns *Required* off — a field can't be both. |
 | | **Hidden** | Not shown on the form at all, but its value is still saved with it — e.g. a value set by an import or default that the person filling the form shouldn't see. Turning it on turns *Required* off. |
+| | **Internal** | For your team only: investors don't see it on forms, including the KYC email link, but your team can still fill it in. *Required* on an Internal field applies to your team only. It still shows on the record's details page. |
 | | **Show in filter** | Adds the field as a filter on the record's list page. Not available for File, Header, Grid Columns or Calculation fields. |
 | | **More checks** | Validation rules that fit the type: length, pattern and format for text; range for numbers, money and dates; number of picks for multi-select; *Unique*; a custom error message. |
 | 4 · When it shows | **On … of the form** | Which page of a multi-step form the field is on — Step 1, 2, 3, or Steps 4–9 (extra, KYC only). "Step 3 (Default)" puts it on the last fixed page. Single-page forms ignore this. |
@@ -351,6 +352,7 @@ Buttons at the bottom of the page: **Edit** (the full editor, where you add fiel
 - **Required** fields must be filled before the form can be submitted — including when editing existing records created before the field was made required (unless the field is hidden by its condition).
 - **Read only** fields are shown but nobody can change them on the form: text, number, money and date boxes are locked, and drop-downs, check boxes and choice buttons are greyed out. Saving the form keeps the stored value.
 - **Hidden** fields are not shown on the form, but the value already stored in them is sent with the form and kept.
+- **Internal** fields are not shown to investors on a form. Your team sees and fills them as usual, and they still show on the record's details page. An Internal field can be Required: that asks your team for it, never the investor.
 - On a KYC, required custom fields hold back only the investor's **Submit KYC**. Your own team can save and verify with them blank.
 - A field can't be both required and read-only.
 
@@ -633,6 +635,9 @@ These types need at least one option under **Choices**. A **Money** field's **Cu
 
 **Why can't I tick both Required and Read only (or Hidden)?**
 A field that nobody can fill in on the form can't also be mandatory: the form could never be saved. So turning on **Read only** or **Hidden** turns **Required** off, and turning on **Required** turns them off. Use one or the other.
+
+**How do I keep a field from investors but still fill it in myself?**
+Turn on **Internal**. Investors don't see it on forms, and your team does. **Hidden** would take it off the form for your team too, and **Read only** shows it to everyone. Internal does not remove the value from the record's details page.
 
 **What is the difference between Read only and Hidden?**
 Both stop people changing the value on the form. **Read only** still shows the field and its value; **Hidden** doesn't show it at all. In both cases the stored value is kept when the form is saved, so values set by an import or by CapHive itself are not lost.

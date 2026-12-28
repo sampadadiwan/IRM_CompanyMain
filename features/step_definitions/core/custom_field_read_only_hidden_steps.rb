@@ -50,3 +50,37 @@ Then('the {string} FCF cannot be both hidden and required') do |name|
   expect(fcf).not_to be_valid
   expect(fcf.errors[:hidden]).to include("Hidden fields cannot be required")
 end
+
+Given('the {string} FCF is internal and required') do |name|
+  @form_type.form_custom_fields.find_by!(name: FormCustomField.to_name(name)).update!(internal: true, required: true)
+end
+
+Given('there is an individual KYC with custom field {string} set to {string}') do |field_name, value|
+  @kyc = FactoryBot.create(:investor_kyc, entity: @entity, investor: @entity.investors.first, form_type: @form_type, verified: false)
+  @kyc.update_column(:json_fields, (@kyc.json_fields || {}).merge(field_name => value))
+end
+
+When('I visit that KYC\'s edit page') do
+  visit(edit_investor_kyc_path(@kyc))
+end
+
+# The wizard shows one step at a time, so look for the hiding class rather than for visibility
+Then('KYC custom field {string} is on the form') do |field_name|
+  expect(page).to have_css("#individual_kyc_properties_#{field_name}", visible: :all)
+  expect(page).to have_no_css(".hidden_form_field #individual_kyc_properties_#{field_name}", visible: :all)
+end
+
+Then('KYC custom field {string} is hidden from me') do |field_name|
+  expect(page).to have_css(".hidden_form_field #individual_kyc_properties_#{field_name}", visible: :hidden)
+  # Required asks the team only: nothing for the investor's browser to block on
+  expect(page).to have_no_css("#individual_kyc_properties_#{field_name}[required]", visible: :all)
+end
+
+Then('a blank {string} is refused from the fund team but not from an investor') do |field_name|
+  record = Investor.new(entity: @entity, form_type: @form_type)
+  { "employee" => true, "investor" => false }.each do |role, refused|
+    Current.user = User.new(curr_role: role)
+    expect(record.required_fields_for.map(&:name).include?(field_name)).to be(refused)
+  end
+  Current.reset
+end
