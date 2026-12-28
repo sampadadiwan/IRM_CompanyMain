@@ -5,6 +5,10 @@ Given('the {string} FCF is read only') do |name|
   @form_type.form_custom_fields.find_by!(name: FormCustomField.to_name(name)).update!(read_only: true)
 end
 
+Given('the {string} FCF is read only and required') do |name|
+  @form_type.form_custom_fields.find_by!(name: FormCustomField.to_name(name)).update!(read_only: true, required: true)
+end
+
 Given('the {string} FCF is hidden') do |name|
   @form_type.form_custom_fields.find_by!(name: FormCustomField.to_name(name)).update!(hidden: true)
 end
@@ -21,16 +25,24 @@ Given('the test investor has custom field {string} set to {string}') do |field_n
   @investor.update_column(:json_fields, (@investor.json_fields || {}).merge(field_name => value))
 end
 
-# Shown, and locked: a text input is readonly (still posted), a choice input is disabled
-Then('custom field {string} is shown but cannot be changed') do |field_name|
-  input = find("#investor_properties_#{field_name}", visible: true)
-  expect(input[:readonly].present? || input.disabled?).to be(true)
-end
-
-Then('custom field {string} can be changed') do |field_name|
-  input = find("#investor_properties_#{field_name}", visible: true)
+# The wizard shows one step at a time, so these look at the input's attributes, not its visibility
+Then('KYC custom field {string} can be changed by me') do |field_name|
+  input = find("#individual_kyc_properties_#{field_name}", visible: :all)
   expect(input[:readonly]).to be_blank
   expect(input).not_to be_disabled
+end
+
+Then('KYC custom field {string} is locked for me') do |field_name|
+  input = find("#individual_kyc_properties_#{field_name}", visible: :all)
+  expect(input[:readonly].present? || input.disabled?).to be(true)
+  # Required asks the team only: nothing for the investor's browser to block on
+  expect(input[:required]).to be_blank
+end
+
+# A disabled select is not posted: the hidden input beside it carries the stored value
+Then('KYC custom field {string} is locked for me, keeping {string}') do |field_name, value|
+  expect(find("#individual_kyc_properties_#{field_name}", visible: :all)).to be_disabled
+  expect(page).to have_css("input[type=hidden][name$='[properties][#{field_name}]'][value='#{value}']", visible: :all)
 end
 
 # Not visible, but the input is in the form (so its value is posted)

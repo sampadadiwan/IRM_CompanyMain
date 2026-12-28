@@ -146,6 +146,12 @@ When('I turn on {string} in the form editor') do |flag|
 end
 
 # Waiting matchers: the switches change on a click's change event, so a one-off read can come too early
+Then('the form editor has both {string} and {string} on') do |first, second|
+  within(".fcf-pane.active") do
+    [first, second].each { |flag| expect(page).to have_css("input[type=checkbox][data-fcf-flag='#{flag}']:checked", visible: :all) }
+  end
+end
+
 Then('the form editor has {string} on and {string} off') do |on, off|
   within(".fcf-pane.active") do
     expect(page).to have_css("input[type=checkbox][data-fcf-flag='#{on}']:checked", visible: :all)

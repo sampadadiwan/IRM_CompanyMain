@@ -327,29 +327,24 @@ class FormCustomField < ApplicationRecord
     errors.add(:base, "Only text fields on a KYC form can be payout fields") unless payout_markable?
   end
 
-  validate :read_only_and_required, if: -> { read_only && required }
-  def read_only_and_required
-    errors.add(:read_only, "Read only fields cannot be required")
-  end
-
   # A hidden field is never seen, so the browser's required check would block the form on a field nobody can fill
   validate :hidden_and_required, if: -> { hidden && required }
   def hidden_and_required
     errors.add(:hidden, "Hidden fields cannot be required")
   end
 
-  # Set while a form is drawn for an investor (form_types/_custom_form_fields) on an Internal field
-  attr_accessor :hidden_from_viewer
+  # Set while a form is drawn for an investor (form_types/_custom_form_fields): an Internal field is not shown to
+  # them (hidden_from_viewer); a Read only one is shown but locked (locked_for_viewer). The fund's team edits both.
+  attr_accessor :hidden_from_viewer, :locked_for_viewer
 
-  # Read only: shown to everyone, but the input can't be changed. Text-like inputs take `readonly` (still posted);
-  # choice inputs (select, radio, check box) ignore `readonly`, so the partials disable them and post the stored value
-  # in a hidden input instead (see form_custom_fields/_locked_value).
+  # Text-like inputs take `readonly` (still posted); choice inputs (select, radio, check box) ignore `readonly`, so the
+  # partials disable them and post the stored value in a hidden input instead (see form_custom_fields/_locked_value).
   def readonly_attrs
-    read_only ? { readonly: true } : {}
+    locked_for_viewer ? { readonly: true } : {}
   end
 
   def disabled_attrs
-    read_only ? { disabled: true } : {}
+    locked_for_viewer ? { disabled: true } : {}
   end
 
   validate :condition_on_custom_field, if: -> { condition_on.present? }
@@ -441,8 +436,6 @@ class FormCustomField < ApplicationRecord
   def form_class(_current_user = nil)
     css_class = "fcf"
     # Hidden: the input is still rendered (so its value is posted with the form), just never shown.
-    # Read only fields are shown to everyone, locked (readonly_attrs / disabled_attrs) - they used to be hidden from
-    # investors and editable by everyone else, which made "Read only" mean neither.
     css_class += " hidden_form_field" if hidden || hidden_from_viewer
     if condition_on.present?
       css_class += " conditional #{form_type.name.underscore}_properties_#{condition_on} #{form_type.name.underscore}_#{condition_on}"
