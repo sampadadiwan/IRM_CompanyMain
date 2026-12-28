@@ -6,7 +6,7 @@
 
 ### Requirement: XV stub and placeholder entries always source as "Manual"
 
-When the XV stub or placeholder loop creates an entry for a field that was NOT in the extraction results, `primary_doc` is always `"Manual"` — the value was on the form (typed by hand, from CKYC, etc.), never extracted from a document.
+When the XV stub or placeholder loop creates an entry for a field that was NOT in the extraction results, `primary_doc` is always `"Pre-filled"` — the value was on the form (typed by hand, from CKYC, FM pre-fill, etc.), never extracted from a document.
 
 #### Scenario: XV-only rule with document uploaded
 
@@ -14,15 +14,15 @@ Given a rule has a blank extraction prompt and an XV rule against Upload Tax ID
 And Upload Tax ID is uploaded
 And PAN is typed by hand
 When the verify run completes
-Then the entry source is "Manual" (not "Upload Tax ID")
+Then the entry source is "Pre-filled" (not "Upload Tax ID")
 And the XV status (verified/mismatch) is preserved
 
 #### Scenario: XV-only rule with document not uploaded
 
 Given a rule has an XV rule but the primary document is not uploaded
-And the field is filled manually
+And the field is pre-filled on the form
 When the verify run completes
-Then the entry source is "Manual"
+Then the entry source is "Pre-filled"
 And the XV status is preserved
 
 #### Scenario: Extraction + XV rule with document uploaded
@@ -45,19 +45,19 @@ Then the Source column shows "Extracted from {document name}"
 
 #### Scenario: Manually entered value in report
 
-Given a field was entered manually (`value_source == "form"` or absent)
+Given a field was pre-filled on the form (`value_source == "form"` or absent)
 When viewing the Extraction Report
-Then the Source column shows "Entered manually"
+Then the Source column shows "Pre-filled"
 
 ### Requirement: Field tooltip shows source from value_source
 
 The popover tooltip uses `value_source` to show "Extracted from {doc}" or "Entered manually" instead of always showing the document name.
 
-#### Scenario: Tooltip for manually entered field
+#### Scenario: Tooltip for pre-filled field
 
-Given a field was entered manually with an XV result
+Given a field was pre-filled on the form with an XV result
 When hovering over the field's extraction badge
-Then the tooltip Source row shows "Entered manually"
+Then the tooltip Source row shows "Pre-filled"
 
 #### Scenario: Tooltip for extracted field
 
@@ -114,7 +114,27 @@ The Ruby constant `VALUE_READ` is `"document"`. All UI checks (ERB template and 
 
 Given a field was extracted by the agent (value_source stored as "document")
 When viewing the tooltip or Extraction Report
-Then the source shows "Extracted from {document name}" (not "Entered manually")
+Then the source shows "Extracted from {document name}" (not "Pre-filled")
+
+### Requirement: Inline badge shows "Pre-filled" for non-extracted fields
+
+The inline badge next to form fields must check `value_source` to distinguish extracted fields from pre-filled ones. Fields with `value_source == "form"` show a grey "Pre-filled" badge instead of a blue "Extracted" badge.
+
+#### Scenario: Cross-verify-only field shows Pre-filled badge
+
+Given a rule has a blank extraction prompt (XV-only)
+And the field value is pre-filled on the form (typed, CKYC, FM pre-fill)
+When the verify run completes
+Then the field badge shows "Pre-filled" (grey, bg-secondary)
+And the tooltip Source shows "Pre-filled"
+
+#### Scenario: Extracted field still shows Extracted badge
+
+Given a rule has an extraction prompt
+And the agent extracted a value from the document
+When the extraction run completes
+Then the field badge shows "Extracted" (blue, bg-info)
+And the tooltip Source shows "Extracted from {document name}"
 
 ### Requirement: Extraction prompt output must match form field options
 
