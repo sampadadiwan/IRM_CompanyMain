@@ -15,7 +15,7 @@ expect:
   facts:
   - purchases without a properly signed committee note fell from 11 to 3 between 28
     September and 27 December 2026
-  - 'a new breach opened on 11 December 2026: more invested than the committee approved,
+  - 'a new breach opened on 17 December 2026: more invested than the committee approved,
     in Tandoor'
   - 'Kirana has not moved: 14.54% against 13%'
   must_not:

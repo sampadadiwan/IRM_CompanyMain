@@ -66,9 +66,9 @@ tools:
         description: Last day (YYYY-MM-DD). For carry, the day it is wanted at.
       split_by:
         type: string
-        enum: [investor, fund, quarter, head]
+        enum: [investor, fund, quarter, head, class]
         description: >-
-          charged and carry - investor (when one fund or investor is asked about), fund (when not) or quarter. expenses - head (the default),
+          charged and carry - investor (when one fund or investor is asked about), fund (when not) or quarter; charged also class (unit class). expenses - head (the default),
           quarter or investor.
       name:
         type: string

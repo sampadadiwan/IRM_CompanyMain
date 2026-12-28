@@ -4,6 +4,7 @@ entity: kpi_report
 label: KPI Report
 model: KpiReport
 area: kpis
+importable: true
 description: >-
   One portfolio company's KPI report for one period - whether we asked for it, whether and when the company sent it, whether we
   have reviewed it, how many of its figures wait for approval, and what was written beside them. The figures themselves are in

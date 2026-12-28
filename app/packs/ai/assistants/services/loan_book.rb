@@ -22,7 +22,7 @@ class LoanBook < LoanLookup
     rows = running.group_by(&:portfolio_company_id).values.sort_by { |theirs| [-theirs.sum(0.to_d) { |loan| owed(loan) }, theirs.first.borrower_name] }
                   .map { |theirs| borrower_row(theirs, whole) }
     { **shown(:borrowers, rows),
-      total_outstanding: totals(running.map { |loan| [loan.currency, loan.outstanding_cents] }), total_in_fund_currency: in_fund_currency(whole),
+      total_outstanding: totals(running.map { |loan| [loan.currency, loan.outstanding_cents] }), total_in_fund_currency: in_fund_currency(whole), converted_at: converted_at(running),
       total_left_to_draw: totals(running.map { |loan| [loan.currency, left_to_draw(loan)] }), largest_borrower_share: ratio("largest_borrower"),
       not_lent_yet: not_lent_yet.presence, left_out_no_exchange_rate: no_rate, view_link: "/funds/#{fund.id}/loans" }.compact
   end
@@ -45,6 +45,12 @@ class LoanBook < LoanLookup
 
   # Today's principal in the fund's currency. A loan whose currency has no rate counts as nothing here and is named in the answer
   def owed(loan) = lent.include?(loan) ? (known(figures.amount("principal", loan)) || 0.to_d) : 0.to_d
+
+  # "1 USD = 88.5 INR" for each other currency in the total: a converted total is only worth saying with its rate
+  def converted_at(list)
+    others = list.select { |loan| loan.currency != fund.currency && loan.outstanding_cents.to_d.positive? && owed(loan).positive? }.uniq(&:currency)
+    others.map { |loan| "1 #{loan.currency} = #{(owed(loan) / loan.outstanding_cents).round(2).to_f} #{fund.currency}" }.presence
+  end
 
   def no_rate = lent.select { |loan| figures.amount("principal", loan).is_a?(DebtRatioFigures::Missing) }.map(&:currency).uniq.presence
 
@@ -124,7 +130,7 @@ class LoanBook < LoanLookup
     ended = lent.select { |loan| loan.status == "closed" || lost(loan).to_d.positive? || loan.written_off_cents(on:).positive? }
     rows = ended.map { |loan| loss_row(loan) }
     { **shown(:loans, rows),
-      loss_rate: ratio("loss_rate"), recovery_rate: ratio("recovery_rate"), total_lost: in_fund_currency(ended.sum(0.to_d) { |loan| lost(loan).to_d }),
+      as_of: on, loss_rate: ratio("loss_rate"), recovery_rate: ratio("recovery_rate"), total_lost: in_fund_currency(ended.sum(0.to_d) { |loan| lost(loan).to_d }),
       total_ever_lent: in_fund_currency(lent.sum(0.to_d) { |loan| known(figures.amount("principal_lent", loan)).to_d }),
       # Asked for, not decided: not a loss yet
       write_offs_waiting_for_approval: write_offs_waiting.presence, message: ("No loan is closed, written off or forgiven" if rows.empty?) }.compact

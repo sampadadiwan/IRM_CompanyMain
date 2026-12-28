@@ -4,6 +4,7 @@ entity: fund_ledger_journal
 label: Ledger Journal
 model: FundLedgerJournal
 area: fund_ledger
+importable: true
 description: >-
   A journal in a fund's ledger (a payment, a receipt, a manual journal…): its date, status, who prepared
   and approved it, its lines by account, and whether it balances.

@@ -45,6 +45,7 @@ tools:
         type: string
         description: All or part of the investor's name, for an investor's ratio.
     returns:
+      counted_as_paid_out_but_not_completed: Distributions this return counts as paid although they are not marked paid. Say it, for the return is a little too high until they are.
       ratio: >-
         The stored ratio's name, shown_as (as the Ratios tab shows it), as_of date, level (fund, folio, investor, "portfolio company (all its holdings in the fund)" or "one holding: <company> <instrument>"), the day it was computed and a link. same_date_at_other_level (with same_date_at_other_level_more when not all are listed, largest first): for a portfolio company or holding row, the other level's rows of the same name, date and scenario (a holding names its company's figure and a company lists its holdings'). A company figure (IRR, MOIC, Value To Cost) and a holding figure are different: never compare them as like for like.
       fund: The fund's name, currency and link.

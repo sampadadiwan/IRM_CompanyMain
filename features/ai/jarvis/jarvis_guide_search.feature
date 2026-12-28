@@ -7,11 +7,11 @@ Feature: Jarvis guide search
     Given "Meera Iyer" is a GP user at "Demo Capital" with Jarvis and deep answers on
     And Meera has started Jarvis
 
-  # H307 — Happy path: at most three passages for the model; the screen gets the top one with "Open the guide ›"
+  # H307 — Happy path: at most five passages for the model; the screen gets the top one with "Open the guide ›"
   Scenario: Guide found
     When the model calls "search_user_guides" with keywords "reissue call notice"
     Then Jarvis answers 200
-    And the model gets at most 3 passages
+    And the model gets at most 5 passages
     And the guide card shows "Open the guide ›"
     And the guide card has a step
     And the model is told what the guide card shows

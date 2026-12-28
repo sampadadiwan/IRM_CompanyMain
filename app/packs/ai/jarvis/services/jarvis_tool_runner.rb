@@ -109,7 +109,7 @@ class JarvisToolRunner
 
   # Whatever the call was (a lookup, a repeat, a refusal), the model's copy leaves here, without email addresses
   def call
-    answer.tap { |result| result.for_model = JarvisPrivateText.without_addresses(result.for_model) }
+    answer.tap { |result| result.for_model = JarvisPrivateText.without_addresses(JarvisFieldMeanings.add(@name, result.for_model)) }
   end
 
   private

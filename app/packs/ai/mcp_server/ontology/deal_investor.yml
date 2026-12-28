@@ -4,6 +4,7 @@ entity: deal_investor
 label: Deal Pipeline Row
 model: DealInvestor
 area: deals
+importable: true
 description: >-
   One investor in one deal's pipeline: the step they are on, the amounts they are in for, and when the
   firm last interacted with them.
@@ -62,6 +63,9 @@ fields:
     aggregatable: true
 
 returned_only:
+  their_adviser:
+    type: string
+    description: Who advises this investor on the deal, such as its law firm; "In-house legal" or "None appointed" as typed on the row.
   id:
     type: integer
     description: Pipeline row ID — pass it as deal_investor_id to list_deal_steps.

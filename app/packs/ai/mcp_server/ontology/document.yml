@@ -4,6 +4,7 @@ entity: document
 label: Document
 model: Document
 area: documents
+importable: true
 description: >-
   A file filed against a portfolio company, one of its KPI reports or one of our investments in it — agreements, reports,
   certificates, investment committee notes. list_documents gives names and links only; find_in_company_documents quotes what a company's paper says. Not fund documents: an investor's agreement, KYC papers, call notice or distribution

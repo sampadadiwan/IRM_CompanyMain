@@ -18,6 +18,10 @@ class FundFormulaChecks
   TAKES = { "health" => %i[name], "coverage" => %i[period_end name], "inputs" => %i[period_end], "changes" => %i[name since other_fund_id] }.freeze
   REMEMBER = "A check of the rules does not prove that the figures are right, or that the rules match the fund's agreement."
 
+  # FundFormulaPolicy#create? and #permitted_attributes. An answer that sent the fund's team to edit a rule themselves was wrong
+  WHO_CHANGES = "Only CapHive support can add a rule or change what one works out. Staff who may edit the fund can rename it, reorder it or switch it on or off. " \
+                "The rule's audit trail keeps the old value, who changed it and when; there is no undo."
+
   # The run lookups' own rule: a fund the user may edit, never for an investor (AllocationRunLookup)
   extend AllocationRunLookup
 
@@ -44,7 +48,7 @@ class FundFormulaChecks
     # Not the ones hidden, nor how many
     return { error: "You can see only some of #{data.fund.name}'s investors, and this check needs all of them." } if @view != "changes" && !data.every_investor_seen?
 
-    { fund: data.fund.name, view: @view, **VIEWS[@view].constantize.new(data, **arguments).call, view_link: "/fund_formulas?fund_id=#{data.fund.id}" }.compact
+    { fund: data.fund.name, view: @view, **VIEWS[@view].constantize.new(data, **arguments).call, who_can_change_a_rule: WHO_CHANGES, view_link: "/fund_formulas?fund_id=#{data.fund.id}" }.compact
   rescue FundMoneyReading::Refused => e
     { error: e.message }
   rescue Date::Error

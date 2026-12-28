@@ -11,6 +11,29 @@ class TaskFacts
   # @return [String, nil] said beside tasks, a count of them, or none
   def self.limited_to(user) = (OWN_ONLY unless user.support? || user.has_cached_role?(:company_admin) || user.curr_role_investor?)
 
+  # "Does Kabir know?" is asked of the same tasks: never signed in, no email sent and an unread alert is an answer, and none of it is on a task
+  # @param tasks [ActiveRecord::Relation] tasks of the one person asked about
+  # @return [String, nil] for the firm's own staff only; whether they ever signed in, never when
+  def self.does_the_person_know(user, tasks)
+    return if user.curr_role_investor?
+
+    person = one_person(user, tasks)
+    return unless person
+
+    late = tasks.unscope(:order).delayed.pluck(:id)
+    told = Noticed::Notification.joins(:event).where(recipient_type: "User", recipient_id: person.id, noticed_events: { record_type: "Task", record_id: late })
+                                .pluck("noticed_events.record_id", :read_at, :email_sent)
+    unread = told.select { |_, read_at, _| read_at.nil? }.map(&:first).uniq.size
+    alerts = late.any? ? " Of #{late.size} overdue: an alert in CapHive for #{told.map(&:first).uniq.size} (#{unread} unread), an email for #{told.select(&:last).map(&:first).uniq.size}." : ""
+    "#{person.full_name} #{person.sign_in_count.to_i.zero? ? 'has never signed in to CapHive' : 'has signed in to CapHive'}.#{alerts}"
+  end
+
+  # Nil when the name fits two people, or somebody outside the firm
+  def self.one_person(user, tasks)
+    ids = tasks.unscope(:order).distinct.limit(2).pluck(:assigned_to_id).compact
+    User.find_by(id: ids.first, entity_id: user.entity_id) if ids.one?
+  end
+
   attr_reader :names
 
   # @param tasks [Array<Task>]

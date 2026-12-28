@@ -75,8 +75,9 @@ tools:
     kind: detail
     summary: >-
       Use it for money ahead: "what is coming in and going out by the end of January", "can we pay the distribution from cash", "how much cash
-      does the fund have", "what is the most we can call before an investor runs out". Only capital calls and distributions are in it: purchases,
-      fees and expenses are not planned in CapHive - say so.
+      does the fund have", "what is the most we can call before an investor runs out". Only capital calls and distributions are in it.
+      The manager's fees and fund bills still to be paid are fund_fees, view owed: for "what is due out" and "can we pay" call that too and say
+      them beside it. Purchases are not planned in CapHive - say so.
     params:
       view:
         type: string
@@ -99,6 +100,9 @@ tools:
       made_up_of: The calls and distributions behind the row, each with its amount and date.
       cash_recorded: >-
         The balance last recorded in CapHive, on as_of. It is not the bank balance today: always say the date. Empty when none is recorded.
+      received_on_calls_since: >-
+        Money investors paid on calls after as_of, which cash_recorded does not have. received_since_not_verified is the part of it not verified
+        yet. Say it beside the old balance. Never add the two: money may have gone out since as well.
       capped_above_percent: >-
         A call of up to this percent of commitments does not cap this investor. Calls not approved yet are already taken off what they have left.
         The first row is the answer; call_of_that_size is what the whole call would then be. A folio in another currency is at today's rate.

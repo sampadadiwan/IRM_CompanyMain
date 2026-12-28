@@ -4,6 +4,7 @@ entity: exchange_rate
 label: Exchange Rate
 model: ExchangeRate
 area: funds
+importable: true
 description: >-
   A currency conversion rate the firm has recorded: from one currency to another, as of a date. The rates the
   fund accounting converts with — it is how an INR master and a USD feeder (or a USD instrument held by an INR fund)

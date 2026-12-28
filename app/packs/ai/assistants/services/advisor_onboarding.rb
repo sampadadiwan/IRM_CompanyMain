@@ -24,6 +24,8 @@ class AdvisorOnboarding
   STAGE_WORDS = { "not_sent" => "form not sent", "link_sent" => "link sent", "draft_saved" => "draft saved", "completed" => "submitted, waiting for the fund",
                   "verified" => "verified" }.freeze
   MAX_NAMES = 25
+  WHAT_THE_WORDS_MEAN = "Onboarded: the advisor's own login added the investor. Linked: the fund's staff added the advisor to an investor who was here already."
+  NO_FEE = "CapHive records no fee or commission rate for advisors."
   MAX_ROWS = 500
 
   # @param from_date, to_date [String, nil] ISO days, on the day the advisor was linked to the investor
@@ -135,12 +137,12 @@ class AdvisorOnboarding
   end
 
   def together_note
-    return "No investor advisor is recorded for what was asked." if links.empty? && idle_partners.empty?
+    return "No investor advisor is recorded for what was asked. #{NO_FEE}" if links.empty? && idle_partners.empty?
 
     shared = links.group_by(&:investor_id).select { |_id, same| same.size > 1 }.keys
     [("No investor advisor is recorded for what was asked." if links.empty?),
      ("Counted once here though they have more than one advisor: #{names(shared)}." if shared.any?),
-     ("May onboard investors and has onboarded none: #{idle_partners.to_sentence}." if idle_partners.any?)].compact.join(" ").presence
+     ("May onboard investors and has onboarded none: #{idle_partners.to_sentence}." if idle_partners.any?), WHAT_THE_WORDS_MEAN, NO_FEE].compact.join(" ").presence
   end
 
   # Said only when all advisors are asked about, and over all time: "none this quarter" is another matter

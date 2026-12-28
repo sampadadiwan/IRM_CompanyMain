@@ -28,7 +28,7 @@ tools:
     returns:
       limit: The limit now in force for this fund. limit_in_the_rules is there only when this fund was given another one.
       source: The regulation or the clause of the fund's agreement.
-      can_the_limit_be_changed: Whether one fund may have another limit. It is asked for on the breach's or the fund's Compliance page and a second person approves.
+      can_the_limit_be_changed: Whether one fund may have another limit. It is asked for with Request override, under Actions on the breach's or the fund's Compliance page, giving the new limit and a reason, and a second person approves.
       switched_off: True when the check does not run on this fund, by an approved request.
       next_version: What starts by itself on starts_on - checks added and removed, limits that change, and not_in_setup_yet for what the new checks need.
       not_monitored: Funds with no rules. Nothing is checked for them.

@@ -82,7 +82,7 @@ module AllocationReview
     def earlier_words(node)
       return unless node.helper && node.expression.to_s.include?("#{node.helper}(")
 
-      { start: " (up to the start of the period)", earlier: " (up to an earlier day)" }[FormulaRuleText.new(node.expression).reads.first&.day]
+      { eve: " (up to the day before the period)", first: " (up to the period's first day)", earlier: " (up to an earlier day)" }[FormulaRuleText.new(node.expression).reads.first&.day]
     end
 
     # ── Terms and their values ───────────────────────────────────────────────

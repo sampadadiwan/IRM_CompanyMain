@@ -202,6 +202,8 @@ class McpOntology
     def measures = raw["measures"] || {}
     def caveats = raw["caveats"] || []
     def scope_spec = raw.fetch("scopes", nil)
+    # `importable: true`: these records can be uploaded from Excel. Every type follows one pattern, so it is written once, on list_import_uploads
+    def importable? = raw["importable"] == true
 
     def tools
       @tools ||= raw.fetch("tools").to_h { |tool_name, spec| [tool_name, Tool.new(self, tool_name, spec)] }
@@ -454,9 +456,11 @@ class McpOntology
     # (a wrong name is still refused, with the right one in the refusal), filters on linked records and the predicates of each field (one line for all).
     # /mcp and the Support Assistant keep #description.
     #
+    # @param returns [Boolean] false leaves out what each field of a record's answer means: the caller sends that with the answer (JarvisFieldMeanings)
     # @return [String]
-    def brief_description
-      return description unless list?
+    def brief_description(returns: true)
+      return description if !list? && returns
+      return [headline, notes_section, entity.relationships_section, entity.caveats_section].compact_blank.join("\n\n") unless list?
 
       [headline, notes_section, scopes_section, (entity.brief_filters_section if queryable?), entity.brief_returned_section,
        entity.measures_section, usage_section, entity.caveats_section].compact_blank.join("\n\n")
@@ -538,7 +542,12 @@ class McpOntology
       verb = list? ? "List" : "Get"
       plural = list? ? "s" : ""
       "#{verb} #{entity.label.downcase}#{plural} the current user is authorised to see. " \
-      "#{entity.summary.squish} #{summary.squish}".squish
+      "#{entity.summary.squish} #{summary.squish} #{import_pointer}".squish
+    end
+
+    # Said once for each record type, on its first lookup, so that "how do I upload these" finds the one pattern
+    def import_pointer
+      "To upload these from Excel: see list_import_uploads." if entity.importable? && entity.tools.keys.first == name
     end
 
     def notes_section

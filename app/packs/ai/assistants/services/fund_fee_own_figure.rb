@@ -49,7 +49,9 @@ class FundFeeOwnFigure
     return "Since Inception" if @period.since_start?
     return "Quarterly" if @period.one_quarter?
 
-    "YTD" if range.first == @data.funds[fund].start_of_financial_year_date(range.last).to_date
+    # The first month of the year is the fund's own setting, which FundInfo (id, name, currency) does not hold. The fund is one the
+    # person may see: @data.funds is the list their access gave
+    "YTD" if range.first == ::Fund.find(@data.funds.fetch(fund).id).start_of_financial_year_date(range.last).to_date
   end
 
   # "Management Fee" and "Management Fees" are one name

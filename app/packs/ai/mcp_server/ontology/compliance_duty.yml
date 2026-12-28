@@ -53,7 +53,15 @@ returned_only:
     description: Who must do it.
   owner_can_mark_it_done:
     type: boolean
-    description: False when its owner has no right to finish it. Say so; a company admin has that right.
+    description: >-
+      False when its owner has no right to finish it. Then say why from why_owner_cannot, and that those in who_can_mark_it_done can finish it or
+      give the owner that access.
+  why_owner_cannot:
+    type: string
+    description: What the owner's access lacks, when the owner cannot finish it.
+  who_can_mark_it_done:
+    type: string
+    description: Staff who can finish it, when the owner cannot. At most five names.
   marked_done_by:
     type: string
     description: Who ticked it off.

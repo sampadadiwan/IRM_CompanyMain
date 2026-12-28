@@ -225,10 +225,21 @@ module RatioReview
         { step: step[:step], label: step[:label], points: plain(step[:points]), rate: percent(step[:rate]), arithmetic: step[:arithmetic],
           inputs: { lookup: LOOKUP, fund_ratio_id: to_row.id, input: "irr_step", step: step[:step], from_date: from.end_date.iso8601 } }
       end
+      out[:in_words] = irr_in_words(effects)
       out[:check] = { arithmetic: "#{signed_sum(points.map { |value| plain(value) })} = #{plain(points.sum)} = #{percent(to.rebuilt)} − #{percent(from.rebuilt)}",
                       ties: points.sum == change }
       out[:main_cause] = steps.max_by { |step| step[:points].abs }&.then { |step| step[:points].nonzero? ? { "A" => "time", "B" => "calls_and_distributions", "C" => "value" }.fetch(step[:step]) : nil }
       out.compact
+    end
+
+    # The steps say how far the rate moved; people ask what happened: "30.02 crore came in and the value rose by 29.04 crore"
+    def irr_in_words(effects)
+      moved = effects.irr_money
+      say = ->(cents) { ComplianceFormat.amount_cr(cents.abs.to_d / 100, effects.currency) }
+      rose = moved[:value_change].negative? ? "fell by" : "rose by"
+      back = moved[:given_back].round.zero? ? "" : ", #{say[moved[:given_back]]} was given back"
+      came = moved[:put_in].round.zero? ? "No new money came in" : "#{say[moved[:put_in]]} was put in"
+      "Between the two dates: #{came}#{back}, and the value of what is held #{rose} #{say[moved[:value_change]]}"
     end
 
     # --- text ------------------------------------------------------------------------------------------------

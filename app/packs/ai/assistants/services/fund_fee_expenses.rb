@@ -5,6 +5,7 @@
 class FundFeeExpenses < FundFeeView
   NOTHING = "No fund bill is recorded for this"
   NOT_SHARED = "Not shared with the investors"
+  NO_DEAL = "Which deal a broken deal cost was for is not recorded"
 
   def call
     @bills = FundFeeBills.new(data, period.range, words:)
@@ -61,8 +62,23 @@ class FundFeeExpenses < FundFeeView
     @bills.all.group_by { |bill| currency(bill[:fund_id]) }.values.map do |own|
       named = shared ? { investor: "The fund's bills" } : { expense: "Total" }
       { row_type: TOTAL, **named, **figures(own, own.first[:fund_id]), period: period.words, note: sentence("The fund's bills, without the management fee", left_out_note, (own.pluck(:name).uniq.join(", ") if shared),
+                                                                                                            ("Billed on #{own.map { |bill| date(bill[:day]) }.uniq.last(4).join(', ')}" if shared), (shared_how if shared), (NO_DEAL if own.any? { |bill| bill[:name].to_s.match?(/broken deal/i) }),
                                                                                                             "The investors' shares are the same money and are not added") }
     end
+  end
+
+  # Said only when it is so: each folio's part of the cost is its part of the commitments, to a tenth of a percent
+  def shared_how
+    return if data.narrowed?
+
+    parts = @bills.by_folio.group_by { |_, folio, _| folio }.transform_values { |rows| rows.sum(&:last) }
+    folios = data.all_folios.values_at(*parts.keys)
+    return if parts.size < 2 || folios.any?(&:nil?) || folios.map(&:fund_id).uniq.many? || folios.sum { |folio| folio.cents.to_d }.zero?
+
+    whole = parts.values.sum
+    committed = folios.sum { |folio| folio.cents.to_d }
+    same = folios.all? { |folio| ((parts[folio.id] / whole) - (folio.cents.to_d / committed)).abs < 0.001 }
+    "Shared by commitment among #{folios.map(&:investor).uniq.size} investors#{', the sponsor included' if folios.any? { |folio| data.unit_class(folio)&.sponsor }}" if same && whole.positive?
   end
 
   def left_out_note = ("Not counted, as they may be the same bills again: #{@bills.left_out.first(FundFeeChoice::MAX_NAMES).join(', ')}" if @bills.left_out.any?)

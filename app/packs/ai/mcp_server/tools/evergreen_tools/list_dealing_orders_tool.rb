@@ -24,11 +24,27 @@ class ListDealingOrdersTool < ApplicationMcpTool
     orders = orders.where(kind: kind.to_s) if kind.present?
     orders = orders.where(status: status.to_s) if status.present?
     orders = orders.where(investor_id: investor_id.to_i) if investor_id.present?
-    fixed_list(orders.includes(:investor, :dealing_date, :dealing_fills).order(id: :desc), limit:) do |order|
+    fixed_list(orders.includes(:investor, :dealing_date, dealing_fills: :capital_distribution_payment).order(id: :desc), limit:) do |order|
       { investor: order.investor&.investor_name, kind: order.kind, status: order.status, unit_type: order.unit_type,
         requested_units: order.units&.to_f, requested_amount: fund_money(order.amount_cents, fund),
         dealt_units: order.filled_so_far[:units].to_f, dealing_day: order.dealing_date&.date,
-        received_at: order.received_at, rejected_reason: order.rejected_reason }
+        received_at: order.received_at, rejected_reason: order.rejected_reason, **paid_out(order), **lock_up(order) }
     end
+  end
+
+  # When the money for a redemption went out, and how long after its dealing day. Nothing until every payment is marked completed
+  def self.paid_out(order)
+    payments = order.dealing_fills.filter_map(&:capital_distribution_payment)
+    return {} unless order.redemption? && payments.any? && payments.all?(&:completed) && payments.all?(&:payment_date)
+
+    last = payments.map(&:payment_date).max.to_date
+    { paid_on: last, days_from_dealing_day: ((last - order.dealing_date.date).to_i if order.dealing_date) }.compact
+  end
+
+  # What the order keeps from when it was made: the units inside the lock-up, and the fee for them
+  def self.lock_up(order)
+    return {} unless order.redemption? && order.locked_units.to_d.positive?
+
+    { units_in_lock_up: order.locked_units.to_f, early_redemption_fee_percent: order.early_fee_pct.to_f }
   end
 end

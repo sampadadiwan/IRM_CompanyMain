@@ -61,7 +61,8 @@ class GetLoanIncomeTool < ApplicationMcpTool
   end
 
   def self.line_of(line, currency)
-    { earned: loan_money(line.income, currency), fell_due: loan_money(line.due, currency), received_of_that: loan_money(line.received, currency),
-      interest_receivable_at_end: loan_money(line.receivable, currency), principal_at_end: loan_money(line.outstanding, currency) }
+    { earned: loan_money(line.income, currency), fell_due: loan_money(line.due, currency),
+      interest_and_fees_in_that: loan_money(line.due - line.principal_due, currency), principal_in_that: loan_money_if_any(line.principal_due, currency), received_of_that: loan_money(line.received, currency),
+      interest_receivable_at_end: loan_money(line.receivable, currency), principal_at_end: loan_money(line.outstanding, currency) }.compact
   end
 end

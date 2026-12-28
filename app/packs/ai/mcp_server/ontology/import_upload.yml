@@ -65,7 +65,22 @@ tools:
     summary: >-
       Use it for "why didn't my upload work" questions: row counts and the first errors of each
       upload. Sort by "created_at desc" for the latest. For "which uploads failed" pass
-      failed_only: true.
+      failed_only: true. It also holds how an upload from Excel works, for "how do I upload or import ..." questions.
+    notes:
+      - >-
+        How to upload any kind of record from Excel (account entries, commitments, calls, remittances, payments, distributions,
+        investors, KYCs, investments, valuations, units, KPIs ...). It is one pattern for all of them, so answer from this even
+        when no guide names the record: 1. Open the list of those records and press Upload; some are under the Import menu on the
+        fund's page. 2. On the upload form, download "Sample upload format". 3. Fill in one row for each record, keep the headings as
+        they are, and fill every heading marked with a star. Names (fund, investor, folio number, call) must match CapHive exactly.
+        4. Give the upload a name, choose the .xlsx file and press Save. It runs in the background. 5. Open the upload to see rows
+        imported and failed, and download its Results file: each failed row says why. Correct those rows and upload only them.
+      - >-
+        The same for all: rows that are right are normally saved even when others fail (portfolio investments stop at the first failed row); a missing starred column stops the whole file; a row
+        that already exists is normally refused, not replaced. To change existing records, use the sample's Update Only column (Yes) where
+        it has one; without that column, an upload only adds. Extra columns become custom fields where the record has them. Documents go up as a .zip.
+        The person needs import rights; fund formulas are uploaded by CapHive support only. Uploaded account entries are not shared
+        among investors until the allocation is run.
     params:
       failed_only:
         type: boolean

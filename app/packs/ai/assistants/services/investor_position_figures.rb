@@ -24,8 +24,11 @@ class InvestorPositionFigures
   # @return [BigDecimal, nil] cents; nil when it is known for none of them
   def cents(list, what) = list.filter_map { |folio| read(folio)[what] }.then { |known| known.sum if known.any? }
 
-  # Everything called, approved or not, over everything committed: the share CapHive's screens show
-  def called_share(list) = percent(cents(list, :called) + cents(list, :not_approved), cents(list, :committed))
+  # Called on approved calls, over everything committed. Where no call was ever marked approved, on all calls
+  def called_share(list) = unmarked?(list) ? called_share_with_waiting(list) : percent(cents(list, :called), cents(list, :committed))
+
+  # With calls not approved yet: the share CapHive's screens show
+  def called_share_with_waiting(list) = percent(cents(list, :called) + cents(list, :not_approved), cents(list, :committed))
 
   def unmarked_note(list) = (format(UNMARKED, paid: money(cents(list, :paid), @data.funds[list.first.fund_id].currency)) if unmarked?(list))
 
@@ -51,7 +54,8 @@ class InvestorPositionFigures
     # Only when there is something to say
     some = ->(what) { amount.call(what) unless cents(list, what).to_d.round.zero? }
     unmarked = unmarked?(list)
-    { committed: amount[:committed], called: (amount[:called] unless unmarked), called_not_approved: some[:not_approved], called_share_percent: called_share(list), paid: amount[:paid],
+    { committed: amount[:committed], called: (amount[:called] unless unmarked), called_not_approved: some[:not_approved], called_share_percent: called_share(list),
+      called_share_once_approved_percent: (called_share_with_waiting(list) if some[:not_approved] && !unmarked), paid: amount[:paid],
       paid_by_earlier_owner: some[:earlier], paid_by_this_investor: (amount[:own_paid] if some[:earlier]), received_not_verified: some[:unverified], overdue: amount[:overdue],
       due_later: some[:not_due], undrawn: amount[:undrawn], undrawn_until_calls_are_approved: (amount[:undrawn_approved] if some[:not_approved] && !unmarked), received_back: amount[:back],
       distributed_not_paid: some[:not_paid], distribution_not_approved: some[:proposed], **worth_columns(list, amount), **ratio_columns(list) }
@@ -96,7 +100,8 @@ class InvestorPositionFigures
       { committed:, called: into.called, not_approved: into.not_approved, paid: into.paid, unverified: into.unverified, overdue: into.overdue, not_due: into.not_due,
         earlier:, own_paid: into.paid - earlier, undrawn: [committed - into.called - into.not_approved, 0].max, undrawn_approved: [committed - into.called, 0].max,
         unpaid: [committed - into.paid, 0].max, back:, not_paid: agreed.sum { |one| one.net.to_d }, proposed: proposed.sum { |one| one.net.to_d },
-        worth: worth&.cents, carry: worth&.carry, gain: gain(folio, worth, [into.paid, into.paid_since], [back, back_since], earlier) }
+        worth: worth&.cents, carry: worth&.carry, gain: gain(folio, worth, [into.paid, into.paid_since], [back, back_since], earlier),
+        paid_then: into.paid - into.paid_since, back_then: back - back_since }
     end
   end
 
@@ -113,7 +118,16 @@ class InvestorPositionFigures
     # Up in one fund and not known in another is not an answer for both
     gain = cents(list, :gain) if list.all? { |folio| read(folio)[:gain] }
     { worth: amount[:worth], worth_as_of: each_fund(list) { |folio| @values.worth(folio)&.on }, estimated_carry_not_taken_off: amount[:carry],
-      up_or_down: (up_or_down(gain) if gain), gain_or_loss: (money(gain.abs, @data.funds[list.first.fund_id].currency) if gain) }
+      up_or_down: (up_or_down(gain) if gain), gain_or_loss: (money(gain.abs, @data.funds[list.first.fund_id].currency) if gain), **(gain ? money_by_then(list) : {}) }
+  end
+
+  # The gain is up to the day of the worth. Money moved since then is in paid and received_back, so those would not add up to it: the amounts it
+  # was worked out from are given beside it
+  def money_by_then(list)
+    return {} if cents(list, :paid_then) == cents(list, :paid) && cents(list, :back_then) == cents(list, :back)
+
+    currency = @data.funds[list.first.fund_id].currency
+    { paid_by_worth_date: money(cents(list, :paid_then), currency), received_back_by_worth_date: money(cents(list, :back_then), currency) }
   end
 
   def up_or_down(gain) = gain.round.zero? ? "level" : { true => "up", false => "down" }[gain.positive?]

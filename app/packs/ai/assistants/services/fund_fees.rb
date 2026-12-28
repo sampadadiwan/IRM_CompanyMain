@@ -9,7 +9,7 @@
 # Every amount is read from what the allocation runs, the uploads and the ledger stored. For the fund's staff only.
 class FundFees
   VIEWS = { "terms" => FundFeeTerms, "charged" => FundFeeCharges, "check" => FundFeeChecks, "expenses" => FundFeeExpenses, "carry" => FundFeeCarry, "owed" => FundFeeDues }.freeze
-  SPLITS = { "charged" => %w[investor fund quarter], "expenses" => %w[head quarter investor], "carry" => %w[investor fund quarter] }.freeze
+  SPLITS = { "charged" => %w[investor fund quarter class], "expenses" => %w[head quarter investor], "carry" => %w[investor fund quarter] }.freeze
   # These are about a whole fund: an answer for one investor would be the fund's figure under their name
   WHOLE_FUND = %w[terms owed].freeze
   AS_OF_TODAY = %w[terms owed].freeze

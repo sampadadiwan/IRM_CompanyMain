@@ -118,14 +118,39 @@ class FundPerformance
     # Money comes into an open-ended fund as subscriptions and goes out when units are redeemed: there is nothing to "pay back"
     return {} if unit_prices.key?(fund_id)
 
-    committed, called, received = totals.fetch(fund_id)
-    { called_to_date: amount(called, fund_id), called_percent: share(called, committed), received_to_date: amount(received, fund_id),
+    committed, received = totals.fetch(fund_id)
+    called, waiting = called_on(fund_id, received)
+    { today_in_words: in_words(fund_id, committed, called, received), committed: amount(committed, fund_id), undrawn_today: called && amount([committed - called, 0].max, fund_id),
+      called_to_date: called && amount(called, fund_id), called_percent: called && share(called, committed), called_not_approved: (amount(waiting, fund_id) if waiting.positive?),
+      received_to_date: amount(received, fund_id),
       paid_out_to_date: amount(paid_out[fund_id] || 0, fund_id), still_to_pay_back_today: amount([received - (paid_out[fund_id] || 0), 0].max, fund_id) }
   end
 
-  # The fund's own headline amounts: approved calls only, and money received and verified
+  # The one line that answers "how much have we called, had in and given back", so that no part of it is left out
+  def in_words(fund_id, committed, called, received)
+    say = ->(cents) { ComplianceFormat.amount_cr(cents / 100, funds[fund_id].currency) }
+    back = (paid_out[fund_id] || 0).to_d
+    started = called ? "Called #{say[called]} of #{say[committed]} committed (#{share(called, committed)}%)" : "#{say[committed]} committed; no call is marked approved"
+    late = called ? called - received : 0
+    had = if received.zero? then "nothing received yet"
+          elsif late.positive? && late.round >= 100 then "#{say[received]} of it received and verified"
+          else "all of it received"
+          end
+    "#{started}, #{had}, #{back.zero? ? 'nothing given back yet' : "#{say[back]} given back"}"
+  end
+
+  # The fund's own headline amounts: committed, and money received and verified
   def totals
-    @totals ||= ::Fund.where(id: funds.keys).pluck(:id, :committed_amount_cents, :call_amount_cents, :collected_amount_cents).to_h { |id, *cents| [id, cents.map(&:to_d)] }
+    @totals ||= ::Fund.where(id: funds.keys).pluck(:id, :committed_amount_cents, :collected_amount_cents).to_h { |id, *cents| [id, cents.map(&:to_d)] }
+  end
+
+  # [approved, not approved]: the fund's own Called amount counts both, and a call nobody has approved is nobody's debt yet. Where no call
+  # was ever marked approved and yet the money came, "called 0" would be wrong: approved is nil
+  def called_on(fund_id, received)
+    @called ||= ::CapitalCall.where(fund_id: funds.keys).unscope(:order).group(:fund_id, :approved).sum(:call_amount_cents)
+    approved = @called.fetch([fund_id, true], 0).to_d
+    waiting = @called.sum(0.to_d) { |(id, yes), cents| id == fund_id && !yes ? cents.to_d : 0.to_d }
+    [(approved unless approved.zero? && waiting.positive? && received.positive?), waiting]
   end
 
   # Completed payments, gross less reinvested, as the fund's DPI counts them

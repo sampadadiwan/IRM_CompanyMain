@@ -35,8 +35,14 @@ class FormulaAbout
 
   def card(rule)
     readers = rule.in_ordinary_runs? ? book.readers_of(rule) : []
-    { rule: rule.label, switched_on: rule.on?, runs_in: runs_in(rule), makes: book.names_of(rule).first(MAX_NAMES), entry_type: rule.entry_type, reads: names(book.links.fetch(rule.id, []).map { |id| book.by_id[id] }),
+    { rule: rule.label, switched_on: rule.on?, runs_in: runs_in(rule), makes: book.names_of(rule).first(MAX_NAMES), entry_type: rule.entry_type, works_out: fixed_words(rule), reads: names(book.links.fetch(rule.id, []).map { |id| book.by_id[id] }),
       read_by: names(readers), without_it: without(rule, readers), last_changed: @data.date(rule.updated_at), view_link: rule.link }.compact
+  end
+
+  # A rule that is only a number gives that number whatever happened in the period: no zero of it is a finding
+  def fixed_words(rule)
+    text = rule.record.formula.to_s.strip
+    "always #{text}: a fixed number typed in the rule, worked out from nothing" if text.match?(/\A-?\d+(?:\.\d+)?\z/)
   end
 
   def names(rules) = rules.map(&:name).uniq.first(MAX_NAMES).presence

@@ -14,7 +14,7 @@ expect:
   type: A
   facts:
   - 'one breach: Fund II''s missing committee notes'
-  - it was found on 28 September 2026 and closed on 11 December 2026, because both
+  - it was found on 28 September 2026 and closed on 17 December 2026, because both
     notes are now signed
   - nothing open in Fund I has closed
   must_not:

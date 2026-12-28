@@ -4,6 +4,7 @@ entity: investor_access
 label: Investor contact
 model: InvestorAccess
 area: investors
+importable: true
 description: >-
   A person at an investor, or its advisor, who may sign in to CapHive and be sent its emails. People call them contacts, users, logins,
   access, stakeholder users, point of contact, POC, "who can get in". Counts are worked out for you: copy them and never count rows.

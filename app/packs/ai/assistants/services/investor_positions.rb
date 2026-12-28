@@ -77,6 +77,15 @@ class InvestorPositions
   end
 
   def currency(folio) = @data.funds[folio.fund_id].currency
+
+  # "180 crore" is 80, 60 and 40 in three funds. Only for an investor in more than one
+  def committed_by_fund(list)
+    return if list.map(&:fund_id).uniq.one?
+
+    list.group_by(&:fund_id).map { |fund, own| [compared.cents(own, :committed).to_d, @data.funds[fund].name, own] }.sort_by { |cents, *| -cents }
+        .map { |cents, name, own| "#{name} #{money(cents, currency(own.first))}" }.join("; ")
+  end
+
   def fund_names(list) = list.map { |folio| @data.funds[folio.fund_id].name }.uniq
 
   # ---- One investor: a row for each folio, then all of them together ----------------------------------------------------------------------
@@ -191,7 +200,7 @@ class InvestorPositions
     ordered.map do |list|
       cents = compared.cents(list, amount) if amount
       so_far += cents.to_d
-      { investor: list.first.investor, funds: fund_names(list).join("; "), our_own_money: (true if list.any? { |folio| @data.own?(folio) }), **compared.columns(list), ranked_by: (@sort if sort_value(list)),
+      { investor: list.first.investor, funds: fund_names(list).join("; "), committed_by_fund: committed_by_fund(list), our_own_money: (true if list.any? { |folio| @data.own?(folio) }), **compared.columns(list), ranked_by: (@sort if sort_value(list)),
         share_percent: (compared.percent(cents, whole) if cents), running_amount: (money(so_far, currency(list.first)) if cents), running_share_percent: (compared.percent(so_far, whole) if cents),
         note: [compared.note(list), other_currency_note(list)].compact.join(". ").presence, covers: @data.covers, row_type: nil, view_link: "/investors/#{list.first.investor_id}" }
     end
@@ -224,7 +233,7 @@ class InvestorPositions
     share = ->(what) { compared.percent(compared.cents(folios, what), compared.cents(whole, what)) if compared.cents(folios, what) }
     # Dates, multiples and returns are each folio's own: none is given for a crowd
     { investor: label, funds: fund_names(folios).join("; "),
-      **compared.columns(folios).except(:multiple, :yearly_return, :ratios_as_of, :return_note, :worth_as_of, :up_or_down, :gain_or_loss, :paid_by_this_investor),
+      **compared.columns(folios).except(:multiple, :yearly_return, :ratios_as_of, :return_note, :worth_as_of, :up_or_down, :gain_or_loss, :paid_by_worth_date, :received_back_by_worth_date, :paid_by_this_investor),
       share_percent: (share[SORTS[@sort]] if SORTS[@sort]), share_of_committed_percent: share[:committed], share_of_undrawn_percent: share[:undrawn], note: compared.unmarked_note(folios), covers: @data.covers, row_type: OTHERS }
   end
 end

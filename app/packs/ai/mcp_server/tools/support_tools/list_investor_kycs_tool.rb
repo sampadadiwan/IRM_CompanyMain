@@ -28,7 +28,7 @@ class ListInvestorKycsTool < ApplicationMcpTool
         verified: kyc.verified, expiry_date: kyc.expiry_date, submission_status: kyc.submission_status,
         # The words the KYC page shows; the stored value has underscores, which the chat's answer check removes
         submission_status_label: kyc.submission_status&.humanize,
-        aml_status: kyc.aml_status, docs_completed: kyc.docs_completed, completed_by_investor: kyc.completed_by_investor,
+        aml_status: kyc.aml_status, payout_account_verified: kyc.bank_verified ? true : false, tax_id_verified: kyc.pan_verified ? true : false, docs_completed: kyc.docs_completed, completed_by_investor: kyc.completed_by_investor,
         committed_amount: kyc.committed_amount&.format, call_amount: kyc.call_amount&.format,
         collected_amount: kyc.collected_amount&.format, created_at: kyc.created_at, view_link: "/investor_kycs/#{kyc.id}" }
     end

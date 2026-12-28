@@ -4,6 +4,7 @@ entity: portfolio_cashflow
 label: Portfolio Cashflow
 model: PortfolioCashflow
 area: funds
+importable: true
 description: >-
   Cash a fund received from a portfolio company outside a sale — dividends, interest, coupons — tagged by kind. Rows are
   per fund, company and instrument. "Portfolio income" on a holding is the sum of its cashflows tagged Actual.

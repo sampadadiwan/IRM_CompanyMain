@@ -8,6 +8,9 @@ class ListComplianceDutiesTool < ApplicationMcpTool
   ontology "list_compliance_duties"
 
   STATES = %w[overdue due scheduled done].freeze
+  # Staff looked at, and names given, when a duty's owner cannot finish it
+  MAX_STAFF = 100
+  MAX_NAMES = 5
 
   def self.call(server_context:, state: nil, fund_ids: nil, query: {}, sort: nil, limit: nil, aggregate: nil, aggregate_field: nil, group_by_field: nil)
     message = unknown_value("state", state, STATES)
@@ -21,6 +24,7 @@ class ListComplianceDutiesTool < ApplicationMcpTool
     end
     # Asked once per person and fund, not once per row
     allowed = {}
+    closers = {}
     can = lambda do |duty|
       next if duty.done? || duty.owner.nil?
 
@@ -28,7 +32,26 @@ class ListComplianceDutiesTool < ApplicationMcpTool
       allowed.fetch(key) { allowed[key] = ComplianceDutyPolicy.new(duty.owner, duty).complete? }
     end
     list_response(server_context:, model: ComplianceDuty, query:, sort: sort || "due_on asc", limit:, aggregate:, aggregate_field:, group_by_field:,
-                  base: duties, includes: [:owner, :done_by, :documents, { fund_compliance_pack: %i[fund compliance_pack compliance_pack_version] }]) { |duty| row(duty, can.call(duty)) }
+                  base: duties, includes: [:owner, :done_by, :documents, { fund_compliance_pack: %i[fund compliance_pack compliance_pack_version] }]) do |duty|
+      allowed_now = can.call(duty)
+      reason = allowed_now == false ? { why_owner_cannot: why_not(duty), who_can_mark_it_done: (closers[duty.fund_compliance_pack.fund_id] ||= who_can(duty)) } : {}
+      row(duty, allowed_now).merge(reason)
+    end
+  end
+
+  # What the owner's access lacks, by the same checks as ComplianceDutyPolicy#complete?
+  def self.why_not(duty)
+    owner = duty.owner
+    return "has no access to Compliance" unless ComplianceAccess.viewer?(owner)
+
+    [("can look at Compliance but has no right to edit there" unless ComplianceAccess.editor?(owner)),
+     ("has no access to this fund" unless ComplianceAccess.fund_visible?(owner, duty.fund_compliance_pack.fund))].compact.join(" and ").presence
+  end
+
+  # The firm's active staff who may finish it, the first few by name
+  def self.who_can(duty)
+    staff = User.where(entity_id: duty.entity_id, active: true).includes(:roles, :entity).order(:id).limit(MAX_STAFF)
+    staff.select { |user| ComplianceDutyPolicy.new(user, duty).complete? }.first(MAX_NAMES).map(&:full_name)
   end
 
   # The same days as ComplianceDuty#state

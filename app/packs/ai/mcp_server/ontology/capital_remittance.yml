@@ -4,6 +4,7 @@ entity: capital_remittance
 label: Capital Remittance
 model: CapitalRemittance
 area: funds
+importable: true
 description: >-
   One investor's share of one capital call (their drawdown or contribution): what was called from them, what they have paid and what they still owe. The call itself carries only the fund's totals. Each remittance has its own Call Notice, emailed by Send Notification. "Why didn't X get the call notice" is about X's remittance in that call: explain_notice_status with record_type CapitalRemittance gives every reason (or explain, about notice, where that is the lookup offered). Who was really told is investor_people, view notices; the notice itself is found with find_documents.
 

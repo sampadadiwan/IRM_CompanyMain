@@ -345,6 +345,7 @@ class PortfolioAssistantDataManager
     results = results.order(investment_date: :desc, id: :desc) if ransack_query[:s].blank?
     results = bounded_limit(results, limit)
 
+    splits = splits_of(results)
     CutList.map(results) do |i|
       {
         id: i.id,
@@ -384,10 +385,19 @@ class PortfolioAssistantDataManager
         unrealized_gain: (i.unrealized_gain.format unless i.sell?),
         startup: i.startup,
         proforma: i.proforma,
+        adjusted_for: splits[i.investment_instrument_id],
         view_link: "/portfolio_investments/#{i.id}"
       }
     end
   end
+
+  # A share split rewrites the units and prices of every purchase before it: "56.42 a share" was 282.10 on the day, and nothing on the row said so
+  # @return [Hash] instrument id => "1:5 split…"
+  def splits_of(investments)
+    StockAdjustment.where(investment_instrument_id: investments.map(&:investment_instrument_id).uniq).order(:id).pluck(:investment_instrument_id, :adjustment).group_by(&:first)
+                   .transform_values { |rows| "units and prices are after a split or bonus of #{rows.map { |_, by| "#{by.to_f.to_s.delete_suffix('.0')} for 1" }.join(', then ')}: before it, units were fewer and prices higher" }
+  end
+  private :splits_of
 
   # What one row is, in a word: a converted-in purchase put no new money in
   def transaction_kind(investment)

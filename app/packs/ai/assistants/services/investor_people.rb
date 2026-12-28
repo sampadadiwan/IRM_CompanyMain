@@ -19,6 +19,7 @@ class InvestorPeople
   WAITING = "waiting for approval"
   NOT_APPROVED = "not approved"
   NO_CONTACT = "no contact on record"
+  APPROVING = "Approving a contact lets them sign in, see what is shared with that investor, and starts their emails. A company admin does it on the investor's Users tab"
   MAX_ROWS = 500
   MAX_NAMES = 25
   # A firm's own fields on a contact, by the names lp_crm:seed_custom_fields gives them => what they are called here
@@ -116,7 +117,7 @@ class InvestorPeople
     people = contacts.people
     matching = people.select { |person| wanted?(person) }
     rows = matching.map { |person| row(person) } + without_contact_rows
-    { matching: (tally(matching) if filtered?), own_contacts: counts(people.reject(&:advisor)), advisors: counts(people.select(&:advisor)), who_has_signed_in: signed_in(people), **missing_contacts,
+    { matching: (tally(matching) if filtered?), own_contacts: counts(people.reject(&:advisor)), advisors: counts(people.select(&:advisor)), who_has_signed_in: signed_in(people), what_approving_does: (APPROVING if people.any? { |person| !person.approved }), **missing_contacts,
       job_title_and_main_contact: (contact_fields.empty? ? "not recorded: this firm has no such fields on its contacts" : nil), **self.class.cut(rows) }.compact
   end
 
@@ -217,12 +218,22 @@ class InvestorPeople
       portfolio_companies_with_no_contact: ("#{companies.size} of #{all_companies}: #{self.class.names(companies.map(&:name))}" if companies.any?) }
   end
 
+  # One company without a contact, or all of them: the same question has another answer
+  def all_companies_note
+    @all_companies_note ||= begin
+      companies = Pundit.policy_scope!(@user, ::Investor).unscope(:order).where(category: "Portfolio Company")
+      ids = companies.distinct.pluck(:id)
+      with = InvestorAccess.where(investor_id: ids).unscope(:order).distinct.count(:investor_id)
+      with.zero? && ids.many? ? " The same is true of all #{ids.size} portfolio companies." : " #{with} of the #{ids.size} portfolio companies have one."
+    end
+  end
+
   # Asked for by name: said in a row, or an empty list would read as "not found"
   def without_contact_rows
     return [] unless (@who[:investor_id] || @who[:investor_name].present?) && !filtered?
 
     without_contact.map do |investor|
-      note = investor.portfolio_company? ? "Nobody to send a KPI reminder to: it is refused until a contact is added and approved." : "Nobody here can sign in or be emailed until a contact is added and approved."
+      note = investor.portfolio_company? ? "Nobody to send a KPI reminder to: it is refused until a contact is added and approved.#{all_companies_note}" : "Nobody here can sign in or be emailed until a contact is added and approved."
       { investor: investor.name, category: investor.category, person: nil, kind: nil, access: NO_CONTACT, ever_signed_in: nil, note:, view_link: "/investors/#{investor.id}" }
     end
   end

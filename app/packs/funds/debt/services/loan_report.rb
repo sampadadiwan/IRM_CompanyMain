@@ -7,8 +7,9 @@ class LoanReport
   # Two years by month, and more by quarter or year
   MAX_MONTHS = 60
 
-  # expected — by the first approved terms; due — by the terms now; received — of that, by the end of the report
-  Line = Struct.new(:label, :loan, :expected, :due, :received, :income, :receivable, :outstanding, keyword_init: true)
+  # expected — by the first approved terms; due — by the terms now; principal_due — the part of due that repays the loan;
+  # received — of due, by the end of the report
+  Line = Struct.new(:label, :loan, :expected, :due, :principal_due, :received, :income, :receivable, :outstanding, keyword_init: true)
   Exception = Struct.new(:loan, :what, :amount, keyword_init: true)
 
   attr_reader :fund, :from, :to, :by
@@ -52,7 +53,7 @@ class LoanReport
   private
 
   def line(label, from, to, loans, loan: nil)
-    sums = %i[expected due received income receivable outstanding].index_with { 0.to_d }
+    sums = %i[expected due principal_due received income receivable outstanding].index_with { 0.to_d }
     loans.each { |one| figures(one, from, to).each { |key, cents| sums[key] += convert(cents, one) } }
     Line.new(label:, loan:, **sums)
   end
@@ -60,7 +61,8 @@ class LoanReport
   def figures(loan, from, to)
     due = @records.dues(loan).select { |d| d.due_on.between?(from, to) && d.state != "written_off" }
     months = statement(loan).months.select { |month| month.from.between?(from, to) }
-    { expected: due.sum(0.to_d, &:original_total_cents), due: due.sum(0.to_d, &:total_cents), received: due.sum(0.to_d) { |d| @records.paid_by(d, @to) },
+    { expected: due.sum(0.to_d, &:original_total_cents), due: due.sum(0.to_d, &:total_cents), principal_due: due.sum(0.to_d, &:principal_cents),
+      received: due.sum(0.to_d) { |d| @records.paid_by(d, @to) },
       income: months.sum(0.to_d) { |month| month.earned - month.reversed - month.forgiven }, receivable: months.last&.closing || 0.to_d, outstanding: outstanding(loan, to) }
   end
 

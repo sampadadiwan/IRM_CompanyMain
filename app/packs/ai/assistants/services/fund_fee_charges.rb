@@ -2,6 +2,9 @@
 
 # What was charged, by investor, fund or quarter: the management fee and the tax on it, or another fee by its name (fund_fees, view charged).
 class FundFeeCharges < FundFeeView
+  # Said when a late joiner's fee is asked for and there is none
+  EQUALISATION = " So no catch-up fee is recorded. Interest an investor paid for joining late is a call fee (list_call_fees), and an investor's entry with that name can be its share of what the fund received, not a charge."
+  INCOME = "Booked as income: this investor's share of what the fund received, not a charge to it"
   NO_TAX = "No tax on the fee is recorded"
   # Entry types that hold a value or a total as of a day
   BALANCE_TYPES = ["NAV", "Running Total"].freeze
@@ -26,6 +29,13 @@ class FundFeeCharges < FundFeeView
   def investor_rows
     @sums.group_by { |fund, _, folio, _| [fund, folio] }.map { |(fund, id), rows| [rows, { **whose(id), fund: fund_name(fund), period: period.words, **charge(rows, fund), note: nil }] }
          .sort_by { |rows, row| [-fee(rows), row[:investor].to_s] }.map(&:last)
+  end
+
+  # What each unit class was charged, and how many investors are in it
+  def class_rows
+    @sums.group_by { |fund, _, folio, _| [fund, data.all_folios[folio]&.unit_class] }.sort_by { |(fund, name), _| [fund_name(fund), name.to_s] }.map do |(fund, name), rows|
+      { class: name.presence || "No class", fund: fund_name(fund), period: period.words, **charge(rows, fund), investors: rows.pluck(2).uniq.size, note: nil }
+    end
   end
 
   # Every fund asked about, one with nothing charged too: leaving it out would read as if it were not there
@@ -98,12 +108,19 @@ class FundFeeCharges < FundFeeView
 
     names = data.names_like(words)
     raise Refused, BALANCE if names.empty? && data.all_names.any? { |name| name.downcase.include?(words.downcase.strip) && name.match?(FundFeeNames::CARRY_BALANCE) }
-    raise Refused, "No entry has #{words.to_json} in its name. Names with a fee in them: #{data.all_names.grep(/fee|load|charge/i).grep_v(FundFeeNames::NOT_A_CHARGE).first(12).join(', ').presence || 'none'}." if names.empty?
+    raise Refused, "No entry has #{words.to_json} in its name. Names with a fee in them: #{data.all_names.grep(/fee|load|charge/i).grep_v(FundFeeNames::NOT_A_CHARGE).first(12).join(', ').presence || 'none'}.#{EQUALISATION if words.match?(/catch|equali/i)}" if names.empty?
 
     rows = data.grouped(charges_only(data.folio_entries(names, period.range)), :capital_commitment_id, :reporting_date)
     return [{ row_type: TOTAL, investor: "Nobody", period: period.words, note: "No investor was charged this in the period" }] if rows.empty?
 
-    rows.sort_by { |row| [row[3], -row[4]] }.map { |fund, name, id, day, cents| { **whose(id), fund: fund_name(fund), fee: name, fee_charged: amount(cents, fund), charged_on_day: day, period: nil, note: nil } } + other_totals(rows)
+    income = income_names(names)
+    rows.sort_by { |row| [row[3], -row[4]] }.map { |fund, name, id, day, cents| { **whose(id), fund: fund_name(fund), fee: name, fee_charged: amount(cents, fund), charged_on_day: day, period: nil, note: (INCOME if income.include?(name)) } } + other_totals(rows)
+  end
+
+  # Entries booked only as income, such as equalisation interest shared out: the investor was given these, not charged them
+  def income_names(names)
+    types = data.folio_entries(names, period.range).unscope(:order).distinct.pluck(:name, :entry_type).group_by(&:first)
+    types.select { |_, list| list.all? { |_, type| type.to_s.match?(/income/i) } }.keys.to_set
   end
 
   # A balance as of a day must not be added up as if it were charged each time it is dated

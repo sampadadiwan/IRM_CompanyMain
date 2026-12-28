@@ -121,7 +121,9 @@ class FormulaChanges
     return "they are not different: the same #{mine.size} #{'rule'.pluralize(mine.size)}, word for word" if rows.empty?
 
     both = (mine.keys & theirs.keys).size
-    "#{rows.size} #{'difference'.pluralize(rows.size)}; #{both} #{'rule'.pluralize(both)} by the same name in both funds"
+    # The rows of rules in both are the ones that differ; the rest are the same word for word, which their names alone do not show
+    unlike = (mine.keys & theirs.keys).count { |key| difference(mine[key], theirs[key]) }
+    "#{rows.size} #{'difference'.pluralize(rows.size)}; #{both} #{'rule'.pluralize(both)} by the same name in both funds, #{unlike.zero? ? 'every one' : both - unlike} the same word for word"
   end
 
   def same_order?(mine, theirs)

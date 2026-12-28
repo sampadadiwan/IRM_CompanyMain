@@ -105,6 +105,9 @@ tools:
       months: The same for each month of one loan.
       by_month: The same for each month of a fund.
       earned: The income of these days, whether or not it was received.
+      fell_due: >-
+        Everything borrowers had to pay in these days, principal too: never call it interest. interest_and_fees_in_that and principal_in_that are
+        its two parts, and received_of_that is what came in of all of it.
       interest_not_counted: When and why interest didn't count as income, for a loan that has been in default.
       loans: Each loan of the fund, with what it earned.
       to_explain: What to mention with the figures, such as an overdue loan or a missing rate.
@@ -181,6 +184,9 @@ tools:
     returns:
       share_percent: The borrower's share of everything owed to the fund, in the fund's currency. The same as the Largest borrower ratio.
       outstanding_in_fund_currency: What a loan in another currency comes to at the latest exchange rate. Say it beside the loan's own amount.
+      total_outstanding: >-
+        One total for each currency. Lead with these and say them apart. total_in_fund_currency is all of them converted at the latest exchange
+        rate: only give it after them, saying that it is converted, at the rate in converted_at.
       left_to_draw: Approved and not lent yet.
       in_default_not_in_total: For rate_change, the change on loans in default, whose interest does not count as income. It is not in total_change_a_year.
       not_lent_yet: Drafts and loans waiting for approval. They are in no total.

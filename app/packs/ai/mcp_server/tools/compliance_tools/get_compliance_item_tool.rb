@@ -19,7 +19,8 @@ class GetComplianceItemTool < ApplicationMcpTool
     working = item.last_result&.working_hash || {}
     json({ **ListComplianceItemsTool.row(item, out_of_date: out_of_date([item.fund_id])[item.fund_id]),
       about: item.check&.dig("description"), source: item.check&.dig("citation"), result: working["verdict"].presence || working["message"],
-      **who_fails(item), how_it_was_checked: steps(working), waiting_for_approval: waiting(item), reminder: McpComplianceSupport::REMINDER }.compact)
+      **who_fails(item), how_it_was_checked: steps(working), waiting_for_approval: waiting(item),
+      found_by_the_first_check: (true if first_check?(item)), reminder: McpComplianceSupport::REMINDER }.compact)
   end
 
   # H24 — the names as the item's page lists them: new ones first, then those that got worse, then the accepted ones
@@ -40,12 +41,15 @@ class GetComplianceItemTool < ApplicationMcpTool
     { failing_count: failures.total, failing: rows.first(MOST_NAMES), more_names_on_the_page: (true if failures.total > MOST_NAMES) }.compact
   end
 
+  # Opened on the day the fund was first checked: it may be much older than the breach's own date says
+  def self.first_check?(item) = item.opened_on.present? && ComplianceRun.where(fund_id: item.fund_id).minimum(:run_date) == item.opened_on
+
   def self.steps(working)
     Array(working["steps"]).map { |s| { step: s["label"], calculation: s["calc"], value: s["value"], from: s.dig("source", "label") }.compact }.presence
   end
 
   def self.waiting(item)
     request = item.pending_explanation if item.status == "pending_approval"
-    { asked_by: request.requested_by.full_name, reason: request.reason, accept_until: request.review_on, view_link: "/compliance/requests/#{request.id}" }.compact if request
+    { asked_by: request.requested_by.full_name, reason: request.reason, accept_until: request.review_on || "no date was asked for", view_link: "/compliance/requests/#{request.id}" }.compact if request
   end
 end

@@ -557,7 +557,19 @@ class PortfolioHoldingComparison
      *(fund_notes(group) if @view == "returns" && @by == "fund" && !what_if?),
      netted_note(group),
      ("Converted into another instrument of the company." if @view == "movement" && @by == "holding" && status_words(position) == "converted"),
-     mark_note(group), missing_price_note(group)].compact.join(" ").presence
+     (each_funds_gain(group) if @view == "returns" && !what_if?), mark_note(group), missing_price_note(group)].compact.join(" ").presence
+  end
+
+  # "Most of our gains" is asked of the firm and answered by fund: a company held by two funds has its gain told apart
+  def each_funds_gain(group)
+    return if group.fund_ids.size < 2 || @by != "company"
+
+    day = @figures.at(@to)
+    parts = group.holdings.group_by(&:fund_id).filter_map do |id, own|
+      positions = own.filter_map { |holding| day[holding.id] }
+      [@figures.funds[id].name, positions.sum { |position| position.fmv - position.cost + position.realized }] if positions.any?
+    end
+    "Of the total gain: #{parts.sort_by { |_, cents| -cents }.map { |name, cents| "#{name} #{Money.new(cents.round, group.currency).format}" }.join(', ')}." if parts.many?
   end
 
   # Why there is no return beside the multiple

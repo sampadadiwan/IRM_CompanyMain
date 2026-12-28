@@ -47,6 +47,10 @@ tools:
         type: integer
         description: At most this many payments (default 50, at most 100).
     returns:
+      of_which: Principal and interest within the payments that match, and the principal received so far, per currency. For how much principal was repaid or comes back.
+      of_this_from_loans_in_default: The part of the total owed by borrowers in default. Say it beside the total, for it may not come.
+      still_owed_without_loans_in_default: What is left when loans in default are taken out. The safer figure for money expected.
+      credit_status: Only on a payment of a loan that is not performing.
       total_count: How many payments match, shown or not.
       totals: Due, received and still owed on every payment that matches, per currency.
       due_on: When it is due.

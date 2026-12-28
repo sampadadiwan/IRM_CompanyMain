@@ -36,7 +36,7 @@ class ListTasksTool < ApplicationMcpTool
     tasks, message = narrowed(user, family, { assigned_to: mine ? "me" : assigned_to, created_by:, state: }, words, query)
     return error(message) if message
 
-    left_out = [TaskFacts.limited_to(user), family&.part_note]
+    left_out = [TaskFacts.limited_to(user), family&.part_note, (TaskFacts.does_the_person_know(user, tasks) if assigned_to.present? && !mine)]
     return with_note(json(counts(tasks.ransack(ransack_query(query)).result)), *left_out) if counts_only
 
     # The soonest due first, those without a date last; not for a total, where an order is refused by the database
@@ -59,7 +59,7 @@ class ListTasksTool < ApplicationMcpTool
   end
 
   def self.row(task, facts)
-    { id: task.id, details: cut_text(task.display_details, 300), status: task.status, completed: task.completed, due_date: task.due_date, overdue: task.delayed?,
+    { id: task.id, details: cut_text(task.display_details, 300), status: task.status, completed: task.completed, due_date: task.due_date, overdue: task.delayed?, days_late: ((Time.zone.today - task.due_date.to_date).to_i if task.delayed?),
       ticked_done_on: task.completed_on, category: task.category, assigned_to: facts.person(task.assigned_to_id), created_by: facts.created_by(task),
       # E13 — a task about nothing shows no "about"
       response_written: facts.response?(task), **facts.names.for(task), view_link: "/tasks/#{task.id}" }

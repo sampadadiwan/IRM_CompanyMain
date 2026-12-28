@@ -58,7 +58,7 @@ class LedgerChecks
       { journal: journal.description, date: journal.journal_date, status: journal.draft? && journal.rejection_reason.present? ? LedgerViewJournals::SENT_BACK : LedgerViewJournals::STATES[journal.status], change_to_bank: sum(on_bank),
         bank_if_approved: (apart(gap + on_bank) if gap && on_bank.nonzero?) }.compact
     end
-    { journals_not_approved: rows.presence, journals_not_approved_cut: (LedgerView.cut(MAX_JOURNALS, all.count, "the oldest") if rows.size == MAX_JOURNALS) }.compact
+    { journals_not_approved: rows.presence || "none is waiting", journals_not_approved_cut: (LedgerView.cut(MAX_JOURNALS, all.count, "the oldest") if rows.size == MAX_JOURNALS) }.compact
   end
 
   # The books less the bank statement, in cents; nil when no bank statement balance was compared

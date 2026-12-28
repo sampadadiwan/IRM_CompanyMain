@@ -30,7 +30,7 @@ class FormulaHealth
     findings = findings.select { |finding| finding.about?(about[:names]) } if about
     findings = findings.sort_by.with_index { |finding, index| [finding.rank, index] }
     shown = trimmed(findings)
-    { overall: overall(findings, about), rules: rule_counts, **(about ? { about: about.except(:names) } : { order: order }),
+    { overall: overall(findings, about), rules: about ? rule_counts.except(:read_others) : rule_counts, **(about ? { about: about.except(:names) } : { order: order }),
       rows: shown.map(&:row), findings_total: findings.size, limited: (true if shown.size < findings.size), left_out: left_out(findings - shown),
       checked: checks.flat_map(&:clean), not_checked: checks.flat_map(&:unsure) + not_checked, remember: FundFormulaChecks::REMEMBER }.compact
   end

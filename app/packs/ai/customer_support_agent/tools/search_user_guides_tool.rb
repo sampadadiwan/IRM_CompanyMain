@@ -116,6 +116,7 @@ class SearchUserGuidesTool < RubyLLM::Tool
 
     faq = GuideSearch.new.call(keywords)
     matches = search_files(terms, limit: MAX_RESULTS - faq.hits.size)
+    @last_strong_faqs = faq.hits.map(&:strong)
     record_search(terms, faq, matches)
 
     Rails.logger.info "[SearchUserGuidesTool] #{faq.hits.size} FAQ (#{faq.backend}) + #{matches.size} passages for: #{terms.join(', ')}"
@@ -147,6 +148,11 @@ class SearchUserGuidesTool < RubyLLM::Tool
       guide_search_terms: @searched_terms.uniq.join(" ").truncate(255, omission: ""),
       tool_calls_summary: { "guide_search" => @search_log }
     }
+  end
+
+  # @return [Array<Boolean>] for each FAQ entry of the last search, in order, whether it is a strong match
+  def last_strong_faqs
+    @last_strong_faqs || []
   end
 
   # @return [Array<Hash>] files and passages from the last search, for tool_calls_summary

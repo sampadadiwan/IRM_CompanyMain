@@ -10,6 +10,7 @@ class FundCashPlan
   VIEWS = %w[months cash headroom].freeze
   # The fund's cash as the reports read it (FundPortfolioCalcs#cash_in_hand_cents): the fund's own ledger entry of this name
   CASH_ENTRY = "Cash In Hand"
+  NOTHING_SINCE = { received_on_calls_since: nil, received_since_not_verified: nil }.freeze
   # Overdue money sorts first, under a month that never was
   OVERDUE = Date.new(1, 1, 1)
   NOT_WORKED_OUT = "%<names>s: no amounts worked out yet, so not counted"
@@ -118,9 +119,25 @@ class FundCashPlan
       found.each_with_index.map do |(unit_class, on, cents, source), index|
         # The money due is the whole fund's: said once, on its first row
         money_due = sides(index.zero? ? totals.fetch(fund.id, []) : [], fund.id)
-        { fund: fund.name, unit_class:, cash_recorded: cents && amount(cents, fund.id), as_of: on, days_old: on && (today - on).to_i, source:, **money_due, view_link: "/funds/#{fund.id}" }
+        { fund: fund.name, unit_class:, cash_recorded: cents && amount(cents, fund.id), as_of: on, days_old: on && (today - on).to_i, source:,
+          **(index.zero? ? received_since(fund.id, on) : NOTHING_SINCE), **money_due, view_link: "/funds/#{fund.id}" }
       end
     end
+  end
+
+  # Paid by investors on calls after the balance was recorded, and the part of it not verified yet
+  def received_since(fund_id, on)
+    return NOTHING_SINCE unless on
+
+    since = paid_by_day.select { |id, day, _, _| id == fund_id && day > on }
+    { received_on_calls_since: amount_or_nil(since.sum { |*, cents| cents.to_d }, fund_id), received_since_not_verified: amount_or_nil(since.sum { |_, _, verified, cents| verified ? 0 : cents.to_d }, fund_id) }
+  end
+
+  # [fund id, day, verified, cents], added up in SQL
+  def paid_by_day
+    @paid_by_day ||= ::CapitalRemittancePayment.where(fund_id: funds.keys, payment_date: ..today, capital_remittance_id: visible(::CapitalRemittance).unscope(:order).select(:id))
+                                               .unscope(:order).joins(:capital_remittance).group("capital_remittance_payments.fund_id", "capital_remittance_payments.payment_date", "capital_remittances.verified")
+                                               .sum("capital_remittance_payments.amount_cents").map { |key, cents| [*key, cents] }
   end
 
   # An open-ended fund has both: the later one, and for the same day the NAV, which has it by unit class

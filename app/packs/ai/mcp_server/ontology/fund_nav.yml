@@ -4,6 +4,7 @@ entity: fund_nav
 label: Fund NAV
 model: FundNav
 area: evergreen
+importable: true
 description: >-
   An open-ended fund's net asset value for one unit class on one date: the NAV per unit orders are dealt
   at, the units outstanding, and whether it is still a draft or approved.

@@ -40,7 +40,7 @@ class PortfolioKpiCombined
       { as_of:, point: used.first[:point], value: worked_out(used.map { |row| row[:point].value }),
         # Set against the earlier period only when every company has both, or growth would come from who reported
         base: (worked_out(bases.map(&:value)) if bases.all? { |base| base && base.signature == @signature }),
-        label: "#{@mode.capitalize} of #{used.size} companies", companies: used.size, note: [keep ? same_note(keep, groups) : note(used, same), dates_note(used), like_for_like(used)].compact.join(" ").presence }
+        label: "#{@mode.capitalize} of #{used.size} companies", companies: used.size, note: [other_middle(used), keep ? same_note(keep, groups) : note(used, same), dates_note(used), like_for_like(used)].compact.join(" ").presence }
     end
     # Said on the newest row, so that nobody subtracts one total from another
     found.last[:note] = [change_note(found), found.last[:note]].compact.join(" ") if keep && found.many?
@@ -109,11 +109,23 @@ class PortfolioKpiCombined
     case @mode
     when "total" then values.sum
     when "average" then values.sum / values.size
-    else
-      sorted = values.sort
-      middle = sorted.size / 2
-      sorted.size.odd? ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
+    else middle_of(values)
     end
+  end
+
+  # One company far from the others pulls an average and not a median: with both, nobody takes the one for the typical company
+  def other_middle(used)
+    return if @mode == "total" || used.size < 3
+
+    values = used.map { |row| row[:point].value }
+    other = @mode == "average" ? "median" : "average"
+    "The #{other} is #{(other == 'median' ? middle_of(values) : values.sum / values.size).round(2).to_f}."
+  end
+
+  def middle_of(values)
+    sorted = values.sort
+    middle = sorted.size / 2
+    sorted.size.odd? ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
   end
 
   # Some companies have no earlier figure, so the totals cannot be set side by side; the ones that have both can

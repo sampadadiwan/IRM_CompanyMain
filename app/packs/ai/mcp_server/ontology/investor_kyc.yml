@@ -4,6 +4,7 @@ entity: investor_kyc
 label: Investor KYC
 model: InvestorKyc
 area: kycs
+importable: true
 description: >-
   The KYC record of an investor: whether it is verified, when it expires, how far the investor has
   got with the form, and the amounts committed, called and collected under it.
@@ -103,6 +104,14 @@ scopes:
     agreement_overcalled: Called has reached or passed the agreement's committed amount.
 
 returned_only:
+  tax_id_verified:
+    type: boolean
+    description: Whether the tax number was checked and passed. The number itself is never returned.
+  payout_account_verified:
+    type: boolean
+    description: >-
+      Whether the KYC's bank account passed the bank check. The account itself is never returned. Count these for "has anyone's bank account been
+      verified".
   submission_status_label:
     type: string
     description: submission_status in the words the KYC page shows, e.g. "Link sent". Use it in answers.

@@ -226,7 +226,7 @@ module AllocationReview
       edited = EditsSince.new(@run.fund, start_date: @run.start_date, end_date: @run.end_date, since: @facts.finished_at, rules: @facts.formulas.map(&:formula)).call
       return [] if edited.empty?
 
-      [finding("check", "input_changed", "Some of the fund's data was edited after this run. If an edit changed a value a formula uses, run the period again", edited:)]
+      [finding("check", "input_changed", "Some of the fund's data was edited after this run. An edit alone doesn't show that a figure would change: which past periods would come out different, and why, is in the check of the fund's formulas (health). If an edit changed a value a formula uses, run the period again", edited:)]
     end
 
     def market_data

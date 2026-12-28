@@ -52,6 +52,7 @@ tools:
           For advisors - highest first by the number they onboarded (the default), all their investors, the amount committed by those
           they onboarded, or the share of their KYCs that are verified.
     returns:
+      what_the_words_mean: Onboarded and linked are not the same. Say the difference when the two numbers differ.
       investors_onboarded: How many different investors the advisor's own login onboarded. Named in onboarded.
       investors_linked: >-
         How many more the advisor acts for without having onboarded them, or where the record does not say who did. Named in linked.

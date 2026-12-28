@@ -29,14 +29,14 @@ module JarvisLookupTools
       unknown = args.keys - allowed
       return "unknown argument: #{unknown.join(', ')}. Allowed: #{allowed.join(', ')}" if unknown.any?
 
-      return JarvisGuideSearch.check(args["keywords"]) if name == "search_user_guides"
+      return JarvisGuideSearch.check(args["keywords"], open: args["open"]) if name == "search_user_guides"
 
       RESOLVERS.key?(name) ? check_name(args["name"].to_s.strip) : check_since(args["since"])
     end
 
     def execute(**args)
       args = args.stringify_keys
-      return JarvisGuideSearch.call(args["keywords"].to_s.strip) if name == "search_user_guides"
+      return JarvisGuideSearch.call(args["keywords"].to_s.strip, open: args["open"]) if name == "search_user_guides"
 
       RESOLVERS.key?(name) ? resolve(args["name"].to_s.strip) : briefing(args["since"])
     end

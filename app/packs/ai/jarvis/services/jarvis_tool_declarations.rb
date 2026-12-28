@@ -171,9 +171,10 @@ class JarvisToolDeclarations
                                                   "Then pass that id (a portfolio_company_id parameter, or portfolio_company_id_eq), never a name or part of one.",
                                      parameters: RESOLVE_PARAMETERS },
     "search_user_guides" => { description: "Find how to do something in CapHive in the user guides (\"how do I reissue a call notice\"). Pass a few keywords. " \
-                                           "Answers up to three passages; the steps appear on screen with a link to the guide. Use it for how-to questions, not for data.",
-                              parameters: { type: "object", properties: { keywords: { type: "string", description: "A few words naming what the user wants to do" } },
-                                            required: %w[keywords] } },
+                                           "Answers whole sections (the first is on screen with a link) and more_sections, the headings nearby. When the sections do not answer the whole question, " \
+                                           "read the headings for one that means the same in other words and call again with its key in open. For how-to questions, not for data.",
+                              parameters: { type: "object", properties: { keywords: { type: "string", description: "A few words naming what the user wants to do" },
+                                                                          open: { type: "array", items: { type: "string" }, description: "Up to 3 keys from more_sections, to read those sections" } } } },
     "what_changed" => { description: "What is new since the user last looked: new capital calls, payments received, KYCs changed, documents added, investments bought or sold, valuations recorded and KPI reports sent in by companies, " \
                                      "counted and named. Pass since (YYYY-MM-DD) only when the user names a day.",
                         parameters: { type: "object", properties: { since: { type: "string", description: "A past day, YYYY-MM-DD" } } } }
@@ -368,7 +369,7 @@ class JarvisToolDeclarations
   end
 
   # An MCP lookup in its short form (McpOntology::Tool#brief_description); Jarvis's own tools as they are written here
-  def self.words_for(tool) = McpOntology.tools[tool.name]&.brief_description || tool.description
+  def self.words_for(tool) = McpOntology.tools[tool.name]&.brief_description(returns: !JarvisFieldMeanings.beside_the_answer?) || tool.description
 
   # Property names are the tool's own filter names: a property called "title" or "default" must survive
   def self.clean_properties(properties)

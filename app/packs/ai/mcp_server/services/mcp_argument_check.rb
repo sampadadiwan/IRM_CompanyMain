@@ -81,10 +81,18 @@ module McpArgumentCheck
 
     # "Investor A" sent as investor_name_cont "A" matched 128 commitments and was answered as that investor's
     short = values.find { |v| %w[cont start end i_cont].include?(predicate) && v.to_s.strip.length < 3 }
-    return "`#{key}` \"#{short}\" is too short to search by: it matches almost every name. Find the record with its resolve tool and filter by its id." if short
+    return too_short(key, short) if short
 
     wanted = expected(types[field], values)
     "`#{key}` needs #{wanted}, not #{value.to_json}." if wanted
+  end
+
+  # A number is a call or a distribution ("Call 5"), which has no resolve tool: the word with it finds it
+  def too_short(key, value)
+    lead = "`#{key}` \"#{value}\" is too short to search by: it matches almost every name."
+    return "#{lead} Give the word with the number, such as \"Call #{value}\" or \"Distribution #{value}\"." if value.to_s.strip.match?(/\A\d+\z/)
+
+    "#{lead} Find the record with its resolve tool and filter by its id."
   end
 
   # @return [String, nil] what the field needs, when a value is not that

@@ -33,6 +33,8 @@ tools:
   - fund_cash_plan
   - check_before_paying
   - get_evergreen_terms
+  # Subscriptions and redemptions waiting for a dealing day: without it "is any redemption waiting" was answered with no (Dec 27, 2026)
+  - list_dealing_orders
   - list_investors
   - list_investor_kycs
   # The people at our investors: access, emails, notices, what is shared, for company admins only. Staff who are not

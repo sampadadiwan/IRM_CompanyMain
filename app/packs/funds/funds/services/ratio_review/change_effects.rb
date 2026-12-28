@@ -157,6 +157,15 @@ module RatioReview
       @irr_steps = compute_irr_steps
     end
 
+    # What stands behind the three steps, in cents: money put in and given back between the two dates, and how far the value moved
+    # @return [Hash] { put_in:, given_back:, value_change: }
+    def irr_money
+      ends0, body0 = from.cash_flows.to_a.partition { |flow| end_value?(flow) }
+      ends1, body1 = to.cash_flows.to_a.partition { |flow| end_value?(flow) }
+      put_in, given_back = [body0, body1].map { |flows| [flows.sum { |flow| [flow.amount, 0].min }, flows.sum { |flow| [flow.amount, 0].max }] }.transpose.map { |before, after| after - before }
+      { put_in: -put_in, given_back:, value_change: ends1.sum(&:amount) - ends0.sum(&:amount) }
+    end
+
     # --- internals -------------------------------------------------------------------------------------------
 
     private

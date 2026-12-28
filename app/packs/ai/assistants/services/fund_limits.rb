@@ -92,7 +92,72 @@ class FundLimits
       room_or_excess: room(working), **item_columns(item), checked_on: result.run_date&.iso8601, note: note(pack, result), view_link: "/funds/#{pack.fund_id}" }
   end
 
-  def unchecked(fund_id, why) = blank.merge(fund: @funds[fund_id], result: "not checked", note: why, view_link: "/funds/#{fund_id}")
+  # "Would selling some fix it?" The limit adds up what was ever bought, and a company sold completely is the proof
+  def sales_note(fund_id)
+    gone = PortfolioInvestment.where(entity_id: @user.entity_id, fund_id:).unscope(:order).group(:portfolio_company_id)
+                              .having("SUM(quantity) <= 0").pluck(:portfolio_company_id, Arel.sql("SUM(CASE WHEN quantity > 0 THEN amount_cents ELSE 0 END)")).reject { |_, cents| cents.to_d.zero? }
+    names = Investor.where(id: gone.map(&:first)).pluck(:id, :investor_name).to_h
+    sold = gone.sort_by { |_, cents| -cents }.first(2).map { |id, cents| "#{names[id]} was sold completely and still counts for #{ComplianceFormat.amount_cr(cents.to_d / 100, currency_of(fund_id))}" }
+    ["Selling does not bring this down: the limit counts every purchase ever made and takes no sale off.", ("#{sold.join('; ')}." if sold.any?)].compact.join(" ")
+  end
+
+  # The check's figure is the cost of purchases by company (CompanyLimitRoom reads it the same way)
+  def counts_every_purchase?(pack, result)
+    version = pack.compliance_pack_version
+    check = version&.checks.to_a.detect { |row| row["key"] == result.check_key } || {}
+    part = Array(check["figure"])[1]
+    measure = version&.measures.to_a.detect { |row| row["key"] == part } || {}
+    measure.values_at("source", "op", "group_by") == %w[portfolio_investments sum investee]
+  end
+
+  # "All 12 meet the limit" leaves out the one that only just does
+  def nearest_note(pack, result)
+    version = pack.compliance_pack_version
+    check = version&.checks.to_a.detect { |row| row["key"] == result.check_key }
+    return unless check && check["figure"].is_a?(String) && result.limit_value
+
+    context = ComplianceMeasureQuery.context(fund: Fund.find(pack.fund_id), as_of: result.run_date, setup: ComplianceFunds.new(@user, pack.fund_id).setup, version:)
+    groups = ComplianceMeasureQuery.new(context).evaluate(check["figure"]).groups
+    return if groups.blank?
+
+    id, value = groups.min_by { |_, amount| (amount - result.limit_value).abs }
+    name = Investor.find_by(id:, entity_id: @user.entity_id)&.investor_name
+    "Nearest to the limit: #{name}, #{ComplianceFormat.amount_cr(value, currency_of(pack.fund_id))}." if name
+  rescue ComplianceMeasureQuery::MissingInput
+    nil
+  end
+
+  def currency_of(fund_id) = (@currencies ||= Fund.where(id: @funds.keys).pluck(:id, :currency).to_h)[fund_id].presence || "INR"
+
+  # What a first check would look at, for a fund nobody has checked: shares of cost, and of the last approved value where the fund has one
+  def not_checked_facts(fund_id)
+    costs = PortfolioInvestment.where(entity_id: @user.entity_id, fund_id:).where("quantity > 0").unscope(:order).group(:portfolio_company_id).sum(:net_amount_cents).select { |_, cents| cents.to_d.positive? }
+    return if costs.empty?
+
+    day = FundNav.where(fund_id:, status: "approved").maximum(:nav_date)
+    value = day ? FundNav.where(fund_id:, status: "approved", nav_date: day).sum(:nav_cents) : Fund.where(id: fund_id).pick(:committed_amount_cents)
+    whole = day ? "its value of #{ComplianceFormat.amount_cr(value.to_d / 100, currency_of(fund_id))} on #{I18n.l(day)}" : "its commitments"
+    names = Investor.where(id: costs.keys).pluck(:id, :investor_name).to_h
+    largest = costs.sort_by { |_, cents| -cents }.first(MAX_NAMED).map do |id, cents|
+      "#{names[id]} #{ComplianceFormat.amount_cr(cents.to_d / 100, currency_of(fund_id))}#{" (#{(cents.to_d * 100 / value).round(1).to_f}%)" if value.to_d.positive?}"
+    end
+    "Not a check, only the figures one would read: the cost of each company against #{whole}: #{largest.join('; ')}. #{company_limit_words(fund_id)}"
+  end
+
+  # An open-ended fund in India is a Category III one (SEBI lets no other category be open-ended), so for it only one of the two limits is right
+  def company_limit_words(fund_id)
+    return "The usual regulator's limit on one company is 25%, or 10% for a Category III fund: which this fund is, is not recorded" unless Fund.find_by(id: fund_id)&.evergreen?
+
+    "An open-ended fund in India is a Category III fund, where the regulator's limit on one company is 10%, not 25%: say that a company above 10% is likely a breach, and that it needs a check. " \
+      "That regulator also asks for a commitment by the sponsor, and #{sponsor_commitment?(fund_id) ? 'one is' : 'none is'} recorded"
+  end
+
+  def sponsor_commitment?(fund_id)
+    classes = FundUnitSetting.where(fund_id:, gp_units: true).unscope(:order).distinct.pluck(:name)
+    classes.any? && CapitalCommitment.exists?(fund_id:, unit_type: classes)
+  end
+
+  def unchecked(fund_id, why) = blank.merge(fund: @funds[fund_id], result: "not checked", note: [why, not_checked_facts(fund_id)].compact.join(" "), view_link: "/funds/#{fund_id}")
 
   def blank = %i[fund check result figure limit about kind_of_rule rule_from detail room_or_excess status assigned_to opened_on fix_by overdue explanation checked_on note view_link].index_with(nil)
 
@@ -192,6 +257,8 @@ class FundLimits
     finished = @finished[pack.fund_id]
     words = []
     words << result.working_hash["pending_override"]
+    words << sales_note(pack.fund_id) if result.outcome == "breach" && result.working_hash["largest"].present? && counts_every_purchase?(pack, result)
+    words << nearest_note(pack, result) if result.outcome == "pass" && result.working_hash.key?("failing_groups")
     # ComplianceRun.stale?'s rule
     words << "Not run again since #{I18n.l(result.run_date)}: anything bought, sold or signed after that day is not in it." if finished.nil? || (Time.current - finished) > ComplianceRun::STALE_AFTER
     words.compact_blank.join(" ").presence

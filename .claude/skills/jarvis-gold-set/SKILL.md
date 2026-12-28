@@ -150,3 +150,26 @@ $T/tests.sh run lookups features/ai/mcp_server/mcp_compliance_tools.feature    #
 - **Read the scenario counts, not the exit code.** Many failures at once usually have one cause outside the code (stale test database,
   a second run, a port): find it before touching code. For a real failure, fix it, then run that feature again.
 - Report passed, failed and not run, plainly.
+
+## Try the questions on the Claude plan
+
+Claude Code stands in for Jarvis, with Jarvis's own instructions and lookups. Nothing goes to Gemini. It shows whether the lookups lead to
+the right answer, not how Gemini would behave. Only when the owner asks.
+
+```bash
+ruby $T/ask.rb tmp/jarvis_gold/NAME all                          # or an area, or G628,G629. Asks, then marks
+ruby $T/compare.rb tmp/jarvis_gold/BEFORE tmp/jarvis_gold/NAME [ids.txt]
+ruby $T/report.rb tmp/jarvis_gold/NAME docs/modules/ai/jarvis/evaluation_runs/NAME
+```
+
+| Setting | Use |
+|---|---|
+| `AS_OF=2026-12-27` | The day the right answers were worked out for |
+| `EXTRA=a.yml,b.yml` | Also know questions that are not in the gold set yet |
+| `PORT=38957` | A second run at the same time |
+| `AT_ONCE=6` | How many are asked together |
+
+- `STOPPED` means the plan's limit was reached. The same command goes on where it left off.
+- **Keep half of the questions aside** and never read their answers while improving. A gain only on the half you worked on is not a gain.
+- A change smaller than the "give or take" is chance. Asking the same version twice shows how much scores move by themselves.
+- Read every score of 1 before believing it: some were faults of the trial or of the right answer.

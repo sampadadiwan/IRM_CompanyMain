@@ -6,6 +6,10 @@
 # Ransack for flexible querying.
 #
 class FundAssistantDataManager
+  # The splits a total may bring along, by column, and the most parts one may have (split_of)
+  SPLITS = { "fund_id" => :by_fund, "capital_call_id" => :by_call, "capital_distribution_id" => :by_distribution }.freeze
+  MAX_SPLIT = 12
+
   attr_accessor :assistant
 
   # Query object for filtering CapitalRemittances.
@@ -231,6 +235,7 @@ class FundAssistantDataManager
 
     results = bounded_limit(results, limit)
 
+    undrawn = undrawn_of(results)
     CutList.map(results) do |f|
       {
         id: f.id,
@@ -246,10 +251,24 @@ class FundAssistantDataManager
         call_amount: f.call_amount.format,
         # committed less called, so a total of dry powder is never the model's own subtraction
         uncalled: (f.committed_amount - f.call_amount).format,
+        **undrawn.fetch(f.id),
         view_link: "/funds/#{f.id}"
       }
     end
   end
+
+  # `uncalled` takes off calls nobody has approved, as the screens do. A call not approved is nobody's debt yet: this is the money that can still be
+  # called today, for each fund and for the funds listed together, one total for each currency
+  # @return [Hash] fund id => { undrawn_on_approved_calls:, undrawn_of_funds_listed: }
+  def undrawn_of(listed)
+    # An open-ended fund takes its money as subscriptions: committed less called says nothing there
+    closed = listed.reject { |fund| fund.respond_to?(:evergreen?) && fund.evergreen? }
+    called = CapitalCall.where(fund_id: closed.map(&:id), approved: true).unscope(:order).group(:fund_id).sum(:call_amount_cents)
+    left = closed.to_h { |fund| [fund.id, Money.new([fund.committed_amount_cents - called.fetch(fund.id, 0), 0].max, fund.currency)] }
+    together = left.values.group_by(&:currency).values.map { |same| same.sum.format }.join(" + ").presence
+    listed.to_h { |fund| [fund.id, { undrawn_on_approved_calls: left[fund.id]&.format, undrawn_of_funds_listed: (together if left.size > 1) }] }
+  end
+  private :undrawn_of
 
   # Retrieves detailed information for a specific fund.
   #
@@ -1012,8 +1031,34 @@ class FundAssistantDataManager
   # @return [Hash] Aggregation result.
   def perform_aggregation(results, aggregate, field: nil, group_by: nil)
     result = aggregation(results, aggregate, field:, group_by:)
-    aggregate.to_s == "group_by" ? with_group_names(result, results.model, group_by) : result
+    aggregate.to_s == "group_by" ? with_group_names(result, results.model, group_by) : result.merge(split_of(results, aggregate, field))
   end
+
+  # A total or a count of records in several funds comes with its split by fund, and one of a single fund by call or distribution: "14 of 22 are
+  # onboarded" was said without the fund where none is. The ledger is left out: a second grouping of it is a heavy query
+  def split_of(results, aggregate, field)
+    model = results.model
+    return {} if model == AccountEntry || %w[count sum].exclude?(aggregate.to_s)
+
+    SPLITS.each do |column, key|
+      next unless model.column_names.include?(column)
+
+      # One more than is shown: a longer split is a list to ask for, not a side note
+      parts = results.unscope(:order).group("#{model.table_name}.#{column}").limit(MAX_SPLIT + 1).count.size
+      next if parts < 2
+      return {} if parts > MAX_SPLIT
+
+      split = with_group_names(aggregation(results, "group_by", field: aggregate.to_s == "count" ? "id" : field, group_by: column), model, column)
+      return split[:groups] ? { key => split[:groups].map { |group| split_row(group, split[:currency]) } } : {}
+    end
+    {}
+  end
+  private :split_of
+
+  def split_row(group, currency)
+    { name: group[:group_name] || group[:group], count: group[:count], total: group[:total_display] || group[:total], currency: (group[:currency] || currency if group[:total]) }.compact
+  end
+  private :split_row
 
   # Groups keyed by an id (capital_call_id 1300) also carry the record's name ("Call 4"), read through the user's own
   # scope: the model was left to guess which call "1300" was

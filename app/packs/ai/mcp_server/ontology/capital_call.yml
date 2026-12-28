@@ -14,6 +14,7 @@ entity: capital_call
 label: Capital Call
 model: CapitalCall
 area: funds
+importable: true
 description: >-
   A demand issued by a fund against its investors' committed capital (also called a drawdown or a contribution notice). Each approved call
   generates one capital remittance per applicable commitment, which is where investor-level
@@ -37,7 +38,7 @@ fields:
   name:
     type: string
     label: Call name
-    description: Call name, unique within a fund (e.g. "Drawdown 3").
+    description: Call name, unique within a fund (e.g. "Drawdown 3"). For "call five" filter name_cont "Call 5", never the number alone.
     sortable: true
   due_date:
     type: date

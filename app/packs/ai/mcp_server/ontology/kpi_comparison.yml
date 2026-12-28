@@ -51,7 +51,8 @@ tools:
         enum: [previous, year_ago, budget, investment_case]
         description: >-
           What to set each figure against - the period before, the same period a year earlier, the budget, or the investment case
-          (IC). Adds compared_value, change and change_amount.
+          (IC). Adds compared_value, change and change_amount. "Growth over the last year" is year_ago with no add_up: the latest
+          quarter against the same quarter a year earlier.
       add_up:
         type: string
         enum: [last_12_months, financial_year, year_to_date]

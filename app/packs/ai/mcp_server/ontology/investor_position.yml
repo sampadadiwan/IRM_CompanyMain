@@ -98,9 +98,10 @@ tools:
           For capital_account - only the figures with these words in their name, such as "operating expenses", on the three bases. For what one
           figure is made from use trace_allocation_figure.
     returns:
+      committed_by_fund: For an investor in several funds, what it committed to each, the largest first. Say it with the total.
       called: >-
-        Called on approved calls. called_not_approved is what calls not yet approved ask for. called_share_percent counts both over the
-        commitment, as CapHive's screens do. When called is left out and note says that the calls are not marked approved, say that: money was
+        Called on approved calls. called_not_approved is what calls not yet approved ask for. called_share_percent is on approved calls,
+        over the commitment. called_share_once_approved_percent is what it becomes, and what CapHive's screens already show. When called is left out and note says that the calls are not marked approved, say that: money was
         paid on them, so never say that nothing was called.
       paid: >-
         Verified money on the folio. When note says that part of the holding was sold, view changes has what the seller paid itself. After a transfer part of it was paid by the seller: paid_by_earlier_owner. What this investor paid itself is
@@ -118,6 +119,8 @@ tools:
       up_or_down: >-
         Worth is read from the ledger on worth_as_of; note says when that is not simply the day of the stored return, or why there is no worth.
         Worth plus what was got back, against what was paid, all to worth_as_of. gain_or_loss is the difference.
+        When paid_by_worth_date and received_back_by_worth_date are there, money moved after that day: the gain comes from those two, not from
+        paid and received_back. Say "up to" that date with it.
       share_percent: >-
         Share of what the rows are ranked by, among everybody in covers. running_share_percent adds up the rows so far: the third row's is
         the top three together, with running_amount.

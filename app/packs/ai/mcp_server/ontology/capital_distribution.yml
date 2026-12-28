@@ -4,6 +4,7 @@ entity: capital_distribution
 label: Capital Distribution
 model: CapitalDistribution
 area: funds
+importable: true
 description: >-
   A fund-level event paying money back to investors (also called a payout, a return of capital or proceeds). Each distribution generates one capital
   distribution payment per applicable folio, which is where investor-level amounts live.

@@ -19,8 +19,22 @@ class ExplainFundRatioTool < ApplicationMcpTool
     # X2 — a ratio found by name still needs the policy's show?, as one found by id does
     return error("FundRatio #{ratio.id} #{McpRecordLookup::NOT_FOUND}") unless Pundit.policy(user, ratio).show?
 
-    json(RatioReview::RatioExplanation.new(user, ratio).call)
+    json(RatioReview::RatioExplanation.new(user, ratio).call.merge(not_completed(ratio)))
   rescue Date::Error
     error("end_date must be a date as YYYY-MM-DD")
+  end
+
+  # The IRR takes a distribution payment by its date, finished or not; the DPI only finished ones. So "paid out" is not one figure
+  def self.not_completed(ratio)
+    return {} unless ratio.fund_id && ratio.name.to_s.match?(/IRR/i)
+
+    waiting = CapitalDistributionPayment.where(fund_id: ratio.fund_id, completed: false, payment_date: ..ratio.end_date).unscope(:order)
+    waiting = waiting.where(capital_commitment_id: ratio.capital_commitment_id) if ratio.capital_commitment_id
+    rows = waiting.limit(6).pluck(:folio_id, :investor_id, :gross_payable_cents)
+    return {} if rows.empty?
+
+    names = Investor.where(id: rows.map(&:second)).pluck(:investor_name)
+    total = Money.new(waiting.sum(:gross_payable_cents), ratio.fund.currency).format
+    { counted_as_paid_out_but_not_completed: "#{total} (#{names.first(5).to_sentence}) is in the money paid out here, though the payment is not marked completed" }
   end
 end

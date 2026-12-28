@@ -28,7 +28,7 @@ tools:
       call: The call's name, fund, basis, approval, dates, called and collected, and a link.
       overall: '"complete", "in_progress", or "blocked" (an approval rule blocks it).'
       journey: '"on" when the firm tracks calls with the step bar; "off" when not (review steps are then "not_tracked").'
-      current_step: The step the call waits on, its message and the button that does it (action.label, action.view_link).
+      current_step: The step the call waits on, its message and the button that does it (action.label, action.view_link). A "Collected 74%" there counts money not verified yet, and collected does not - never give that percent with collected.
       steps: >-
         Every step in order with its state: done, current, to_do (comes after the current one; not a problem),
         not_applicable, not_tracked or could_not_check.
