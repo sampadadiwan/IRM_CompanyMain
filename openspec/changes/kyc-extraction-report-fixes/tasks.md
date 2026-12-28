@@ -37,9 +37,16 @@
 - [x] 7.1 Remove `per_field_xvs[tf] << { status: "extracted", value: nil, ... }` push when `xv_doc.file.blank?` — only log the skip and call `next`
 - [x] 7.2 Verify on local: XV document not uploaded → no phantom "Entered manually" rows in Extracted tab
 
-## 8. Nominee prompt config (manual step)
+## 8. Inline badge — "Manual" for cross-verify-only fields
 
-- [ ] 8.1 Update extraction prompt in agent config UI for nominee count field: change "Return 0 if none" to "Return empty string if none" — dropdown options are `["", "1", "2", "3"]`, not `["0", "1", "2", "3"]`
+- [x] 8.1 In `_extraction_indicator.html.erb`, check `value_source` in badge_label: show "Pre-filled" when `value_source == "form"`, "Extracted" when `value_source == "document"`
+- [x] 8.2 Update badge_class: use `bg-secondary` for "Pre-filled", keep `bg-info` for "Extracted"
+- [x] 8.3 Change all "Entered manually" labels to "Pre-filled" in `_details.html.erb` (4 places) and `extraction_indicator_controller.js` (1 place) — value could be from CKYC, FM pre-fill, etc., not necessarily manual entry
+- [x] 8.4 Verify on local: XV-only rule (blank extraction prompt) → badge shows "Pre-filled" (grey); extracted field → badge shows "Extracted" (blue)
+
+## 9. Nominee prompt config (manual step)
+
+- [ ] 9.1 Update extraction prompt in agent config UI for nominee count field: change "Return 0 if none" to "Return empty string if none" — dropdown options are `["", "1", "2", "3"]`, not `["0", "1", "2", "3"]`
 
 ## 9. Whole-change checks
 

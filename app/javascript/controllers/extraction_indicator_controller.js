@@ -60,8 +60,8 @@ export default class extends Controller {
 
     const tbody = document.createElement("tbody")
 
-    // Show source based on value_source: "document" = agent extracted, "form" = manually entered
-    const sourceLabel = d.value_source === "document" ? `Extracted from ${d.primary_doc}` : "Entered manually"
+    // Show source based on value_source: "document" = agent extracted, "form" = pre-filled on form
+    const sourceLabel = d.value_source === "document" ? `Extracted from ${d.primary_doc}` : "Pre-filled"
     this._row(tbody, "Source", sourceLabel)
     this._row(tbody, "Value", d.primary_value)
 
