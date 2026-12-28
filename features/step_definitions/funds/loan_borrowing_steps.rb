@@ -182,6 +182,8 @@ When("I run the fund's compliance checks") do
   runs = ComplianceRun.where(fund_id: @fund.id).count
   visit fund_compliance_pack_path(@lb_pack)
   find("#run_now_btn").click
+  # Run now asks first, in the confirm popup
+  within("#confirmModal") { click_on("Proceed") }
   # The answer comes back after the job has run
   expect(page).to have_content("results update when the run finishes")
   expect(ComplianceRun.where(fund_id: @fund.id).count).to eq(runs + 1)
