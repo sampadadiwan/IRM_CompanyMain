@@ -13,6 +13,8 @@ module JarvisPlanTools
   SUMMARISE = "Now tell the user in one or two sentences what the steps will do, and any value they did not give (a default you or CapHive used), so they can correct it."
   NOT_YET = "It is on screen as a card. You cannot approve it: the user must press the button on the card. Nothing has been done yet."
 
+  SAME_VALUES = { type: "object", description: "The same value names as in suggest_plan" }.freeze
+
   NAMES = %w[suggest_plan revise_plan plan_status].freeze
 
   module_function
@@ -21,6 +23,12 @@ module JarvisPlanTools
     { type: "object", required: %w[action values],
       properties: { action: { type: "string", enum: JarvisActionCatalogue.offered(user), description: "What to do" },
                     values: { type: "object", properties: JarvisActionCatalogue.value_properties(user), description: "Only the values that action takes" } } }
+  end
+
+  # The long list of values is sent once, with suggest_plan. Every value is checked by its action whichever tool it comes through
+  def revised_step_schema(user)
+    { type: "object", required: %w[action values],
+      properties: { action: { type: "string", enum: JarvisActionCatalogue.offered(user), description: "What to do" }, values: SAME_VALUES } }
   end
 
   def declaration(name, user)
@@ -36,9 +44,9 @@ module JarvisPlanTools
                       properties: { changes: { type: "array", description: "Steps to change, with only the values that change",
                                                items: { type: "object", required: %w[step values],
                                                         properties: { step: { type: "integer", description: "The step's number" },
-                                                                      values: { type: "object", properties: JarvisActionCatalogue.value_properties(user) } } } },
+                                                                      values: SAME_VALUES } } },
                                     remove: { type: "array", items: { type: "integer" }, description: "Numbers of the steps to leave out" },
-                                    add: { type: "array", items: step_schema(user), description: "New steps, put at the end" } } } }
+                                    add: { type: "array", items: revised_step_schema(user), description: "New steps, put at the end" } } } }
     else
       { description: "How the user's latest plan stands: waiting for approval, running, done or stopped, and what each step did.", parameters: { type: "object", properties: {} } }
     end

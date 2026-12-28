@@ -47,5 +47,5 @@ class ExplainFundFormulaTool < ApplicationMcpTool
     notices << block
     { shown_under_your_answer: true }
   end
-  private_class_method :in_words, :show_under_answer
+  private_class_method :show_under_answer
 end

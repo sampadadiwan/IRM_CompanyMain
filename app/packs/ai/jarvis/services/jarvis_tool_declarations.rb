@@ -159,8 +159,7 @@ class JarvisToolDeclarations
   LOOKUPS = {
     "resolve_investor" => { description: "Find the investor the user means from a spoken name (any spelling, English or Hindi script). " \
                                          "Answers status one, several or none with the matching names and ids. Call it before a lookup that needs an investor. " \
-                                         "Then filter by that id (investor_id_eq), never by a name or part of one: name_cont \"A\" matches every name with an A " \
-                                         "(owner, Dec 19, 2026: \"Investor A\" listed 128 commitments of other investors).",
+                                         "Then filter by that id (investor_id_eq), never by a name or part of one: part of a name matches other investors too.",
                             parameters: RESOLVE_PARAMETERS },
     "resolve_fund" => { description: "Find the fund the user means from a spoken name (\"fund two\" finds Fund II). " \
                                      "Answers status one, several or none with the matching names and ids. Call it before a lookup that needs a fund. " \
@@ -298,13 +297,13 @@ class JarvisToolDeclarations
   # Jarvis reviews (docs/modules/ai/jarvis/jarvis_reviews_design.md): starts a review of one record the conversation already resolved. Not a lookup.
   START_REVIEW = {
     name: "start_review",
-    description: "Start a review when the user asks to review, check over, look over or prepare for one record (\"review Call 4\", \"I am meeting Arora Holdings\"). " \
-                 "First find its id, then pass kind and that id, never a name: capital_call = a capital call (list_capital_calls), capital_distribution = a capital distribution (list_capital_distributions), investor = an LP / investor (list_investors), fund = a fund (with its ratios) (list_funds), fund_onboarding = a fund's investor onboarding (list_funds), fund_portfolio = a fund's portfolio (list_funds), portfolio_company = one portfolio company (list_portfolio_companies), kpi_comparison = KPIs compared across portfolio companies (id = a fund, or no id for every company) (list_funds). The review is written in the background from " \
+    description: "Start a review when the user asks to review, check over or look over one record (\"review Call 4\", \"review Arora Holdings\"). " \
+                 "First find its id, then pass kind and that id, never a name: capital_call = a capital call (list_capital_calls), capital_distribution = a capital distribution (list_capital_distributions), investor = an LP / investor (resolve_investor), fund = a fund (with its ratios) (resolve_fund), fund_onboarding = a fund's investor onboarding (resolve_fund), fund_portfolio = a fund's portfolio (resolve_fund), portfolio_company = one portfolio company (resolve_portfolio_company), kpi_comparison = KPIs compared across portfolio companies (id = a fund, or no id for every company) (resolve_fund). The review is written in the background from " \
                  "facts the application worked out and appears as a card; you are told it started and never any figures. Never say what it will find, " \
                  "and never give an investment recommendation.",
     parameters: { type: "object",
                   properties: { kind: { type: "string", enum: JarvisReviewPack::KINDS, description: "What to review" },
-                                id: { type: "integer", description: "The record's id, from list_capital_calls (or the matching list tool). Optional for kpi_comparison: a fund's id, or none for every company" },
+                                id: { type: "integer", description: "The record's id, from list_capital_calls (or the matching lookup). Optional for kpi_comparison: a fund's id, or none for every company" },
                                 kpis: { type: "array", items: { type: "string" }, description: "kpi_comparison only: standard KPI names to compare, e.g. Revenue, EBITDA. Default Revenue, EBITDA, Gross margin" } },
                   required: %w[kind] }
   }.freeze
@@ -368,8 +367,14 @@ class JarvisToolDeclarations
     (lookups + [SHOW_TABLE, SHOW_CHART, SHOW_KPIS, BUILD_DECK, EXPLAIN_LAST_ANSWER, *DEEP_TOOLS, CURRENT_PAGE, *ghost]).map { |declaration| declaration.merge(behavior: WAIT) }
   end
 
+  # The descriptions are shared with the Support Assistant and /mcp, which have these two lookups. Jarvis does not: its own do the same work
+  OURS_INSTEAD = { "list_documents" => "find_documents", "list_account_entries" => "investor_positions (view capital_account)" }.freeze
+
   # An MCP lookup in its short form (McpOntology::Tool#brief_description); Jarvis's own tools as they are written here
-  def self.words_for(tool) = McpOntology.tools[tool.name]&.brief_description(returns: !JarvisFieldMeanings.beside_the_answer?) || tool.description
+  def self.words_for(tool)
+    words = McpOntology.tools[tool.name]&.brief_description(returns: !JarvisFieldMeanings.beside_the_answer?) || tool.description
+    words.gsub(/\b(#{OURS_INSTEAD.keys.join('|')})\b/, OURS_INSTEAD)
+  end
 
   # Property names are the tool's own filter names: a property called "title" or "default" must survive
   def self.clean_properties(properties)

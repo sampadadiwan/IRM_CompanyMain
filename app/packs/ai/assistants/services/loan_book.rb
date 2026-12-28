@@ -11,6 +11,12 @@ class LoanBook < LoanLookup
 
   def call(view, points: 1) = { fund: fund.name, view:, **(view == "rate_change" ? rate_change(points.to_d) : send(view)) }.compact
 
+  # As LoanScheduleBuilder works a payment out: the floor is on the benchmark, the cap on the whole rate
+  def self.all_in(interest, benchmark)
+    floor, spread, cap = interest.values_at("floor_pct", "spread_pct", "cap_pct").map { |value| LoanTerms.number(value) }
+    [[benchmark, floor].compact.max + (spread || 0), cap].compact.min
+  end
+
   private
 
   # ---------- Who owes how much ----------
@@ -146,7 +152,9 @@ class LoanBook < LoanLookup
       as_of: on, loss_rate: ratio("loss_rate"), recovery_rate: ratio("recovery_rate"), total_lost: in_fund_currency(ended.sum(0.to_d) { |loan| lost(loan).to_d }),
       total_ever_lent: ever_lent, total_ever_lent_in_fund_currency: in_fund_currency(lent.sum(0.to_d) { |loan| known(figures.amount("principal_lent", loan)).to_d }),
       # Asked for, not decided: not a loss yet
-      write_offs_waiting_for_approval: write_offs_waiting.presence, message: ("No loan is closed, written off or forgiven" if rows.empty?) }.compact
+      write_offs_waiting_for_approval: write_offs_waiting.presence, message: ("No loan is closed, written off or forgiven" if rows.empty?),
+      # "What losses have we booked" was answered without the marks down on loans still running
+      not_in_this_view: "Loans still running that are valued below what is owed: an unrealised loss, in view values" }.compact
   end
 
   def lost(loan) = known(figures.amount("written_off_net", loan))
@@ -192,7 +200,7 @@ class LoanBook < LoanLookup
   def rate_row(loan, points)
     interest = terms(loan).terms["interest"].to_h
     now = benchmarks[interest["benchmark"]]
-    before, after = [0, points].map { |change| all_in(interest, now + change) } if now
+    before, after = [0, points].map { |change| self.class.all_in(interest, now + change) } if now
     cents = loan.outstanding_cents.to_d * (after - before) / 100 if now
     { **loan_name(loan),
       outstanding: loan_money(loan.outstanding_cents, loan.currency), benchmark: interest["benchmark"], benchmark_percent: now&.to_f, rate_percent: before&.to_f,
@@ -205,12 +213,6 @@ class LoanBook < LoanLookup
     return "Interest on this loan doesn't count as income while it is in default" if loan.interest_stopped?
 
     "The loan's lowest or highest rate limits the change" if after - before != points
-  end
-
-  # As LoanScheduleBuilder works a payment out: the floor is on the benchmark, the cap on the whole rate
-  def all_in(interest, benchmark)
-    floor, spread, cap = interest.values_at("floor_pct", "spread_pct", "cap_pct").map { |value| LoanTerms.number(value) }
-    [[benchmark, floor].compact.max + (spread || 0), cap].compact.min
   end
 
   # { benchmark => its newest rate }

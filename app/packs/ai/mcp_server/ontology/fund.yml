@@ -193,8 +193,8 @@ tools:
   list_funds:
     kind: list
     summary: >-
-      START HERE. Most other tools need a fund_id, and this is how you resolve a fund name
-      to one.
+      Use it to list or count funds and read their totals. Most other tools need a fund_id: it gives the id for a fund's name too,
+      where no lookup that resolves names is offered.
     notes:
       - >-
         When totalling: feeder and master funds both appear here, and money that flows through a feeder into its master is

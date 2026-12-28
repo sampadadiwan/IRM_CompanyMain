@@ -160,6 +160,7 @@ the right answer, not how Gemini would behave. Only when the owner asks.
 ruby $T/ask.rb tmp/jarvis_gold/NAME all                          # or an area, or G628,G629. Asks, then marks
 ruby $T/compare.rb tmp/jarvis_gold/BEFORE tmp/jarvis_gold/NAME [ids.txt]
 ruby $T/report.rb tmp/jarvis_gold/NAME docs/modules/ai/jarvis/evaluation_runs/NAME
+ruby $T/scores.rb                                                # brings every question's newest score into the dashboard
 ```
 
 | Setting | Use |
@@ -169,6 +170,8 @@ ruby $T/report.rb tmp/jarvis_gold/NAME docs/modules/ai/jarvis/evaluation_runs/NA
 | `PORT=38957` | A second run at the same time |
 | `AT_ONCE=6` | How many are asked together |
 
+- **After every run, `scores.rb`.** It keeps the newest answer of each question (by when it was answered) in
+  `evaluation_runs/latest_scores.json`, which is in git, and rebuilds the dashboard. `questions.rb dashboard` alone reuses that file.
 - `STOPPED` means the plan's limit was reached. The same command goes on where it left off.
 - **Keep half of the questions aside** and never read their answers while improving. A gain only on the half you worked on is not a gain.
 - A change smaller than the "give or take" is chance. Asking the same version twice shows how much scores move by themselves.

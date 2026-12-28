@@ -136,8 +136,8 @@ tools:
   list_fund_ratios:
     kind: list
     summary: >-
-      Use it for "how is this fund performing" questions instead of deriving multiples from
-      calls and distributions, and for a ratio at every quarter end. For funds side by side with the amounts behind them, returns after
+      Use it for a fund's own ratios (IRR, TVPI, DPI) at a date or at every quarter end, instead of deriving multiples from
+      calls and distributions. For "how is this fund performing", funds side by side with the amounts behind them, returns after
       carry or investors' own returns use fund_performance.
     notes:
       - >-

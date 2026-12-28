@@ -68,14 +68,19 @@ tools:
     returns:
       status: Where the loan is in its life.
       what_that_means: What its credit status means for income and lending.
-      terms: The version in force, its rate and maturity, and in_words, which says what was agreed.
+      terms: >-
+        The version in force, its rate and maturity, and in_words, which says what was agreed. rate_now is a floating loan's whole rate today: say it
+        first when asked what rate is paid, then the benchmark and the margin.
       terms_draft: >-
         Terms described in words and not used yet. unanswered_questions and unconfirmed_assumptions are what is still open: give all of them, and say
         that the terms are a draft, not sent for approval, unless status says otherwise.
-      position: Lent, left to draw, outstanding, overdue and since when, interest earned and not yet due, next payment.
+      position: >-
+        Lent, left to draw, outstanding, overdue and since when, interest earned and not yet due, next payment. overdue_is_made_of splits the overdue money
+        into interest, principal and fee. principal_repaid_so_far is what came back since the start. interest_added_to_the_loan_so_far is why more is
+        owed than was lent.
       draws: Each amount lent and its date.
       holding: What the fund says the loan is worth, in the loan's currency and in the fund's.
-      covenants: What the borrower promised, the latest result, its last four tests (last_tests, newest first) and what to do.
+      covenants: What the borrower promised, the latest result, its tests, newest first (last_tests, with the day a breach was to be fixed by and the note), and what to do.
       credit_decisions: Watch, default, restructure, value and write-off decisions, newest first, with who decided and why.
   get_loan_income:
     kind: detail
@@ -205,6 +210,7 @@ tools:
       only_from_interest_added_since: >-
         The whole gap is interest added to the loan after the day of the value. Nobody marked this loan down, so name it apart from the others.
       settled_for: What the borrower paid to end the loan for less than was owed. It came before the write-off.
+      not_in_this_view: For losses. When asked about all losses, look up view values too and give both, named apart.
       recovered_after_write_off: Money that came in after the loan was written off. It lowers the loss.
       lost: Written off or forgiven, less what was recovered since, as in the Loss rate ratio.
       write_offs_waiting_for_approval: Asked for and not decided. Not a loss yet.

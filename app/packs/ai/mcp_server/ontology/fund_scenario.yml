@@ -12,7 +12,7 @@ tools:
   list_fund_scenarios:
     kind: detail
     summary: >-
-      Use it for scenarios people have saved on a fund: which there are, what each assumes, and what the fund's IRR, multiple, DPI,
+      Use it for scenarios people have saved on a fund, and for what a company would have to sell for by a future date: which there are, what each assumes, and what the fund's IRR, multiple, DPI,
       RVPI and TVPI would be against the actual ones. For a quick what-if that nobody has saved, such as "what if Kirana halved", use
       compare_portfolio_holdings. For planned purchases and sales recorded on the fund itself, use its view proforma.
     notes:
@@ -37,6 +37,8 @@ tools:
         The IRR on measured_on with nothing done but waiting. Judge the assumptions against this, not against actual_irr_percent: say how much irr_points_from_the_assumptions
         adds or takes away, and that the rest of the change is time passing.
       actual_moic: The multiple before, with scenario_moic after and change_in_moic. dpi, rvpi and tvpi are given the same way.
+      sale_price_and_date_grid: >-
+        With one scenario, the fund's IRR for other sale prices and days, and for each day the lowest price shown that beats the actual IRR. Prices between those shown were not worked out.
       up_to_date: Whether the result matches the assumptions as they are now. Empty when it is not known.
       note: Why a figure is missing or out of date. Say it.
 

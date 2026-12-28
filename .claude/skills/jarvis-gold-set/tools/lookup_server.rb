@@ -148,7 +148,7 @@ class LookupServer
     ref = "c#{kept[:calls] += 1}"
     result = JarvisToolRunner.call(session: kept[:session], call_ref: ref, name:, args: params["arguments"] || {}, turn_seq: kept[:turn])
     body = result.for_model.is_a?(String) ? result.for_model : result.for_model.to_json
-    @log.puts({ sitting:, turn: kept[:turn], ref:, name:, args: params["arguments"], drew: result.screen_html.present?, answer: body[0, 6000], size: body.size }.to_json)
+    @log.puts({ sitting:, turn: kept[:turn], ref:, name:, args: params["arguments"], drew: result.screen_html.present?, answer: body[0, 40_000], size: body.size }.to_json)
     # Gemini gets the call_ref beside each answer: show_table and show_chart need it
     text("call_ref: #{ref}\n#{body}#{"\n(drawn on screen)" if result.screen_html.present?}")
   end

@@ -8,6 +8,7 @@
 require "json"
 require "yaml"
 
+MAIN = { true => "yes", false => "no" }.freeze
 run, target = ARGV
 read = ->(kind) { Dir["#{run}/#{kind}/*.json"].map { |f| JSON.parse(File.read(f)) }.index_by { |x| x["id"] } }
 answers = read.call("answers")
@@ -19,7 +20,7 @@ rows = answers.values.sort_by { |a| a["id"].delete("G").to_i }.map do |a|
   item = items.fetch(a["id"])
   mark = marks.fetch(a["id"], {})
   { id: a["id"], area: item["area"] || "general", firm: item["firm"], asked_by: a["login"], follows: item["follows"], question: item["question"], right_answer: item["expect"]["facts"],
-    must_not: item["expect"]["must_not"], answer: a["answer"], score: mark["score"], cause: mark["cause"], why: mark["why"], figure_check: a["figure_check"], turn_id: a["turn_id"],
+    must_not: item["expect"]["must_not"], answer: a["answer"], score: mark["score"], main_right: mark["main_right"], cause: mark["cause"], why: mark["why"], figure_check: a["figure_check"], turn_id: a["turn_id"],
     lookups: used.fetch([a["sitting"], a["turn"]], []).map { |l| { name: l["name"], args: l["args"] } } }
 end
 File.write("#{target}_answers.jsonl", "#{rows.map(&:to_json).join("\n")}\n")
@@ -27,9 +28,9 @@ File.write("#{target}_answers.jsonl", "#{rows.map(&:to_json).join("\n")}\n")
 cell = ->(text) { text.to_s.tr("|", "/").gsub(/\s+/, " ") }
 page = ["# Every answer of this run", "", "Lowest scores first in each area. The turn number opens the sitting on the machine the run was made on: `/jarvis_turns/<turn>`.", ""]
 rows.group_by { |r| r[:area] }.sort.each do |area, list|
-  page << "## #{area} (#{list.size}, average #{(list.sum { |r| r[:score].to_i } / list.size.to_f).round(2)})" << "" << "| Question | Score | Cause | Why | Lookups | Turn |" << "|---|---|---|---|---|---|"
+  page << "## #{area} (#{list.size}, average #{(list.sum { |r| r[:score].to_i } / list.size.to_f).round(2)})" << "" << "| Question | Score | Main point right | Cause | Why | Lookups | Turn |" << "|---|---|---|---|---|---|---|"
   list.sort_by { |r| [r[:score].to_i, r[:id].delete("G").to_i] }.each do |r|
-    page << "| #{r[:id]} #{cell.call(r[:question])} | #{r[:score]} | #{r[:cause]} | #{cell.call(r[:why])} | #{r[:lookups].map { |l| l[:name] }.uniq.join(', ')} | #{r[:turn_id]} |"
+    page << "| #{r[:id]} #{cell.call(r[:question])} | #{r[:score]} | #{MAIN[r[:main_right]]} | #{r[:cause]} | #{cell.call(r[:why])} | #{r[:lookups].map { |l| l[:name] }.uniq.join(', ')} | #{r[:turn_id]} |"
   end
   page << ""
 end

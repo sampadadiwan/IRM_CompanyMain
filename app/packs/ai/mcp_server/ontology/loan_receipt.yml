@@ -50,6 +50,7 @@ tools:
       received_on: When it came in.
       kind: Received, or how it differs, such as Settlement, Recovery or Forgiven (no money came in).
       cash: Money received.
+      cash_in_fund_currency: The same money in the fund's currency, each receipt at the rate of its own day (exchange_rate_that_day).
       tax_withheld: Tax the borrower kept back and paid for the fund. It counts as paid.
       settled: Each payment it paid, split into interest, principal and fee.
       repaid_early: Principal repaid before it was due.

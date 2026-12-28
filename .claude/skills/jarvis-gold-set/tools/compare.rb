@@ -27,6 +27,10 @@ puts format("%d questions: average %.2f -> %.2f, a change of %+.2f give or take 
 [["before", before], ["after", after]].each do |name, dirs|
   answers = read.call(dirs, "answers").slice(*ids).values.flatten
   marks = read.call(dirs, "marks").slice(*ids).values.flatten
+  checked = marks.select { |mark| mark.key?("main_right") }
+  puts format("%-6s main point right %.1f%% of %d", name, 100.0 * checked.count { |mark| mark["main_right"] } / checked.size, checked.size) if checked.any?
+  judged = marks.reject { |mark| mark["backed"].nil? }
+  puts format("%-6s backed by the lookups %.1f%% of %d", name, 100.0 * judged.count { |mark| mark["backed"] } / judged.size, judged.size) if judged.any?
   # One path per sitting: two runs may give a sitting the same name
   lookups = dirs.split(",").sum { |dir| File.foreach("#{dir}/lookups.jsonl").count { |line| (one = JSON.parse(line)) && answers.any? { |a| a["sitting"] == one["sitting"] && a["turn"] == one["turn"] } } }
   sizes = answers.map { |one| one["answer"].size }.sort

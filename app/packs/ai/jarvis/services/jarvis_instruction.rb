@@ -10,9 +10,9 @@ module JarvisInstruction
   TEMPLATE = Rails.root.join("app/packs/ai/jarvis/config/jarvis_instruction.md.erb")
   NAME_MAX = 60
   STYLE_LINES = {
-    "by_currency" => "Speak amounts in crore and lakh for rupees and in million and billion for other currencies.",
-    "indian" => "Speak every amount in crore and lakh, whatever the currency.",
-    "international" => "Speak every amount in million and billion, whatever the currency."
+    "by_currency" => "Amounts arrive in this firm's style, crore and lakh for rupees and million and billion for other currencies: say each as its _spoken field has it.",
+    "indian" => "Amounts arrive in this firm's style, crore and lakh whatever the currency: say each as its _spoken field has it. A KPI keeps the unit it was recorded in.",
+    "international" => "Amounts arrive in this firm's style, million and billion whatever the currency: say each as its _spoken field has it. A KPI keeps the unit it was recorded in."
   }.freeze
 
   module_function
@@ -22,9 +22,10 @@ module JarvisInstruction
   # @param page_ref [SupportAssistantPageRef, nil] the page the user is on, already re-checked as the user (JarvisPageContext)
   # @param house_rule [JarvisHouseRule, nil] the firm's rules to put after the fixed rules, nil for none (a firm that never saved any)
   # @param house_rules_version [Integer, nil] the version those rules are
+  # @param offered [Array<String>, nil] the tools this user gets: a rule about lookups they do not have is left out. nil keeps every rule
   # @return [String]
-  def render(user:, entity:, page_ref: nil, house_rule: nil, house_rules_version: nil, page_scope: nil, surface: nil)
-    ERB.new(File.read(TEMPLATE), trim_mode: "-").result_with_hash(
+  def render(user:, entity:, page_ref: nil, house_rule: nil, house_rules_version: nil, page_scope: nil, surface: nil, offered: nil)
+    text = ERB.new(File.read(TEMPLATE), trim_mode: "-").result_with_hash(
       first_name: line(user.first_name), firm_name: line(entity.name),
       today: today_words, financial_year: financial_year_words(entity),
       # Phase 6: the firm's Outbox switch (and JarvisChanges) picks the rule about reminders; with it off Jarvis only reads (E251)
@@ -39,6 +40,18 @@ module JarvisInstruction
       scope_label: page_scope && line(JarvisPageScope.label(page_scope)),
       house_rule: house_rule, house_rules_version: house_rules_version, house_rule_lines: house_rule ? house_rule_lines(house_rule) : []
     )
+    offered ? without_rules_for_others(text, offered) : text
+  end
+
+  # A rule line goes only when it names lookups and the user has none of them. A rule that says what to do WITHOUT a lookup always stays
+  # ("When fund_ledger is not among your lookups, say that you cannot open the books here"), and so does the firm's own preferences block,
+  # which names no lookup.
+  def without_rules_for_others(text, offered)
+    lookups = JarvisToolAllowlist.names
+    text.lines.reject do |line|
+      named = line.start_with?("- ") ? line.scan(/\b[a-z]+(?:_[a-z]+)+\b/).uniq & lookups : []
+      named.any? && !named.intersect?(offered) && !line.match?(/not among your lookups|not offered/)
+    end.join
   end
 
   # "Tuesday 22 December 2026 (2026-12-22)". A numeric date in the screen's format ("05/06/2026") can be read as two different days, and the

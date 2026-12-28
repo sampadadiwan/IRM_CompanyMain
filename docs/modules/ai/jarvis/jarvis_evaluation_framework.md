@@ -300,6 +300,37 @@ Typed questions with voice switched **off** go to a different model. Such a run 
 - **Speed is reported beside the score**, not mixed into it.
 - **Asked 3 times:** the lowest score counts, and the report shows all three, such as `5, 5, 1`. That pattern is an unreliable answer, not a wrong lookup.
 
+### 7.2a Was the main point right?
+
+A second mark, yes or no, beside the 1 to 5. It is given on its own, by a marker who does not see the score, and it never changes the score.
+
+| | Score 1 to 5 | Main point right |
+|---|---|---|
+| Asks | How complete and clear is the answer? | Is the thing that was asked for right? |
+| "Which company do two of our funds hold?" answered "Kirana", without the share counts | 3 | Yes |
+| "Has the carry estimate ever gone down?" answered "No", when it fell twice | 1 | No |
+
+- **Why it was added (28 December 2026):** 143 of 365 answers scored 3 or less and looked wrong. Most were right with an extra fact missing. One number could not tell the two apart.
+- **How to read it:** a wrong main point is fixed first. A 3 with the main point right is a question of how much more the lookup should say unasked.
+- **How steady it is:** 60 answers were marked twice, apart. All 60 agreed.
+
+### 7.2b Is it backed?
+
+A third mark: can everything Jarvis said be traced to what it looked up for that answer? The marker sees the answer and its lookups, never the right answer.
+
+| Right | Backed | What it means | Fix |
+|---|---|---|---|
+| Yes | Yes | A good answer | Nothing |
+| No | Yes | The lookup returned too little or the wrong thing, and Jarvis repeated it | The lookup |
+| No | No | Jarvis claimed more than it saw | Its instructions, or the words the lookup gives it |
+| Yes | No | Right by luck | The same: next time it may be wrong |
+
+- **Can't tell:** a saved lookup was cut short and the claim could be in the missing part. Runs up to 28 December 2026 kept 6,000 characters of each lookup, later ones 40,000. These are left out of the percentage.
+- **An answer passes** when it is right and backed.
+- **A "no" is looked at twice.** The second marker also sees what Jarvis was told before it began (its instructions and the lookup descriptions), because a tip such as "send the reminder from the KYC page" can come from there.
+- **How steady it is:** 60 answers marked twice, apart. All 60 agreed.
+- **Not added, on purpose:** marks for how complete and how clear an answer is. The one-line reason already names the missing fact, and few answers fail on clarity. Clarity is worth marking once answers are spoken.
+
 ### 7.3 Cause
 
 Every score below 5 gets one cause.

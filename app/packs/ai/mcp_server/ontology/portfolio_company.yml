@@ -106,8 +106,8 @@ tools:
   list_portfolio_companies:
     kind: list
     summary: >-
-      START HERE for portfolio questions — most other portfolio tools need a
-      portfolio_company_id, and this is how you resolve a company name to one.
+      Use it to list or count portfolio companies. Most other portfolio tools need a portfolio_company_id: it gives the id for a
+      company's name too, where no lookup that resolves names is offered.
     params:
       fund_ids:
         description: >-

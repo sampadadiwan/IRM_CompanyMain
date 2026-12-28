@@ -151,7 +151,7 @@ class PortfolioHoldingComparison
     today = Time.zone.today
     @to = @as_of ? PortfolioCompanyReading.whole_date(@as_of) : today
     @start = PortfolioCompanyReading.whole_date(@from) if @from
-    raise Refused, "as_of is in the future: CapHive holds no forecast." if @to > today
+    raise Refused, "as_of is in the future: CapHive holds no forecast. A future sale, price or return may be in a scenario somebody saved: look in list_fund_scenarios before saying it can't be told." if @to > today
 
     # Today by its date is still today: the stored figures and the latest returns
     @as_of = nil if @to == today

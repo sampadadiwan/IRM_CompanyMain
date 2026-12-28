@@ -51,11 +51,13 @@ class JarvisTokenService
       user = session.user
       entity = session.entity
       house_rule ||= rules_for(session)
+      tools = JarvisToolDeclarations.for(user: user, entity: entity, surface: session.surface)
       { model: session.live_model,
         system_instruction: JarvisInstruction.render(user: user, entity: entity, page_ref: page_ref, house_rule: house_rule,
                                                      house_rules_version: session.house_rules_version,
-                                                     page_scope: session.page_scope.presence, surface: session.surface), # on or off: the locked setup must not change when the pill does
-        tools: JarvisToolDeclarations.for(user: user, entity: entity, surface: session.surface) }
+                                                     page_scope: session.page_scope.presence, surface: session.surface,
+                                                     offered: tools.pluck(:name)), # on or off: the locked setup must not change when the pill does
+        tools: tools }
     end
 
     # The house rules the session started under: none when it started before the firm had any (E132)

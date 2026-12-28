@@ -7,13 +7,14 @@
 #   ruby …/questions.rb ready G611 G612-G620        after the owner approved them: draft -> ready
 #   ruby …/questions.rb retire G74 "why"            ready -> draft with the reason; nothing is ever deleted
 #   ruby …/questions.rb area KEY "Name"             opens a new area on the dashboard
-#   ruby …/questions.rb dashboard                   rebuilds the dashboard page from the files
+#   ruby …/questions.rb dashboard                   rebuilds the dashboard page from the files (scores.rb brings in new scores first)
 require "yaml"
 require "json"
 
 module GoldQuestions
   DIR = "config/jarvis/gold/items"
   PAGE = "docs/modules/ai/jarvis/jarvis_gold_set.html"
+  SCORES = "docs/modules/ai/jarvis/evaluation_runs/latest_scores.json" # written by scores.rb
   FIRMS = ["Demo Capital 1", "Banyan Ridge Capital"].freeze
   KINDS = %w[figure list why how_to judgement trap].freeze
   TYPES = %w[A B C].freeze
@@ -124,8 +125,11 @@ module GoldQuestions
       item["area"] ||= shown.dig(item["id"], "area") or abort("#{item['id']} has no area")
       item["state"] = shown.dig(item["id"], "state") || "ok"
     end
-    File.write(PAGE, page.sub(line) { "const Q=#{JSON.generate(items).gsub('</', '<\\/')};\n" })
-    puts "dashboard: #{items.size} questions, #{items.map { |item| item['status'] }.tally}"
+    page = page.sub(line) { "const Q=#{JSON.generate(items).gsub('</', '<\\/')};\n" }
+    scores = File.exist?(SCORES) ? JSON.parse(File.read(SCORES)).fetch("questions").to_h { |one| [one["id"], one.except("id")] } : {}
+    page = page.sub(/^const S=.*\n/) { "const S=#{JSON.generate(scores).gsub('</', '<\\/')};\n" }
+    File.write(PAGE, page)
+    puts "dashboard: #{items.size} questions, #{items.map { |item| item['status'] }.tally}, #{scores.size} with a score"
   end
 end
 

@@ -35,7 +35,7 @@ class FormulaAbout
 
   def card(rule)
     readers = rule.in_ordinary_runs? ? book.readers_of(rule) : []
-    { rule: rule.label, switched_on: rule.on?, runs_in: runs_in(rule), makes: book.names_of(rule).first(MAX_NAMES), entry_type: rule.entry_type, works_out: fixed_words(rule), reads: names(book.links.fetch(rule.id, []).map { |id| book.by_id[id] }),
+    { rule: rule.label, switched_on: rule.on?, runs_in: runs_in(rule), makes: book.names_of(rule).first(MAX_NAMES), entry_type: rule.entry_type, works_out: fixed_words(rule) || ExplainFundFormulaTool.in_words(rule.record), reads: names(book.links.fetch(rule.id, []).map { |id| book.by_id[id] }),
       read_by: names(readers), without_it: without(rule, readers), last_changed: @data.date(rule.updated_at), view_link: rule.link }.compact
   end
 

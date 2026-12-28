@@ -78,7 +78,7 @@ class FundScenarioListing
       measured_on: result&.horizon_date&.iso8601, computed_on: result&.computed_at&.to_date&.iso8601, **metrics(result), **held(result), up_to_date: (current?(scenario, result) if result),
       note: studio_note(scenario, result)
     )
-    detail && result ? row.merge(steps: steps(result), companies: companies(result)) : row
+    detail && result ? row.merge(steps: steps(result), companies: companies(result), sale_price_and_date_grid: grid(scenario)).compact : row
   end
 
   def common(scenario, source, link)
@@ -125,6 +125,22 @@ class FundScenarioListing
   # What the fund stands at after each assumption, in the order they are applied
   def steps(result)
     Array(result.steps).map { |step| { after: step["label"], **METRICS.to_h { |name| [label_of(name).to_sym, step.dig("fund", name)&.to_f&.round(2)] } } }
+  end
+
+  # The grid on the scenario's page: the fund's IRR if the exit were at another price or on another day. Left out where none was worked out
+  def grid(scenario)
+    saved = scenario.sensitivity.to_h
+    return if saved["values"].blank? || saved["base_irr"].nil?
+
+    prices = saved["rows"].map { |value| ApplicationController.helpers.scenario_sensitivity_row_label(saved["basis"], value, scenario.fund) }
+    of_cost = " cost" if saved["basis"] == "multiple_of_cost"
+    days = saved["cols"].each_with_index.map do |day, column|
+      irrs = saved["values"].pluck(column)
+      beats = irrs.index { |irr| irr && irr > saved["base_irr"] }
+      { sold_on: day, irr_percent_at_each_price: prices.zip(irrs).map { |price, irr| "#{price}#{of_cost}: #{irr || 'none'}" }.join(", "),
+        lowest_price_shown_that_beats_actual_irr: beats ? "#{prices[beats]}#{of_cost}" : "none of those shown" }
+    end
+    { actual_irr_percent: saved["base_irr"], worked_out_on: saved["computed_at"].to_s.first(10), days: }
   end
 
   # The companies an assumption touches

@@ -114,10 +114,10 @@ Feature: Jarvis routing
     Then the route is type "C" from "rules"
     And there is one deep dive offer and no run
 
-  # E323 — Edge case: the session instruction carries the facts-only rule and "say you are checking"
+  # E323 — Edge case: the session instruction carries the facts-only rule, and leaves offering a deep dive to the card on screen
   Scenario: Facts only before the deep answer
     Then the started session instruction contains "say only what the lookups show: facts, never a cause or a guess"
-    And the started session instruction contains "Say you are checking what you can see"
+    And the started session instruction contains "never offer to dig deeper yourself"
 
   # E325 — Edge case: the turn's type is the server's own, whatever the browser's report says
   Scenario: Route recorded on the turn
