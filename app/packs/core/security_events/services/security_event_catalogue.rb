@@ -108,6 +108,10 @@ module SecurityEventCatalogue
     # debt-fund-management X30: a company admin switched one of the loan agents (e.g. Loan Setup) on or off for the firm
     "loan_agent_on" => { category: "credential", label: "Loan agent switched on", detail_keys: %w[name] },
     "loan_agent_off" => { category: "credential", label: "Loan agent switched off", detail_keys: %w[name] },
+    # slack-firm-owned-app — the firm's own Slack app: its keys saved, its secrets replaced, the app removed
+    "integration.slack_app_saved" => { category: "credential", label: "Slack app details saved", detail_keys: %w[system account], alert: true },
+    "integration.slack_app_secrets_replaced" => { category: "credential", label: "Slack app secrets replaced", detail_keys: %w[system account] },
+    "integration.slack_app_removed" => { category: "credential", label: "Slack app removed", detail_keys: %w[system account], alert: true },
     # ── Data (D1–D4) ──
     "data.exported" => { category: "data", label: "Data exported", detail_keys: %w[what name] }
   }.freeze
@@ -228,6 +232,12 @@ module SecurityEventCatalogue
     "loan_agent_on" => { normal: "Expected when a company admin switches a loan agent on under AI Agents, so your team can use AI on the loan screens.",
                          act: "If your firm doesn’t want loan text sent to an AI provider, switch the agent off under AI Agents." },
     "loan_agent_off" => { normal: "Expected when a company admin switches a loan agent off. The loan screens work without it.", act: nil },
+    "integration.slack_app_saved" => { normal: "Expected when a company admin sets up the firm's own Slack app in CapHive.",
+                                       act: "If nobody meant to, remove it on Settings › Integrations › Your Slack app and #{SUPPORT_REPORT}." },
+    "integration.slack_app_secrets_replaced" => { normal: "Expected when a company admin pastes new secrets from the firm's Slack app.",
+                                                  act: "If nobody meant to, reset the secrets in Slack and paste them again on Your Slack app." },
+    "integration.slack_app_removed" => { normal: "Expected when a company admin removes the firm's Slack app. Its Slack channels were disconnected.",
+                                         act: "If nobody meant to, set the Slack app up again and reconnect its channels." },
     "data.exported" => { normal: "Expected when the person downloads reports or data.",
                          act: "If they weren't expected to download this, ask them why and #{SUPPORT_REPORT}." }
   }.freeze

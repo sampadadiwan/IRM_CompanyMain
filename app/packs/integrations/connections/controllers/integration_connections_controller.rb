@@ -201,11 +201,8 @@ class IntegrationConnectionsController < ApplicationController
   # connector's own client posts through the connection's webhook — the vendor, or its mock for a
   # simulated connection. One Activity entry records the outcome.
   def test_message
-    run = IntegrationSyncRun.create!(entity_id: @connection.entity_id, integration_connection: @connection,
-                                     kind: "test_message", trigger: "manual", status: "running", created_by: current_user,
-                                     queued_at: Time.current, started_at: Time.current, attempts: 1)
-    message = deliver_test_message(run)
-    respond_with_connection(message, level: run.reload.status == "succeeded" ? :notice : :alert)
+    result = IntegrationConnectionTestMessage.call(@connection, user: current_user)
+    respond_with_connection(result.message, level: result.sent ? :notice : :alert)
   end
 
   # H4 — Happy path: pause stops everything at once
@@ -277,27 +274,6 @@ class IntegrationConnectionsController < ApplicationController
 
   def connected_to = helpers.integration_connected_to(@connection)
 
-  def deliver_test_message(run)
-    label = @connection.provider_label
-    @connection.connector.test_run(@connection, run)
-    run.update!(status: "succeeded", finished_at: Time.current)
-    @connection.record_success!
-    "Test message sent"
-  rescue IntegrationProvider::Refused
-    # X15 / X7 — access refused: Needs reconnecting, one alert
-    fail_run(run, "#{label} refused CapHive's access")
-    @connection.mark_needs_reconnect!("#{label} refused the test message")
-    "#{label} refused the message: CapHive's access was removed. Reconnect to fix this."
-  rescue IntegrationProvider::Transient
-    fail_run(run, "#{label} was unavailable")
-    @connection.record_failure!("#{label} was unavailable")
-    "#{label} was unavailable. Try again shortly."
-  rescue IntegrationProvider::Rejected
-    # X2 / X5 — the vendor rejected what we sent; the connection itself is fine
-    fail_run(run, "#{label} rejected the message")
-    "#{label} rejected the message"
-  end
-
   def respond_with_events(message, level: :notice)
     respond_to do |format|
       format.turbo_stream do
@@ -317,10 +293,6 @@ class IntegrationConnectionsController < ApplicationController
       end
       format.html { redirect_to integration_connection_path(@connection, tab: "capture"), level => message }
     end
-  end
-
-  def fail_run(run, message)
-    run.update!(status: "failed", error_message: message, finished_at: Time.current)
   end
 
   def respond_with_connection(message, level: :notice)

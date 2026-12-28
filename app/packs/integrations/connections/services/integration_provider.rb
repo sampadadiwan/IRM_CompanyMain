@@ -40,6 +40,10 @@ class IntegrationProvider
     end
   end
 
+  # A sign-in refused for a reason the admin signing in can fix; `plain` is shown to them as is. Every other
+  # sign-in failure shows the generic "didn't accept the sign-in" (slack-firm-owned-app X5, X6)
+  class SignInRefused < Rejected; end
+
   # A pass that shouldn't run now (salesforce-connector E18 — the org's API allowance is low); the
   # Activity entry is Skipped with the message
   class Skip < Error; end
@@ -101,8 +105,9 @@ class IntegrationProvider
   def same_account_on_reconnect? = false
 
   # Sign-in input beyond the click (Dynamics: the org URL), checked before any redirect and carried in the
-  # signed state; raises Rejected (with plain words) when it isn't acceptable
-  def sign_in_extra(_params, _connection) = {}
+  # signed state; raises Rejected (with plain words) when it isn't acceptable. entity: the firm signing in
+  # (Slack: its own app's Client ID, slack-firm-owned-app D5)
+  def sign_in_extra(_params, _connection, entity: nil) = {}
   def authorize_url_for(state:, extra: {}) = authorize_url(state:)
 
   # accounting-connectors ① — `extra` also carries what the vendor adds to the sign-in callback (callback_params);
@@ -157,6 +162,10 @@ class IntegrationProvider
 
   # Connectors whose Send test message makes sense (Slack); CRMs have none
   def test_message? = false
+  # slack-firm-owned-app D7 — post the test message as a welcome on every connect and reconnect
+  def welcome_on_connect? = false
+  # slack-firm-owned-app D6 — after a sign-in made or reconnected the connection (before the welcome)
+  def connected(_connection, simulated: false) = nil
 
   # The per-channel investor-details switch (Slack D14)
   def investor_details_opt_in? = false

@@ -75,7 +75,7 @@ Use **staging** for the test sign-off. Each guide's section 0 lists what differs
 | `BASE_URL` | `.env.development` | `.env.staging.in` / `.env.staging.us` (already set) |
 | App credentials | `config/credentials/development.yml.enc`. The key, `config/credentials/development.key`, is not in git; ask the team for it. | `config/credentials/staging.in.yml.enc` / `staging.us.yml.enc`, committed and deployed |
 | Edit credentials | `EDITOR=nano bin/rails credentials:edit --environment development` | `RAILS_ENV=staging EDITOR=nano bin/rails credentials:edit --environment staging.in` (needs the staging key), then commit and `cap staging_in deploy` |
-| Vendor app | **One per developer.** Each app's URLs point at your own tunnel. | One per region, named for example `CapHive staging`. Never the production app. |
+| Vendor app | **One per developer.** Each app's URLs point at your own tunnel. Slack: none; each test firm creates its own app from **Your Slack app**, built from `BASE_URL`. | One per region, named for example `CapHive staging`. Never the production app. Slack: none; each test firm creates its own. |
 | Restart after `.env` or credentials changes | Stop and start `bin/dev` (port 3001) and Sidekiq (`bundle exec sidekiq`) | The deploy restarts them. By hand: `sudo systemctl restart puma_IRM_staging sidekiq_IRM_staging` |
 | Background jobs | Run Sidekiq locally. Without it, event deliveries stay **Queued**. | Running |
 | Scheduled fetches (every 5 minutes) | **Off.** Scheduled jobs aren't registered in development. Use **Sync now**, or run one sweep with `bin/rails runner 'IntegrationSweepJob.perform_now'`. | On |
@@ -123,7 +123,9 @@ Undo it with `--no-skip-worktree` before pulling a change someone else made to t
 
 1. **Vendor account.** Set up the vendor's free test account (the guide's section 1).
 2. **Readiness.** Register CapHive's app with the vendor and put its credentials in the environment's credentials
-   file (`config/credentials/staging.<region>.yml.enc`). Then run the readiness check until it shows no `[MISSING]`.
+   file (`config/credentials/staging.<region>.yml.enc`). Slack has no CapHive app or credentials: the test firm
+   creates its own app in CapHive ([slack.md › section 3](slack.md#3-create-the-firms-slack-app)). Then run the
+   readiness check until it shows no `[MISSING]`.
    Commit the credentials file and deploy: each release links it from the repository, so an edit made only on the
    server is lost at the next deploy.
 3. **Switch it on for the test firm** in Admin › Entities. The firm needs the Integrations permission

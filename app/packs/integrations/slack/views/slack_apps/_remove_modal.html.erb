@@ -1,0 +1,39 @@
+<%# Remove app — "Immediate Actions" layout (slack-firm-owned-app, Removing the app) %>
+<% count = connections.size %>
+<div class="modal fade" id="slack_app_remove_modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="ti ti-trash me-1"></i> Remove your Slack app from CapHive?</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p id="slack_app_remove_text">
+          Remove your Slack app from CapHive? This disconnects <%= pluralize(count, "Slack channel") %> and deletes the app's details from
+          CapHive. Messages already posted stay in Slack.
+        </p>
+        <div class="action-summary__list">
+          <div class="action-summary__item action-summary__item--grey">
+            <span class="action-summary__icon"><i class="ti ti-plug-off"></i></span>
+            <div>
+              <div class="action-summary__title">Its channels are disconnected</div>
+              <div class="action-summary__desc">CapHive asks Slack to revoke each channel's access. Their activity history is kept.</div>
+            </div>
+          </div>
+          <div class="action-summary__item action-summary__item--grey">
+            <span class="action-summary__icon"><i class="ti ti-key-off"></i></span>
+            <div>
+              <div class="action-summary__title">The keys and the app's CapHive address are deleted</div>
+              <div class="action-summary__desc">Slack's requests to the old address are refused. To use Slack again, set up a new app.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+        <%= button_to "Remove app", slack_app_path, method: :delete, class: "btn btn-outline-danger", id: "slack_app_confirm_remove",
+              form: { data: { turbo: false } } %>
+      </div>
+    </div>
+  </div>
+</div>

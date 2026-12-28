@@ -42,6 +42,10 @@
         <%= form.submit "Save", class: "btn btn-outline-primary btn-sm", id: "integration_capture_save" %>
       <% end %>
     <% end %>
+    <%# slack-firm-owned-app — whether Slack's requests reach CapHive through the firm's own app %>
+    <% if connection.connector.try(:firm_app?) && !connection.simulated? && (slack_app = SlackApp.ready_for(connection.entity_id)) %>
+      <div class="mt-3"><%= render "slack_apps/saving_check", slack_app: %></div>
+    <% end %>
   </div>
 </div>
 <% end %>

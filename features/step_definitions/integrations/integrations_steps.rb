@@ -37,6 +37,7 @@ module IntegrationsSteps
 
   # Starts sign-in the way the Connect button does and returns the state Slack would echo back
   def start_slack_sign_in(connection: nil)
+    ensure_firm_slack_app(integration_entity)
     path = "/integrations/slack/connect"
     path += "?connection_id=#{connection.id}" if connection
     rack_browser.post(path)
@@ -66,8 +67,9 @@ Given("the entity has {string} switched on") do |flag|
   set_entity_flag(integration_entity, flag.to_sym)
 end
 
+# slack-firm-owned-app — no region has Slack keys any more; each firm brings its own app
 Given("Slack is not configured for this region") do
-  SlackProvider.test_credentials = nil
+  expect(Rails.application.credentials.dig(:integrations, :slack)).to be_nil
 end
 
 Given("my entity has a Slack connection to {string}") do |channel|

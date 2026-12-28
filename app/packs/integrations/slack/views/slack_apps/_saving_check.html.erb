@@ -1,0 +1,15 @@
+<%# The Saving check (slack-firm-owned-app D8, H5, E5, E6): whether Slack's requests reach CapHive signed with the
+    firm's Signing Secret. Derived from the last verified and the last failed request at the firm's address. %>
+<% state = slack_app.saving_check %>
+<div class="small <%= state == :failing ? 'alert alert-warning mb-0' : 'text-muted' %>" id="slack_app_saving_check"
+     data-bs-toggle="tooltip" title="The Signing Secret can only be checked when Slack sends CapHive a request, such as /caphive help.">
+  <% case state %>
+  <% when :not_checked %>
+    <i class="ti ti-clock me-1"></i>Saving from Slack: not checked yet. Type <code>/caphive help</code> in Slack to check.
+  <% when :working %>
+    <i class="ti ti-circle-check text-success me-1"></i>Saving from Slack: working · checked <%= l(slack_app.last_verified_at, format: :abbr_date_time) %>
+  <% else %>
+    <i class="ti ti-alert-triangle me-1"></i>Slack's last request couldn't be verified (<%= l(slack_app.last_failed_at, format: :abbr_date_time) %>).
+    The Signing Secret saved here is probably wrong — replace it.
+  <% end %>
+</div>

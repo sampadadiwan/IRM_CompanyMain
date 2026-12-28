@@ -14,7 +14,7 @@ class IntegrationDeliveryJob < ApplicationJob
     return unless run.start!(job_id)
 
     connection = run.integration_connection
-    return if skipped?(run, connection)
+    return if skipped?(run, connection) || foreign?(run, connection)
 
     deliver(run, connection)
   rescue StandardError => e
@@ -33,6 +33,19 @@ class IntegrationDeliveryJob < ApplicationJob
              end
     run.skip!(reason) if reason
     reason.present?
+  end
+
+  # slack-firm-owned-app D9 — the last check before the network, for every connector: the entry, its connection
+  # and the event's own firm must agree, or nothing is sent (a CapHive bug, never the vendor's: health unchanged)
+  def foreign?(run, connection)
+    payload_entity = run.payload.is_a?(Hash) ? run.payload["entity_id"] : nil
+    firms = [run.entity_id, connection.entity_id, payload_entity].compact.map(&:to_i).uniq
+    return false if firms.one?
+
+    run.fail!("Not sent: this event belongs to another firm")
+    error = StandardError.new("integration delivery firm mismatch run=#{run.id} firms=#{firms.join(',')}")
+    ExceptionNotifier.notify_exception(error, data: { integration_sync_run_id: run.id }) if defined?(ExceptionNotifier)
+    true
   end
 
   def deliver(run, connection)

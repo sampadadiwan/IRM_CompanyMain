@@ -166,7 +166,7 @@ end
 
 When("its Slack client posts a test message to its webhook") do
   SlackClient.new(http: @connection.connector.http_for(@connection))
-             .post_webhook(@connection.credentials_hash["webhook_url"], { text: SlackProvider::TEST_MESSAGE })
+             .post_webhook(@connection.credentials_hash["webhook_url"], { text: @connection.connector.welcome_text(@connection) })
 rescue IntegrationProvider::Error => e
   @error = e
 end

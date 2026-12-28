@@ -28,7 +28,7 @@ Feature: Simulated systems — mock vendor APIs, simulated sign-in, mock caller
     Given my entity has a simulated Slack connection
     When I send a test message on it
     Then I should see "Test message sent"
-    And its simulated channel holds the message "CapHive is connected to this channel."
+    And its simulated channel holds the welcome message for "Alpha Capital", saying to switch on saving for "Slack · #simulated (simulated)"
     And its Activity has a delivered test message
     And no request left CapHive
 

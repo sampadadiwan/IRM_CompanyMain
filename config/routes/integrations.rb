@@ -121,9 +121,17 @@ end
 post "integrations/connect/:token/upload", to: "integration_connect_links#upload", as: :connect_link_upload,
                                            constraints: { token: /[A-Za-z0-9_-]{20,100}/ }
 
+# slack-firm-owned-app ① — the firm's own Slack app: its description, keys and channels
+resource :slack_app, only: %i[show update destroy], path: "integrations/slack/app" do
+  get :manifest
+end
+
 # slack-capture D1 — signed requests from another system (no session)
 post "integrations/inbound/:provider", to: "integration_inbound#create", as: :integration_inbound,
                                        constraints: { provider: /[a-z0-9_]{1,30}/ }
+# slack-firm-owned-app D3 — the same, at a firm's own address (the token names the firm; its own secret signs)
+post "integrations/inbound/:provider/:token", to: "integration_inbound#create", as: :integration_inbound_firm,
+                                              constraints: { provider: /[a-z0-9_]{1,30}/, token: /[A-Za-z0-9_-]{20,100}/ }
 
 post "integrations/:provider/connect", to: "integration_oauth#start", as: :integration_connect,
                                        constraints: { provider: /[a-z0-9_]{1,30}/ }

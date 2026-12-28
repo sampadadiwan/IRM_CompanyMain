@@ -1,0 +1,29 @@
+<%# The Slack card's actions (slack-firm-owned-app, connections spec): "Set up your Slack app" until the firm has
+    saved its app's keys, then "Connect a channel" and "Your Slack app". No region setup is needed (X12). %>
+<% slack_app = SlackApp.find_by(entity_id: current_user.entity_id) || SlackApp.new(entity_id: current_user.entity_id) %>
+<% if SlackAppPolicy.new(current_user, slack_app).show? %>
+  <% if slack_app.keys_saved? %>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <% if policy(IntegrationConnection.new(entity_id: current_user.entity_id)).connect? %>
+        <%= button_to integration_connect_path(provider.key), class: "btn btn-outline-primary btn-sm",
+              id: "integration_connect_#{provider.key}", form: { data: { turbo: false } } do %>
+          <i class="ti ti-plug"></i> Connect a channel
+        <% end %>
+      <% end %>
+      <%= link_to slack_app_path, class: "btn btn-link btn-sm px-0", id: "integration_slack_app" do %>
+        <i class="ti ti-settings"></i> Your Slack app
+      <% end %>
+    </div>
+  <% else %>
+    <%= link_to slack_app_path, class: "btn btn-outline-primary btn-sm align-self-start", id: "integration_setup_#{provider.key}",
+          data: { bs_toggle: "tooltip" }, title: "Create your firm's own Slack app from CapHive's description, then connect channels." do %>
+      <i class="ti ti-settings"></i> Set up your Slack app
+    <% end %>
+  <% end %>
+<% end %>
+<% if !slack_app.keys_saved? && provider.simulatable? && IntegrationSimulatorPolicy.new(current_user, current_user.entity).simulate? %>
+  <%= button_to integration_connect_path(provider.key, simulated: 1), class: "btn btn-outline-secondary btn-sm align-self-start mt-2",
+        id: "integration_simulate_#{provider.key}", form: { data: { turbo: false } } do %>
+    <i class="ti ti-flask"></i> Try a simulated connection
+  <% end %>
+<% end %>

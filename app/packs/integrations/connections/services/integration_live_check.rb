@@ -12,7 +12,8 @@ class IntegrationLiveCheck
   # App credentials each connector reads from Rails credentials (integrations.<key>.<name>). Optional ones
   # have a default; the readiness check reports them but doesn't fail on them.
   CREDENTIALS = {
-    "slack" => { required: %i[client_id client_secret signing_secret] },
+    # slack-firm-owned-app D10 — no region keys: each firm saves its own Slack app's keys (SlackApp)
+    "slack" => { required: [] },
     "teams" => { required: [] },
     "webhook" => { required: [] },
     "salesforce" => { required: %i[client_id client_secret] },
@@ -70,11 +71,19 @@ class IntegrationLiveCheck
       lines << Line.new(:info, "credentials integrations.#{from}.#{name} = #{value.presence || "(not set; defaults to #{default})"}")
     end
     lines << Line.new(provider.configured? ? :ok : :missing, "connector reports configured? = #{provider.configured?}")
+    lines << firm_app_line if provider.try(:firm_app?)
     lines.concat(address_lines(provider))
     lines << sandbox_line(provider)
     counts = connections(provider.key).map(&:status).tally
     lines << Line.new(:info, "real connections: #{counts.presence || 'none yet'}")
     lines
+  end
+
+  # slack-firm-owned-app — Slack needs no region keys; each firm creates its own app from CapHive's description
+  def self.firm_app_line
+    ready = SlackApp.where.not(saved_at: nil).count
+    Line.new(:info, "no region keys: each firm sets up its own Slack app (Integrations › Slack › Set up your Slack app); " \
+                    "firms with saved app details: #{ready}")
   end
 
   # BASE_URL builds redirect URIs and every "Open in CapHive" link in messages, so it is checked for all connectors

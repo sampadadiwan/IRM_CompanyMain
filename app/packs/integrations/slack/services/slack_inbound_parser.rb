@@ -1,5 +1,5 @@
 # Slack's verified request bodies → InboundRequest (slack-capture card ⑦). No database access.
-# Slash commands are form fields; interactivity (shortcut, option search, form submit) sends one
+# Slash commands are form fields; interactivity (shortcut, option search, form submit, kind change) sends one
 # `payload` JSON field. Channel ids and message timestamps are format-checked before use.
 module SlackInboundParser
   CHANNEL = /\A[CGD][A-Z0-9]{2,20}\z/
@@ -23,8 +23,22 @@ module SlackInboundParser
     when "message_action" then shortcut(payload, simulated)
     when "block_suggestion" then suggestion(payload, simulated)
     when "view_submission" then submission(payload, simulated)
+    when "block_actions" then kind_switch(payload, simulated)
     else raise IntegrationProvider::InboundInvalid, "type"
     end
+  end
+
+  # "Save as" changed on the open form: show that kind's fields (views.update). Only our form's kind select.
+  def kind_switch(payload, simulated)
+    view = payload["view"] || {}
+    action = Array(payload["actions"]).first || {}
+    raise IntegrationProvider::InboundInvalid, "callback" unless view["callback_id"] == SlackCaptureViews::CALLBACK
+    raise IntegrationProvider::InboundInvalid, "action" unless action["action_id"] == "kind" && action["block_id"] == "kind"
+    raise IntegrationProvider::InboundInvalid, "view" unless view["id"].to_s.match?(/\A[A-Z0-9]{2,30}\z/)
+
+    InboundRequest.build(provider_key: "slack", account_key: payload.dig("team", "id").to_s, simulated:, external_user_id: payload.dig("user", "id").to_s,
+                         action: :switch_kind, kind: action.dig("selected_option", "value").to_s,
+                         raw: { "surface" => "switch", "view_id" => view["id"], "view_hash" => view["hash"].to_s, "view" => view })
   end
 
   # H6 — the message shortcut: prepare the form for this message

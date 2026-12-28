@@ -31,6 +31,7 @@ class SlackMockApi
     in ["slack.com", "POST", "/api/auth.revoke"] then revoke(request)
     in ["slack.com", "GET" | "POST", "/api/users.info"] then users_info(request)
     in ["slack.com", "POST", "/api/views.open"] then views_open(request)
+    in ["slack.com", "POST", "/api/views.update"] then views_update(request)
     in ["slack.com", _, %r{\A/api/}] then json(404, ok: false, error: "unknown_method") # X4
     in ["hooks.slack.com", "POST", %r{\A/services/[^/]+/[^/]+/[^/]+\z}] then webhook(request)
     else text(404, "no_service")
@@ -94,6 +95,22 @@ class SlackMockApi
                                                              "view" => body["view"], "status" => "open" }, origin: "mock",
                                                                                                            external_id: view_id)
     json(200, ok: true, view: body["view"].merge("id" => view_id))
+  rescue IntegrationSimulatorSchema::Invalid
+    json(200, ok: false, error: "invalid_arguments")
+  end
+
+  # views.update — the open form replaced (its "Save as" changed); an unknown or closed form is not_found
+  def views_update(request)
+    return json(200, ok: false, error: "invalid_auth") unless live_token?(request)
+
+    body = parse_json(request)
+    return json(200, ok: false, error: "invalid_arguments") unless body.is_a?(Hash) && body["view"].is_a?(Hash)
+
+    record = @connection.integration_simulated_records.live.of_type("View").find_by(external_id: body["view_id"].to_s)
+    return json(200, ok: false, error: "not_found") unless record && record.fields["status"] == "open"
+
+    record.update!(fields: IntegrationSimulatorSchema.for("slack").validate!("View", record.fields.merge("view" => body["view"])))
+    json(200, ok: true, view: body["view"].merge("id" => record.external_id))
   rescue IntegrationSimulatorSchema::Invalid
     json(200, ok: false, error: "invalid_arguments")
   end

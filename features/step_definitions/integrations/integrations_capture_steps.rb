@@ -46,13 +46,25 @@ module IntegrationsCaptureSteps
   def inbound_json = JSON.parse(@inbound_response.body)
 
   # ── Slack requests ──
-  def slack_post(params, secret: SlackInboundSigning::SECRET, timestamp: Time.current.to_i)
+  # slack-firm-owned-app — a real Slack request comes to the firm's own address, signed with its own app's
+  # secret (address: :none for the address without a firm part; or another firm's token)
+  def slack_post(params, secret: nil, timestamp: Time.current.to_i, address: :firm)
+    app = SlackApp.find_by(entity_id: integration_entity.id)
+    path = if address == :none
+             "/integrations/inbound/slack"
+           else
+             "/integrations/inbound/slack/#{address == :firm ? app.inbound_token : address}"
+           end
+    secret ||= app.signing_secret
     body = URI.encode_www_form(params)
-    rack_browser.post "/integrations/inbound/slack", body,
+    slack_sender.post path, body,
                       "CONTENT_TYPE" => "application/x-www-form-urlencoded", "HTTP_X_SLACK_REQUEST_TIMESTAMP" => timestamp.to_s,
                       "HTTP_X_SLACK_SIGNATURE" => SlackInboundSigning.sign(body, timestamp, secret:)
-    @inbound_response = rack_browser.last_response
+    @inbound_response = slack_sender.last_response
   end
+
+  # Slack carries no CapHive cookies: its requests never share the signed-in browser's session
+  def slack_sender = @slack_sender ||= Rack::Test::Session.new(Capybara.app)
 
   def slack_interaction(payload) = slack_post({ payload: payload.to_json })
 
@@ -316,6 +328,8 @@ end
 # ── Slack ─────────────────────────────────────────────────────────────────────────────────────────
 
 Given("my entity has a Slack connection to {string} in workspace {string} with capture on") do |channel, team|
+  # slack-firm-owned-app — made through the firm's own app, fixed to that workspace
+  ensure_firm_slack_app(integration_entity).update_columns(team_id: team, team_name: integration_entity.name)
   @connection = create_slack_connection(integration_entity, channel:)
   @connection.update!(inbound_account_key: team,
                       settings: @connection.settings_hash.merge("team_id" => team, "capture_enabled" => true,
@@ -384,6 +398,7 @@ When("Meera reconnects Slack and Slack grants {string}") do |scopes|
     body: { ok: true, access_token: "xoxb-new", scope: scopes, team: { id: "T0ALPHA", name: "Alpha Capital" },
             incoming_webhook: { channel: "#fund-ops", channel_id: "C0FUND", url: "https://hooks.slack.com/services/T0ALPHA/B01/xyz" } }.to_json
   )
+  stub_slack_welcome("T0ALPHA")
   @connection.update_columns(status: "needs_reconnect")
   state = start_slack_sign_in(connection: @connection)
   finish_slack_sign_in(state)

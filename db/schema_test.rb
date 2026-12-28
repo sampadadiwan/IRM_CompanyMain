@@ -6679,6 +6679,25 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_02_100000) do
     t.index ["entity_id"], name: "index_side_letters_on_entity_id"
   end
 
+  create_table "slack_apps", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.string "inbound_token", limit: 40, null: false
+    t.string "client_id", limit: 40
+    t.text "client_secret"
+    t.text "signing_secret"
+    t.string "team_id", limit: 20
+    t.string "team_name"
+    t.bigint "saved_by_id"
+    t.datetime "saved_at"
+    t.datetime "last_verified_at"
+    t.datetime "last_failed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_slack_apps_on_entity_id", unique: true
+    t.index ["inbound_token"], name: "index_slack_apps_on_inbound_token", unique: true
+    t.index ["saved_by_id"], name: "index_slack_apps_on_saved_by_id"
+  end
+
   create_table "solid_cache_entries", force: :cascade do |t|
     t.binary "key", limit: 1024, null: false
     t.binary "value", null: false
@@ -8225,6 +8244,8 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_02_100000) do
   add_foreign_key "side_letters", "capital_commitments"
   add_foreign_key "side_letters", "documents"
   add_foreign_key "side_letters", "entities"
+  add_foreign_key "slack_apps", "entities"
+  add_foreign_key "slack_apps", "users", column: "saved_by_id"
   add_foreign_key "stamp_papers", "entities"
   add_foreign_key "stock_adjustments", "entities"
   add_foreign_key "stock_adjustments", "investment_instruments"

@@ -46,6 +46,8 @@ class DevPiiScrubber
     "capital_commitments" => { "virtual_bank_account" => :digits },
     # Third-party grants (tokens, Slack webhook URLs) restored from production (integration-connections, item 21)
     "integration_connections" => { "credentials" => :empty },
+    # Each firm's own Slack app keys (slack-firm-owned-app, item 21)
+    "slack_apps" => { "client_id" => :empty, "client_secret" => :empty, "signing_secret" => :empty },
     # A fund's own bank account on its payout file format (distribution-payout-files, Security item 21)
     "payout_file_formats" => { "offset_account_number" => :empty },
     # Simulated vendor data and API logs can hold typed names / mirrored emails (integration-simulated-systems)

@@ -25,8 +25,9 @@ class ShowcaseSlackTestMessage < IntegrationShowcaseScenario
   def message_arrives
     connection = showcase.slack_connection
     message = connection.integration_simulated_records.live.of_type("Message").where(id: (ctx["since_id"].to_i + 1)..).last
-    check!(message&.fields&.dig("text") == SlackProvider::TEST_MESSAGE,
-           expected: "\"#{SlackProvider::TEST_MESSAGE}\" in #simulated", got: message ? message.fields["text"].inspect : "no new message")
+    text = connection.connector.welcome_text(connection)
+    check!(message&.fields&.dig("text") == text,
+           expected: "#{text.inspect} in #simulated", got: message ? message.fields["text"].inspect : "no new message")
     Result.of(vendor: "#{message.fields['channel']}: #{message.fields['text']}")
   end
 end

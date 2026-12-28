@@ -68,6 +68,19 @@ class SlackClient
     raise IntegrationProvider::Transient, e.class.name
   end
 
+  # views.update — the open form with the chosen kind's fields; hash makes Slack refuse an update from an older copy
+  def views_update(token, view_id, hash, view)
+    response = connection.post("#{API}/views.update") do |req|
+      req.headers["Authorization"] = "Bearer #{token}"
+      req.headers["Content-Type"] = "application/json; charset=utf-8"
+      req.body = { view_id:, hash: hash.presence, view: }.compact.to_json
+      short_timeouts(req)
+    end
+    api_json!(response)
+  rescue Faraday::Error => e
+    raise IntegrationProvider::Transient, e.class.name
+  end
+
   # An ephemeral reply to a shortcut through its response_url (only hooks.slack.com)
   def post_response(url, body)
     return false unless self.class.webhook_url?(url)

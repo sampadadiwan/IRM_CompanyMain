@@ -200,3 +200,89 @@ Feature: Capture into CapHive — the connector-neutral foundation
     When "U0RAJ" captures a note on "Rhea Family Trust" with text "hello"
     Then the inbound answer is 429
     And "Rhea Family Trust" has no notes
+
+  # slack-firm-owned-app E9 — Edge case: the old address stops working once the firm's app is removed
+  @integration_stubs @rack_test
+  Scenario: slack-firm-owned-app E9 Old address after removal
+    Given my entity has a Slack connection to "#fund-ops" in workspace "T0ALPHA" with capture on
+    And Slack knows the workspace's users
+    And Slack accepts revoke requests for every channel
+    And I note my firm's Slack app address
+    And my firm's Slack app has been removed
+    When Raj types "/caphive help" at my firm's old Slack app address
+    Then the inbound answer is 404
+    And no connection has capture activity
+
+  # slack-firm-owned-app E10 — Edge case: a burst of badly signed requests is cut off, the warning time written once
+  @integration_stubs @rack_test
+  Scenario: slack-firm-owned-app E10 Burst of bad requests
+    Given my entity has a Slack connection to "#fund-ops" in workspace "T0ALPHA" with capture on
+    When 61 Slack commands signed with a wrong secret arrive at my firm's address within a minute
+    Then the inbound answer is 429
+    And my firm's Slack app has a failed check at the start of the burst
+    And no connection has capture activity
+
+  # slack-firm-owned-app E11 — Edge case: two firms in one workspace, each with its own app: only the addressed firm saves
+  @integration_stubs @rack_test
+  Scenario: slack-firm-owned-app E11 Two firms, one workspace
+    Given my entity has a Slack connection to "#fund-ops" in workspace "T0ALPHA" with capture on
+    And Slack knows the workspace's users
+    And Beta Partners has its own Slack app and a Slack connection in workspace "T0ALPHA" with capture on
+    When Raj types "/caphive note Rhea Family Trust: wants Q3 statement early"
+    Then Raj is told privately "Saved to Rhea Family Trust as a note dated"
+    And "Rhea Family Trust" has 1 note by "Raj" tagged "slack" saying "wants Q3 statement early"
+    And Beta Partners' Slack connection has no capture activity
+
+  # slack-firm-owned-app X8 — Error case: a bad signature at the firm's address is refused and flagged
+  @integration_stubs @rack_test
+  Scenario: slack-firm-owned-app X8 Bad signature
+    Given my entity has a Slack connection to "#fund-ops" in workspace "T0ALPHA" with capture on
+    When a Slack command signed with a wrong secret arrives at my firm's address
+    Then the inbound answer is 401
+    And my firm's Slack app has a failed check
+    And no connection has capture activity
+
+  # slack-firm-owned-app X9 — Error case: another firm's secret doesn't open this firm's address
+  @integration_stubs @rack_test
+  Scenario: slack-firm-owned-app X9 Other firm's secret
+    Given my entity has a Slack connection to "#fund-ops" in workspace "T0ALPHA" with capture on
+    And Beta Partners has its own Slack app and a Slack connection in workspace "T0ALPHA" with capture on
+    When a Slack command signed with Beta Partners' secret arrives at my firm's address
+    Then the inbound answer is 401
+    And no connection has capture activity
+
+  # slack-firm-owned-app X10 — Error case: an address that belongs to no firm is not found, and nothing is logged
+  @integration_stubs @rack_test
+  Scenario: slack-firm-owned-app X10 Unknown address
+    Given my entity has a Slack connection to "#fund-ops" in workspace "T0ALPHA" with capture on
+    When a Slack command arrives at an address that belongs to no firm
+    Then the inbound answer is 404
+    And no connection has capture activity
+    And no Slack app has a check time
+
+  # slack-firm-owned-app X11 — Error case: the address without a firm part, or a stale request, is refused
+  @integration_stubs @rack_test
+  Scenario: slack-firm-owned-app X11 No address or stale
+    Given my entity has a Slack connection to "#fund-ops" in workspace "T0ALPHA" with capture on
+    When a Slack command signed with my firm's secret arrives without a firm address
+    Then the inbound answer is 401
+    When a Slack command signed with my firm's secret 6 minutes ago arrives at my firm's address
+    Then the inbound answer is 401
+    And no connection has capture activity
+
+  # slack-firm-owned-app X13 — Error case: the existing capture refusals still apply at the firm's address
+  @integration_stubs @rack_test
+  Scenario Outline: slack-firm-owned-app X13 Capture refused at the firm's address (<case>)
+    Given my entity has a Slack connection to "#fund-ops" in workspace "T0ALPHA" with capture on
+    And Slack knows the workspace's users
+    And for Slack capture, <case>
+    When Raj types "/caphive note Rhea Family Trust: hello" from workspace "<workspace>"
+    Then Raj is told privately "<message>"
+    And "Rhea Family Trust" has no notes
+
+    Examples:
+      | case                             | workspace | message                                                                                                                       |
+      | nothing changed                  | T0OTHER   | This Slack workspace isn't connected to CapHive.                                                                              |
+      | capture is switched off          | T0ALPHA   | Saving from Slack isn't switched on for this workspace. Ask a CapHive company admin to switch it on in Settings › Integrations. |
+      | the connection needs attention   | T0ALPHA   | CapHive's Slack connection needs attention. Ask a CapHive company admin to check Settings › Integrations.                      |
+      | the firm's integrations are off  | T0ALPHA   | CapHive integrations are switched off for your firm.                                                                          |

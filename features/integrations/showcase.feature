@@ -33,7 +33,7 @@ Feature: Integration showcase — prepare a firm and run scenarios
     When I step the scenario "slack_test_message"
     Then step 1 of "slack_test_message" passed with "Sent from Slack · #simulated (simulated)" in the CapHive column
     When I step the scenario "slack_test_message"
-    Then step 2 of "slack_test_message" passed with "#simulated: CapHive is connected to this channel." in the vendor column
+    Then step 2 of "slack_test_message" passed with the Slack welcome for "Alpha Capital", saying to switch on saving for "Slack · #simulated (simulated)", in the vendor column
     And the run of "slack_test_message" is "passed"
 
   # H4 — Happy path: every available scenario runs all its steps and passes

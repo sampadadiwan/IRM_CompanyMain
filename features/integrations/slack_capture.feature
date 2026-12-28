@@ -28,6 +28,60 @@ Feature: Capture from Slack — the shortcut, the form and /caphive
     And the form links "Open in CapHive"
     And "Rhea Family Trust" has 1 note by "Raj" tagged "slack" saying "Rhea called: wants 50L"
 
+  # slack-firm-owned-app H7 — Happy path: a command to the firm's own address, signed with its own app's secret, saves the note
+  @integration_stubs @rack_test
+  Scenario: slack-firm-owned-app H7 Saved through the firm's own app
+    When Raj types "/caphive note Rhea Family Trust: wants Q3 statement early"
+    Then the inbound answer is 200
+    And Raj is told privately "Saved to Rhea Family Trust as a note dated"
+    And "Rhea Family Trust" has 1 note by "Raj" tagged "slack" saying "wants Q3 statement early"
+    And my firm's Slack app was verified just now
+
+  # slack-firm-owned-app H10 — Happy path: the form shows only the chosen kind's fields; switching to Task shows Assign to and keeps the text
+  @integration_stubs @rack_test
+  Scenario: slack-firm-owned-app H10 Switching the form to a task
+    Given Slack updates forms
+    When Raj uses Save to CapHive on Asha's message "Send Rhea the Q3 statement"
+    Then the form opened with the fields "Save as, Investor, Date, Text"
+    When Raj switches the form's Save as to "task"
+    Then CapHive answered Slack with nothing to show
+    And Slack was asked to update the form to the fields "Save as, Investor, Due date, Text, Assign to"
+    And the updated form has "Task" chosen as Save as and the text "Send Rhea the Q3 statement"
+
+  # slack-firm-owned-app H11 — Happy path: switching to a calendar event shows its start and end times
+  @integration_stubs @rack_test
+  Scenario: slack-firm-owned-app H11 Switching the form to an event
+    Given Slack updates forms
+    When Raj uses Save to CapHive on Asha's message "Call with Rhea"
+    And Raj switches the form's Save as to "event"
+    Then Slack was asked to update the form to the fields "Save as, Investor, Day, Text, Starts, Ends"
+
+  # slack-firm-owned-app E12 — Edge case: a kind this connection doesn't save leaves the form as it is
+  @integration_stubs @rack_test
+  Scenario: slack-firm-owned-app E12 Kind not saved by this connection
+    Given Slack updates forms
+    And "Slack · #fund-ops" saves only "note" from Slack
+    When Raj uses Save to CapHive on Asha's message "Send Rhea the Q3 statement"
+    And Raj switches the form's Save as to "task"
+    Then CapHive answered Slack with nothing to show
+    And Slack was not asked to update the form
+
+  # slack-firm-owned-app E13 — Edge case: Slack refuses an update from an older copy of the form (changed again quickly); nothing breaks
+  @integration_stubs @rack_test
+  Scenario: slack-firm-owned-app E13 A newer change wins
+    Given Slack refuses form updates from an older copy
+    When Raj uses Save to CapHive on Asha's message "Send Rhea the Q3 statement"
+    And Raj switches the form's Save as to "task"
+    Then CapHive answered Slack with nothing to show
+
+  # slack-firm-owned-app X16 — Security: a kind change for a form CapHive did not open is refused and Slack is not called
+  @integration_stubs @rack_test
+  Scenario: slack-firm-owned-app X16 Kind change for another form
+    Given Slack updates forms
+    When a kind change arrives for a form CapHive did not open
+    Then the inbound answer is 401
+    And Slack was not asked to update the form
+
   # H8 — Happy path: a command with an exact match saves straight away
   @integration_stubs @rack_test
   Scenario: H8 Command exact match

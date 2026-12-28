@@ -2,7 +2,15 @@
 # LLD Test Plumbing). No scenario ever reaches Slack: WebMock blocks every outside request, so a
 # simulator or a refusal path that tried to call out would fail loudly.
 module SlackStubs
-  TEST_CREDENTIALS = { client_id: "test-client-id", client_secret: "test-client-secret", signing_secret: "test-signing-secret" }.freeze
+  # slack-firm-owned-app — real Slack sign-ins use the firm's own app: a sign-in gets one with saved keys unless the
+  # scenario said the firm has none (@no_firm_slack_app)
+  def ensure_firm_slack_app(entity)
+    return if @no_firm_slack_app
+
+    app = SlackApp.find_by(entity_id: entity.id) || FactoryBot.build(:slack_app, entity:)
+    app.update!(FactoryBot.attributes_for(:slack_app, :with_keys)) unless app.keys_saved?
+    app
+  end
 
   def stub_slack_oauth_access(channel: "#fund-ops", channel_id: "C0FUND", team: "Alpha Capital", team_id: "T0ALPHA",
                               token: "xoxb-test-1", error: nil)
@@ -14,6 +22,19 @@ module SlackStubs
            end
     stub_request(:post, "https://slack.com/api/oauth.v2.access").to_return(status: 200, body: body.to_json,
                                                                            headers: { "Content-Type" => "application/json" })
+    stub_slack_welcome(team_id) unless error
+  end
+
+  # slack-firm-owned-app D7 — the welcome a connect posts to the new connection's webhook, recorded
+  def stub_slack_welcome(team_id, status: 200, body: "ok")
+    stub_request(:post, "https://hooks.slack.com/services/#{team_id}/B01/xyz").to_return do |request|
+      welcome_posts << JSON.parse(request.body)
+      { status:, body: }
+    end
+  end
+
+  def welcome_posts
+    @welcome_posts ||= []
   end
 
   def stub_slack_revoke(status: 200)
@@ -31,14 +52,12 @@ Around("@integration_stubs") do |_scenario, block|
   extend WebMock::Matchers if defined?(WebMock::Matchers)
   WebMock.enable!
   WebMock.disable_net_connect!(allow_localhost: true)
-  SlackProvider.test_credentials = SlackStubs::TEST_CREDENTIALS
   SalesforceProvider.test_credentials = { client_id: "test-sf-client", client_secret: "test-sf-secret" }
   XeroProvider.test_credentials = { client_id: "test-xero-client", client_secret: "test-xero-secret" }
   HubspotProvider.test_credentials = { client_id: "test-hubspot-client", client_secret: "test-hubspot-secret" }
   DynamicsProvider.test_credentials = { client_id: "test-dynamics-client", client_secret: "test-dynamics-secret" }
   block.call
 ensure
-  SlackProvider.test_credentials = nil
   SalesforceProvider.test_credentials = nil
   XeroProvider.test_credentials = nil
   HubspotProvider.test_credentials = nil
