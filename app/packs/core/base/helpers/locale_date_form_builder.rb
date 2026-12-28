@@ -70,7 +70,8 @@ class LocaleDateFormBuilder < ActionView::Helpers::FormBuilder
           value:    iso_val,
           min:      min_val,
           max:      max_val,
-          disabled: disabled,
+          # A readonly date must not be changeable through the calendar either (read only custom fields)
+          disabled: disabled || readonly,
           style:    "position:absolute; width:0; height:0; opacity:0; overflow:hidden;",
           data:     { "locale-date-target": "picker", action: "change->locale-date#pickerChanged" }
         )

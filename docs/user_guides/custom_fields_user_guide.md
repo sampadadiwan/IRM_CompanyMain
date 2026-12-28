@@ -194,7 +194,8 @@ Click a field in the list to open its settings on the right. They are in four se
 | | **Currency** | Money fields: an ISO code such as `USD`, to override the record's own currency. Blank uses the record's currency. |
 | | **Edit as text** | Shows the stored value as text (comma-separated choices, `2,comma`). A value the choices or number boxes can't show exactly always opens as text, so it is never rewritten. |
 | 3 · Rules | **Required** | The record can't be saved until the field is filled. |
-| | **Read only** | Shown on the form, but nobody can change it. Turning it on turns *Required* off — a field can't be both. |
+| | **Read only** | Shown on the form (to staff and investors alike), but nobody can change it; the saved value is kept when the form is saved. Turning it on turns *Required* off — a field can't be both. |
+| | **Hidden** | Not shown on the form at all, but its value is still saved with it — e.g. a value set by an import or default that the person filling the form shouldn't see. Turning it on turns *Required* off. |
 | | **Show in filter** | Adds the field as a filter on the record's list page. Not available for File, Header, Grid Columns or Calculation fields. |
 | | **More checks** | Validation rules that fit the type: length, pattern and format for text; range for numbers, money and dates; number of picks for multi-select; *Unique*; a custom error message. |
 | 4 · When it shows | **On … of the form** | Which page of a multi-step form the field is on — Step 1, 2, 3, or Steps 4–9 (extra, KYC only). "Step 3 (Default)" puts it on the last fixed page. Single-page forms ignore this. |
@@ -348,7 +349,8 @@ Buttons at the bottom of the page: **Edit** (the full editor, where you add fiel
 ## Required and Read-Only Fields
 
 - **Required** fields must be filled before the form can be submitted — including when editing existing records created before the field was made required (unless the field is hidden by its condition).
-- **Read only** fields are shown but nobody can change them on the form.
+- **Read only** fields are shown but nobody can change them on the form: text, number, money and date boxes are locked, and drop-downs, check boxes and choice buttons are greyed out. Saving the form keeps the stored value.
+- **Hidden** fields are not shown on the form, but the value already stored in them is sent with the form and kept.
 - On a KYC, required custom fields hold back only the investor's **Submit KYC**. Your own team can save and verify with them blank.
 - A field can't be both required and read-only.
 
@@ -629,8 +631,11 @@ The field it depends on is blank, or its value is not exactly the one in *Only w
 **I get an error when saving a Select, Radio, DataList or MultiSelect field.**
 These types need at least one option under **Choices**. A **Money** field's **Currency**, if set, must be a valid code such as `USD`.
 
-**Why can't I tick both Required and Read only?**
-A field that nobody can fill in on the form can't also be mandatory, so turning on **Read only** turns **Required** off. Use one or the other.
+**Why can't I tick both Required and Read only (or Hidden)?**
+A field that nobody can fill in on the form can't also be mandatory: the form could never be saved. So turning on **Read only** or **Hidden** turns **Required** off, and turning on **Required** turns them off. Use one or the other.
+
+**What is the difference between Read only and Hidden?**
+Both stop people changing the value on the form. **Read only** still shows the field and its value; **Hidden** doesn't show it at all. In both cases the stored value is kept when the form is saved, so values set by an import or by CapHive itself are not lost.
 
 **My Calculation field edit was rejected. Why?**
 Calculation fields (and adding them) are restricted to CapHive support users because their formulas run on every save of the record. Ask support to change the formula.

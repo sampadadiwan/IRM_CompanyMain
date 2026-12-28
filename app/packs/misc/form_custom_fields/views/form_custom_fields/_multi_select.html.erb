@@ -2,6 +2,7 @@
     <%= f.label field.name, field.human_label %><%= mandatory_marker if local_assigns[:mandatory] %>
     <%= custom_field_info_icon(field) %>
     <% options = field.options %>
-    <%= f.select field.name, options, {include_blank: false, include_hidden: false}, class: "form-control  custom_field select2", required: field.required, multiple: true %>
+    <%= f.select field.name, options, {include_blank: false, include_hidden: false}, class: "form-control  custom_field select2", required: field.required, multiple: true, **field.disabled_attrs %>
+    <%= render "form_custom_fields/locked_value", f:, field:, struct:, multiple: true %>
     <small class="text-muted"><%= safe_rich_text(field.help_text) %></small>
 </div>

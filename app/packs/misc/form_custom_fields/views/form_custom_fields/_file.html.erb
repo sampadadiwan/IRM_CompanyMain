@@ -61,7 +61,7 @@
         <!-- Actual file upload field — hidden by Stimulus, replaced by Uppy's Choose file button,
              which Uppy adds inside this same div -->
         <%= f.file_field field.name, class: "form-control custom_field", id: field_id,
-            data: { single_upload_target: "input" }, required: required %>
+            data: { single_upload_target: "input" }, required: required, **field.disabled_attrs %>
       </div>
 
       <!-- File info — shown once a file is uploaded or already saved. min-width: 0 lets a long name truncate

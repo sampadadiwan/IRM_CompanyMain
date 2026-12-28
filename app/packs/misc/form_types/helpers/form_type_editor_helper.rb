@@ -72,7 +72,7 @@ module FormTypeEditorHelper
     options = fcf_type_options(fcf)
     type, type_label = options.detect { |_label, value| value == fcf_type_value(fcf) }&.reverse || options.first&.reverse
     { label: fcf.label.to_s.strip, name: fcf.name.to_s.strip, type:, typeLabel: type_label,
-      required: fcf.required == true, readOnly: fcf.read_only == true,
+      required: fcf.required == true, readOnly: fcf.read_only == true, hidden: fcf.hidden == true,
       # The editor turns "Show in filter" off for a type that cannot be a filter
       filter: fcf.filter_in_search == true && FormCustomField::UNFILTERABLE_TYPES.exclude?(type),
       conditional: fcf.condition_on.present?, someUsers: fcf.show_user_ids.to_s.strip.present?,

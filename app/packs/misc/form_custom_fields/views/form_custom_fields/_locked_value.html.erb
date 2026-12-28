@@ -1,0 +1,12 @@
+<%# A read only choice field's input is disabled, and a disabled input is not posted: this carries the stored value
+    instead, so saving the form keeps it. Locals: f (the properties builder), field, struct, multiple (optional) %>
+<% if field.read_only %>
+  <% value = struct[field.name] %>
+  <% if local_assigns[:multiple] %>
+    <% Array(value).each do |v| %>
+      <%= hidden_field_tag "#{f.object_name}[#{field.name}][]", v, id: nil %>
+    <% end %>
+  <% else %>
+    <%= f.hidden_field field.name, value: value, id: nil %>
+  <% end %>
+<% end %>

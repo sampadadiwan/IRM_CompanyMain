@@ -240,6 +240,10 @@ Then('the hidden calculation field is still at position {int}') do |position|
   expect(@hidden_fcf.reload.position).to eq(position)
 end
 
+Then('the {string} field is hidden') do |label|
+  expect(cfe_field(label).hidden).to be(true)
+end
+
 Then('the {string} field is on step {string}') do |label, step|
   expect(cfe_field(label).step).to eq(step)
 end
