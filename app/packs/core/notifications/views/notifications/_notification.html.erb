@@ -32,7 +32,7 @@
     <%= l notification.read_at if notification.read_at %>
   </td>
   <%# Delivery: one cell for the email's outcome (the first that applies: skipped, bounced, complaint,
-      sent, not sent) and a WhatsApp badge when one went out. The tooltip gives the reason / bounce type. %>
+      sent, queued, not sent) and a WhatsApp badge when one went out. The tooltip gives the reason / bounce type. %>
   <td class="text-nowrap">
     <% if notification.skip_reason.present? %>
       <span class="badge bg-secondary-subtle text-secondary" title="Not sent: <%= notification.skip_reason %>" data-bs-toggle="tooltip"><i class="ti ti-mail-off me-1" aria-hidden="true"></i>Skipped</span>
@@ -42,6 +42,8 @@
       <span class="badge bg-danger-subtle text-danger" title="Marked as spam<%= ": #{notification.complaint_feedback_type}" if notification.complaint_feedback_type.present? %>" data-bs-toggle="tooltip"><i class="ti ti-mail-x me-1" aria-hidden="true"></i>Complaint</span>
     <% elsif notification.email_sent %>
       <span class="badge bg-success-subtle text-success" title="Email sent" data-bs-toggle="tooltip"><i class="ti ti-mail me-1" aria-hidden="true"></i>Email</span>
+    <% elsif (queued_badge = email_queued_badge(notification)) %>
+      <%= queued_badge %>
     <% else %>
       <span class="badge bg-secondary-subtle text-secondary" title="No email sent" data-bs-toggle="tooltip"><i class="ti ti-mail me-1" aria-hidden="true"></i>No email</span>
     <% end %>

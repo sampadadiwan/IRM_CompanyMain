@@ -47,12 +47,15 @@ class ListNotificationsTool < ApplicationMcpTool
   # Named fields only: never the email body or params (X40)
   def self.row(notification)
     recipient = notification.recipient
+    queue_minutes = notification.email_queue_minutes
     {
       notice: notification.subject.presence || notification.event&.type.to_s.demodulize.titleize,
       recipient: recipient.respond_to?(:full_name) ? recipient.full_name : recipient.to_s,
       recipient_email: recipient.try(:email),
       sent_at: notification.created_at,
       email_sent: notification.email_sent,
+      # Only while it waits, so a notice sent a moment ago is not reported as "the email did not go"
+      **(queue_minutes ? { email_queued_up_to_minutes: queue_minutes } : {}),
       email_skipped_because: notification.skip_reason,
       email_bounced: notification.bounced_at.present?,
       bounce_type: notification.bounce_type,

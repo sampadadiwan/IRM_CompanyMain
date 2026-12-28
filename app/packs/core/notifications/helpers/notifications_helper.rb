@@ -30,6 +30,18 @@ module NotificationsHelper
     [document] + (custom_notification ? custom_notification.documents.to_a : [])
   end
 
+  # "Queued (up to 3 mins)" while the email is still waiting for its random send delay, else nil.
+  # See NotificationExtensions#email_queue_minutes (config/initializers/noticed.rb).
+  def email_queued_badge(notification)
+    minutes = notification.email_queue_minutes
+    return if minutes.nil?
+
+    tag.span(class: "badge bg-info-subtle text-info", title: "Emails go out a few at a time. Refresh to see the latest.",
+             data: { bs_toggle: "tooltip" }) do
+      safe_join([tag.i(class: "ti ti-clock me-1", aria: { hidden: true }), "Queued (up to #{pluralize(minutes, 'min')})"])
+    end
+  end
+
   private
 
   def blocked_attachment_caution(problems, limit)

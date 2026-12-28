@@ -10,12 +10,49 @@ end
 module NotificationExtensions
   extend ActiveSupport::Concern
 
+  # Time allowed after the longest delay for the delivery job itself to run
+  EMAIL_QUEUE_GRACE = 1.minute
+
   def email_delay
-    entity = event.entity
     # Randomize the delay so we dont flood aws SES
-    delay_seconds = entity.entity_setting.email_delay_seconds
-    delay_seconds = delay_seconds.positive? ? rand(1..delay_seconds) : rand(1..300)
-    Rails.env.development? ? 0 : delay_seconds
+    max = max_email_delay
+    max.positive? ? rand(1..max) : 0
+  end
+
+  # The longest email_delay can be for this notification, in seconds. Also bounds how long the
+  # screens call an email "Queued" - a notifier that overrides email_delay must override this too.
+  def max_email_delay
+    return 0 if Rails.env.development?
+
+    configured = event.entity.entity_setting.email_delay_seconds
+    configured.positive? ? configured : 300
+  end
+
+  # The gate on BaseNotifier's :email delivery: is email on for this recipient, and is there anything
+  # to send? Shared with email_queue_minutes, so the screens never promise an email the send refuses.
+  def email_expected?
+    email_enabled && custom_notification_body_present?
+  end
+
+  # At most how many more minutes this email can wait in the queue; nil when it is not queued.
+  # The actual random delay is not stored, so this is an upper bound: created 2 minutes ago with a
+  # 5 minute maximum => 3. Without it a notice sent a moment ago read "No email", as if it had failed.
+  #
+  # Cheap checks first: email_expected? runs queries, so it is reached only for the few rows that are
+  # minutes old with no outcome. A recipient with email off is never "queued".
+  def email_queue_minutes
+    return if email_sent || skip_reason.present? || bounced_at.present? || complained_at.present?
+    return unless event.class.delivery_methods.key?(:email)
+
+    remaining = created_at + max_email_delay.seconds - Time.current
+    return if remaining <= -EMAIL_QUEUE_GRACE
+    return unless email_expected?
+
+    [(remaining / 60.0).ceil, 1].max
+  rescue StandardError => e
+    # Only a label: a deleted record or a policy that raises must not break the notifications page
+    Rails.logger.warn("[email_queue_minutes] notification #{id}: #{e.class}: #{e.message}")
+    nil
   end
 
   # The folio (Investor) this notification is about, or nil when none can be found. A person can

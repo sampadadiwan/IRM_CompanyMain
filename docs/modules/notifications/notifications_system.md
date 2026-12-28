@@ -188,13 +188,31 @@ whatsapp_enabled:
 
 ```ruby
 def email_delay
-  delay_seconds = entity.entity_setting.email_delay_seconds
-  delay_seconds = delay_seconds.positive? ? rand(1..delay_seconds) : rand(1..300)
-  Rails.env.development? ? 0 : delay_seconds
+  max = max_email_delay            # entity_setting.email_delay_seconds, or 300; 0 in development
+  max.positive? ? rand(1..max) : 0
 end
 ```
 
 The random jitter prevents AWS SES rate-limit errors when bulk notifications go out.
+
+### `email_queue_minutes` (the "Queued" badge)
+
+`email_sent` stays false until the mail goes out, so a notice sent a moment ago used to read "No email".
+The notifications list, its detail page and the `list_notifications` MCP tool now ask `email_queue_minutes`.
+The chosen delay is not stored; the answer is the upper bound, `created_at + max_email_delay - now`.
+
+Example: firm maximum 5 minutes, call notice sent at 10:00.
+
+| Time | Recipient with email on | Recipient with email off |
+|---|---|---|
+| 10:02 | Queued (up to 3 mins) | No email |
+| 10:04, mail went at 10:03 | Email | No email |
+| 10:07, mail never went | No email | No email |
+
+- It uses `email_expected?`, the same gate as `deliver_by :email`, so an opted-out recipient or a blank
+  body never shows "Queued".
+- One extra minute is allowed for the job to run. After that the row reads "No email" again.
+- A notifier that overrides `email_delay` must also override `max_email_delay` (see `UserNotifier`).
 
 ---
 
