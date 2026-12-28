@@ -867,10 +867,10 @@ class KycDocExtractorAgent < SupportAgentService
       unless existing_by_field[target_field]
         # The XV stub only runs for fields that were NOT in the extraction results — the value
         # was already on the form (typed by hand, from CKYC, etc.), never extracted from a document.
-        # Always label as "Manual" regardless of whether the rule's document is uploaded.
+        # Always label as "Pre-filled" regardless of whether the rule's document is uploaded.
         existing_by_field[target_field] = {
           "target_field" => target_field,
-          "primary_doc" => "Manual",
+          "primary_doc" => "Pre-filled",
           "primary_value" => read_field(investor_kyc, target_field).to_s,
           "value_source" => VALUE_ON_FORM,
           "status" => "extracted",
@@ -922,10 +922,10 @@ class KycDocExtractorAgent < SupportAgentService
       next if investor_kyc.documents.find { |d| d.name.to_s.strip == doc_label }&.file.blank?
 
       # The placeholder loop only runs for fields that were NOT extracted — the value was already
-      # on the form (typed by hand, from CKYC, etc.). Label as "Manual", not the document name.
+      # on the form (typed by hand, from CKYC, etc.). Label as "Pre-filled", not the document name.
       existing_by_field[tf] = {
         "target_field" => tf,
-        "primary_doc" => "Manual",
+        "primary_doc" => "Pre-filled",
         "primary_value" => current_value,
         "value_source" => VALUE_ON_FORM,
         "status" => "extracted",
