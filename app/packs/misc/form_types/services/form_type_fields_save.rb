@@ -7,7 +7,7 @@ class FormTypeFieldsSave
   LABEL_MAX = 254
   # The types the panel can add (others are set up on Form Types › Edit)
   NEW_FIELD_TYPES = %w[TextField NumberField DateField TextArea CheckBox Select Money].freeze
-  FLAGS = %w[required read_only internal].freeze
+  FLAGS = %w[required read_only hidden internal].freeze
 
   Result = Struct.new(:success, :errors, :form_type) do
     def success? = success

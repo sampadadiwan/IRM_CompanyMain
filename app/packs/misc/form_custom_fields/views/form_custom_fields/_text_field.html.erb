@@ -8,6 +8,6 @@
           minlength: vr["min_length"],
           maxlength: vr["max_length"],
           pattern: vr["pattern"],
-          data: fcf_text_rule_data(field) %>
+          data: fcf_text_rule_data(field), **field.readonly_attrs %>
     <small class="text-muted"><%= safe_rich_text(field.help_text) %></small>
 </div>

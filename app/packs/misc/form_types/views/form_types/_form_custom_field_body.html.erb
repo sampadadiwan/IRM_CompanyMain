@@ -191,6 +191,13 @@
               <span class="ios-toggle-slider"></span>
             </label>
         </div>
+        <div class="fcf-rule">
+          <div><%= f.label :hidden, "Hidden" %><div class="small text-muted">Not shown on the form, but its value is still saved with it.</div></div>
+          <label class="ios-toggle mb-0">
+              <%= f.check_box :hidden, class: "ios-toggle-input", data: { fcf_flag: "hidden", action: "fcf-editor#flagChanged" } %>
+              <span class="ios-toggle-slider"></span>
+            </label>
+        </div>
         <% unfilterable = FormCustomField::UNFILTERABLE_TYPES.include?(fcf.field_type) %>
         <div class="fcf-rule">
           <div>
@@ -203,7 +210,7 @@
               <span class="ios-toggle-slider"></span>
             </label>
         </div>
-        <div class="small text-muted fcf-js d-none" data-fcf-flag-note>A field can't be both required and read only, so the other switch was turned off.</div>
+        <div class="small text-muted fcf-js d-none" data-fcf-flag-note>A required field can't also be read only or hidden, so the other switch was turned off.</div>
         <%= render "form_custom_fields/payout_field_select", f:, fcf: %>
 
         <a href="#" class="small d-inline-block mt-2" data-action="fcf-editor#toggleChecks:prevent" data-fcf-checks-toggle>

@@ -332,6 +332,23 @@ class FormCustomField < ApplicationRecord
     errors.add(:read_only, "Read only fields cannot be required")
   end
 
+  # A hidden field is never seen, so the browser's required check would block the form on a field nobody can fill
+  validate :hidden_and_required, if: -> { hidden && required }
+  def hidden_and_required
+    errors.add(:hidden, "Hidden fields cannot be required")
+  end
+
+  # Read only: shown to everyone, but the input can't be changed. Text-like inputs take `readonly` (still posted);
+  # choice inputs (select, radio, check box) ignore `readonly`, so the partials disable them and post the stored value
+  # in a hidden input instead (see form_custom_fields/_locked_value).
+  def readonly_attrs
+    read_only ? { readonly: true } : {}
+  end
+
+  def disabled_attrs
+    read_only ? { disabled: true } : {}
+  end
+
   validate :condition_on_custom_field, if: -> { condition_on.present? }
   def condition_on_custom_field
     # Only investor.category, investor_kyc.kyc_type and document.template standard fields can be used as condition_on
@@ -418,9 +435,12 @@ class FormCustomField < ApplicationRecord
     end
   end
 
-  def form_class(current_user = nil)
+  def form_class(_current_user = nil)
     css_class = "fcf"
-    css_class += read_only && current_user&.curr_role == "investor" ? " hidden_form_field" : ""
+    # Hidden: the input is still rendered (so its value is posted with the form), just never shown.
+    # Read only fields are shown to everyone, locked (readonly_attrs / disabled_attrs) - they used to be hidden from
+    # investors and editable by everyone else, which made "Read only" mean neither.
+    css_class += " hidden_form_field" if hidden
     if condition_on.present?
       css_class += " conditional #{form_type.name.underscore}_properties_#{condition_on} #{form_type.name.underscore}_#{condition_on}"
       css_class += " #{condition_state}"

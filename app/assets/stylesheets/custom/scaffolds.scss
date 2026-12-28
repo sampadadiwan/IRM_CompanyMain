@@ -905,8 +905,10 @@ ul.vesting_schedule {
   }
 }
 
+// A Hidden custom field (FormCustomField#form_class). !important: the conditional-field JS shows a matching field with
+// jQuery .show(), an inline display that would otherwise override this and reveal a hidden field.
 .hidden_form_field {
-  display: none;
+  display: none !important;
 }
 
 .modal-header {

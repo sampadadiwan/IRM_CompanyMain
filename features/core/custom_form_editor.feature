@@ -81,7 +81,23 @@ Feature: Custom form editor
     And I turn on "required" in the form editor
     And I turn on "read_only" in the form editor
     Then the form editor has "read_only" on and "required" off
-    And I should see "A field can't be both required and read only"
+    And I should see "A required field can't also be read only or hidden"
+
+  # Edge case: FormCustomField#hidden_and_required — a hidden field can't be required either
+  Scenario: Required and Hidden cannot both be on
+    When I open the custom form editor for "Investor"
+    And I open the "Founder" field in the form editor
+    And I turn on "required" in the form editor
+    And I turn on "hidden" in the form editor
+    Then the form editor has "hidden" on and "required" off
+    And I should see "A required field can't also be read only or hidden"
+
+  Scenario: Hidden is saved from the form editor
+    When I open the custom form editor for "Investor"
+    And I open the "Founder" field in the form editor
+    And I turn on "hidden" in the form editor
+    And I save the custom form
+    Then the "Founder" field is hidden
 
   Scenario: A new field takes its stored name from its label and goes last
     When I open the custom form editor for "Investor"

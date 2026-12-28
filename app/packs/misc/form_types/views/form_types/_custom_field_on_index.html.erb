@@ -13,7 +13,8 @@
     </td>
     <td>
         Required <%= display_boolean f.required %>,
-        Read Only <%= display_boolean f.read_only %> <br>
+        Read Only <%= display_boolean f.read_only %>,
+        Hidden <%= display_boolean f.hidden %> <br>
         Reg Env: <%= f.reg_env&.html_safe %> <br>
         Metadata: <%= f.meta_data %> <br>
         Help Text: <%= safe_rich_text(f.help_text) %> <br>

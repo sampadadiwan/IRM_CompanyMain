@@ -27,7 +27,7 @@ class FormCustomFieldPolicy < ApplicationPolicy
   # E: the fields this user may send. On an existing field, field_type is only for those who may create a
   # Calculation: otherwise a field could be turned into one after it is created (update? sees the old type)
   def permitted_attributes
-    fields = %i[name field_type required read_only form_type_id info reg_env meta_data label help_text position step
+    fields = %i[name field_type required read_only hidden form_type_id info reg_env meta_data label help_text position step
                 show_user_ids condition_on condition_criteria condition_params condition_state filter_in_search]
     fields += FormCustomField::VALIDATION_RULE_KEYS.map { |k| :"vr_#{k}" }
     fields.delete(:field_type) if record.is_a?(FormCustomField) && record.persisted? && !calculation_allowed?

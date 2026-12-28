@@ -50,6 +50,7 @@ class ImportFormCustomField < ImportUtil
       position: row_data["Position"],
       help_text: row_data["Help Text"],
       read_only: row_data["Read Only"]&.downcase&.strip == "true",
+      hidden: row_data["Hidden"]&.downcase&.strip == "true",
       show_user_ids: row_data["Show User IDs"],
       step: step,
       condition_on: row_data["Condition On"],
