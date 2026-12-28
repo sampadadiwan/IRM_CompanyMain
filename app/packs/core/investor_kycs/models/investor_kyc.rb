@@ -721,14 +721,18 @@ class InvestorKyc < ApplicationRecord
   # Copies the picked source's value into each field. picks: { "full_name" => "kra" | "ckyc" | "current" };
   # sources: { "kra" => KycData, "ckyc" => KycData }. "current", an unknown source or a value the
   # registry didn't return leaves the field as it is.
-  def assign_registry_fields(picks, sources, user, pan_image_from: nil)
+  #
+  # The registry's PAN card image is deliberately never copied into the KYC's documents: CERSAI's scan is often
+  # too blurry to verify, and once an "Upload Pan Card" document existed the document upload step that follows
+  # treated PAN as done and was skipped. The investor always uploads their own PAN card instead; the CKYC image
+  # stays viewable on the CKYC data page only.
+  def assign_registry_fields(picks, sources)
     REGISTRY_FIELDS.each do |field, (_label, reader)|
       source = sources[picks[field.to_s].to_s]
       value = source&.public_send(reader)
       public_send("#{field}=", value) if value.present?
     end
     copy_registry_contacts(sources)
-    attach_registry_pan_image(pan_image_from, user) if pan_image_from
   end
 
   # Copies each source's email and phone into its own custom fields, creating the field on the KYC's form
@@ -835,31 +839,11 @@ class InvestorKyc < ApplicationRecord
   # E5: a corrected PAN on the KYC has no lookup yet, so the old answer is cleared. Not on create: nothing is looked up yet.
   after_save :sync_registry_fields_safely, if: -> { saved_change_to_PAN? && !previously_new_record? }
 
-  # "Select CKYC Data" / "Select KRA Data": every field from one source, plus its PAN card image
-  def assign_kyc_data(kyc_data, user)
+  # "Select CKYC Data" / "Select KRA Data": every field from one source (never its PAN card image, see
+  # assign_registry_fields)
+  def assign_kyc_data(kyc_data)
     picks = REGISTRY_FIELDS.keys.to_h { |field| [field.to_s, kyc_data.source] }
-    assign_registry_fields(picks, { kyc_data.source => kyc_data }, user, pan_image_from: kyc_data)
-  end
-
-  # Saves the registry's PAN card image (CKYC only returns images) as an "Upload Pan Card" document
-  def attach_registry_pan_image(kyc_data, user)
-    kyc_data.get_image_data.each do |image_data|
-      imgtype = image_data['image_type']
-      next unless imgtype.to_s.casecmp?("pan")
-
-      extension = image_data['type'].to_s.downcase
-      extension = "png" unless %w[jpg jpeg png pdf].include?(extension)
-      file_name = "#{kyc_data.source.upcase}Data-#{id}-#{full_name.to_s.delete('/')}-#{imgtype}.#{extension}"
-      file_path = "tmp/#{file_name}"
-      begin
-        Rails.root.join(file_path).binwrite(Base64.decode64(image_data['data']))
-        Document.create!(name: "Upload Pan Card", entity_id:, owner: self, user:, file: File.open(file_path, "rb"))
-      rescue StandardError => e # caught as kyc can have improper base64 data
-        Rails.logger.error { "Error while uploading file #{file_name} #{e.message}" }
-      ensure
-        FileUtils.rm_f(file_path)
-      end
-    end
+    assign_registry_fields(picks, { kyc_data.source => kyc_data })
   end
 
   def remove_images
