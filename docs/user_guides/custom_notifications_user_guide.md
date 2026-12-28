@@ -274,6 +274,12 @@ Profile menu → **My Inbox** opens the notifications list. Company staff can ch
 **What do the cards at the top of the notifications list mean?**
 They count the list below: **Total**, **Unread**, **Email sent**, **Bounced**, **Skipped** and **WhatsApp**. Click a card to show only those, and click it again to take the filter off. **Skipped** are emails CapHive held back on purpose, for example because a required attachment was missing; hover over the badge for the reason.
 
+**Why does an email I just sent say "Queued (up to 3 mins)"?**
+CapHive spreads emails out over a few minutes (five by default) instead of sending them all at once. Until an email goes out, its **Delivery** badge says **Queued** with the longest it should still take. For example, two minutes after you send a call notice, a waiting row reads **Queued (up to 3 mins)**. Refresh the page and it changes to **Email** once sent. A recipient whose email is switched off shows **No email** from the start, never **Queued**.
+
+**A row went from "Queued" to "No email". What happened?**
+The email had not gone out by the time it should have. Either email was switched off for that person in the meantime, or the send failed or is running late. A late email still changes the badge to **Email** when it goes. If it stays on **No email**, check the contact's email setting, then contact CapHive support.
+
 ### Creating, updating and managing custom notifications
 
 **How do I set up a custom KYC notification?**

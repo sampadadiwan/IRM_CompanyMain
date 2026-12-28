@@ -50,7 +50,7 @@
       Email Sent
     </td>
     <td>
-      <%= display_boolean @notification.email_sent %>
+      <%= email_queued_badge(@notification) || display_boolean(@notification.email_sent) %>
     </td>
   </tr>
 

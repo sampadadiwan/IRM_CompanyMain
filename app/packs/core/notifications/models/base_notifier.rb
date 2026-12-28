@@ -33,7 +33,7 @@ class BaseNotifier < Noticed::Event
       config.if = lambda {
         # Is email enabled for the investor access specified by the entity, and does this
         # notification actually have content to send (see NotificationExtensions)
-        email_enabled && custom_notification_body_present?
+        email_expected?
       }
       config.mailer = :mailer_name # Setup by each notifier
       config.method = :email_method # Typically the method name sent via the params :email_method

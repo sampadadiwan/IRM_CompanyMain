@@ -33,7 +33,9 @@ tools:
       sent_at: When it was sent.
       read: Whether the recipient opened it in CapHive.
       email_bounced: Whether the email to that recipient bounced afterwards.
-      email_sent: Whether the email itself was sent (false when only the in-app notice was made).
+      email_sent: Whether the email itself was sent (false when only the in-app notice was made, or while it is still queued).
+      email_queued_up_to_minutes: >-
+        Only when the email is still waiting to go out: the most minutes it should still take. Say it is queued, never that it was not sent.
       email_skipped_because: Why the email was not sent, when it was skipped.
       bounce_type: Permanent (the address is bad) or Transient (try again), when the email bounced.
       notices_kept_since: Notices from before this day have been deleted.
