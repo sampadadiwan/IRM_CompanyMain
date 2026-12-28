@@ -1,0 +1,62 @@
+# The "Key concepts" popup of an evergreen fund (KeyConceptsHelper, shared/_key_concepts): see key_concepts.en.yml for the layout of
+# an entry. Figures are the examples of docs/user_guides/evergreen_funds_user_guide.md; change them together.
+en:
+# Written for someone new to evergreen funds: every term is explained where it first appears, in the visible text or its tooltip.
+en:
+  key_concepts:
+    evergreen:
+      heading: "How an evergreen fund works"
+      slides:
+        fit: { title: "How the pieces fit", lead: "An evergreen fund never closes. Investors can buy into it or sell out of it on set dates, at the fund’s value on that date. There are no capital calls: investors pay the full amount up front." }
+        classes: { title: "One price for each class", lead: "A fund can offer several classes: the same investments, sold on different terms, such as a lower fee for larger investors. Each class gets its own price." }
+        dealing: { title: "One dealing date, step by step", lead: "A dealing date is a day on which investors can buy or sell. Orders wait for it, and everyone dealing that day gets the same price." }
+        leaving: { title: "Lock-ups and gates", lead: "If many investors sell at once, the fund may have to sell investments in a hurry. These two rules stop money leaving faster than the fund can pay it out." }
+        fees: { title: "Fees come out of the price", lead: "Fees are not billed to investors. They are taken out of each class’s value, so the NAV per unit investors see is already after fees." }
+      words:
+        buy: "subscription"
+        sell: "redemption"
+        priced_at: "the price for both is the NAV per unit on the dealing date"
+        example: "Example: an investor pays in ₹1,02,20,000 on a day when one unit is worth ₹10,220"
+        paid: "paid in"
+        nav_unit: "NAV per unit"
+        units: "units the investor gets"
+        same_price_html: "<strong>One price for everyone on the day.</strong> Every investor buying or selling on the same dealing date gets the same approved NAV per unit."
+        class_example: "Example: the fund’s investments and cash are worth ₹110 Cr on 31 October, and it has two classes"
+        class_a: "Class A"
+        class_b: "Class B"
+        stake: "Its part of the ₹110 Cr"
+        mgmt_line: "Its management fee"
+        perf_line: "Its performance fee"
+        per_unit: "NAV per unit"
+        gate_example: "Example: the fund is worth ₹19.34 Cr, so a 5% gate lets ₹96.71 lakh out on one dealing date"
+        requested: "investors ask to take out"
+        paid_now: "paid now: each order gets half"
+        carried: "paid on the next dealing date"
+        fee_example: "Example: Class A charges 20% of gains above its high-water mark of ₹10,000 a unit, and has 1,00,000 units"
+        above: "the high-water mark"
+        fee: "performance fee"
+        mark_html: "<strong>Investors never pay twice for the same gain.</strong> If the price falls and then recovers, no fee is charged until it climbs above the high-water mark again."
+      items:
+        investor: { title: "Investor", desc: "Owns units of the fund", tip: "A unit is a share of the fund. The investor’s holding in one class is called a folio (US wording: Account). One investor can hold folios in several classes." }
+        fund: { title: "Your fund", desc: "Never closes; no fixed size", tip: "Also called an open-ended fund. Investors join and leave over its life, so it has no fixed size and no end date. Closed-ended funds work as before and are not affected." }
+        subscription: { title: "Subscription", desc: "pay money in, get units", tip: "Buying into the fund. Units received = amount paid ÷ NAV per unit. In a closed-ended fund this would be a capital call." }
+        redemption: { title: "Redemption", desc: "hand units back, get cash", tip: "Selling out of the fund. Cash paid = units × NAV per unit, less any early-exit fee (see Lock-ups). In a closed-ended fund this would be a distribution." }
+        shared: { title: "The fund’s value", desc: "Investments + cash + other assets − what the fund owes", tip: "All classes own the same investments. Their total value is split between the classes by what each class was worth at the last NAV, not by its number of units." }
+        class_fees: { title: "Less the class’s own fees", desc: "Management fee, performance fee, expenses of that class", tip: "Each class can have its own fee rates, so the same investments give each class a different value." }
+        nav: { title: "NAV per unit", desc: "Net Asset Value: what one unit is worth (class value ÷ its units)", tip: "NAV is Net Asset Value: what the class is worth after fees. CapHive works it out from the accounts and the portfolio valuations, or you upload it. Someone with the approver role must approve it: only approved NAVs are used to price orders and are shown to investors." }
+        contract: { title: "Contract note", desc: "Sent after buying: units received", tip: "The investor’s confirmation of a subscription: how much they paid, the price, and the units they now hold." }
+        advice: { title: "Redemption advice", desc: "Sent after selling: cash paid", tip: "The investor’s confirmation of a redemption: units handed back, the gross amount, any early-exit fee, and the net paid." }
+        cutoff: { title: "Cut-off", desc: "Last day to place an order", where: "Subscriptions", tip: "An order joins the first dealing date whose cut-off it meets, otherwise the one after. Sellers must give notice earlier, for example 30 days before. A buyer usually has to pay by the cut-off too." }
+        approve_nav: { title: "NAV approved", desc: "The price is fixed for each class", where: "NAV", tip: "Orders use each class’s latest approved NAV dated on or before the dealing date. If the figures behind a draft NAV change, it is marked Stale and has to be recalculated before it can be approved." }
+        confirm: { title: "Confirm dealing date", desc: "Units and payouts are fixed", where: "Dealing dates", tip: "Someone clicks Confirm dealing date once the NAV is approved. Each order’s units, and how much of each sale is paid under the gate, are then final. An order that is not ready, such as one not yet paid for, moves to the next dealing date or is cancelled, as the fund’s settings say." }
+        settle: { title: "Money and units move", desc: "Buyers get units; sellers get paid", where: "Dealing dates", tip: "Buyers who paid by the cut-off get their units when the date is confirmed. Sellers are paid afterwards, usually within 10 business days. When the payment is recorded with Mark paid, their units are cancelled." }
+        example: { title: "How this is worked out", tip: "₹1,02,20,000 ÷ ₹10,220 = 1,000 units. Selling works the other way: 1,000 units × ₹10,220 = ₹1,02,20,000, less any early-exit fee." }
+        class_example: { title: "How this is worked out", tip: "At the last NAV, Class A was worth ₹60 Cr and Class B ₹40 Cr, so A gets 60% of the ₹110 Cr and B gets 40%. Each class then takes off its own fees and divides by its own units: 60,000 for A, 20,000 for B. Only B has a performance fee in this example." }
+        gate_example: { title: "How this is worked out", tip: "5% of ₹19.34 Cr is ₹96.71 lakh. The requests add up to twice that, so on pro-rata each order is paid half now and the other half on the next dealing date, ahead of new orders. On FIFO, the earliest orders are paid in full until the ₹96.71 lakh runs out. The order amounts here are made up to show the idea." }
+        fee_example: { title: "How this is worked out", tip: "The price rose ₹220 above the mark, so the fee is 20% × ₹220 × 1,00,000 units = ₹44 lakh. Until the fee becomes final (crystallises), it is worked out again at every NAV and shrinks if the price falls. On the class’s fee date, for example the quarter end, approving the NAV makes it final and the mark moves up to the new price after the fee, here ₹10,176." }
+        mark: { title: "The high-water mark", tip: "The highest price per unit on which investors have already paid a performance fee. In the example, if the price falls to ₹9,800 in January, no performance fee is charged until it is back above ₹10,176." }
+        same_price: { title: "Why one price", tip: "The price is fixed after the cut-off, so no one can trade knowing the price in advance, and investors who stay are treated the same as those who come and go." }
+        lockup: { title: "Lock-up", desc: "Units must be held a minimum time before selling", tip: "Hard lock-up: locked units can’t be sold at all. Soft lock-up: they can, but an early-exit fee (exit load) comes off the payout, for example 3% in the first year and 2% in the second. Each purchase has its own clock, and a sale uses the oldest units first." }
+        gate: { title: "Gate", desc: "A limit on how much can be paid out at once", tip: "Set as a % of the fund’s value, per dealing date, quarter or year. When sales go over it, orders are paid either in the order they arrived (FIFO) or all by the same share (pro-rata). The rest is paid on the next dealing date, ahead of new orders, and the investor gets a gate notice." }
+        mgmt_fee: { title: "Management fee", desc: "A yearly %, charged day by day", tip: "The manager’s running fee: NAV per unit × units held × the class’s yearly fee % × days ÷ 365. It is charged to each folio when the period’s figures are worked out (the allocation run), and keeps reducing the NAV until it is paid to the manager." }
+        perf_fee: { title: "Performance fee", desc: "A share of gains above the high-water mark", tip: "The manager’s reward for growth. It becomes final only on the class’s fee dates (quarter, half-year or year end), when the NAV for that date is approved." }

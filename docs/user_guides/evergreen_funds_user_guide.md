@@ -738,6 +738,9 @@ Where a screen is about one kind of order it names the date by kind: **Subscript
 
 ### Navigation and getting there
 
+**Is there a quick introduction to evergreen funds for someone new?**
+Yes. Click **Key concepts** at the top of the fund's **Dealing → Dealing Dates** tab, the tab an evergreen fund opens on. Five slides show how subscriptions, redemptions and the NAV per unit fit together, why each class has its own price, what happens on a dealing date, how lock-ups and gates limit redemptions, and how fees come out of the NAV. Each idea has an **ⓘ** with more detail. The popup opens only when you click the button.
+
 **Where do I find evergreen (open-ended) funds in CapHive?**
 There is no separate menu: evergreen funds sit with every other fund under Sidebar → [**Funds → Funds**](/funds). Open the fund and it shows the evergreen tabs: **Dealing** (US wording: **Calendar**), **NAV**, **Investors**, **Portfolio**, **Ratios**, **Documents**, **Notifications**, **Emails** and **Access**. **Portfolio** appears only when your company uses fund portfolios, and **Documents** only when the fund has a document folder.
 

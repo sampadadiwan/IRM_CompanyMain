@@ -1,0 +1,13 @@
+<%# Key concepts, slide 4: lock-ups and gates, with a gate worked through %>
+<div class="key-concepts__grid key-concepts__grid--2">
+  <%= kc_card(:evergreen, :lockup, "lock", :amber) %>
+  <%= kc_card(:evergreen, :gate, "door-exit", :red) %>
+</div>
+<div class="border rounded p-3 bg-body-tertiary mt-3" data-concept="gate_example">
+  <div class="fw-semibold mb-2"><%= kc_words(:evergreen, :gate_example) %><%= kc_tip(kc_item(:evergreen, :gate_example)[:tip]) %></div>
+  <div class="key-concepts__sum">
+    <span><strong>₹1,93,42,000</strong><%= kc_words(:evergreen, :requested) %></span><span class="fs-5">→</span>
+    <span class="text-success"><strong>₹96,71,000</strong><%= kc_words(:evergreen, :paid_now) %></span><span class="fs-5">+</span>
+    <span class="text-warning"><strong>₹96,71,000</strong><%= kc_words(:evergreen, :carried) %></span>
+  </div>
+</div>

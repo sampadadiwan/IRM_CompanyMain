@@ -1,4 +1,4 @@
-# The Key concepts popups (features/funds/key_concepts.feature); the pages are opened by the loans and compliance steps
+# The Key concepts popups (features/funds/key_concepts.feature, and the evergreen one in features/funds/evergreen/gp_screens.feature)
 Then('no key concepts popup is open') do
   expect(page).to have_css("[id^='key_concepts_btn_']")
   expect(page).to have_no_css(".key-concepts.show")

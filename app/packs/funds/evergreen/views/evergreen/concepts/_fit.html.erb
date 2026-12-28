@@ -1,0 +1,16 @@
+<%# Key concepts, slide 1: investor and fund, what passes between them, the price they deal at and what the investor is sent %>
+<div class="key-concepts__ends">
+  <%= kc_card(:evergreen, :investor, "user", :purple) %>
+  <div class="text-center d-flex flex-column gap-2">
+    <% sub, red = kc_item(:evergreen, :subscription), kc_item(:evergreen, :redemption) %>
+    <div data-concept="subscription"><strong class="text-primary"><%= sub[:title] %></strong> <%= sub[:desc] %> <i class="ti ti-arrow-right text-primary"></i><%= kc_tip(sub[:tip]) %></div>
+    <div data-concept="redemption"><i class="ti ti-arrow-left text-primary"></i> <strong class="text-primary"><%= red[:title] %></strong> <%= red[:desc] %><%= kc_tip(red[:tip]) %></div>
+  </div>
+  <%= kc_card(:evergreen, :fund, "building-bank", :blue) %>
+</div>
+<%= kc_down(:evergreen, :priced_at) %>
+<div class="key-concepts__grid key-concepts__grid--3">
+  <%= kc_card(:evergreen, :nav, "calculator", :green) %>
+  <%= kc_card(:evergreen, :contract, "file-check", :green) %>
+  <%= kc_card(:evergreen, :advice, "file-dollar", :purple) %>
+</div>

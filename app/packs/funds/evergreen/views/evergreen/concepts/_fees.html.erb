@@ -1,0 +1,14 @@
+<%# Key concepts, slide 5: management and performance fees, with the guide's high-water mark example %>
+<div class="key-concepts__grid key-concepts__grid--2">
+  <%= kc_card(:evergreen, :mgmt_fee, "percentage", :blue) %>
+  <%= kc_card(:evergreen, :perf_fee, "trending-up", :green) %>
+</div>
+<div class="border rounded p-3 bg-body-tertiary mt-3" data-concept="fee_example">
+  <div class="fw-semibold mb-2"><%= kc_words(:evergreen, :fee_example) %><%= kc_tip(kc_item(:evergreen, :fee_example)[:tip]) %></div>
+  <div class="key-concepts__sum">
+    <span><strong>₹10,220</strong><%= kc_words(:evergreen, :per_unit) %></span><span class="fs-5">−</span>
+    <span><strong>₹10,000</strong><%= kc_words(:evergreen, :above) %></span><span class="fs-5">× 20% × 1,00,000 =</span>
+    <span class="text-success"><strong>₹44,00,000</strong><%= kc_words(:evergreen, :fee) %></span>
+  </div>
+</div>
+<%= kc_note(:evergreen, :mark_html, :mark) %>
