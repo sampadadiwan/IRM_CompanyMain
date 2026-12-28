@@ -8,7 +8,7 @@
     <td><%= fcf_type_label(f.field_type) %></td>
     <td>
         <%# Flags: a badge only for each one that is on (nothing is the usual case), coloured like the page's cards %>
-        <% flags = { "Required" => [f.required, "danger"], "Read only" => [f.read_only, "secondary"], "Hidden" => [f.hidden, "secondary"],
+        <% flags = { "Required" => [f.required, "danger"], "Read only" => [f.read_only, "secondary"], "Hidden" => [f.hidden, "secondary"], "Internal" => [f.internal, "secondary"],
                      "In filter" => [f.filter_in_search, "info"] }.select { |_, (on, _)| on } %>
         <% if flags.any? %>
           <div class="d-flex flex-wrap gap-1 mb-2">

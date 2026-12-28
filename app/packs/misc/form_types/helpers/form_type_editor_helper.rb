@@ -50,12 +50,13 @@ module FormTypeEditorHelper
   end
 
   # Whether the editor lists this field at all: Calculation / GridColumns only for CapHive support (whatever the URL
-  # says); other internal fields only for support, or with ?debug / ?internal. Shared by the page and, for the first
+  # says); regulatory fields CapHive marks internal only for
+  # support, or with ?debug / ?internal. A firm's own Internal fields are always listed, or it could not undo the flag. Shared by the page and, for the first
   # half, FormCustomFieldPolicy#editor_pane? (which guards fetching a field's settings by URL)
   def fcf_shown_in_editor?(fcf)
     return false if fcf.field_type.in?(FormCustomField::HIDDEN_FIELDS) && !current_user.support?
 
-    !fcf.internal || current_user.support? || params[:debug].present? || params[:internal].present?
+    !(fcf.internal && fcf.reg_env.present?) || current_user.support? || params[:debug].present? || params[:internal].present?
   end
 
   # A saved field's settings are fetched when it is opened (FormTypesController#field_pane) — unless this request holds

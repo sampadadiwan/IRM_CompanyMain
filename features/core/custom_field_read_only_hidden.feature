@@ -4,6 +4,7 @@ Feature: Read only and Hidden custom fields on a record's form
   Choice inputs (select, check box) can't be made readonly in HTML, so they are disabled and the stored value is
   posted from a hidden input instead (form_custom_fields/_locked_value).
   Hidden: the field is not shown on the form, but its input is still there, so its value is posted and kept.
+  Internal: the same, but only when the person filling the form is an investor.
 
   Background:
     Given Im logged in as a user "" for an entity "name=Fund1;entity_type=Investment Fund"
@@ -49,3 +50,20 @@ Feature: Read only and Hidden custom fields on a record's form
   Scenario: A hidden field cannot be required
     Given the entity has a persisted TextField FCF named "Source" for "Investor"
     Then the "Source" FCF cannot be both hidden and required
+
+  Scenario: An internal field is shown to the fund team and not to the investor
+    Given there is an existing investor "name=Investor 1" with "1" users
+    And the entity has a persisted TextField FCF named "Screening" for "IndividualKyc"
+    And the "Screening" FCF is internal and required
+    And there is an individual KYC with custom field "screening" set to "Clear"
+    When I visit that KYC's edit page
+    Then KYC custom field "screening" is on the form
+    Given I log out
+    When I log in as the investor user
+    And I visit that KYC's edit page
+    Then KYC custom field "screening" is hidden from me
+
+  Scenario: Required on an internal field is asked of the fund team, not of an investor
+    Given the entity has a persisted TextField FCF named "Source" for "Investor"
+    And the "Source" FCF is internal and required
+    Then a blank "source" is refused from the fund team but not from an investor

@@ -2,15 +2,17 @@
     <%= f.label field.name, field.human_label %><%= mandatory_marker if local_assigns[:mandatory] %>
     <%= custom_field_info_icon(field) %>
     <% options = field.options %>
+    <%# Not seen by the person saving: an empty value needs a blank choice, or the first option would be posted %>
+    <% blank = (field.hidden || field.hidden_from_viewer) && struct[field.name].blank? ? { include_blank: true } : {} %>
 
     <% if field.js_events.blank? %>
-        <%= f.select field.name, options, {}, class: "form-control custom_field", required: field.required, **field.disabled_attrs %>
+        <%= f.select field.name, options, blank, class: "form-control custom_field", required: field.required, **field.disabled_attrs %>
     <% else %>
     <%  # check AddRegulatoryCustomFieldsService for usage
         # data: {action: field.js_events} is used to trigger js events on change of select field
         # used to investor_sub_category manipulate dropdown based on investor_category dropdown in kyc form
      %>
-        <%= f.select field.name, options, {}, class: "form-control custom_field", required: field.required, data: {action: field.js_events}, **field.disabled_attrs %>
+        <%= f.select field.name, options, blank, class: "form-control custom_field", required: field.required, data: {action: field.js_events}, **field.disabled_attrs %>
     <% end %>
     <%= render "form_custom_fields/locked_value", f:, field:, struct: %>
     <small class="text-muted"><%= safe_rich_text(field.help_text) %></small>

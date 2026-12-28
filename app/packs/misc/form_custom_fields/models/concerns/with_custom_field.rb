@@ -360,11 +360,19 @@ module WithCustomField
     source.select do |fcf|
       # Only required fields, of the requested type if one was given
       next false unless fcf.required?
+      next false if internal_field_not_asked?(fcf)
       next false if field_type && fcf.field_type != field_type
 
       # Required only if the field is shown: unconditional, or its condition is met
       custom_field_condition_met?(fcf, condition_values)
     end
+  end
+
+  # Required on an Internal field asks the fund's team only: an investor never sees the field, so it can't block
+  # their save. A KYC never checks it on the server at all: its checks are the investor's (the team may save and
+  # verify an incomplete KYC), and the investor on the email link is not signed in.
+  def internal_field_not_asked?(fcf)
+    fcf.internal && (is_a?(InvestorKyc) || Current.user&.curr_role == "investor")
   end
 
   # Values a custom field's condition_on is evaluated against: the record's json_fields, with
