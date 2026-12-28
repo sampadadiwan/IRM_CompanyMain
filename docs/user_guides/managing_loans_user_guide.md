@@ -69,6 +69,8 @@ flowchart LR
 - **The loan makes its own investment entries.** That is why those entries are locked: fix them on the loan and both change together.
 - **Nothing is erased.** Reversed receipts, undone decisions and replaced terms stay on record. The exceptions are a loan with nothing lent and a credit line never used, which can be removed.
 
+New to loans? Click **Key concepts** beside the title on **Overview**. Three short slides show how the pieces fit, a loan from start to finish, and what happens when a borrower stops paying. Rest the mouse on an **ⓘ**, or tap it, for the detail.
+
 ## Key terms
 
 | Term | Meaning | Example |
@@ -597,6 +599,9 @@ A fund snapshot can't be changed.
 
 **Where do I find a fund's loans?**
 Open the fund from [**Funds → Funds**](/funds) and choose **Portfolio ▾ → Loans**. It opens on **Overview**, and the pills at the top lead to **Loan book**, **Dues**, **Credit** and **Period close**.
+
+**Is there a quick introduction to loans for someone new?**
+Yes. Open the fund's loans **Overview** and click **Key concepts** beside the title. It shows three slides of diagrams, and each idea has an **ⓘ** with more detail. It opens only when you click it, and anyone who can see the loans can use it.
 
 **Why don't I see Loans under Portfolio?**
 Four things can hide it: CapHive support hasn't switched on debt funds for your firm, **Loans** is off in the fund's **Features**, the fund is open-ended, or you are signed in as an investor or as an advisor. Ask someone who can edit the fund to check **Features** first.

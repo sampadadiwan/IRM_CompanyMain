@@ -2,7 +2,7 @@
 Feature: Newcomer guidance — Getting started, What's next, check descriptions and "How we checked"
   A fund new to Compliance is led from "just switched on" to working breaches: Getting started (8 steps
   worked out from data), What's next on every page, page intros and term tooltips from one glossary, the
-  section bar, the timing banner, a guide that opens at the page's section, a welcome and two reminders,
+  section bar, the timing banner, a welcome and two reminders,
   and super-admin setup progress. Every check carries a plain-words description ("About this check") and
   every working reads "How we checked". Worked examples:
   openspec/changes/archive/2026-11-06-fund-compliance-monitoring/business-rules.md (group 13)
@@ -132,13 +132,6 @@ Feature: Newcomer guidance — Getting started, What's next, check descriptions 
     Then the frame answer holds the register inside the "register" hub frame, without a section bar
     When I open the compliance home
     Then the home pane is drawn inline with the "duties" pane as a lazy frame
-
-  @rack_test
-  Scenario: H90 Guide opens at the page's section
-    Given the Horizon compliance setup
-    And I am signed in to compliance as "Meera"
-    When I open the register page
-    Then the guide icon opens the guide at "the-register"
 
   # H91 — Happy path: a result opens with "About this check" — the SEBI check's plain-words description
   @rack_test

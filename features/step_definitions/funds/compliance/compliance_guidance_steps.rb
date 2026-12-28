@@ -164,11 +164,6 @@ Then('the section bar shows the open item count on Register') do
   expect(find_by_id("section_register").text.squish).to eq("Register #{count}")
 end
 
-Then('the guide icon opens the guide at {string}') do |anchor|
-  click_link "How this page works"
-  expect(find_by_id("guide_user_guide_link")[:href]).to end_with("compliance_monitoring_user_guide##{anchor}")
-end
-
 When('I open the {string} register item of {string}') do |check, fund_name|
   visit compliance_register_item_path(cmp_item(check, fund_name))
 end

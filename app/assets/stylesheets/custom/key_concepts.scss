@@ -1,0 +1,55 @@
+// The "Key concepts" popup (shared/_key_concepts): only the layout of its diagrams. Cards, colours, badges and buttons are the
+// app's own (action_summary_modal.scss and the theme).
+.key-concepts {
+  .key-concepts__grid,
+  .key-concepts__ends { display: grid; gap: .5rem; }
+
+  // Two sides with what passes between them in the middle
+  .key-concepts__ends { gap: 1rem; align-items: center; }
+
+  .key-concepts__step { flex: 1 1 0; min-width: 0; }
+
+  .key-concepts__sum {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    align-items: center;
+    justify-content: space-between;
+
+    strong { display: block; font-size: 1.25rem; }
+  }
+
+  // The theme draws carousel dots as white bars, for use on top of a picture
+  .key-concepts__dots button {
+    width: .6rem;
+    height: .6rem;
+    margin: 0 .2rem;
+    border: 0;
+    border-radius: 50%;
+    background-color: var(--bs-secondary-color);
+    opacity: .35;
+
+    &.active { background-color: var(--bs-primary); opacity: 1; }
+  }
+
+  @media (min-width: 768px) {
+    // The buttons stay in place from one slide to the next
+    .key-concepts__slide { min-height: 32rem; }
+    .key-concepts__grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .key-concepts__grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .key-concepts__ends { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+    .key-concepts__ends--even { align-items: stretch; }
+  }
+
+  // The chain runs down the page here
+  @media (max-width: 991px) {
+    .key-concepts__arrow { transform: rotate(90deg); }
+  }
+}
+
+// The ⓘ of a concept holds two or three sentences: wider than the theme's 200px. Bootstrap adds it to <body>, not to the popup
+.tooltip.key-concepts-tip {
+  --bs-tooltip-max-width: 340px;
+
+  .tooltip-inner { text-align: left; }
+}

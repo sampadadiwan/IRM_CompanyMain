@@ -1,0 +1,18 @@
+<%# Key concepts, slide 2: one rule worked out to a breach, and the four ways a check can end %>
+<div class="border rounded p-3 bg-body-tertiary" data-concept="example">
+  <div class="fw-semibold mb-2"><%= kc_words(:compliance, :rule) %><%= kc_tip(kc_item(:compliance, :example)[:tip]) %></div>
+  <div class="key-concepts__sum">
+    <span><strong>₹72.00 cr</strong><%= kc_words(:compliance, :largest) %></span><span class="fs-5">÷</span>
+    <span><strong>₹270.00 cr</strong><%= kc_words(:compliance, :investable) %></span><span class="fs-5">=</span>
+    <span><strong>26.67%</strong><%= kc_words(:compliance, :limit) %></span><i class="ti ti-arrow-right fs-5"></i>
+    <span class="text-danger"><strong><%= kc_words(:compliance, :breach) %></strong><%= kc_words(:compliance, :over) %></span>
+  </div>
+</div>
+<h6 class="mt-3"><%= kc_words(:compliance, :four_ways) %></h6>
+<div class="key-concepts__grid key-concepts__grid--2">
+  <%= kc_card(:compliance, :pass, "circle-check", :green) %>
+  <%= kc_card(:compliance, :breach, "circle-x", :red) %>
+  <%= kc_card(:compliance, :review, "eye", :amber) %>
+  <%= kc_card(:compliance, :unknown, "help", :grey) %>
+</div>
+<%= kc_note(:compliance, :only_pass_html, :only_pass) %>

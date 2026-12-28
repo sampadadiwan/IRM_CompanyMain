@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Terms and pages explained in place
-Every compliance page SHALL open with a one- or two-line description of what it is for. Every compliance term in a column heading, label or status SHALL carry a tooltip. Tooltip wording SHALL come from one glossary, matching the design's Key concepts. Each page's "How this page works" button SHALL open that page's guide, which links to the compliance user guide at that page's own section.
+Every compliance page SHALL open with a one- or two-line description of what it is for. Every compliance term in a column heading, label or status SHALL carry a tooltip. Tooltip wording SHALL come from one glossary, matching the design's Key concepts.
 
 #### Scenario: Terms explained in place
 - **WHEN** Meera hovers the information icon beside the status "Explained"

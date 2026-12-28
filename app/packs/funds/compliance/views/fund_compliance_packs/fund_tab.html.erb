@@ -1,7 +1,9 @@
 <%# The fund page's Compliance tab, loaded lazily into its turbo frame (funds/_owner_fund_details) %>
 <%= turbo_frame_tag "fund_compliance_tab" do %>
-  <%# E47: the guide, and the frame it and the attach form open into (the fund page has none) %>
-  <div class="d-flex justify-content-end mb-2"><%= cmp_guide_button %></div>
+  <%# Key concepts is here as well as on Compliance home: a fund with no pack is where many people meet compliance first %>
+  <div class="d-flex flex-wrap justify-content-end gap-2 mb-2"><%= key_concepts_button(:compliance) %></div>
+  <%= render "compliance_shared/key_concepts" %>
+  <%# The frame the attach form opens into (the fund page has none) %>
   <%= render "compliance_shared/remote_modal" %>
   <%= render "fund_compliance_packs/dashboard", dashboard: @dashboard %>
 <% end %>

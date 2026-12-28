@@ -1,17 +1,17 @@
 @funds
 Feature: Help on every compliance screen
-  Every screen says what it is for, what its words mean, and what a button will do before it is pressed.
+  Every screen says what its words mean, and what a button will do before it is pressed.
   Worked examples: openspec/changes/compliance-trust-and-daily-use/business-rules.md (group 7)
 
   Background:
     Given the Horizon compliance setup
 
-  # H19 — Happy path: every page has its guide: what it is for, what to do, an example and its words
+  # The per-page guide button is gone: Key concepts explains the whole (features/funds/key_concepts.feature)
   @javascript
-  Scenario: H19 Page guide everywhere
+  Scenario: No page has a guide button of its own
     Given one of everything in compliance
     And I am signed in to compliance as "Meera"
-    Then every compliance page opens its own guide
+    Then no compliance page has a "How this page works" button
 
   # H20 — Happy path: no heading, card or field label is left without an explanation
   @javascript
@@ -78,53 +78,29 @@ Feature: Help on every compliance screen
     When I retire the SEBI pack
     Then the SEBI pack is retired
 
-  # E46 — Edge case: the Duties tab inside the hub opens the Duties guide, over the hub
-  @javascript
-  Scenario: E46 Guide from a hub tab
-    Given I am signed in to compliance as "Meera"
-    When I open the "Duties" tab of the compliance hub
-    And I press the guide button of "duties"
-    Then the guide "Duties" is open
-
-  # E47 — Edge case: the fund page has its own guide on the Compliance tab
-  @javascript
-  Scenario: E47 Guide on the fund page
-    Given I am signed in to compliance as "Meera"
-    When I open the Compliance tab of the fund page of "Horizon Growth Fund I"
-    And I press the guide button of "fund"
-    Then the guide "Fund: Compliance tab" is open
-
-  # E48 — Edge case: someone who can't edit is told who can
-  @javascript
-  Scenario: E48 Viewer's guide
-    Given I am signed in to compliance as "Vikram"
-    When I open the register page
-    And I press the guide button of "register"
-    Then the guide names "Meera Test" as someone who can make changes
-
-  # E49 — Edge case: on a 390 px phone the guide fits, and a tooltip opens on a tap
+  # E49 — Edge case: on a 390 px phone the popup fits, and a tooltip opens on a tap
   @javascript
   Scenario: E49 Phone width
     Given I am signed in to compliance as "Meera"
     And my browser is 390 pixels wide
     When I open the register page
-    And I press the guide button of "register"
-    Then the guide fits the screen
-    When I close the guide
+    And I press the link "What do these mean?"
+    Then the help popup fits the screen
+    When I close the help popup
     And I tap the tooltip beside the page title
     Then the tooltip says "One row per breach episode"
 
-  # E50 — Edge case: no mouse: a tooltip and a guide open from the keyboard, and the focus comes back
+  # E50 — Edge case: no mouse: a tooltip and a popup open from the keyboard, and the focus comes back
   @javascript
   Scenario: E50 Keyboard
     Given I am signed in to compliance as "Meera"
     When I open the register page
     And I move the focus to the tooltip beside the page title
     Then the tooltip says "One row per breach episode"
-    When I open the guide of "register" with the Enter key
-    Then the guide "Register" is open
+    When I open the meanings of "statuses" with the Enter key
+    Then the popup explains "Open, In progress, Pending approval, Explained, Closed"
     When I press the Escape key
-    Then the focus is back on the guide button of "register"
+    Then the focus is back on the meanings button of "statuses"
 
   # X15 — Error case: a page name that isn't in the list
   @rack_test
