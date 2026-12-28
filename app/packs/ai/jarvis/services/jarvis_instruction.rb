@@ -67,7 +67,7 @@ module JarvisInstruction
   # The block's lines: the amount style, the decimals, the English switch, then each preference flattened to one line (E129)
   def house_rule_lines(rule)
     lines = [STYLE_LINES.fetch(rule.amount_style, STYLE_LINES["by_currency"]),
-             "Use #{rule.spoken_decimals} #{'decimal'.pluralize(rule.spoken_decimals)} when speaking amounts."]
+             "Use #{rule.spoken_decimals} #{'decimal'.pluralize(rule.spoken_decimals)} when speaking amounts.#{' An amount returned with two decimals (1.25 crore) keeps both.' if rule.spoken_decimals == 1}"]
     lines << "Always answer in English." if rule.answer_in_english
     lines + Array(rule.preferences).map { |text| line(text, max: JarvisHouseRule::PREFERENCE_MAX) }.compact_blank
   end

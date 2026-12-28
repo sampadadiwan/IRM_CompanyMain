@@ -11,7 +11,11 @@ class FundFeeCarry < FundFeeView
   NOT_SPLIT = "Only one total is recorded: it is not split into realised and unrealised carry. Never say that realised carry is zero, or work a split out"
   SPLIT_NAME = /realis|realiz/i
   NONE = "No carry figure is recorded"
+  # Quarter by quarter: how far back for several funds together, and for one fund alone. 15 months of one fund were read as all of it, and two falls in
+  # its first year were denied (Dec 28, 2026)
   MONTHS_BACK = 15
+  MONTHS_BACK_ONE_FUND = 120
+  CUT = "Earlier quarters are not listed here: say so, or ask for one fund alone"
   NOT_CARRY = "The class pays 0% carry, so this stored amount can't be its carry: do not call it that, ask the firm what the entry holds"
   NAMES_NOT_KNOWN = "Carry is stored under several names, steps of one calculation or copies, and which is the manager's carry is not known: never add them or pick one, ask the firm"
   WHOLE = "The whole fund"
@@ -46,11 +50,17 @@ class FundFeeCarry < FundFeeView
     @balances ||= last_days.empty? ? [] : (folio_balances + own_balances).select { |fund, name, _, day, _| carry_names[fund]&.casecmp?(name) && last_days[fund] && dates_of(fund).cover?(day) }
   end
 
-  def dates_of(fund) = split == "quarter" ? [period.range.first, last_days[fund].months_ago(MONTHS_BACK)].max..last_days[fund] : last_days[fund]..last_days[fund]
+  def dates_of(fund) = split == "quarter" ? [period.range.first, last_days[fund].months_ago(months_back)].max..last_days[fund] : last_days[fund]..last_days[fund]
+  def months_back = last_days.one? ? MONTHS_BACK_ONE_FUND : MONTHS_BACK
   # Only the days wanted are read, not all between one fund's last day and another's
   def dates = split == "quarter" ? last_days.keys.map { |fund| dates_of(fund).first }.min..last_days.values.max : last_days.values.uniq
 
-  def folio_balances = data.grouped(data.folio_entries(carry_names.values.compact.uniq, dates), :capital_commitment_id, :reporting_date).reject { |row| own_days.key?(row.first) }
+  # A quarter needs the fund's sum of each day only: added up in SQL, one row a day and not one a folio
+  def folio_balances
+    entries = data.folio_entries(carry_names.values.compact.uniq, dates)
+    rows = split == "quarter" ? data.grouped(entries, :reporting_date).map { |fund, name, day, cents| [fund, name, nil, day, cents] } : data.grouped(entries, :capital_commitment_id, :reporting_date)
+    rows.reject { |row| own_days.key?(row.first) }
+  end
 
   # The total may be stored twice for a day, marked running and not: one is taken
   def own_balances
@@ -100,10 +110,19 @@ class FundFeeCarry < FundFeeView
     balances.group_by(&:first).sort_by { |fund, _| fund_name(fund) }.flat_map do |fund, own|
       ends = own.group_by { |row| row[3].beginning_of_quarter }.sort.map { |_, rows| rows.pluck(3).max.then { |day| [day, rows.select { |row| row[3] == day }.sum(&:last)] } }
       ends.each_with_index.map do |(day, cents), index|
-        { period: FundFeePeriod.quarter_words(day), fund: fund_name(fund), carry_built_up: amount(cents, fund), as_at: day, change_since_quarter_before: (amount(cents - ends[index - 1].last, fund) if index.positive?), note: ("Balances: never add the quarters" if index == ends.size - 1) }
+        { period: FundFeePeriod.quarter_words(day), fund: fund_name(fund), carry_built_up: amount(cents, fund), as_at: day, change_since_quarter_before: (amount(cents - ends[index - 1].last, fund) if index.positive?), note: (sentence("Balances: never add the quarters", falls_words(ends), (CUT if cut?(fund, ends))) if index == ends.size - 1) }
       end
     end.presence || [{ row_type: TOTAL, period: period.words, note: unknown.any? ? NAMES_NOT_KNOWN : NONE }]
   end
+
+  # "Has it ever gone down?" answered over the quarters listed
+  def falls_words(ends)
+    fell = ends.each_cons(2).select { |before, after| after.last < before.last }.map { |_, after| FundFeePeriod.quarter_words(after.first) }
+    fell.any? ? "It fell in #{fell.to_sentence}" : ("It did not fall in any quarter listed" if ends.size > 1)
+  end
+
+  # The first quarter listed is the first one looked at, so there may be older ones
+  def cut?(fund, ends) = dates_of(fund).first > period.range.first && ends.first.first.beginning_of_quarter <= dates_of(fund).first.next_quarter.beginning_of_quarter
 
   def totals
     return [{ row_type: TOTAL, investor: "Not known", period: period.words, note: NAMES_NOT_KNOWN }] if at_last_day.empty? && unknown.any?

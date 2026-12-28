@@ -28,7 +28,7 @@
 
       <div class="form-group mb-3">
         <%= form.label :spoken_decimals, "Decimals when speaking" %>
-        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="1 decimal reads 4.2 crore; 0 reads 4 crore; 2 reads 4.20 crore"></i>
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="1 decimal reads 4.2 crore, and an exact 1.25 crore stays 1.25; 0 reads 4 crore; 2 reads 4.20 crore"></i>
         <%= form.select :spoken_decimals, [0, 1, 2], {}, class: "form-select" %>
       </div>
 

@@ -89,6 +89,9 @@ tools:
         their password.
       access_given_by: Who added the person. "not recorded" is not a reason to name anybody.
       matching: How many people and investors the status or dates found. The other counts are always of everybody.
+      everybody_outside: >-
+        Everybody with a login to our records from outside the firm, each counted once: lead with people, then how many are approved and how many wait. It holds the contact of our
+        own money in the fund too, so say that, and leave nobody out.
       own_contacts: >-
         Counts of the investors' own people, and advisors the same for advisors. investors_approved_and_never_signed_in is "an approved login they
         have never used". who_has_signed_in names them and says when one is our own money.

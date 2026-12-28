@@ -30,6 +30,9 @@ fields:
     description: Tags on the task.
 
 returned_only:
+  repeats:
+    type: boolean
+    description: True when the task is one of a series that comes round by itself. With `repeating`, how often in words. Empty when it does not repeat.
   days_late:
     type: integer
     description: Whole days since the due date, for an overdue task.
@@ -125,6 +128,11 @@ tools:
         type: string
         enum: [open, overdue, done]
         description: open (overdue ones included), overdue, or done. Leave out for all of them.
+      repeating:
+        type: boolean
+        description: >-
+          True for the tasks that come round by themselves ("which of our tasks repeat"): what, how often, next due, whose and how many days before a reminder goes, one row for each. Works alone, without the
+          other filters. No rows means that none repeats.
       counts_only:
         type: boolean
         description: True for the numbers instead of the tasks - open, overdue, done, due this week - and the dates the overdue ones were due.

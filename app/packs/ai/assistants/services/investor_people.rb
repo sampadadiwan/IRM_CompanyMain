@@ -117,7 +117,7 @@ class InvestorPeople
     people = contacts.people
     matching = people.select { |person| wanted?(person) }
     rows = matching.map { |person| row(person) } + without_contact_rows
-    { matching: (tally(matching) if filtered?), own_contacts: counts(people.reject(&:advisor)), advisors: counts(people.select(&:advisor)), who_has_signed_in: signed_in(people), what_approving_does: (APPROVING if people.any? { |person| !person.approved }), **missing_contacts,
+    { matching: (tally(matching) if filtered?), everybody_outside: everybody(people), own_contacts: counts(people.reject(&:advisor)), advisors: counts(people.select(&:advisor)), who_has_signed_in: signed_in(people), what_approving_does: (APPROVING if people.any? { |person| !person.approved }), **missing_contacts,
       job_title_and_main_contact: (contact_fields.empty? ? "not recorded: this firm has no such fields on its contacts" : nil), **self.class.cut(rows) }.compact
   end
 
@@ -191,6 +191,11 @@ class InvestorPeople
 
   def contact_fields
     @contact_fields ||= FormCustomField.joins(:form_type).where(form_types: { entity_id: @user.entity_id, name: "InvestorAccess" }, name: CONTACT_FIELDS.keys).distinct.pluck(:name) & CONTACT_FIELDS.keys
+  end
+
+  # "How many people outside the firm can get in?" in one figure: contacts and advisors, the contact of our own money in the fund too
+  def everybody(people)
+    { people: people.map(&:user_id).uniq.size, approved: people.select(&:approved).map(&:user_id).uniq.size, waiting_for_approval_only: (people.map(&:user_id) - people.select(&:approved).map(&:user_id)).uniq.size }
   end
 
   # A person at several investors is one person, and each investor counts once

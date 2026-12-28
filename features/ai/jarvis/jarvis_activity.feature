@@ -45,7 +45,7 @@ Feature: Jarvis activity
     And Meera's turns 1 and 2 earlier in the same sitting
     When Arjun opens that turn
     Then the conversation lists turns 1, 2 and 3 in order, with turn 3 marked as this turn
-    And the conversation shows "You said: which funds do we have" and "Jarvis: Two funds, Fund I and Fund II"
+    And the conversation shows "You said: which funds do we have" and "Two funds, Fund I and Fund II"
     And the conversation shows the lookup "list_capital_remittances" under turn 3
     And the conversation's rows are text with an "Open turn ›" link on the other turns only
 

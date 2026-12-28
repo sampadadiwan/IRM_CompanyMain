@@ -18,7 +18,7 @@ class GetLoanTool < ApplicationMcpTool
     loan, message = loan_record(user, loan_id)
     return error(message) unless loan
 
-    json({ **loan_name(loan), fund: loan.fund.name, fund_id: loan.fund_id, **standing(loan), terms: terms(loan), position: position(loan), draws: draws(loan),
+    json({ **loan_name(loan), fund: loan.fund.name, fund_id: loan.fund_id, **standing(loan), terms: terms(loan), terms_draft: terms_draft(loan, user), position: position(loan), draws: draws(loan),
                               holding: holding(loan), covenants: covenants(loan, user), credit_decisions: decisions(loan), view_link: loan_link(loan) }.compact)
   end
 
@@ -40,6 +40,16 @@ class GetLoanTool < ApplicationMcpTool
       newer_version: waiting && "Version #{waiting.version_no}: #{waiting.status_label}",
       sent_back_because: loan_text(loan.latest_version.rejection_reason),
       seniority: version.seniority.presence, security: loan_text(version.security_note), rating: version.rating.presence }.compact
+  end
+
+  # What the loan's description still leaves open, as on its Describe page. Nothing once the draft was used: its terms are the loan's then
+  def self.terms_draft(loan, user)
+    draft = Pundit.policy_scope!(user, LoanTermsDraft).where(loan_id: loan.id).order(id: :desc).first
+    return if draft.nil? || draft.status == "used"
+
+    open = ->(kind) { draft.open_items(kind).filter_map { |item| loan_text(item["text"]) }.presence }
+    { status: draft.status, unanswered_questions: open.call("question"), unconfirmed_assumptions: open.call("assumption"), to_check: open.call("check"),
+      view_link: "/loan_terms_drafts/#{draft.id}" }.compact
   end
 
   # As on the loan's page: what is late is read from the payments today, the rest is the stored position
@@ -97,7 +107,11 @@ class GetLoanTool < ApplicationMcpTool
 
   def self.decision_amount(row, currency)
     name = AMOUNTS[row.kind]
-    name && row.amount_cents ? { name => loan_money(row.amount_cents, currency) } : {}
+    return {} unless name && row.amount_cents
+
+    amount = { name => loan_money(row.amount_cents, currency) }
+    # Asked for and not decided: what the borrower would still owe, so that nobody subtracts it from a shortened figure
+    row.kind == "write_off" && row.open? ? amount.merge(principal_left_if_approved: loan_money([row.loan.outstanding_cents.to_d - row.amount_cents, 0].max, currency)) : amount
   end
 
   def self.decisions(loan)

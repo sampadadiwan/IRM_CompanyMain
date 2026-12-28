@@ -504,7 +504,15 @@ class PortfolioHoldingComparison
     # What belongs to one holding or date has no total
     columns = columns.merge(columns.slice(:irr_percent, :irr_as_of, :first_invested_on, :years_held, :last_sold_on).transform_values { nil })
     rows.first.transform_values { nil }.merge(TOTAL_IN[@by] || :portfolio_company => "Total of #{rows.size}", currency: whole.currency, as_of: I18n.l(@to), as_of_date: @to.iso8601, row_type: TOTAL, group: whole,
-                                              note: [netted_note(whole), missing_price_note(whole), (HIDDEN_INCOME if @view == "returns" && !what_if? && income_hidden?(whole))].compact.join(" ").presence, **columns)
+                                              note: [netted_note(whole), missing_price_note(whole), foreign_note(whole), (HIDDEN_INCOME if @view == "returns" && !what_if? && income_hidden?(whole))].compact.join(" ").presence, **columns)
+  end
+
+  # A total of rupees with a dollar holding in it is a converted figure: given as it stands, it was read as rupees put in
+  def foreign_note(whole)
+    others = whole.holdings.select { |holding| @figures.foreign?(holding) }.map { |holding| @figures.instrument_currency(holding) }.tally
+    return if others.empty?
+
+    "This total holds #{others.map { |currency, count| "#{count} #{count == 1 ? 'holding' : 'holdings'} in #{currency}" }.to_sentence}, converted into #{whole.currency}: say so when you give it."
   end
 
   # Everything the funds asked about hold in a currency: what a share is a share of

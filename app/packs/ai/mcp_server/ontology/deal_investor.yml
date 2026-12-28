@@ -63,6 +63,11 @@ fields:
     aggregatable: true
 
 returned_only:
+  companys_adviser:
+    type: string
+    description: >-
+      Who advises the company raising the money, as typed on this investor's row. summary.companys_adviser has it for the whole deal - use that for "who is advising the
+      company". "None appointed" means that somebody recorded there is none.
   their_adviser:
     type: string
     description: Who advises this investor on the deal, such as its law firm; "In-house legal" or "None appointed" as typed on the row.

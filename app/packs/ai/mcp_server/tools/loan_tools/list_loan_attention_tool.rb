@@ -17,7 +17,18 @@ class ListLoanAttentionTool < ApplicationMcpTool
     shown = items.first(capped_limit(limit))
     json({ fund: fund.name, **cut_note(shown.size, items.size), items: shown.map { |item| row(item) },
            # E19 — late, but inside the days of grace the terms give, so not listed yet
-           late_within_grace_days: list.in_grace.map { |loan| loan_name(loan) }.presence, view_link: "/funds/#{fund.id}/loan_overview" }.compact)
+           late_within_grace_days: list.in_grace.map { |loan| loan_name(loan) }.presence, daily_run: daily_run(fund, list.loans), view_link: "/funds/#{fund.id}/loan_overview" }.compact)
+  end
+
+  # The newest morning run of the firm (LoanDailyJob), which brings what is owed and overdue up to date. Only this fund's loans are named
+  def self.daily_run(fund, loans)
+    run = LoanDailyRun.where(entity_id: fund.entity_id).order(run_on: :desc).first
+    return { ran: false, note: "No daily run is recorded" } if run.nil?
+
+    failed = Array(run.failed_loan_ids)
+    { run_on: run.run_on, finished: run.finished_at.present?, finished_at: run.finished_at&.strftime("%H:%M"), summary_email_sent: run.summary_sent_at.present?,
+      loans_not_worked_out: failed.size, not_worked_out: loans.select { |loan| failed.include?(loan.id) }.map { |loan| loan_name(loan) }.presence,
+      note: ("There is no run for today yet" if run.run_on < Time.zone.today) }.compact
   end
 
   # The badge, wording and link of the row on the Overview

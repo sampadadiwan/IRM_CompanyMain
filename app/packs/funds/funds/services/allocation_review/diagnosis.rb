@@ -69,8 +69,16 @@ module AllocationReview
     def run_summary
       { id: @run.id, fund: @run.fund.name, period: "#{@facts.date(@run.start_date)} – #{@facts.date(@run.end_date)}",
         status: status_words, locked: @run.locked?, formulas: @facts.formulas.size, folios: @facts.folios.size,
+        entries_made: entries_made,
         covers: [@run.rule_for.presence && "#{@run.rule_for} formulas", @run.tag_list.presence && "tagged #{@run.tag_list}"].compact.join(", ").presence || "all enabled formulas",
         started_at: @run.created_at.iso8601, view_link: "/allocation_runs/#{@run.id}" }
+    end
+
+    # How many entries the run wrote, the investors' apart from the fund's own
+    def entries_made
+      for_fund, for_investors = @facts.entries.unscope(:order).group(Arel.sql("account_entries.capital_commitment_id IS NOT NULL")).count
+                                      .then { |counts| [0, 1].map { |side| counts.sum { |key, count| [1, true].include?(key) == (side == 1) ? count : 0 } } }
+      { total: for_fund + for_investors, for_investors:, for_the_fund_itself: for_fund }
     end
 
     def status_words
@@ -141,13 +149,18 @@ module AllocationReview
     def typed_entries
       return if @facts.statements_run?
 
-      rows = AccountEntry.where(fund_id: @run.fund_id, reporting_date: @run.start_date..@run.end_date, allocation_run_id: nil, generated: [false, nil], cumulative: false, deleted_at: nil)
-                         .unscope(:order).group(:name, :entry_type).order(Arel.sql("SUM(amount_cents) DESC"))
-                         .pluck(:name, :entry_type, Arel.sql("COUNT(*)"), Arel.sql("SUM(amount_cents)"), Arel.sql("COUNT(import_upload_id)"), Arel.sql("COUNT(capital_commitment_id)"))
+      rows = AccountEntry.where(fund_id: @run.fund_id, reporting_date: @run.start_date..@run.end_date, allocation_run_id: nil, generated: [false, nil], deleted_at: nil)
+                         .unscope(:order).group(:name, :entry_type, :cumulative).order(:cumulative, Arel.sql("SUM(amount_cents) DESC"))
+                         .pluck(:name, :entry_type, :cumulative, Arel.sql("COUNT(*)"), Arel.sql("SUM(amount_cents)"), Arel.sql("COUNT(import_upload_id)"), Arel.sql("COUNT(capital_commitment_id)"))
       return if rows.empty?
 
       { note: "Typed or uploaded by people, dated in this period", names: rows.size,
-        largest: rows.first(MAX_TYPED).map { |name, type, count, cents, uploaded, folios| { name:, entry_type: type, entries: count, uploaded: uploaded.nonzero?, for_one_investor: folios.nonzero?, amount: @facts.amount(name, cents) }.compact } }
+        largest: rows.first(MAX_TYPED).map { |row| typed_entry(*row) } }
+    end
+
+    # A balance somebody typed, such as the bank statement's, is an amount as at its day: several of them are never added up
+    def typed_entry(name, type, balance, count, cents, uploaded, folios)
+      { name:, entry_type: type, entries: count, uploaded: uploaded.nonzero?, for_one_investor: folios.nonzero?, a_balance: balance || nil, amount: (@facts.amount(name, cents) unless balance && count > 1) }.compact
     end
 
     # A later run of the same dates deletes this run's entries for the formulas it picked. Only when it did: runs

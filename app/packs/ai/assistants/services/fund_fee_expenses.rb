@@ -5,6 +5,9 @@
 class FundFeeExpenses < FundFeeView
   NOTHING = "No fund bill is recorded for this"
   NOT_SHARED = "Not shared with the investors"
+  INCOME = "income"
+  MAX_INCOME = 10
+  INCOME_NOTE = "Income people entered in the fund's own books in these dates. It is not a bill and is in no total of them. Gains on investments are not in it"
   NO_DEAL = "Which deal a broken deal cost was for is not recorded"
 
   def call
@@ -13,7 +16,7 @@ class FundFeeExpenses < FundFeeView
     return investor_rows + totals(shared: true) if split == "investor"
 
     rows = split == "quarter" ? quarter_rows : head_rows
-    rows + totals + (words || data.narrowed? ? [] : management_fee)
+    rows + totals + (words || data.narrowed? ? [] : management_fee + income_rows)
   end
 
   private
@@ -80,6 +83,22 @@ class FundFeeExpenses < FundFeeView
     same = folios.all? { |folio| ((parts[folio.id] / whole) - (folio.cents.to_d / committed)).abs < 0.001 }
     "Shared by commitment among #{folios.map(&:investor).uniq.size} investors#{', the sponsor included' if folios.any? { |folio| data.unit_class(folio)&.sponsor }}" if same && whole.positive?
   end
+
+  # "Does the interest cover the costs?": what came in, beside the bills and the fee, with the shares worked out from the full amounts
+  def income_rows
+    fees = data.fee_rows(period.range, :reporting_date).group_by { |row| currency(row.first) }.transform_values { |rows| rows.sum(&:last) }
+    unsure = data.asked_funds.any? { |id| data.unknown_fee?(id) }
+    @bills.income.group_by { |fund, *| currency(fund) }.flat_map do |money, own|
+      whole = own.sum { |row| row[2] }
+      bills = @bills.all.select { |bill| currency(bill[:fund_id]) == money }.sum { |bill| bill[:cents] }
+      # Where it is not known which entry is the fee, no share is given with it
+      with_fee = bills + fees.fetch(money, 0) if fees[money] && !unsure
+      own.sort_by { |row| -row[2] }.first(MAX_INCOME).map { |fund, name, cents, day| { row_type: INCOME, expense: name, fund: fund_name(fund), income: amount(cents, fund), entered_up_to: date(day), period: period.words } } +
+        [{ row_type: INCOME, expense: "All income entered", income: amount(whole, own.first.first), bills_percent_of_income: share_of(bills, whole), bills_and_fee_percent_of_income: with_fee && share_of(with_fee, whole), period: period.words, entered_up_to: date(own.map(&:last).max), note: INCOME_NOTE }]
+    end
+  end
+
+  def share_of(part, whole) = (percent((part * 100 / whole).round(1)) if whole.positive?)
 
   def left_out_note = ("Not counted, as they may be the same bills again: #{@bills.left_out.first(FundFeeChoice::MAX_NAMES).join(', ')}" if @bills.left_out.any?)
 

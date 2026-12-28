@@ -109,10 +109,13 @@ class JarvisToolRunner
 
   # Whatever the call was (a lookup, a repeat, a refusal), the model's copy leaves here, without email addresses
   def call
-    answer.tap { |result| result.for_model = JarvisPrivateText.without_addresses(JarvisFieldMeanings.add(@name, result.for_model)) }
+    answer.tap { |result| result.for_model = as_sent(result.for_model) }
   end
 
   private
+
+  # The model's copy of an answer: what its fields mean is added, email addresses are taken out
+  def as_sent(for_model) = JarvisPrivateText.without_addresses(JarvisFieldMeanings.add(@name, for_model))
 
   def answer
     return screen(SCREEN_TOOLS[@name]) if SCREEN_TOOLS.key?(@name)
@@ -705,8 +708,10 @@ class JarvisToolRunner
   # that say whether a slow answer was the model or the payload)
   def record(outcome:, reason: nil, row_count: nil, figures: nil, duration_ms: nil, for_model: nil)
     server_ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - @started_at) * 1000).ceil
+    # With the field meanings and without the addresses: the size of what goes out, not of what the lookup gave
+    for_model_bytes = as_sent(for_model).to_json.bytesize unless for_model.nil?
     JarvisLookup.create!(
-      server_ms:, for_model_bytes: for_model&.to_json&.bytesize,
+      server_ms:, for_model_bytes:,
       jarvis_session: @session, entity_id: @session.entity_id, user_id: @session.user_id, turn_seq: @turn_seq, call_ref: @call_ref,
       tool_name: @name.truncate(80), args_summary: @recorded&.dig(:summary) || McpToolBridge.summarize(@args), outcome:,
       reason: reason&.to_s&.truncate(60), row_count:, figures:, duration_ms:

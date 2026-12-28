@@ -19,8 +19,11 @@ class ListTasksTool < ApplicationMcpTool
   MAX_DATES = 25
 
   def self.call(server_context:, record_type: nil, record_id: nil, include_related: true, words: nil, assigned_to: nil, created_by: nil, mine: false,
-                state: nil, counts_only: false, query: {}, sort: nil, limit: nil, aggregate: nil, aggregate_field: nil, group_by_field: nil)
+                state: nil, counts_only: false, repeating: false, query: {}, sort: nil, limit: nil, aggregate: nil, aggregate_field: nil, group_by_field: nil)
     user = server_context[:user]
+    # What repeats is a setting behind the tasks, and there may be no task of it yet: an answer of its own
+    return json(RepeatingTasks.new(user).call) if repeating
+
     # The client's filters are checked before anything is searched with them
     return error("created_by is for the firm's own team.") if created_by.present? && user.curr_role_investor?
 
@@ -60,7 +63,7 @@ class ListTasksTool < ApplicationMcpTool
 
   def self.row(task, facts)
     { id: task.id, details: cut_text(task.display_details, 300), status: task.status, completed: task.completed, due_date: task.due_date, overdue: task.delayed?, days_late: ((Time.zone.today - task.due_date.to_date).to_i if task.delayed?),
-      ticked_done_on: task.completed_on, category: task.category, assigned_to: facts.person(task.assigned_to_id), created_by: facts.created_by(task),
+      ticked_done_on: task.completed_on, repeats: (true if task.task_recurrence_rule_id), category: task.category, assigned_to: facts.person(task.assigned_to_id), created_by: facts.created_by(task),
       # E13 — a task about nothing shows no "about"
       response_written: facts.response?(task), **facts.names.for(task), view_link: "/tasks/#{task.id}" }
   end

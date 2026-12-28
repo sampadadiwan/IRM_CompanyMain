@@ -40,7 +40,8 @@ tools:
         description: >-
           terms - each class's yearly fee, what it is charged on, carry and hurdle, and side letter terms about fees. charged - fee and tax
           charged, or another fee by name. check - what was charged against the class rate and the side letters, equal treatment, tax, a part
-          quarter, bills not shared and runs not locked. expenses - the fund's bills, and who bore them. carry - carry built up, and whether any
+          quarter, bills not shared and runs not locked. expenses - the fund's bills, who bore them, and the income entered beside them ("does the interest cover our costs", "what share
+          of income goes on costs": use since_start unless a period is asked). carry - carry built up, and whether any
           was paid. owed - fees and bills charged, paid and still owed, and payments not approved yet.
       fund_id:
         type: integer
@@ -90,9 +91,12 @@ tools:
       about_less_a_quarter: What one quarter's fee would fall by if the better term were offered to this investor.
       checked_in_caphive: Whether the firm has done its own equal treatment review of the promise.
       fund_bill: The bill as entered. shared_with_investors is how much of the same bill the runs have charged to folios, and not_shared what is left.
+      bills_percent_of_income: >-
+        Rows with row_type income are money that came in, as entered in the fund's books. This is the bills as a share of it, and bills_and_fee_percent_of_income the bills
+        and the management fee with its tax. Say which one you give, and the day in entered_up_to: income earned since is not in the books yet, so a loan's own records can show more.
       carry_built_up: >-
         An estimate on the values of as_at, not money received. Say so, and that XIRR, TVPI and RVPI are after fees and expenses but before carry.
-        Usually one total: when note says it is not split into realised and unrealised carry, say so and never give either as a figure.
+        Split by quarter, the last row's note says in which quarters it fell. Usually one total: when note says it is not split into realised and unrealised carry, say so and never give either as a figure.
       carry_paid_out: Empty when none is recorded; note says so.
       still_owed: >-
         The opening balance and what the account entries charged after it, less approved payments in the fund's ledger. Every bill entered counts, also

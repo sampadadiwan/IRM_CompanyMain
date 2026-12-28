@@ -23,7 +23,7 @@ class DealPipelineSummary
 
   # @return [Hash]
   def call
-    { deal: @deal.name, deal_status: @deal.status, closing_date: @deal.end_date, target: amount(@deal.amount_cents) }
+    { deal: @deal.name, deal_status: @deal.status, closing_date: @deal.end_date, companys_adviser: companys_adviser, target: amount(@deal.amount_cents) }
       .merge(still_in_figures, against_target, declined_figures, valuation,
              { committed_active_on_the_page: amount(rows.select { |row| row.status == "Active" }.sum { |row| row.total.to_d }),
                quiet_after_days: @deal.stagnant_days, investors_at_each_step: by_step, new_shares_by_source: by_source, notes: notes }).compact
@@ -38,6 +38,9 @@ class DealPipelineSummary
                                  .pluck(:id, :status, :source, :primary_amount_cents, :secondary_investment_cents, :fee_cents, :total_amount_cents, :pre_money_valuation_cents, :deal_activity_id)
                                  .map { |values| Row.new(*values) }
   end
+
+  # Kept on each investor's row, and usually the same on all: one name, or each of them
+  def companys_adviser = DealPipelineReading.investors(@user, @deal).where.not(company_advisor: [nil, ""]).unscope(:order).distinct.pluck(:company_advisor).to_sentence.presence
 
   def still_in = @still_in ||= rows.reject(&:declined?)
   def pending = still_in.select { |row| row.status == "Pending" }

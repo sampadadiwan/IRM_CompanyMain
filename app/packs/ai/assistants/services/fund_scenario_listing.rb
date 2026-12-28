@@ -75,7 +75,7 @@ class FundScenarioListing
     row = common(scenario, STUDIO, "/fund_scenarios/#{scenario.id}").merge(
       status: scenario.status, as_of: scenario.as_of_date&.iso8601, assumption_count: enabled.size, assumptions: said(enabled) { |item| "#{item.kind_label} #{item.target_label}: #{item.summary}" },
       # Measured on the latest date an assumption reaches, which is not the day the actual figures are taken
-      measured_on: result&.horizon_date&.iso8601, computed_on: result&.computed_at&.to_date&.iso8601, **metrics(result), up_to_date: (current?(scenario, result) if result),
+      measured_on: result&.horizon_date&.iso8601, computed_on: result&.computed_at&.to_date&.iso8601, **metrics(result), **held(result), up_to_date: (current?(scenario, result) if result),
       note: studio_note(scenario, result)
     )
     detail && result ? row.merge(steps: steps(result), companies: companies(result)) : row
@@ -95,6 +95,16 @@ class FundScenarioListing
       row[:"scenario_#{label}"] = after
       row[:"change_in_#{label}"] = before && after ? (after - before).round(2) : nil
     end
+  end
+
+  # The IRR on the scenario's day if nothing but time passed. Set against today's, a follow-on that adds 0.11 points read as one that costs 2.4 (Dec 28, 2026).
+  # Only where the days pass once, before the first assumption: with several, no one step is "holding"
+  def held(result)
+    steps = Array(result&.steps)
+    waits = steps.select { |step| step["kind"] == "time" }
+    irr = steps.first.dig("fund", "irr")&.to_f&.round(2) if waits.one? && steps.first == waits.first
+    after = result&.scenario_fund&.dig("irr")&.to_f&.round(2)
+    irr && after ? { irr_percent_if_only_held_until_then: irr, irr_points_from_the_assumptions: (after - irr).round(2) } : {}
   end
 
   def label_of(name) = name == "irr" ? "irr_percent" : name

@@ -104,6 +104,10 @@ scopes:
     agreement_overcalled: Called has reached or passed the agreement's committed amount.
 
 returned_only:
+  aml_set_by_hand:
+    type: boolean
+    description: >-
+      Whether somebody at the firm changed the AML result by hand (an override), instead of it coming from the screening. Why, and by whom, is on the KYC's page.
   tax_id_verified:
     type: boolean
     description: Whether the tax number was checked and passed. The number itself is never returned.
@@ -146,6 +150,10 @@ tools:
         Put every condition of the question in the call, because the user's screen shows every row
         returned. "Unverified KYCs of a fund" is fund_ids plus query {"verified_eq": false}.
     params:
+      aml_set_by_hand:
+        type: boolean
+        description: >-
+          True for only the KYCs whose AML result was overridden by hand. An empty answer means that none was: then also look up aml_status_eq potential_match, and say whose match is still open. For the firm's own team.
       fund_ids:
         description: >-
           Only KYCs attached to a commitment in these funds. Resolve fund names to IDs with

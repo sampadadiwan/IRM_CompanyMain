@@ -19,7 +19,7 @@ tools:
     kind: detail
     summary: >-
       Use it for "what limits does Fund I have", "are we inside our sector limits", "where does the 13% come from", "can we change it", "what reports must
-      we file" and "do any rules change soon". For how a fund stands against its rules, use check_fund_limits.
+      we file" and "do any rules change soon". "The reporting rules" of a fund are its formulas for statements, not these: list_fund_formulas, rule_for Reporting. For how a fund stands against its rules, use check_fund_limits.
     params:
       fund_ids:
         type: array

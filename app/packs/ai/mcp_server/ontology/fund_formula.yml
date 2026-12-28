@@ -35,7 +35,10 @@ fields:
     sortable: true
   rule_for:
     type: string
-    description: Accounting or reporting.
+    description: >-
+      Accounting or reporting. "What are the reporting rules for" is about these: they run after the accounting rules and turn the entries those made into the figures of
+      investors' statements (names beginning Quarterly, YTD or Since Inception, and opening and closing balances). They are not the regulator's reports or compliance duties.
+      Count them with aggregate group_by.
     sortable: true
   enabled:
     type: boolean

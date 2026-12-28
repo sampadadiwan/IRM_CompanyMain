@@ -29,8 +29,20 @@ class JarvisNameResolver
   # @return [Hash] { status: "one"|"several"|"none", matches: [{id:, name:, score:}], nearest: [...] }
   # @raise [ArgumentError] a blank or over-long name, with words the model can act on
   def self.call(user:, kind:, name:, page: nil)
-    new(user, kind, name.to_s.strip, page).call
+    found = new(user, kind, name.to_s.strip, page).call
+    kind == "portfolio_company" ? with_loans(user, found) : found
   end
+
+  # A borrower is a portfolio company too, and nothing in its name says that its terms are a loan's: a draft loan was looked for among deals, papers
+  # and notes, and said not to be there (Dec 28, 2026). One query, through the user's own scope: none for those who may not see loans
+  def self.with_loans(user, found)
+    ids = found[:matches].pluck(:id)
+    counts = ids.empty? ? {} : Pundit.policy_scope!(user, Loan).where(portfolio_company_id: ids).unscope(:order).group(:portfolio_company_id).count
+    return found if counts.empty?
+
+    found.merge(matches: found[:matches].map { |match| counts[match[:id]] ? match.merge(loans_we_made_to_it: counts[match[:id]], for_its_terms: "lookup loans, about list, with its name as borrower") : match })
+  end
+  private_class_method :with_loans
 
   # @param page [Hash, nil] the session's active page scope ({ "type" => "Fund", "id" => 7 }): breaks a tie in its own favour
   def initialize(user, kind, name, page = nil)

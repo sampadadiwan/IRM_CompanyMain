@@ -23,9 +23,22 @@ class LoanBook < LoanLookup
                   .map { |theirs| borrower_row(theirs, whole) }
     { **shown(:borrowers, rows),
       total_outstanding: totals(running.map { |loan| [loan.currency, loan.outstanding_cents] }), total_in_fund_currency: in_fund_currency(whole), converted_at: converted_at(running),
+      **lent_since_start,
       total_left_to_draw: totals(running.map { |loan| [loan.currency, left_to_draw(loan)] }), largest_borrower_share: ratio("largest_borrower"),
       not_lent_yet: not_lent_yet.presence, left_out_no_exchange_rate: no_rate, view_link: "/funds/#{fund.id}/loans" }.compact
   end
+
+  # Everything ever lent, loans since repaid, sold or closed too. Never one figure over several currencies: 61.00 crore rupees and 600,000
+  # dollars were said as 66.2 crore (Dec 28, 2026)
+  def lent_since_start
+    dates = LoanDraw.where(loan_id: loans.map(&:id)).pick(Arel.sql("MIN(drawn_on)"), Arel.sql("MAX(drawn_on)"), Arel.sql("COUNT(*)"))
+    return {} if dates.last.zero?
+
+    { total_lent_since_start: ever_lent, draws_since_start: dates.last, first_lent_on: dates.first.to_date, last_lent_on: dates.second.to_date,
+      borrowers_lent_to_since_start: loans.select { |loan| drawn.key?(loan.id) }.map(&:portfolio_company_id).uniq.size }
+  end
+
+  def ever_lent = totals(loans.map { |loan| [loan.currency, drawn.fetch(loan.id, 0)] })
 
   def borrower_row(theirs, whole)
     first = theirs.first
@@ -131,7 +144,7 @@ class LoanBook < LoanLookup
     rows = ended.map { |loan| loss_row(loan) }
     { **shown(:loans, rows),
       as_of: on, loss_rate: ratio("loss_rate"), recovery_rate: ratio("recovery_rate"), total_lost: in_fund_currency(ended.sum(0.to_d) { |loan| lost(loan).to_d }),
-      total_ever_lent: in_fund_currency(lent.sum(0.to_d) { |loan| known(figures.amount("principal_lent", loan)).to_d }),
+      total_ever_lent: ever_lent, total_ever_lent_in_fund_currency: in_fund_currency(lent.sum(0.to_d) { |loan| known(figures.amount("principal_lent", loan)).to_d }),
       # Asked for, not decided: not a loss yet
       write_offs_waiting_for_approval: write_offs_waiting.presence, message: ("No loan is closed, written off or forgiven" if rows.empty?) }.compact
   end

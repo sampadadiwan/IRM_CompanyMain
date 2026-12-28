@@ -10,7 +10,7 @@ class ListDealPipelineTool < ApplicationMcpTool
 
   VIEWS = %w[investors access].freeze
   # Left out when no row has one, so a list of many investors does not repeat empty fields
-  OPTIONAL = %i[pre_money_valuation tier source their_adviser deal_lead steps_skipped current_step_due current_step_days_late late_steps last_step_due last_step_days_after_closing
+  OPTIONAL = %i[pre_money_valuation tier source their_adviser companys_adviser deal_lead steps_skipped current_step_due current_step_days_late late_steps last_step_due last_step_days_after_closing
                 next_open_task next_open_task_due late_tasks documents_on_file tags decline_reason decline_comment].freeze
   DOCUMENTS_CUT = "Not every document was looked at: a name that is missing here may still be on file."
 

@@ -58,7 +58,7 @@ tools:
   get_loan:
     kind: detail
     summary: >-
-      Use it for "tell me about this loan": its terms in plain sentences, draws, what is owed and since when, the next
+      Use it for "tell me about this loan" and "what is still open on its terms": its terms in plain sentences, draws, what is owed and since when, the next
       payment, the fund's holding, covenants and credit decisions.
     params:
       loan_id:
@@ -69,6 +69,9 @@ tools:
       status: Where the loan is in its life.
       what_that_means: What its credit status means for income and lending.
       terms: The version in force, its rate and maturity, and in_words, which says what was agreed.
+      terms_draft: >-
+        Terms described in words and not used yet. unanswered_questions and unconfirmed_assumptions are what is still open: give all of them, and say
+        that the terms are a draft, not sent for approval, unless status says otherwise.
       position: Lent, left to draw, outstanding, overdue and since when, interest earned and not yet due, next payment.
       draws: Each amount lent and its date.
       holding: What the fund says the loan is worth, in the loan's currency and in the fund's.
@@ -115,7 +118,7 @@ tools:
     kind: detail
     summary: >-
       Use it for "what needs my attention on our loans": overdue payments, defaults, breached covenants, approvals that
-      wait, missing rates, the fund's own repayments and the period close, most urgent first, as on the loans Overview.
+      wait, missing rates, the fund's own repayments and the period close, most urgent first, as on the loans Overview. Also whether today's daily run went through.
     params:
       fund_id:
         type: integer
@@ -130,6 +133,9 @@ tools:
       date: The day it is about; date_is says what that day means.
       amount: How much it is about.
       what_to_do: The button on the Overview, with its link.
+      daily_run: >-
+        The firm's newest morning run, which works out what is owed and overdue: its day, whether and when it finished, how many loans it could not
+        work out, and whether the summary email went. Say it for "did the daily loan run go through".
       late_within_grace_days: Loans that are late but still inside the days of grace their terms give.
   why_no_loan_action:
     kind: detail
@@ -161,7 +167,7 @@ tools:
   loan_book:
     kind: detail
     summary: >-
-      Use it for a debt fund's loans taken together: "who is our largest borrower and what share is that", "how much can still be drawn",
+      Use it for a debt fund's loans taken together: "how much have we lent since the start", "who is our largest borrower and what share is that", "how much can still be drawn",
       "which loans are valued below what is owed", "when do our loans mature", "how much did we lose on the loans we closed", "what if the
       repo rate goes up by 1%".
     notes:
@@ -184,6 +190,10 @@ tools:
     returns:
       share_percent: The borrower's share of everything owed to the fund, in the fund's currency. The same as the Largest borrower ratio.
       outstanding_in_fund_currency: What a loan in another currency comes to at the latest exchange rate. Say it beside the loan's own amount.
+      total_lent_since_start: >-
+        Everything ever lent, one total for each currency, loans since repaid or closed too. Say each currency apart. draws_since_start, first_lent_on and
+        last_lent_on go with it.
+      total_ever_lent: One total for each currency. total_ever_lent_in_fund_currency is all of it converted, which the loss rate is a share of - say that it is converted.
       total_outstanding: >-
         One total for each currency. Lead with these and say them apart. total_in_fund_currency is all of them converted at the latest exchange
         rate: only give it after them, saying that it is converted, at the rate in converted_at.
@@ -239,6 +249,7 @@ tools:
       limit_at_next_test: Given only when the agreed limit changes before the next test.
       breaches_so_far: How many recorded tests failed, waived ones too.
       loans_with_no_covenant: Active loans nothing is tested on.
+      principal_left_if_approved: For a write-off nobody has decided, what the borrower would still owe after it. Say this figure, never your own subtraction.
       status: Suggested means CapHive proposed it and nobody has asked for it. Waiting for approval means a person asked.
       same_person: The person who asked also approved it. Say it as a fact. CapHive allows it, so never call it a breach of rules.
       covers: What this list leaves out. Say it when asked about approvals in general.

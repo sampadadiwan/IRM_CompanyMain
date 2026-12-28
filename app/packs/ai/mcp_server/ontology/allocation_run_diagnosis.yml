@@ -29,7 +29,10 @@ tools:
         format: date
         description: With fund_id, the run whose period ends on this date (YYYY-MM-DD).
     returns:
-      run: The run, its period, status, and how many formulas and folios it covers.
+      run: >-
+        The run, its period, status, and how many formulas and folios it covers. entries_made is how many entries it wrote, for investors and for the
+        fund itself. What people typed is not in it.
+
       overall: '"problems found", "something to check" or "nothing wrong found".'
       full_check: Whether the run checker has been run, its result, and where to run it.
       findings: >-
@@ -39,7 +42,7 @@ tools:
         stopped at and what_to_do the way to put it right: nobody's figures of that rule or the later ones can be used.
       checks: The run checker's own checks that did not pass.
       entries_not_from_a_rule: >-
-        The period's bills and income that people typed or uploaded, by name; uploaded is how many came from a file. The run only shares them out.
+        The period's bills and income that people typed or uploaded, by name; uploaded is how many came from a file. The run only shares them out. names is how many there are: give them all when asked what was typed by hand.
       not_checked: What could not be checked, and why.
 
   trace_allocation_figure:

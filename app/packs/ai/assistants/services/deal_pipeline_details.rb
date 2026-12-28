@@ -57,7 +57,7 @@ class DealPipelineDetails
   def money(row)
     # A value of zero is one nobody filled in
     { secondary_investment: amount(row.secondary_investment_cents), fee: amount(row.fee_cents),
-      pre_money_valuation: (amount(row.pre_money_valuation_cents) if row.pre_money_valuation_cents.to_d.positive?), tier: row.tier.presence, source: row.source.presence, their_adviser: row.investor_advisor.presence, deal_lead: row.deal_lead.presence }
+      pre_money_valuation: (amount(row.pre_money_valuation_cents) if row.pre_money_valuation_cents.to_d.positive?), tier: row.tier.presence, source: row.source.presence, their_adviser: row.investor_advisor.presence, companys_adviser: row.company_advisor.presence, deal_lead: row.deal_lead.presence }
   end
 
   # ---- Steps -----------------------------------------------------------------------------------------------------------------------------

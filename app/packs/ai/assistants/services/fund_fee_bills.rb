@@ -44,6 +44,12 @@ class FundFeeBills
   # Fund-level rows left out of the bills, by name: copies of a figure over a period, and a bill split up again in another step
   def left_out = bills && @left_out
 
+  # Income somebody entered in the fund's own books, such as deposit interest, read as the bills are: [[fund id, name, cents, last day]]. What a run made of it and
+  # copies of a figure over a period are left out
+  def income
+    @income ||= typed("%income%").reject { |row| row[2].to_s.match?(AGAIN) }.group_by { |row| row.values_at(1, 2) }.map { |(fund, name), rows| [fund, name, rows.sum { |row| row.last.to_d }, rows.last[4]] }
+  end
+
   # [bill id, folio id, cents], of the bills listed
   def by_folio
     @by_folio ||= in_batches do |entries, some|
@@ -58,12 +64,17 @@ class FundFeeBills
   # Entries of the fund itself that a person made, of a type that says expense
   def bills
     @bills ||= begin
-      entries = ::AccountEntry.unscope(:order).where(fund_id: @data.funds.keys, generated: [false, nil], reporting_date: @dates, deleted_at: nil, capital_commitment_id: nil).not_cumulative.where("account_entries.entry_type LIKE ?", "%expense%")
-      entries = entries.where("LOWER(account_entries.name) LIKE ?", "%#{ActiveRecord::Base.sanitize_sql_like(@words)}%") if @words.present?
-      again, own = entries.order(:reporting_date, :id).pluck(:id, :fund_id, :name, :entry_type, :reporting_date, :amount_cents).partition { |row| row[2].to_s.match?(AGAIN) }
+      again, own = typed("%expense%").partition { |row| row[2].to_s.match?(AGAIN) }
       @left_out = again.map(&:third).uniq
       own
     end
+  end
+
+  # @return [Array<Array>] id, fund id, name, entry type, day, cents
+  def typed(kind)
+    entries = ::AccountEntry.unscope(:order).where(fund_id: @data.funds.keys, generated: [false, nil], reporting_date: @dates, deleted_at: nil, capital_commitment_id: nil).not_cumulative.where("account_entries.entry_type LIKE ?", kind)
+    entries = entries.where("LOWER(account_entries.name) LIKE ?", "%#{ActiveRecord::Base.sanitize_sql_like(@words)}%") if @words.present?
+    entries.order(:reporting_date, :id).pluck(:id, :fund_id, :name, :entry_type, :reporting_date, :amount_cents)
   end
 
   # bill id => what its shares come to

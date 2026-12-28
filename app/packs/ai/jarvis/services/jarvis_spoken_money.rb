@@ -7,7 +7,9 @@
 #   style by_currency     rupees in crore and lakh, every other currency in million and billion
 #         indian          crore and lakh whatever the currency
 #         international   million and billion whatever the currency
-#   decimals              digits after the point, 0 to 2; fixed ("42.0 million", "4.20 crore"); thousands and plain amounts are whole
+#   decimals              digits after the point, 0 to 2; fixed ("42.0 million", "4.20 crore"); thousands and plain amounts are whole.
+#                         At 1, an amount that is exact at two decimals keeps both ("1.25 crore"): a sum may follow. A write-off of 1.25 crore
+#                         was handed over as 1.3, and 5.00 crore less it was said as 3.7 (Dec 28, 2026)
 #
 # @see openspec/changes/add-jarvis-console/design.md (D18), lld.md (Algorithms "Spoken money")
 module JarvisSpokenMoney
@@ -50,6 +52,8 @@ module JarvisSpokenMoney
     # four-digit crore figure as noise, and an ungrouped "2160" as a typo). Dec 19, 2026, jarvis_cfo_review.md B2.
     return "#{grouped(scaled.round(0, half: :up).to_i)} #{name}" if scaled >= 1_000
 
+    # 1.25 is said as 1.25; 12.8559 is still 12.9. A firm that asked for 0 or 2 decimals gets just that
+    decimals = 2 if decimals == 1 && scaled.round(1) != scaled && scaled.round(2) == scaled
     "#{scaled.round(decimals, half: :up).to_s('F').then { |text| fixed(text, decimals) }} #{name}"
   end
 
