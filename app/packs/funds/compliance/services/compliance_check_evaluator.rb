@@ -211,7 +211,8 @@ class ComplianceCheckEvaluator
       shown = displayed(value)
       next if self.class.passes?(shown, lim, cmp)
 
-      { "type" => group_kind, "id" => gid, "label" => fig.labels&.dig(gid) || gid.to_s, "value" => shown.to_s("F"), "text" => fmt(value),
+      # to_d: a count is shown as an Integer, which has no "F" format
+      { "type" => group_kind, "id" => gid, "label" => fig.labels&.dig(gid) || gid.to_s, "value" => shown.to_d.to_s("F"), "text" => fmt(value),
         "short" => difference_text((shown - lim).abs) }
     end
     rows.sort_by! { |r| r["label"].to_s }

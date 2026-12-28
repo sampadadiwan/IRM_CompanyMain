@@ -35,6 +35,8 @@ app/packs/ai/chats/views/chats/index.html.erb | raw(pagy_bootstrap_nav(@pagy)): 
 app/packs/ai/customer_support_agent/views/cs_feedback_reviews/index.html.erb | raw(pagy_bootstrap_nav(@pagy_escalations)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/ai/customer_support_agent/views/cs_feedback_reviews/index.html.erb | raw(pagy_bootstrap_nav(@pagy_feedbacks)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/ai/guide_faqs/views/faq_entries/index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
+app/packs/ai/jarvis_actions/views/jarvis_plans/index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
+app/packs/ai/jarvis_actions/views/jarvis_plans/index.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 ? 'app/packs/ai/portfolio_company_dashboard/views/portfolio_company_dashboard/_table.html.erb | raw(pagy_bootstrap_nav(pagy, anchor_string: %(data-turbo-frame="portfolio_table_frame" data-remote="true"), params: pagy_params))'
 : Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/ai/portfolio_company_dashboard/views/portfolio_company_dashboard/_table.html.erb | raw(pagy_info(pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
@@ -203,6 +205,9 @@ app/packs/funds/capital_commitments/views/account_entry_reports/_dependencies.ht
 ? 'app/packs/funds/capital_remittances/views/capital_remittance_payments/_index.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="#{@turbo_frame}" data-remote="true")))'
 : Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/funds/capital_remittances/views/capital_remittance_payments/_index.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
+? 'app/packs/funds/compliance/views/compliance_requests/_list_frame.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="#{frame}" data-remote="true")))'
+: Pagy pagination HTML; frame is built from a tab the controller limits to its fixed TABS list; no user text.
+app/packs/funds/compliance/views/compliance_requests/_list_frame.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/funds/debt/views/benchmark_rates/index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 ? 'app/packs/funds/debt/views/loan_dues/_dues.html.erb | raw(pagy_bootstrap_nav(@pagy, link_extra: "data-turbo-frame=''loan_dues_frame''"))'
 : Pagy pagination HTML built by the gem from page numbers; no user text.
