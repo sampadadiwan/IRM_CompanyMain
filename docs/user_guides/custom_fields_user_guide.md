@@ -59,7 +59,7 @@ Details for each step are below.
 | **Field Type** | The kind of input — text, number, date, dropdown, money, file, and so on. |
 | **Step** | Which page of a multi-step form (KYC, onboarding) the field appears on. |
 | **Condition** | A rule that shows a field only when another field has a certain value. |
-| **Regulatory Field** | A compliance field mandated by a regulator (SEBI, MAS…), pre-loaded by CapHive and not editable. |
+| **Regulatory Field** | A compliance field mandated by a regulator (SEBI, MAS…), pre-loaded by CapHive. You can't change its definition; your team fills in its value. |
 
 ---
 
