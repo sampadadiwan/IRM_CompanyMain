@@ -45,7 +45,9 @@ class AddRegulatoryCustomFieldsService
       label: label,
       field_type: details[:field_type],
       internal: true,
-      read_only: true,
+      # Fund staff fill these in, so never read only (that locks the input for everyone). Investors don't get them:
+      # the KYC form and show page leave the regulatory fields out for them
+      read_only: false,
       reg_env: reg_env,
       step: 100 # end step
     }
