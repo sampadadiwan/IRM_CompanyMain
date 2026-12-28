@@ -86,17 +86,21 @@ class DemoEntity
     end
 
     # The fund, its two unit classes (LP units pay fee and carry, GP units pay neither) and the quarter-close formulas
-    def open(name:, start:, details:, management_fee: 2, carry: 20)
-      @fund = Fund.create!(entity: @entity, name:, currency: @market.currency, unit_types: "Class A,Class B", category: @market.fund_category,
+    # classes: [name, fee % a year, carry %, sponsor's own?]; nil: the usual two at management_fee and carry. hurdle: a fraction a year.
+    # fee_on and catch_up: see Setup::STANDARD
+    def open(name:, start:, details:, management_fee: 2, carry: 20, classes: nil, hurdle: 0.08, fee_on: :commitment, catch_up: true)
+      classes ||= [["Class A", management_fee, carry, false], ["Class B", 0, 0, true]]
+      @unit_types = classes.map(&:first)
+      @fund = Fund.create!(entity: @entity, name:, currency: @market.currency, unit_types: @unit_types.join(","), category: @market.fund_category,
                            start_date: start, first_close_date: start,
                            # First month of the financial year, counted from 0: "year to date" would otherwise follow the server's country
                            json_fields: { "month_offset_for_fy" => @market.year_start_month - 1 }, details: "#{details} — #{NOTE}")
-      [["Class A", management_fee, carry, false], ["Class B", 0, 0, true]].each do |unit, fee, carry_pct, gp|
+      classes.each do |unit, fee, carry_pct, gp|
         FundUnitSetting.create!(entity: @entity, fund: @fund, name: unit, management_fee: fee, carry: carry_pct, gp_units: gp,
                                 # A fraction, as compute_hurdle reads it: 0.08 is 8% a year
-                                json_fields: { "hurdle_rate" => 0.08 })
+                                json_fields: { "hurdle_rate" => hurdle })
       end
-      [*formulas, *StatementFormulas.all].each.with_index(1) do |(formula_name, rule_type, entry_type, roll_up, formula), i|
+      [*formulas(fee_on, catch_up), *StatementFormulas.all].each.with_index(1) do |(formula_name, rule_type, entry_type, roll_up, formula), i|
         FundFormula.create!(fund: @fund, entity: @entity, name: formula_name, rule_type:, entry_type:, roll_up:, formula:,
                             rule_for: entry_type == StatementFormulas::TYPE ? "Reporting" : "Accounting", sequence: i * 10, enabled: true, description: formula_name)
       end
@@ -119,7 +123,7 @@ class DemoEntity
     def call(name, pct:, call_date:, due_date:, closes:, excluded: [], approve: true)
       cc = CapitalCall.new(entity: @entity, fund: @fund, name:, call_basis: "Percentage of Commitment", percentage_called: pct,
                            close_percentages: closes.index_with { pct }, fund_closes: closes, call_date:, due_date:,
-                           unit_prices: %w[A B].to_h { |c| ["Class #{c}", { "price" => UNIT_PRICE, "premium" => "0" }] },
+                           unit_prices: @unit_types.index_with { { "price" => UNIT_PRICE, "premium" => "0" } },
                            excluded_commitment_ids: excluded.map { |f| @folios.fetch(f).id }, cover_shortfall: excluded.any?,
                            send_call_notice_flag: false, send_payment_notification_flag: false, notes: NOTE)
       run!(CapitalCallCreate, cc, name, capital_call: cc)
@@ -167,7 +171,7 @@ class DemoEntity
     def distribute(title, date:, income_cents:, cost_cents:, unpaid: [], approve: true)
       cd = CapitalDistribution.new(entity: @entity, fund: @fund, title:, distribution_date: date, distribution_on: "Commitment Percentage",
                                    income_cents:, cost_of_investment_cents: cost_cents, reinvestment_cents: 0, generate_payments: approve,
-                                   generate_payments_paid: false, unit_prices: { "Class A" => UNIT_PRICE, "Class B" => UNIT_PRICE }, notes: NOTE)
+                                   generate_payments_paid: false, unit_prices: @unit_types.index_with { UNIT_PRICE }, notes: NOTE)
       run!(CapitalDistributionCreate, cd, title, capital_distribution: cd)
       return cd unless approve
 
@@ -285,8 +289,23 @@ class DemoEntity
 
     private
 
+    # The quarter's fee on the cost of what the fund held when the quarter began (the last close's own figure), instead of on commitments
+    FEE_ON_INVESTED = "capital_commitment.on_date('Company Cost', 'Portfolio', @start_date - 1) * (fund_unit_setting.management_fee / 4) / 100".freeze
+    # Carry only on the profit above the hurdle: the manager has no catch-up
+    CARRY_ENDINGS = { true => "profit > capital_commitment.compute_hurdle(@end_date) ? profit * fund_unit_setting.carry / 100 : 0",
+                      false => "hurdle = capital_commitment.compute_hurdle(@end_date); profit > hurdle ? (profit - hurdle) * fund_unit_setting.carry / 100 : 0" }.freeze
+
+    # FORMULAS with this fund's own fee and carry
+    def formulas(fee_on, catch_up)
+      formulas_here.map do |name, *rest, formula|
+        formula = FEE_ON_INVESTED if name == "Management Fee" && fee_on == :invested
+        formula = formula.sub(CARRY_ENDINGS[true], CARRY_ENDINGS[false]) if name == "Estimated Carry" && !catch_up
+        [name, *rest, formula]
+      end
+    end
+
     # FORMULAS as they are in India. Elsewhere no GST is charged on the fee, and the running total of fees is named without it.
-    def formulas
+    def formulas_here
       return FORMULAS if @market.india?
 
       FORMULAS.reject { |name, *| name == "GST on Management Fee" }.map do |name, *rest, formula|

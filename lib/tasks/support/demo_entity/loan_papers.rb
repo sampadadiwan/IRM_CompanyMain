@@ -26,7 +26,7 @@ class DemoEntity
     EBITDA = "6".to_d
 
     # loans: { key => Loan }, lent already; draft: the loan with nothing agreed; tested_on: the test without a result
-    def initialize(fund:, loans:, draft:, market:, maker:, today:, tested_on:)
+    def initialize(fund:, loans:, draft:, market:, maker:, today:, tested_on:, covenants: CreditDesk::COVENANTS)
       @fund = fund
       @loans = loans
       @draft = draft
@@ -34,11 +34,14 @@ class DemoEntity
       @maker = maker
       @today = today
       @tested_on = tested_on
+      # The story's own certificate and unrecorded promises go with its own figures only
+      @standard = covenants.equal?(CreditDesk::COVENANTS)
+      @covenants = covenants
     end
 
     def file_all
       @loans.each { |key, loan| paper(loan, AGREEMENT, agreement(key, loan)) }
-      paper(@loans.fetch(:tapti), CERTIFICATE, certificate)
+      paper(@loans.fetch(:tapti), CERTIFICATE, certificate) if @standard
       paper(@draft, TERM_SHEET, term_sheet)
       statement
     end
@@ -49,8 +52,8 @@ class DemoEntity
       sheet = document(@loans.fetch(:kaveri), STATEMENT)
       rows = sheet.file.download { |file| LoanStatementReader.call(file.path, extension: ".xlsx") }
       [["every loan lent has its agreement, which the covenant agent can read", agreements.size == @loans.size && agreements.all? { |paper| LoanDocumentPages.readable?(paper) }],
-       ["the missing covenant result is in a certificate, and the draft loan has a term sheet", [document(@loans.fetch(:tapti), CERTIFICATE), document(@draft, TERM_SHEET)].all?],
-       ["the bank statement can be read: four amounts came in", rows.size == 4]]
+       ["the missing covenant result is in a certificate, and the draft loan has a term sheet", [@standard ? document(@loans.fetch(:tapti), CERTIFICATE) : true, document(@draft, TERM_SHEET)].all?],
+       ["the bank statement can be read: #{2 + owing.size} amounts came in", rows.size == 2 + owing.size]]
     end
 
     private
@@ -67,7 +70,7 @@ class DemoEntity
 
     def agreement(key, loan)
       ["Lender: #{@fund.name}", "Borrower: #{loan.borrower_name}", "Loan: #{loan.name}", "Terms", *in_words(loan),
-       *(["Covenants", *PROMISES[key]] if PROMISES[key]), "Made-up document for a demo."]
+       *(["Covenants", *promises(key)] if promises(key).any?), "Made-up document for a demo."]
     end
 
     def certificate
@@ -94,14 +97,28 @@ class DemoEntity
       nila = @loans.fetch(:nila)
       last = nila.loan_receipts.live.order(:received_on).last
       rows = [[last.received_on, "NEFT #{nila.borrower_name.upcase} INTEREST", last.reference, nil, last.cash_cents],
-              [@today - 1, "NEFT #{@loans.fetch(:kaveri).borrower_name.upcase} BALANCE OF LAST DUES", "BNK100201", nil, unpaid(:kaveri).sum(&:unpaid_cents)],
-              [@today - 1, "RTGS #{@loans.fetch(:orion).borrower_name.upcase} PART PAYMENT", "BNK100202", nil, unpaid(:orion).first.unpaid_cents],
+              *owing.each_with_index.map { |(borrower, line, cents), i| [@today - 1, "#{line} #{borrower.upcase}#{i.zero? ? ' BALANCE OF LAST DUES' : ' PART PAYMENT'}", "BNK10020#{i + 1}", nil, cents] },
               [@today - 1, "FACILITY CHARGES", "BNK100203", @market.unit_cents / 1000, nil],
               [@today, "SAVINGS ACCOUNT INTEREST", "BNK100204", nil, @market.unit_cents / 250]]
       Tempfile.create(["bank-statement", ".xlsx"]) do |file|
         file.close
         workbook(rows).serialize(file.path)
         File.open(file.path) { |saved| attach(@loans.fetch(:kaveri), STATEMENT, saved) }
+      end
+    end
+
+    # As the agreement words them: this story's own, or made from the covenants the loan has
+    def promises(key)
+      return PROMISES.fetch(key, []) if @standard
+
+      @covenants.select { |plan| plan[:loan] == key }.map { |plan| "#{plan[:name]}: #{plan[:plain_words]}." }
+    end
+
+    # The first two borrowers who owe something: one pays all of it, the other only its oldest amount. [borrower, how it was sent, cents]
+    def owing
+      @owing ||= [:kaveri, :orion, *@loans.keys].uniq.select { |key| @loans.key?(key) && unpaid(key).any? }.first(2).map.with_index do |key, i|
+        due = unpaid(key)
+        [@loans.fetch(key).borrower_name, i.zero? ? "NEFT" : "RTGS", i.zero? ? due.sum(&:unpaid_cents) : due.first.unpaid_cents]
       end
     end
 

@@ -8,8 +8,8 @@ class DemoEntity
 
     # stake: share of the company bought; reprice: optional ->(date, per_share) to bend the price path (mark-down, write-off);
     # last_priced: no valuation after this date (a stale mark)
-    def initialize(profile_index:, units:, today:, bought_on:, stake:, reprice: nil, last_priced: nil)
-      super(profile_index:, round: 0, units:, today:, us_docs: false)
+    def initialize(profile_index:, units:, today:, bought_on:, stake:, reprice: nil, last_priced: nil, changes: {}, seed: nil)
+      super(profile_index:, round: 0, units:, today:, us_docs: false, changes:, seed:)
       @stake = stake
       before, after = @valuations.partition { |v| v[:date] < bought_on }
       # Entry at the last known price; before the first one, at a 15% discount to it

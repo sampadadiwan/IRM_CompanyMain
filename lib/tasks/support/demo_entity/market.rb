@@ -57,14 +57,23 @@ class DemoEntity
 
     # A portfolio company's figures. PortcoDemo writes its profiles in US dollars and knows the rupee rate only.
     class Units < PortcoDemo::Units
+      def initialize(currency, indian_names: false)
+        super(currency)
+        @indian_names = indian_names
+      end
+
       def scale = inr? ? super : PortcoDemo::MILLION * CURRENCIES.fetch(currency)[:per_usd]
+      def names = @indian_names ? :inr : super
     end
 
     attr_reader :currency
 
-    def initialize(currency)
+    # names: :indian keeps the story's Indian names outside India. foreign: [currency, commitment], instead of the usual ones (see Setup)
+    def initialize(currency, names: nil, foreign: nil)
       @currency = currency.to_s.strip.upcase
+      @indian_names = names == :indian
       @facts = CURRENCIES.fetch(@currency) { raise ArgumentError, "CURR must be one of #{CURRENCIES.keys.join(', ')} (got #{currency.inspect})" }
+      @facts = @facts.merge(foreign: foreign.first, foreign_commitment: foreign.last) if foreign
     end
 
     def india? = currency == "INR"
@@ -72,8 +81,8 @@ class DemoEntity
     def unit_cents = unit * 100
     def foreign = @facts[:foreign]
     def foreign_commitment_cents = @facts[:foreign_commitment] * 100
-    def units = Units.new(currency)
-    def foreign_units = Units.new(foreign)
+    def units = Units.new(currency, indian_names: @indian_names)
+    def foreign_units = Units.new(foreign, indian_names: @indian_names)
     def money(cents) = units.money(cents.to_d / 100)
 
     # A small fixed amount of the story, given in rupees, in this currency's cents: a bank charge of Rs 12,500 is USD 175
@@ -83,10 +92,17 @@ class DemoEntity
     # One unit of the foreign currency in the main one, `months` after the story began; the main currency slides about 2% a year
     def foreign_rate(months)
       start = @facts[:per_usd].to_d / CURRENCIES.fetch(foreign)[:per_usd].to_d
-      (start * (1 + (months * "0.14".to_d / 83))).round(india? ? 2 : 4)
+      (start * (1 + (months * "0.14".to_d / 83))).round(rate_places(start))
     end
 
-    def local(text) = india? ? text : text.gsub(ABROAD_PATTERN, ABROAD)
+    # Two places for "88.10 rupees a dollar"; six for a rupee in dollars, or it would be the same all year
+    def rate_places(rate)
+      return 6 if rate < "0.1".to_d
+
+      india? ? 2 : 4
+    end
+
+    def local(text) = india? || @indian_names ? text : text.gsub(ABROAD_PATTERN, ABROAD)
 
     # ---------- Rules of the place ----------
 

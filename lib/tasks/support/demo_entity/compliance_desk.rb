@@ -14,21 +14,14 @@ class DemoEntity
     IST = "Asia/Kolkata".freeze
     SEBI_PACK = "SEBI — AIF".freeze
     SEBI_FILES = %w[sebi_aif_v1 sebi_aif_v1_1].freeze
-    SINGLE_COMPANY_PCT = 13
     # Figures the LPA rules take from the SEBI pack's own definitions
     SHARED_MEASURES = %w[corpus est_expenses investable_funds cost_per_investee].freeze
 
-    # What happened to a purchase's IC note, by what the purchase was; everything else was signed in time
-    #   late — signed ten days after the money left; unsigned — uploaded, never signed; missing — nobody wrote one
-    LATE = "SkillSprout".freeze
-    UNSIGNED = "CareFirst Bridge Note".freeze
-    # Put in more than the committee had approved
-    OVER_APPROVAL = "Tandoor".freeze
-    # Signed, but nobody has entered what the note says yet
-    UNREAD = "CareFirst Clinics Pvt Ltd Equity".freeze
-
+    # plan: Setup's :compliance. What happened to a purchase's IC note, by what the purchase was; everything else was signed in time:
+    #   late — signed ten days after the money left; unsigned — uploaded, never signed; unread — signed, but nobody has entered what it says;
+    #   over_approval — more was put in than the committee had approved; and a follow-on has none: nobody wrote one
     # costs: { fund => this year's running costs, in whole units of the currency }; a fund left out has not entered the figure, so its check cannot run
-    def initialize(entity:, market:, owner:, approver:, funds:, since:, today:, costs:, say:)
+    def initialize(entity:, market:, owner:, approver:, funds:, since:, today:, costs:, plan:, say:)
       @entity = entity
       @market = market
       @owner = owner
@@ -37,6 +30,7 @@ class DemoEntity
       @since = since
       @today = today
       @costs = costs
+      @plan = plan
       @say = say
     end
 
@@ -63,13 +57,13 @@ class DemoEntity
       fund_one, fund_two = @funds
       [["every nightly run finished", ComplianceRun.where(entity: @entity).group(:status).count.keys == ["succeeded"]],
        *([["SEBI rules pass for Fund I", latest(fund_one, :sebi).values.uniq == ["pass"]]] if @market.india?),
-       ["the run found the planted breaches", latest(fund_one, :lpa).values_at("lpa_single_company", "lpa_ic_note", "lpa_ic_amount").uniq == ["breach"]],
-       ["exactly one IC note is late, one unsigned and one missing", note_problems(fund_one) == %w[missing not_signed signed_late]],
-       ["the expense cap passes on the ledger's own costs, and cannot be checked for Fund II",
-        [latest(fund_one, :lpa)["lpa_expense_cap"], latest(fund_two, :lpa)["lpa_expense_cap"]] == %w[pass could_not_check]],
-       ["each breach has a register item, one waiting for approval",
+       ["the run found the planted breaches and no others (#{breaches(fund_one).join(', ').presence || 'none'})", breaches(fund_one) == @plan[:expects]],
+       ["the IC notes have the planted problems (#{note_problems(fund_one).join(', ').presence || 'none'})", note_problems(fund_one) == @plan[:note_problems]],
+       ["the expense cap is #{@costs.any? ? "checked on the ledger's own costs" : 'not checked'}, and cannot be checked for Fund II",
+        (latest(fund_one, :lpa)["lpa_expense_cap"] == "could_not_check") == @costs.empty? && latest(fund_two, :lpa)["lpa_expense_cap"] == "could_not_check"],
+       ["each breach has a register item, and a broken company limit has an explanation waiting for approval",
         ComplianceRegisterItem.open_items.where(fund: fund_one).count == latest(fund_one, :lpa).values.count("breach") &&
-          ComplianceRequest.pending.where(entity: @entity).one?]]
+          ComplianceRequest.pending.where(entity: @entity).count == (breaches(fund_one) & ["lpa_single_company"]).size]]
     end
 
     private
@@ -79,6 +73,8 @@ class DemoEntity
       run = ComplianceRun.where(fund:, status: "succeeded").order(:run_date, :id).last
       ComplianceResult.where(compliance_run: run, fund_compliance_pack: @attached.fetch(fund)[pack]).pluck(:check_key, :outcome).to_h
     end
+
+    def breaches(fund) = latest(fund, :lpa).select { |_, outcome| outcome == "breach" }.keys.sort
 
     # "missing", "not_signed", "signed_late" — as the app found them, worked out afresh
     def note_problems(fund)
@@ -131,7 +127,7 @@ class DemoEntity
         "measures" => shared + [{ "key" => "fund_expenses", "label" => "Running costs (year to date)", "op" => "input", "input" => "fund_expenses" }],
         "checks" => [
           limit.merge("key" => "lpa_single_company", "name" => "Single-company limit", "figure" => ["/", "cost_per_investee", "investable_funds"],
-                      "limit" => { "value" => SINGLE_COMPANY_PCT, "unit" => "pct" }, "time_to_fix_days" => 60, "citation" => "LPA cl. 8.1",
+                      "limit" => { "value" => @plan[:company_limit], "unit" => "pct" }, "time_to_fix_days" => 60, "citation" => "LPA cl. 8.1",
                       "description" => "The most invested in any one company, as a share of investable funds. #{"Stricter than SEBI's 25%. " if @market.india?}Usually broken by a follow-on."),
           limit.merge("key" => "lpa_expense_cap", "name" => "Running costs within 0.5% of corpus", "figure" => ["/", "fund_expenses", "corpus"],
                       "limit" => { "value" => 0.5, "unit" => "pct" }, "time_to_fix_days" => 30, "citation" => "LPA cl. 9.2",
@@ -203,20 +199,20 @@ class DemoEntity
     def file_note(purchase)
       instrument = purchase.investment_instrument.name
       invested = purchase.amount_cents.to_d / 100
-      approved = invested * (about?(instrument, OVER_APPROVAL) ? 0.9.to_d : 1.1.to_d)
+      approved = invested * (about?(instrument, @plan[:over_approval]) ? 0.9.to_d : 1.1.to_d)
       # A committee approves a round figure: three digits that count, so it stays on the right side of the amount in any currency
       approved = approved.round(3 - approved.to_i.to_s.length).to_d
       document = note_document(purchase, instrument, approved)
-      signed_on = purchase.investment_date + (about?(instrument, LATE) ? 10.days : -3.days)
-      return if instrument == @market.local(UNSIGNED)
+      signed_on = purchase.investment_date + (about?(instrument, @plan[:late]) ? 10.days : -3.days)
+      return if about?(instrument, @plan[:unsigned])
 
-      if about?(instrument, LATE)
+      if about?(instrument, @plan[:late])
         # Signed on paper, scanned and marked as signed
         DocumentSignoff.create!(entity: @entity, document:, signed_on:, marked_by: @owner)
       else
         document.update_columns(esign_status: "completed", last_status_updated_at: signed_on.to_time)
       end
-      return if instrument == @market.local(UNREAD)
+      return if about?(instrument, @plan[:unread])
 
       result = DocumentFactConfirm.manual(document:, input_key: "ic_note", user: @owner,
                                           values: { "company" => purchase.portfolio_company_name, "amount_approved" => approved.to_s("F") })
@@ -224,7 +220,7 @@ class DemoEntity
     end
 
     # Is this the company the story calls `short_name`? (It has another name outside India)
-    def about?(instrument, short_name) = instrument.start_with?(@market.local(short_name))
+    def about?(instrument, short_name) = short_name.present? && instrument.start_with?(@market.local(short_name))
 
     def note_document(purchase, instrument, approved)
       lines = ["Fund: #{purchase.fund.name}", "Company: #{purchase.portfolio_company_name}", "Instrument: #{instrument}",
@@ -240,8 +236,8 @@ class DemoEntity
     def work_the_register
       items = ComplianceRegisterItem.open_items.where(entity: @entity)
       ComplianceMaintenance.escalate_overdue(@entity, @today)
-      items.find_by!(check_key: "lpa_ic_amount").update!(assignee: @owner, status: "in_progress")
-      breach = items.find_by!(check_key: "lpa_single_company")
+      items.find_by(check_key: "lpa_ic_amount")&.update!(assignee: @owner, status: "in_progress")
+      breach = items.find_by(check_key: "lpa_single_company") or return
       done!(ComplianceRequestSubmit.call(user: @owner, kind: "explanation", target: breach, check_key: breach.check_key,
                                          reason: "Follow-on to protect our stake; advisory committee consent obtained. Falls under the limit after the planned sale.",
                                          payload: { "review_on" => (@today + ComplianceRequest::REVIEW_DEFAULT).iso8601 }), "Explanation")

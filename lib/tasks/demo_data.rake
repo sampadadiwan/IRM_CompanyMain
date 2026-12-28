@@ -1057,6 +1057,8 @@ namespace :irm do
       DemoEntity.new(name: ENV["ENTITY_NAME"].presence || DemoEntity::DEFAULT_NAME, execute: ENV["EXECUTE"] == "1",
                      # Not CURRENCY: that is the app's own setting, the list of currencies it offers
                      currency: ENV["CURR"].presence || "INR",
+                     # Another story with the same names (support/demo_entity/setups): simple, complex or messy
+                     setup: ENV["SETUP"].presence,
                      gemini_key: ENV["GEMINI_API_KEY"], open_fund: ENV["OPEN_FUND"] != "0", debt_fund: ENV["DEBT_FUND"] != "0", passkey_sudo: ENV["PASSKEY_SUDO"] == "1").run
     end
   end

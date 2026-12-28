@@ -2,7 +2,7 @@ class DemoEntity
   # What irm:seed_demo_entity prints when it is run without options
   module Help
     # Any of these means the person has chosen what to run. Not GEMINI_API_KEY: it can come from the shell or a .env file
-    OPTIONS = %w[EXECUTE ENTITY_NAME CURR OPEN_FUND DEBT_FUND PASSKEY_SUDO ONLY ENTITY_ID FUND_NAME].freeze
+    OPTIONS = %w[EXECUTE ENTITY_NAME CURR SETUP OPEN_FUND DEBT_FUND PASSKEY_SUDO ONLY ENTITY_ID FUND_NAME].freeze
 
     TEXT = <<~HELP.freeze
       irm:seed_demo_entity — builds one complete demo fund manager: investors and KYCs, two closed-ended funds, a debt fund and
@@ -20,6 +20,7 @@ class DemoEntity
         EXECUTE=1         create the records; with anything else it is a dry run
         ENTITY_NAME=…     the firm's name (default: #{DEFAULT_NAME}); a name already in use is refused
         CURR=…            main currency: #{Market::CURRENCIES.keys.join(', ')} (default: INR)
+        SETUP=…           another story with the same names: simple, complex or messy (default: the usual one)
         OPEN_FUND=0       leave out the open-ended fund
         DEBT_FUND=0       leave out the debt fund
         PASSKEY_SUDO=1    also ask for a passkey on approvals and deletes

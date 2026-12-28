@@ -21,9 +21,12 @@ class DemoEntity
 
     FUND_NAMES = { one: "Fund I", open: "Open-ended Fund" }.freeze
 
-    def initialize(entity:, execute: false, out: $stdout)
+    # links and onboard: as LINKS and ONBOARD, for a firm with a story of its own (see Setup)
+    def initialize(entity:, execute: false, out: $stdout, links: LINKS, onboard: ONBOARD)
       super(name: entity.name, currency: entity.currency, execute:, out:)
       @entity = entity
+      @links = links
+      @onboard = onboard
     end
 
     # Dry run unless execute
@@ -52,12 +55,12 @@ class DemoEntity
       [("#{@entity.name} is not a sandboxed test firm" unless setting&.sandbox && setting.test_account),
        ("It has no company admin to act for the fund" if staff.nil?),
        *FUND_NAMES.keys.filter_map { |key| "Fund not found: #{fund_name(key)}" if funds[key].nil? },
-       *(LINKS.map(&:second).uniq - stakeholders.keys).map { |name| "Investor not found: #{name}" }].compact
+       *(@links.map(&:second).uniq - stakeholders.keys).map { |name| "Investor not found: #{name}" }].compact
     end
 
     def fund_name(key) = "#{@entity.name} #{FUND_NAMES.fetch(key)}"
     def funds = @funds ||= FUND_NAMES.keys.index_with { |key| @entity.funds.find_by(name: fund_name(key)) }
-    def stakeholders = @stakeholders ||= @entity.investors.where(investor_name: LINKS.map(&:second)).index_by(&:investor_name)
+    def stakeholders = @stakeholders ||= @entity.investors.where(investor_name: @links.map(&:second)).index_by(&:investor_name)
     def staff = @staff ||= User.where(entity_id: @entity.id, active: true).order(:id).detect { |user| user.has_cached_role?(:company_admin) }
 
     # Stable, so a second run finds the same people; example.com has no mailboxes
@@ -66,16 +69,16 @@ class DemoEntity
     def linked_on(quarter, days) = [(@today.beginning_of_quarter + (quarter * 3).months + days.days), @today].min
 
     def print_links
-      LINKS.each do |key, investor, fund, by, quarter, days|
+      @links.each do |key, investor, fund, by, quarter, days|
         say("  #{PEOPLE[key].first(2).join(' ')} → #{investor}, #{FUND_NAMES[fund]}, #{by == :self ? 'onboarded by the advisor' : 'linked by staff'}, #{linked_on(quarter, days).iso8601}")
       end
-      ONBOARD.each { |key, fund| say("  #{PEOPLE[key].first(2).join(' ')} may onboard into #{FUND_NAMES[fund]}") }
+      @onboard.each { |key, fund| say("  #{PEOPLE[key].first(2).join(' ')} may onboard into #{FUND_NAMES[fund]}") }
     end
 
     def build
       @advisors = PEOPLE.keys.index_with { |key| advisor(key) }
-      LINKS.each { |link| add_link(*link) }
-      ONBOARD.each { |key, fund| allow_onboarding(@advisors[key], funds[fund]) }
+      @links.each { |link| add_link(*link) }
+      @onboard.each { |key, fund| allow_onboarding(@advisors[key], funds[fund]) }
     end
 
     # The person and their advisory firm, by the operations Add Investor Advisor uses for somebody new

@@ -80,8 +80,9 @@ class DemoEntity
       }
     }.freeze
 
+    # plan: Setup's :deals — amounts, and for each investor only what differs from the stories above (nil: this investor is not on the deal)
     # investors: the builder's lookup, Indian name => Investor. meridian_bought_on: the day Fund II bought the company
-    def initialize(entity:, market:, investors:, maker:, lead:, meridian_bought_on:, today:, say:)
+    def initialize(entity:, market:, investors:, maker:, lead:, meridian_bought_on:, today:, say:, plan: Setup::STANDARD[:deals])
       @entity = entity
       @market = market
       @investors = investors
@@ -90,18 +91,21 @@ class DemoEntity
       @meridian_bought_on = meridian_bought_on
       @today = today
       @say = say
+      @plan = plan
+      @monsoon_stories = MONSOON.merge(plan[:monsoon]) { |_, story, changes| changes && story.merge(changes) }.compact
+      @meridian_stories = MERIDIAN.merge(plan[:meridian]) { |_, story, changes| changes && story.merge(changes) }.compact
     end
 
     def run
       # The closed deal first: the app makes the newest deal the firm's active one
       length = STEPS.sum { |_, days, _| days }
-      @meridian = open_deal("#{@market.local('Meridian Robotics Pvt Ltd')} — co-investment with Fund II", crores: 3.5, start: @meridian_bought_on - length.days,
+      @meridian = open_deal("#{@market.local('Meridian Robotics Pvt Ltd')} — co-investment with Fund II", crores: @plan[:meridian_crores], start: @meridian_bought_on - length.days,
                                                                                                           finish: @meridian_bought_on, tags: "deep tech, co-invest")
-      fill(@meridian, MERIDIAN, story_end: @meridian_bought_on, pre_money: 60)
+      fill(@meridian, @meridian_stories, story_end: @meridian_bought_on, pre_money: 60)
       @meridian.update!(status: "Closed")
 
-      @monsoon = open_deal("Project Monsoon — cold chain platform", crores: 40, start: @today - 60.days, finish: @today + 45.days, tags: "logistics, growth")
-      fill(@monsoon, MONSOON, story_end: @today, pre_money: 160)
+      @monsoon = open_deal("Project Monsoon — cold chain platform", crores: @plan[:monsoon_crores], start: @today - 60.days, finish: @today + 45.days, tags: "logistics, growth")
+      fill(@monsoon, @monsoon_stories, story_end: @today, pre_money: @plan[:monsoon_pre_money])
       @say.call("  2 deals, #{deal_investors.count} deal investors with steps, tasks, notes and documents")
       self
     end
@@ -110,16 +114,17 @@ class DemoEntity
     def checks
       rows = deal_investors.includes(:deal, :investor, :deal_activities).to_a
       next_tasks = DealInvestorNextTasks.new(rows)
-      silent = on_monsoon("Ganga Endowment Fund")
-      soon = next_tasks.for(on_monsoon("Silverline Fund of Funds"))
-      declined = on_monsoon("Vridhi Insurance Co Ltd")
+      silent = who { |story| story[:quiet_days] }
+      # Somebody who declined has no next task, whatever date the usual story gave them
+      soon = who { |story| story[:next_due]&.between?(0, 7) && story[:status] != "Declined" }
+      declined = who { |story| story[:decline] }
       [["every deal investor has all its details", rows.all? { |row| details_filled?(row) }],
        ["every deal investor has steps, tasks, notes, documents and a contact", rows.all? { |row| panel_filled?(row) }],
        ["every deal investor is on the step its story says", rows.all? { |row| on_step?(row) }],
        ["the last interaction is the last note", rows.all? { |row| row.last_interaction_date == row.inv_notes.maximum(:on) }],
-       ["one investor has a task due in the next days", soon&.due_date&.between?(@today, @today + 7.days)],
-       ["one investor has gone silent with an overdue task", silent.stagnant? && next_tasks.for(silent)&.overdue_days.to_i.positive?],
-       ["one investor declined, with a reason", declined.declined? && declined.decline_reason.present? && declined.decline_comment.present?],
+       ["#{soon.size} with a task due in the next days", soon.all? { |row| next_tasks.for(row)&.due_date&.between?(@today, @today + 7.days) }],
+       ["#{silent.size} gone silent with an overdue task", silent.all? { |row| row.stagnant? && next_tasks.for(row)&.overdue_days.to_i.positive? }],
+       ["#{declined.size} declined, with a reason", declined.all? { |row| row.declined? && row.decline_reason.present? && row.decline_comment.present? }],
        ["the closed deal is fully raised and complete", raised(@meridian) == @meridian.amount_cents && @meridian.deal_investors.all? { |row| row.health_score == 100 }]]
     end
 
@@ -131,6 +136,9 @@ class DemoEntity
     def crores(number) = (number * @market.unit_cents).round
     def raised(deal) = deal.deal_investors.sum(:primary_amount_cents)
     def on_monsoon(name) = @monsoon.deal_investors.find_by!(investor: @investors.fetch(@market.local(name)))
+
+    # Monsoon's investors whose story fits
+    def who = @monsoon_stories.select { |_, story| yield(story) }.keys.map { |name| on_monsoon(name) }
 
     def open_deal(name, crores:, start:, finish:, tags:)
       # "Complete" is not in the standard list of investor statuses. The step templates below replace the standard ones
@@ -227,7 +235,7 @@ class DemoEntity
     # ---------- Reading back ----------
 
     def story_of(row)
-      stories = row.deal_id == @monsoon.id ? MONSOON : MERIDIAN
+      stories = row.deal_id == @monsoon.id ? @monsoon_stories : @meridian_stories
       stories.find { |name, _| @market.local(name) == row.investor_name }.last
     end
 

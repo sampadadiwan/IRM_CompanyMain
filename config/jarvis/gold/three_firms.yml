@@ -1,0 +1,67 @@
+# The 60 questions of the three-firm test (docs/modules/ai/jarvis/three_firm_test.html). Same golden set, asked in three firms with the same names and
+# different figures. A line with a question is a golden set item reworded so that it makes sense in any firm; the others keep the golden set's own words.
+# Right answers: .claude/skills/jarvis-gold-set/tools/three_firms_truth.rb. Status: draft until the owner approves.
+status: draft
+firms: { simple: Larkspur Capital, complex: Tamarisk Capital, messy: Oleander Capital }
+sealed: messy
+questions:
+  G146:
+  G150:
+  G151:
+  G153:
+  G158:
+  G825:
+  G186:
+  G828:
+  G192:
+  G211:
+  G198: "What does Kaveri owe us today, and what is it made of?"
+  G217: "Have we lost money on any loan, and how much?"
+  G243:
+  G773:
+  G263:
+  G266:
+  G748:
+  G89:
+  G76:
+  G79:
+  G101:
+  G359:
+  G361:
+  G382:
+  G387:
+  G370:
+  G375: "Does what Seshadri paid match what we show, and if not, why?"
+  G110:
+  G111:
+  G119: "Who isn't onboarded in the open-ended fund, and why?"
+  G291:
+  G317:
+  G1018:
+  G394:
+  G417:
+  G1009:
+  G1010:
+  G437:
+  G444:
+  G447:
+  G433: "How did Fund I's IRR move last quarter, and why?"
+  G464:
+  G472:
+  G491:
+  G484: "Did anyone who redeemed get less than their units were worth, and why?"
+  G979:
+  G578: "Did any investor get nothing in Fund I's first run, and why?"
+  G596:
+  G1008:
+  G526:
+  G541:
+  G973: "What is the earliest period I can generate Fund I's statements for?"
+  G247:
+  G628: "Is Fund I over its limit on any company, and how did that happen?"
+  G637:
+  G653:
+  G697:
+  G334: "Which source brought the most interest in Monsoon?"
+  G911:
+  G919:

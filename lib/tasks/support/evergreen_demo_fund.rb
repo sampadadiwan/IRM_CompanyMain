@@ -95,6 +95,9 @@ class EvergreenDemoFund
 
   attr_reader :profile
 
+  # A profile may have rates of its own
+  def management_fees = profile[:management_fees] || MGMT_FEE_PCT
+
   # ---------- Plan ----------
 
   def fund_name
@@ -193,7 +196,7 @@ class EvergreenDemoFund
     class_terms = CLASSES.map do |ut|
       term = { unit_type: ut, initial_price: profile[:initial_price].to_s }
       # Class I: institutional — higher minimum, performance fee over a 6% hurdle with a high-water mark
-      term.merge!(min_initial_subscription: profile[:class_i_min_initial].to_s, perf_fee_model: "class_hwm", perf_fee_pct: 10, hurdle_pct: 6) if ut == "I"
+      term.merge!(min_initial_subscription: profile[:class_i_min_initial].to_s, perf_fee_model: "class_hwm", perf_fee_pct: profile[:perf_fee_pct] || 10, hurdle_pct: profile[:hurdle_pct] || 6) if ut == "I"
       term
     end
     result = EvergreenFundCreate.call(fund:, setting_params: @setting_values.merge(class_terms:), current_user: @user)
@@ -207,11 +210,11 @@ class EvergreenDemoFund
   # The management fee as a GP sets it up: each class's fee % on its unit setting (the Fees tab reads
   # it) and the ready-made "Management Fee on NAV" formula, which allocation runs use to book the fee
   def setup_management_fee
-    MGMT_FEE_PCT.each do |unit_type, pct|
+    management_fees.each do |unit_type, pct|
       FundUnitSetting.find_or_initialize_by(fund_id: @fund.id, name: unit_type).update!(entity_id: @entity.id, management_fee: pct)
     end
     EvergreenFeeFormulaSeed.call(@fund)
-    say("  Management fee: #{MGMT_FEE_PCT.map { |ut, pct| "#{ut} #{pct}%" }.join(', ')} a year on NAV (\"#{EvergreenFeeFormulaSeed::NAME}\" formula)")
+    say("  Management fee: #{management_fees.map { |ut, pct| "#{ut} #{pct}%" }.join(', ')} a year on NAV (\"#{EvergreenFeeFormulaSeed::NAME}\" formula)")
   end
 
   # Investors of the entity (reused by name), each with fund access and an approved KYC

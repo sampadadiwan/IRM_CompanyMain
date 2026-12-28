@@ -42,13 +42,39 @@ class DemoEntity
     DEBT_TO_EBITDA = [3.1, 3.4, 3.8, 4.4].freeze
     INTEREST_COVER = [2.9, 2.8, 2.8, 3.0, 2.7, 2.9, 3.1].freeze
 
+    # What goes wrong, and when: [quarter, days, what, loan, ...]. Setup's :credit can replace this and any of the choices below
+    TROUBLES = [
+      # A payment missed: penal interest, then default, then half the money back and the rest given up
+      [7, 46, :default, :vela, "No payment for more than 90 days. The project company has stopped operating"], [8, 30, :settle, :vela, 0.6],
+      [8, 40, :write_off, :vela, "Settled at 60%. Nothing else is left to recover from the plant"], [9, 50, :recover, :vela, 0.1],
+      [8, 20, :draw, :tapti, 3], [9, 40, :penal, :orion],
+      [9, 69, :restructure, :mandovi, "Hotel closed for repairs for two quarters. The unpaid interest is added to the loan"],
+      [9, 70, :default, :orion, "Payments stopped in March quarter. Lender meeting held, security being enforced"],
+      [10, 12, :watch, :tapti, "Debt to EBITDA covenant breached. Monthly calls with the finance head"]
+    ].freeze
+    # What each loan has come to by today
+    STATES = { nila: %w[active performing], vela: %w[closed default], kaveri: %w[active performing], orion: %w[active default], tapti: %w[active watch],
+               mira: %w[active performing], mandovi: %w[active restructured], straits: %w[active performing] }.freeze
+    # Tested every quarter: a loan, its promise, and the figures the borrower sent in (one fewer than the tests due: that one is awaited)
+    COVENANTS = [
+      { loan: :nila, name: "Interest cover", plain_words: "Earnings must be at least twice the interest", compare: "at_least", limit_value: "2", warning_value: "2.25", figures: INTEREST_COVER },
+      { loan: :nila, name: "Audited accounts", kind: "document", plain_words: "Send the audited accounts every year", frequency: "yearly" },
+      { loan: :tapti, name: "Debt to EBITDA", plain_words: "Debt must stay within 4 times yearly earnings", compare: "at_most", limit_value: "4", warning_value: "3.6", cure_days: "45",
+        figures: DEBT_TO_EBITDA, note: "Raw material prices rose faster than the contracts allow" }
+    ].freeze
+    STORY = { folios: FOLIOS, loans: LOANS, waiting: WAITING, draft: DRAFT, benchmarks: BENCHMARK, troubles: TROUBLES, states: STATES, covenants: COVENANTS,
+              classes: [["Class A", 1.5, 15, false], ["Class B", 0, 0, true]], hurdle: 0.08, fee_on: :commitment, catch_up: true, calls: [45, 30], call_outcomes: {},
+              # Loans whose newest payment came in half; crores drawn on the bank for a few weeks, and still open; the loan part of which is to be written off
+              half_paid: [:kaveri], bank: { limit: 10, rate: 9.5, bridge: 3, open: 3 }, ask_write_off: :orion, payouts: [6, 8, 10] }.freeze
+
     attr_reader :book, :entity, :market
 
     delegate :fund, to: :book
 
     # benchmark: what the floating loan follows, when not the usual one of the place
     # book: a FundBook not opened yet; quarters: DemoEntity's twelve; investors, kycs: by name
-    def initialize(book:, entity:, name:, investors:, kycs:, maker:, approver:, quarters:, today:, say:, fund_name: "#{name} Credit Fund I", benchmark: nil)
+    def initialize(book:, entity:, name:, investors:, kycs:, maker:, approver:, quarters:, today:, say:, fund_name: "#{name} Credit Fund I", benchmark: nil, changes: {})
+      @plan = STORY.merge(changes)
       @book = book
       @entity = entity
       @market = book.market
@@ -72,18 +98,11 @@ class DemoEntity
       q = @quarters
       [[eve + 10.days, -> { open_fund(eve + 10.days) }], *lending, *collections,
        # The bank pays for Tapti's first draw until the investors' money arrives, so nothing is owed at the quarter end
-       [q[6] + 5.days, -> { facility }], [q[6] + 8.days, -> { @bridge = borrow(3, q[6] + 8.days, q[6] + 60.days) }],
-       [q[6] + 10.days, -> { call("Call 2 — Second tranche of loans", 30, q[6] + 10.days) }],
+       [q[6] + 5.days, -> { facility }], [q[6] + 8.days, -> { @bridge = borrow(@plan[:bank][:bridge], q[6] + 8.days, q[6] + 60.days) }],
+       [q[6] + 10.days, -> { call("Call 2 — Second tranche of loans", @plan[:calls].last, q[6] + 10.days) }],
        [q[6] + 30.days, -> { repay_bridge(q[6] + 30.days) }],
-       # A payment missed: penal interest, then default, then half the money back and the rest given up
-       [q[7] + 46.days, -> { default(:vela, "No payment for more than 90 days. The project company has stopped operating") }],
-       [q[8] + 30.days, -> { settle_vela }], [q[8] + 40.days, -> { write_off_vela }], [q[9] + 50.days, -> { recover_vela(q[9] + 50.days) }],
-       [q[8] + 20.days, -> { draw(:tapti, 3, q[8] + 20.days) }],
-       [q[9] + 40.days, -> { charge_penal_interest }],
-       [q[9] + 69.days, -> { restructure_mandovi }],
-       [q[9] + 70.days, -> { default(:orion, "Payments stopped in March quarter. Lender meeting held, security being enforced") }],
-       [q[10] + 12.days, -> { watch_tapti }],
-       *[6, 8, 10].map { |i| [q[i] + 35.days, -> { pay_out(q[i] + 35.days) }] }]
+       *@plan[:troubles].map { |quarter, days, what, key, *more| [q[quarter] + days.days, -> { trouble(what, key, *more) }] },
+       *@plan[:payouts].map { |i| [q[i] + 35.days, -> { pay_out(q[i] + 35.days) }] }]
         .map { |date, step| [date, -> { on_day(date, &step) }] }
     end
 
@@ -103,25 +122,29 @@ class DemoEntity
 
     # What is on the desk this week
     def open_items
-      waiting = add_loan(WAITING, @today + 20.days)
+      waiting = add_loan(@plan[:waiting], @today + 20.days)
       submit(waiting)
-      draft = add_loan(DRAFT, @today + 45.days)
-      borrow(3, @today - 20.days, @today + 40.days)
-      orion = loan(:orion)
-      ok!(LoanCreditDecider.request(orion, kind: "write_off", user: @maker, attrs: { effective_on: @today, amount_cents: (orion.outstanding_cents / 4).round,
-                                                                                     reason: "Stock given as security was sold; this part has no cover left" }), "Write-off request")
+      draft = add_loan(@plan[:draft], @today + 45.days)
+      borrow(@plan[:bank][:open], @today - 20.days, @today + 40.days) if @plan[:bank][:open]
+      ask_write_off(loan(@plan[:ask_write_off])) if @plan[:ask_write_off]
       # What the app does every morning: overdue amounts, suggested statuses and missed covenant tests
       LoanDailyJob.perform_now(@entity.id)
       # Last, as the bank statement holds what is unpaid today
-      @papers = LoanPapers.new(fund:, loans: @loans.transform_values(&:reload), draft:, market:, maker: @maker, today: @today, tested_on: @quarters.last)
+      @papers = LoanPapers.new(fund:, loans: @loans.transform_values(&:reload), draft:, market:, maker: @maker, today: @today, tested_on: @quarters.last,
+                              covenants: @plan[:covenants])
       @papers.file_all
+    end
+
+    # Part of a loan in default is to be given up: asked for, not yet agreed
+    def ask_write_off(loan)
+      ok!(LoanCreditDecider.request(loan, kind: "write_off", user: @maker, attrs: { effective_on: @today, amount_cents: (loan.outstanding_cents / 4).round,
+                                                                                    reason: "Stock given as security was sold; this part has no cover left" }), "Write-off request")
     end
 
     # Everything that must hold, as [what, ok?]
     def checks
       @loans.each_value(&:reload)
-      wanted = { nila: %w[active performing], vela: %w[closed default], kaveri: %w[active performing], orion: %w[active default], tapti: %w[active watch],
-                 mira: %w[active performing], mandovi: %w[active restructured], straits: %w[active performing] }
+      wanted = @plan[:states]
       off = wanted.reject { |key, states| [loan(key).status, loan(key).credit_status] == states }.keys
       [*@book.checks,
        ["Loans shows on the fund", LoanPolicy.new(@maker, Loan.new(fund:, entity: @entity)).index?],
@@ -142,21 +165,23 @@ class DemoEntity
     # ---------- The fund ----------
 
     def open_fund(date)
-      @book.open(name: @fund_name, start: date, details: "Closed-ended private credit fund: secured loans to mid-market companies", management_fee: 1.5, carry: 15)
+      @book.open(name: @fund_name, start: date, details: "Closed-ended private credit fund: secured loans to mid-market companies",
+                 **@plan.slice(:classes, :hurdle, :fee_on, :catch_up))
       # What the fund's Edit › Features › Loans switch does
       fund.features.set(:enable_loans)
       fund.save!
-      FOLIOS.each do |folio_id, (investor, crores)|
+      # The setup may name the unit class; otherwise the sponsor's folio holds the sponsor's class
+      @plan[:folios].each do |folio_id, (investor, crores, unit)|
         @book.commit(folio_id, investor: @investors.fetch(local(investor)), kyc: @kycs.fetch(local(investor)), amount_cents: crores * cr, date:,
-                               unit: folio_id.end_with?("GP") ? "Class B" : "Class A")
+                               unit: unit || (folio_id.end_with?("GP") ? "Class B" : "Class A"))
       end
-      call("Call 1 — First tranche of loans", 45, date)
+      call("Call 1 — First tranche of loans", @plan[:calls].first, date)
     end
 
     def call(name, pct, date)
       made = @book.call(name, pct:, call_date: date, due_date: date + 15.days, closes: ["First Close"])
       # Settling records money a few days after the call, so the clock moves on with it
-      on_day(date + 15.days) { @book.settle(made) }
+      on_day(date + 15.days) { @book.settle(made, @plan[:call_outcomes]) }
     end
 
     # All the cash interest received, and the principal repaid, since the last time
@@ -176,7 +201,7 @@ class DemoEntity
     # ---------- Lending ----------
 
     def lending
-      LOANS.map do |key, plan|
+      @plan[:loans].map do |key, plan|
         date = starts_on(plan)
         [date, lambda {
           loan = @loans[key] = add_loan(plan, date)
@@ -239,7 +264,7 @@ class DemoEntity
 
     # Every payment date up to today, for every loan: three months apart, counted from the loan's first day
     def collections
-      LOANS.flat_map do |key, plan|
+      @plan[:loans].flat_map do |key, plan|
         start = starts_on(plan)
         dates = (0..).lazy.map { |i| start >> (3 * i) }.take_while { |date| date <= @today }.to_a
         dates.each_with_index.map { |date, i| [date, -> { payment_day(key, plan, i, date, last: i == dates.size - 1) }] }
@@ -252,12 +277,12 @@ class DemoEntity
       benchmark_rate(date, number) if plan[:spread]
       return if plan[:stops]&.cover?(number)
 
-      # Kaveri paid only half of the newest payment, so the Overview has an overdue amount that is not a default
-      collect(loan(key), date, share: key == :kaveri && last ? 0.5 : 1)
+      # Someone paid only half of the newest payment, so the Overview has an overdue amount that is not a default
+      collect(loan(key), date, share: last && @plan[:half_paid].include?(key) ? 0.5 : 1)
     end
 
     def benchmark_rate(date, number)
-      rate = BenchmarkRate.create!(entity: @entity, benchmark:, rate_on: date, rate_pct: BENCHMARK[number] || BENCHMARK.last)
+      rate = BenchmarkRate.create!(entity: @entity, benchmark:, rate_on: date, rate_pct: @plan[:benchmarks][number] || @plan[:benchmarks].last)
       LoanRateApplier.call(rate)
     end
 
@@ -284,30 +309,44 @@ class DemoEntity
       ok!(LoanCreditDecider.approve(sent.decision, user: @approver), "Approve #{kind} of #{loan(key).borrower_name}")
     end
 
+    # One step of the plan's :troubles
+    def trouble(what, key, *more)
+      case what
+      when :default then default(key, *more)
+      when :settle then settle(key, *more)
+      when :write_off then write_off(key, *more)
+      when :recover then recover(key, *more)
+      when :draw then draw(key, *more, Time.zone.today)
+      when :penal then charge_penal_interest(key)
+      when :restructure then restructure(key, *more)
+      when :watch then decide(key, "watch", reason: more.first)
+      end
+    end
+
     def default(key, reason) = decide(key, "default", effective_on: Time.zone.today, reason:)
 
-    # 60% of the loan comes back when the plant is sold, all of it counted as principal
-    def settle_vela = receive(loan(:vela), Time.zone.today, (loan(:vela).outstanding_cents * 0.6).round, treat_as: "settlement")
+    # Part of the loan comes back when the security is sold, all of it counted as principal
+    def settle(key, share) = receive(loan(key), Time.zone.today, (loan(key).outstanding_cents * share.to_d).round, treat_as: "settlement")
 
-    def write_off_vela
-      decide(:vela, "write_off", effective_on: Time.zone.today, amount_cents: loan(:vela).outstanding_cents, reason: "Settled at 60%. Nothing else is left to recover from the plant")
+    def write_off(key, reason)
+      decide(key, "write_off", effective_on: Time.zone.today, amount_cents: loan(key).outstanding_cents, reason:)
     end
 
     # A little money after everybody had given up
-    def recover_vela(date) = receive(loan(:vela), date, (0.1 * cr).round, treat_as: "recovery")
+    def recover(key, crores) = receive(loan(key), Time.zone.today, (crores * cr).round, treat_as: "recovery")
 
-    # Two missed payments are added to the loan, and the borrower pays again from the next one
-    def restructure_mandovi
-      loan = loan(:mandovi)
+    # The missed payments are added to the loan, and the borrower pays again from the next one
+    def restructure(key, reason)
+      loan = loan(key)
       LoanPositionRefresher.call(loan)
       sent = LoanRestructureInputs.call(loan, { value: major((loan.outstanding_cents * 0.9).round) }, choice: "add")
-      decide(:mandovi, "restructure", **sent, effective_on: Time.zone.today, reason: "Hotel closed for repairs for two quarters. The unpaid interest is added to the loan")
+      decide(key, "restructure", **sent, effective_on: Time.zone.today, reason:)
     end
 
     # As the Add a charge popup suggests it, with the app's own sum
-    def charge_penal_interest
-      loan = loan(:orion)
-      found = LoanChargeRecorder.suggest(loan, on: Time.zone.today) || raise("Orion: no penal interest to charge")
+    def charge_penal_interest(key)
+      loan = loan(key)
+      found = LoanChargeRecorder.suggest(loan, on: Time.zone.today) || raise("#{loan.borrower_name}: no penal interest to charge")
       attrs = { charge_type: "penal_interest", amount_cents: found.amount_cents, due_on: Time.zone.today, charge_reason: "Penal interest on the missed payment", client_token: SecureRandom.uuid }
       ok!(LoanChargeRecorder.call(loan, attrs, user: @maker), "Penal interest")
     end
@@ -315,13 +354,8 @@ class DemoEntity
     # ---------- Covenants ----------
 
     def covenants(key)
-      case key
-      when :nila
-        covenant(key, name: "Interest cover", plain_words: "Earnings must be at least twice the interest", compare: "at_least", limit_value: "2", warning_value: "2.25", next_test_on: next_quarter_end)
-        covenant(key, name: "Audited accounts", kind: "document", plain_words: "Send the audited accounts every year", frequency: "yearly", next_test_on: @today + 30.days)
-      when :tapti
-        covenant(key, name: "Debt to EBITDA", plain_words: "Debt must stay within 4 times yearly earnings", compare: "at_most", limit_value: "4", warning_value: "3.6", cure_days: "45",
-                      next_test_on: next_quarter_end)
+      @plan[:covenants].select { |plan| plan[:loan] == key }.each do |plan|
+        covenant(key, **plan.except(:loan, :figures, :note), next_test_on: plan[:kind] == "document" ? @today + 30.days : next_quarter_end)
       end
     end
 
@@ -333,26 +367,25 @@ class DemoEntity
       ok!(LoanCovenantEditor.save(record, { **figure, **sent, next_test_on: next_test_on.iso8601 }, user: @maker), sent[:name])
     end
 
-    # The newest quarter's figures have not come in from Tapti, so that test is still to be recorded
+    # A result the borrower has not sent in yet is still to be recorded
     def test_covenants(quarter_end)
-      { nila: ["Interest cover", INTEREST_COVER], tapti: ["Debt to EBITDA", DEBT_TO_EBITDA] }.each do |key, (name, figures)|
-        covenant = @loans[key]&.loan_covenants&.find_by(name:)
+      @plan[:covenants].select { |plan| plan[:figures] }.each do |plan|
+        covenant = @loans[plan[:loan]]&.loan_covenants&.find_by(name: plan[:name])
         next unless covenant&.next_test_on == quarter_end
 
-        value = figures[covenant.loan_covenant_tests.count] or next
-        fix_by = quarter_end + 45.days if key == :tapti && value > 4
-        attrs = { test_on: quarter_end.iso8601, answer: "figure", value: value.to_s, fix_by: fix_by&.iso8601, note: ("Raw material prices rose faster than the contracts allow" if fix_by) }
-        ok!(LoanCovenantRecorder.call(covenant, attrs, user: @maker), "#{name} on #{quarter_end}")
+        value = plan[:figures][covenant.loan_covenant_tests.count] or next
+        broken = plan[:compare] == "at_most" ? value > plan[:limit_value].to_d : value < plan[:limit_value].to_d
+        # Time to put it right, where the promise gives any
+        fix_by = quarter_end + plan[:cure_days].to_i.days if broken && plan[:cure_days]
+        attrs = { test_on: quarter_end.iso8601, answer: "figure", value: value.to_s, fix_by: fix_by&.iso8601, note: (plan[:note] if fix_by) }
+        ok!(LoanCovenantRecorder.call(covenant, attrs, user: @maker), "#{plan[:name]} on #{quarter_end}")
       end
     end
-
-    # CapHive suggested Watch after the breach; Meera agrees
-    def watch_tapti = decide(:tapti, "watch", reason: "Debt to EBITDA covenant breached. Monthly calls with the finance head")
 
     # ---------- The fund's own borrowing ----------
 
     def facility
-      @facility = FundFacility.create!(fund:, entity_id: @entity.id, lender_name: local("Narmada Bank"), currency: market.currency, limit_cents: 10 * cr, rate_pct: 9.5,
+      @facility = FundFacility.create!(fund:, entity_id: @entity.id, lender_name: local("Narmada Bank"), currency: market.currency, limit_cents: @plan[:bank][:limit] * cr, rate_pct: @plan[:bank][:rate],
                                        ends_on: @today + 1.year, user: @maker)
     end
 
@@ -361,7 +394,7 @@ class DemoEntity
     end
 
     def repay_bridge(date)
-      interest = (@bridge.amount_cents * "0.095".to_d * (date - @bridge.drawn_on).to_i / 365).round
+      interest = (@bridge.amount_cents * @plan[:bank][:rate].to_d / 100 * (date - @bridge.drawn_on).to_i / 365).round
       ok!(FundBorrowingRecorder.repay(@bridge, { paid_on: date, amount_cents: @bridge.amount_cents, interest_cents: interest, client_token: SecureRandom.uuid }, user: @maker), "Bank repayment")
       # Recording a borrowing changes no fund value, so its cost is entered like any other bill
       @book.book("Bank Charges", interest, date:)
@@ -379,7 +412,7 @@ class DemoEntity
     end
 
     def value_pct(loan, quarter_end)
-      plan = LOANS.fetch(@loans.key(loan))
+      plan = @plan[:loans].fetch(@loans.key(loan))
       since = @quarters.last(4).index(quarter_end)
       (since && plan[:value]&.at(since)) || 100
     end
