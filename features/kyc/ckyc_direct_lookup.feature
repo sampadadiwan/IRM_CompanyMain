@@ -339,13 +339,13 @@ Feature: CKYC 1.0 lookup direct to CERSAI
     And the CKYC data page shows the record's photo
 
   @ckyc
-  Scenario: A PAN card in CERSAI's record is attached to the KYC
+  Scenario: A PAN card in CERSAI's record is never attached to the KYC
     Given CERSAI's record for the OTP has a PAN card image
     When I start a CKYC fetch with mobile "9820012345"
     And I should be on the OTP entry page
     And I download the CKYC data with OTP "482913"
     Then the fetch succeeds
-    And selecting the downloaded CKYC data attaches the PAN card to the KYC
+    And selecting the downloaded CKYC data does not attach the PAN card to the KYC
 
   @ckyc
   Scenario: E29 A company with several records

@@ -656,7 +656,7 @@ class InvestorKycsController < ApplicationController
     elsif kyc_data_id.present?
       # Find and assign the selected KYC data, from this KYC's own rows only
       @kyc_data = @investor_kyc.kyc_datas.find(kyc_data_id)
-      @investor_kyc.assign_kyc_data(@kyc_data, current_user)
+      @investor_kyc.assign_kyc_data(@kyc_data)
     end
     # M14 card ① — CKYC/KRA data writes name and address only, but the save is tagged like any other
     tag_bank_change(@investor_kyc)
@@ -1236,8 +1236,7 @@ class InvestorKycsController < ApplicationController
       found[key] = @investor_kyc.kyc_datas.public_send(key).find(id) if id.present?
     end
     picks = review.permit(*InvestorKyc::REGISTRY_FIELDS.keys).to_h.select { |_, pick| %w[current kra ckyc].include?(pick) }
-    pan_image_from = sources["ckyc"] if review[:pan_image] == "1"
-    @investor_kyc.assign_registry_fields(picks, sources, current_user, pan_image_from:)
+    @investor_kyc.assign_registry_fields(picks, sources)
   end
 
   # The steps after the lookup in this visit come back to the edit page with one of these: "Continue without
