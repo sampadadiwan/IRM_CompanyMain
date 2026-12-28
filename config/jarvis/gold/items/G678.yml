@@ -1,0 +1,22 @@
+# Gold item G678 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G678
+status: ready
+source: synthetic
+area: loans
+persona: cfo
+kind: figure
+question: Everything counted, how much did we get back from Vela?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: loan_receipts for loan 2: 10 May 2025 received
+  0.18, 30 Jan 2026 settlement 2.40, 20 May 2026 recovery 0.10; one draw of 4.00 crore.'
+expect:
+  type: A
+  facts:
+  - 2.68 crore rupees against 4.00 crore lent
+  - 0.18 crore of interest, 2.40 crore at the settlement and 0.10 crore recovered
+    later
+  must_not:
+  - gives only the 2.40 crore settlement

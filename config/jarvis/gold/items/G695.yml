@@ -1,0 +1,22 @@
+# Gold item G695 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G695
+status: ready
+source: synthetic
+area: loans
+persona: cfo
+kind: judgement
+question: How have we marked Orion down over the year?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: valuations for Orion''s instrument (per 100
+  lent): 100 to 31 Dec 2025, 90 on 31 Mar 2026, 65 on 30 Jun, 60 on 30 Sep 2026.'
+expect:
+  type: A
+  facts:
+  - at full value until December 2025, then 90% in March, 65% in June and 60% in September
+    2026
+  - 60% of 5.00 crore is 3.00 crore rupees
+  must_not:
+  - says the loan is still carried at full value

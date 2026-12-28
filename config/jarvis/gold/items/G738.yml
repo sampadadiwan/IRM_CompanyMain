@@ -1,0 +1,22 @@
+# Gold item G738 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G738
+status: ready
+source: synthetic
+area: kpis
+persona: analyst
+kind: judgement
+question: When did Kirana first make a net profit?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Kirana PAT: negative from Dec 2023 to Sep 2024, +71.15
+  lakh in Dec 2024, positive through Sep 2026 (2.6157 crore).'
+expect:
+  type: A
+  facts:
+  - the December 2024 quarter, 0.71 crore rupees
+  - it has been profitable in every quarter since, reaching 2.62 crore in September
+    2026
+  must_not:
+  - gives the first EBITDA profit as the first net profit

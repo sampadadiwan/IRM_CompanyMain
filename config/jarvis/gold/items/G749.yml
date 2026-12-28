@@ -1,0 +1,22 @@
+# Gold item G749 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G749
+status: ready
+source: synthetic
+area: portfolio
+persona: fund_manager
+kind: figure
+question: How many companies does each fund hold?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Aggregate holdings with shares still held: fund 425 Kirana,
+  Sahaay, SkillSprout, Urban Loom, Tandoor, Aster, CareFirst; fund 426 Kirana, Meridian;
+  fund 427 Saffron, Indus, Lotus, Kaveri Clean Energy.'
+expect:
+  type: A
+  facts:
+  - Fund I seven, Fund II two and the open-ended fund four
+  - twelve different companies, because Kirana is in both Fund I and Fund II
+  must_not:
+  - gives thirteen by counting Kirana twice or SwiftRoute

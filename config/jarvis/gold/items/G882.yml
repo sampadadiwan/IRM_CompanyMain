@@ -1,0 +1,21 @@
+# Gold item G882 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G882
+status: ready
+source: synthetic
+area: access
+persona: operations
+kind: judgement
+question: Has any contact switched off our emails or asked for only some of them?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: investor_accesses of entity 2061: email_enabled true on
+  all 20 rows, tag_list and cc empty on all.'
+expect:
+  type: A
+  facts:
+  - 'no: email is on for all 12 contacts and for every advisor link'
+  - nobody is limited to certain topics, and nobody has a copy address
+  must_not:
+  - 'that emails are therefore reaching them: sandbox is on'

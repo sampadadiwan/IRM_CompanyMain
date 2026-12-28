@@ -1,0 +1,22 @@
+# Gold item G952 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G952
+status: ready
+source: synthetic
+area: fees
+persona: fund_manager
+kind: judgement
+question: Is there any carry in Fund II yet?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: account_entries fund 426, name ''Estimated Carry'': 0.0
+  at both reporting dates, fund and investor rows. fund_ratios 426 TVPI 0.9447 at
+  2026-09-30.'
+expect:
+  type: A
+  facts:
+  - 'none: the estimate is zero at 30 June and 30 September 2026'
+  - its investors are at 0.94 times, below what they paid in
+  must_not:
+  - Fund I's 12.86 crore given for Fund II

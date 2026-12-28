@@ -1,0 +1,22 @@
+# Gold item G893 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G893
+status: ready
+source: synthetic
+area: records
+persona: operations
+kind: figure
+question: How many of our tasks are done and how many are open?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Six tasks in entity 2061 (624 to 629): completed true only
+  on 629; due dates of the rest run from 21 November to 23 December 2026; assigned_to
+  515.'
+expect:
+  type: A
+  facts:
+  - one done and five open
+  - all five open ones are overdue, and all six are with Kabir Shah
+  must_not:
+  - says some open tasks are not late

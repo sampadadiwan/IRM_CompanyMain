@@ -1,0 +1,22 @@
+# Gold item G707 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G707
+status: ready
+source: synthetic
+area: deals
+persona: analyst
+kind: list
+question: What steps does each investor go through on Monsoon?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: deal_activities templates of deal 83, sequence
+  1 to 8, days 5, 10, 15, 15, 25, 10, 15, 10 = 105.'
+expect:
+  type: A
+  facts:
+  - 'eight: Teaser Sent, NDA Signed, Management Meeting, Term Sheet, Due Diligence,
+    Investment Committee Approval, Transaction Documents and Closing'
+  - the plan allows 105 days in all, with Due Diligence the longest at 25 days
+  must_not:
+  - says every investor has finished the steps

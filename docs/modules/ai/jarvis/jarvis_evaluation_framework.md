@@ -82,6 +82,9 @@ Both lists start small and grow. An area is opened when somebody writes its firs
 | `compliance` | Fund compliance: close to a limit, who fails, what was accepted, requests waiting, funds not monitored, reports due, what to tell the trustee | G606 to G610 and G628 to G662 |
 | `ops` | Tasks, approvals, side letters, deadlines | 40 CFO and ops questions |
 | `how_to` | "How do I…" | Gold set |
+| `general` | The firm as a whole: how many funds, how big, how old, side by side, what is not on record | G909 to G921 |
+
+On 28 December 2026 the owner approved 353 more questions, G663 to G1015, written by Fable across 19 areas. 13 were dropped and 5 are held for a decision on privacy.
 
 **Trap questions are not an area.** Every area has its own, because each has its own missing data and its own easy mistakes.
 

@@ -1,0 +1,21 @@
+# Gold item G823 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G823
+status: ready
+source: synthetic
+area: calls
+persona: operations
+kind: list
+question: What's left to call from each Credit Fund investor?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Commitments 4744 to 4748 of fund 438: committed
+  40, 30, 20, 5, 5 less called 30, 22.5, 15, 3.75, 3.75.'
+expect:
+  type: A
+  facts:
+  - Bharat Pension Trust 10.00 crore rupees, Vridhi 7.50 and Silverline 5.00
+  - 'Priya Raman and the sponsor 1.25 each: 25.00 in all'
+  must_not:
+  - adds up what is left in other funds

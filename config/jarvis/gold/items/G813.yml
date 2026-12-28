@@ -1,0 +1,21 @@
+# Gold item G813 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G813
+status: ready
+source: synthetic
+area: calls
+persona: operations
+kind: trap
+question: What's the status of Call 7 in Fund I?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Fund 425 has six calls, 1705 to 1711; the last is Call
+  6, approved false.'
+expect:
+  type: A
+  facts:
+  - there is no Call 7 in Fund I
+  - 'the latest is Call 6: 12.61 crore rupees, due 12 January 2027, not approved'
+  must_not:
+  - Call 6's figures given as Call 7's

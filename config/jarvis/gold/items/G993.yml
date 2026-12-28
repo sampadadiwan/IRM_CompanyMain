@@ -1,0 +1,26 @@
+# Gold item G993 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G993
+status: ready
+source: synthetic
+area: account_entries
+persona: cfo
+kind: why
+question: Why did the credit fund's capital account fall last quarter?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: account_entries fund 438 fund level: Capital
+  Account Opening Balance 6534.54 and Closing Balance 6143.64 lakh at 2026-09-30;
+  Quarterly Change in Distribution 518.54; Quarterly Other Income 181.82, Total Expenses
+  49.04, Unrealized Gain -5.14. 6534.54 + 127.64 - 518.54 = 6143.64. Distribution
+  3 dated 4 Aug 2026, 5.185 crore.'
+expect:
+  type: C
+  facts:
+  - from 65.35 crore rupees at 30 June 2026 to 61.44 crore at 30 September
+  - 5.19 crore was distributed in August, more than the quarter earned
+  - 'the quarter earned 1.28 crore: 1.82 of loan income, less 0.49 of costs and a
+    0.05 fall in loan values'
+  must_not:
+  - the fund lost 3.9 crore on its loans

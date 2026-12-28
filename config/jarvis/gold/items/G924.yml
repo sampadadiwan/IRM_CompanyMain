@@ -1,0 +1,22 @@
+# Gold item G924 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G924
+status: ready
+source: synthetic
+area: fund_performance
+persona: cfo
+kind: figure
+question: How much of Fund I's 1.41 times is cash paid out and how much is still on
+  paper?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: fund_ratios 425 at 2026-09-30: DPI 0.1938, RVPI 1.2172,
+  TVPI 1.411; 1.2172 / 1.411 = 86.3%.'
+expect:
+  type: A
+  facts:
+  - 0.19 times paid out and 1.22 times still held, at 30 September 2026
+  - so about 86% of the value is not yet realised
+  must_not:
+  - the whole 1.41 times described as money returned

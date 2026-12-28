@@ -1,0 +1,21 @@
+# Gold item G840 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G840
+status: ready
+source: synthetic
+area: distributions
+persona: cfo
+kind: figure
+question: How much of the Credit Fund's payouts was interest and how much was capital
+  coming back?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: income_cents 2.2435 + 3.3686 + 3.1854 = 8.7975;
+  cost_of_investment 1.0 + 4.4 + 2.0 = 7.4 on distributions 823, 825, 827.'
+expect:
+  type: A
+  facts:
+  - 8.80 crore rupees was income and 7.40 was return of capital
+  must_not:
+  - the whole 16.20 called interest

@@ -1,0 +1,27 @@
+# Gold item G995 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G995
+status: ready
+source: synthetic
+area: formulas
+persona: operations
+kind: list
+question: What kinds of rules does Fund I have?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: fund_formulas fund 425 by rule_type: GenerateAccountEntry
+  8, AllocateAccountEntry-EntryType 2 (Fund Expense, Fund Income), AllocateAggregatePortfolios
+  2 (Company FMV, Company Cost), PreRunCheck 1 (Valuations are recent), GenerateFinancialStatementLines
+  1; all enabled.'
+expect:
+  type: A
+  facts:
+  - '14 in all: 8 work out a figure for each investor, such as the fee, cash, carry
+    and closing capital'
+  - 2 share out the fund's typed-in expenses and income, and 2 share out each company's
+    value and cost
+  - 1 is a check before the run, on valuation dates, and 1 writes the financial statement
+    lines
+  must_not:
+  - the open-ended fund's single rule counted in Fund I

@@ -1,0 +1,25 @@
+# Gold item G983 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G983
+status: ready
+source: synthetic
+area: account_entries
+persona: cfo
+kind: figure
+question: Apart from the management fee, what has Bharat borne of Fund I's costs since
+  the start?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: account_entries fund 425, commitment 4642, entry_type Expense,
+  cumulative 0, summed: legal 10.384, trustee 3.999, custody 5.332, audit 6.042, set-up
+  16.745, broken deal 4.286 = 46.788 lakh. Income: Interest on Fixed Deposits 31.99,
+  equalisation 4.80. Fee 330.0 + GST 59.4.'
+expect:
+  type: A
+  facts:
+  - 46.79 lakh rupees up to 30 September 2026
+  - the largest parts are set-up costs 16.75 lakh and legal fees 10.38 lakh
+  - against that it was given 31.99 lakh of deposit interest
+  must_not:
+  - the 3.89 crore of management fee and GST included

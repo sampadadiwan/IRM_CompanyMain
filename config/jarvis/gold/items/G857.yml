@@ -1,0 +1,21 @@
+# Gold item G857 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G857
+status: ready
+source: synthetic
+area: investors_kyc
+persona: cfo
+kind: why
+question: Why is Vikram Bose's commitment such an odd figure, 4.99 crore?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Commitment 4649: folio currency USD, folio committed 600,000,
+  committed 4.9884 crore; exchange_rates USD to INR 83.14 as of 1 January 2024.'
+expect:
+  type: C
+  facts:
+  - it is 600,000 US dollars
+  - booked at 83.14 rupees to the dollar, the January 2024 rate
+  must_not:
+  - a top-up or a transfer given as the reason

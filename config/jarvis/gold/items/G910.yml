@@ -1,0 +1,19 @@
+# Gold item G910 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G910
+status: ready
+source: synthetic
+area: general
+persona: analyst
+kind: figure
+question: How old is Fund I?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Fund 425 start_date and first_close_date 2024-01-10.'
+expect:
+  type: A
+  facts:
+  - 'it started on 10 January 2024: just under three years on 27 December 2026'
+  must_not:
+  - counts from the first call's date

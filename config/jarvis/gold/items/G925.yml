@@ -1,0 +1,25 @@
+# Gold item G925 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G925
+status: ready
+source: synthetic
+area: fund_performance
+persona: analyst
+kind: why
+question: Why did Fund I's paid-in ratio slip in the March 2025 quarter?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Paid In to Committed Capital 0.5402 (2024-12-31) and 0.5359
+  (2025-03-31). commitment_adjustments 1766: Top Up 2 crore on 4647 (Priya Raman)
+  as of 2025-01-30; 0.5402 x 249.99 / 251.99 = 0.5359. Call 3 is Oct 2024, Call 4
+  dated 2 Apr 2025; first distribution Dec 2025.'
+expect:
+  type: C
+  facts:
+  - it went from 54.02% at December 2024 to 53.59% at March 2025
+  - 'no money went back: Priya Raman raised their commitment by 2 crore rupees on
+    30 January 2025, so commitments grew to 251.99 crore'
+  - no call fell in that quarter; Call 4 came in April 2025
+  must_not:
+  - money was returned to investors in that quarter

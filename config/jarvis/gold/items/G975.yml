@@ -1,0 +1,26 @@
+# Gold item G975 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G975
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: figure
+question: Once the director fee is placed, can we lock Fund I's September with the
+  12,500 bank difference still there?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: financial_statements 54: cash check status warning, diff
+  12,499.99 rupees; unmapped_count 1 (the director sitting fee). fund_ledger_user_guide
+  FAQ ''What happens when I lock statements that show a bank difference or a ledger
+  warning?''.'
+expect:
+  type: A
+  facts:
+  - 'yes: a bank difference is a warning, not a block'
+  - Lock asks for a reason, 10 to 500 characters, which is shown on the locked statement
+    and printed in its PDF and Excel
+  must_not:
+  - the difference must be cleared before locking
+  - it has been locked

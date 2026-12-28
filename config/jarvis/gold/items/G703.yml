@@ -1,0 +1,24 @@
+# Gold item G703 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G703
+status: ready
+source: synthetic
+area: deals
+persona: cfo
+kind: list
+question: What fees are recorded against the Monsoon investors?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: deal_investors.fee on deal 83: 15, 10, 6, 5
+  and 8 lakh rupees against new-share amounts of 15, 10, 6, 5 and 8 crore; nothing
+  is signed or paid on Monsoon.'
+expect:
+  type: A
+  facts:
+  - '36 lakh rupees from the four still in: Bharat 15, Silverline 10, Ganga 6 and
+    Iyer 5 lakh'
+  - each is 1% of the investor's new shares
+  - Vridhi's 8 lakh falls away because it declined
+  must_not:
+  - says the fees have been received

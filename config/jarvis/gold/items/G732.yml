@@ -1,0 +1,24 @@
+# Gold item G732 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G732
+status: ready
+source: synthetic
+area: kpis
+persona: analyst
+kind: judgement
+question: Did Sahaay raise fresh equity last year?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Sahaay Total Equity Sep 2025 128.874, Dec 2025 219.103
+  crore; PAT Dec 2025 5.229 crore; 90.23 - 5.23 = 85.0. The investments (cap table)
+  table has rows only for Kirana and CareFirst.'
+expect:
+  type: A
+  facts:
+  - 'the figures point to it: equity rose by 90.23 crore rupees in the December 2025
+    quarter, from 128.87 to 219.10 crore'
+  - profit for that quarter was only 5.23 crore, so about 85 crore came from outside
+  - 'no funding round is recorded for Sahaay: it has no cap table'
+  must_not:
+  - names the investors or the price of a round

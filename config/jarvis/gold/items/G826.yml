@@ -1,0 +1,21 @@
+# Gold item G826 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G826
+status: ready
+source: synthetic
+area: distributions
+persona: cfo
+kind: figure
+question: How much of what Fund I has distributed was profit?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: income_cents 2.5921 + 6.7125 = 9.3046 and cost_of_investment
+  7.756 + 14.5971 = 22.3531 on distributions 804 and 805.'
+expect:
+  type: A
+  facts:
+  - 9.30 of 31.66 crore rupees was income, about 29%
+  - 22.35 was return of cost
+  must_not:
+  - the whole 31.66 called profit

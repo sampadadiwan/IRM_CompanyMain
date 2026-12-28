@@ -1,0 +1,23 @@
+# Gold item G746 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G746
+status: ready
+source: synthetic
+area: portfolio
+persona: fund_manager
+kind: list
+question: What's our oldest holding, and our newest?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: portfolio_investments by investment_date: first 9 Feb 2024
+  Kirana (Fund I); latest purchase 8 Oct 2026 Kaveri Clean Energy (fund 427, 2.50
+  crore). SwiftRoute (5 Mar 2024) was fully sold on 9 Feb 2026.'
+expect:
+  type: A
+  facts:
+  - 'oldest: Kirana, first bought on 9 February 2024'
+  - 'newest: Kaveri Clean Energy, bought on 8 October 2026 by the open-ended fund
+    for 2.50 crore rupees'
+  must_not:
+  - names SwiftRoute, which was sold

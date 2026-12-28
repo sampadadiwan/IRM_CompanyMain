@@ -1,0 +1,25 @@
+# Gold item G968 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G968
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: list
+question: Which quarter was Fund I's best for profit since the books began?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: FS period lines for fund 425 (lakh): interest 12 each quarter;
+  costs 172.22, 152.22, 153.22, 162.22, 152.22, 153.22; realised 0, 0, 288.01, 745.83,
+  0, 0; unrealised 632.03, 891.25, 154.48, 682.5, 924.73, 1698.23. Profit: 471.81,
+  751.03, 301.27, 1278.11, 784.51, 1557.01. The first four sum to 2802.22, the locked
+  year''s profit.'
+expect:
+  type: A
+  facts:
+  - July to September 2026, 15.57 crore rupees, but that statement is a draft
+  - among locked quarters, January to March 2026 with 12.78 crore
+  - the weakest was October to December 2025, 3.01 crore
+  must_not:
+  - the September quarter's profit called final

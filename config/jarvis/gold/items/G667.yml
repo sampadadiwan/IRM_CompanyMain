@@ -1,0 +1,23 @@
+# Gold item G667 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G667
+status: ready
+source: synthetic
+area: loans
+persona: operations
+kind: list
+question: What late charge has Orion run up?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: loan_dues id 264: kind charge, penal_interest,
+  fee 7,671.23 rupees, charged 1 Mar to 10 May 2026, state open; 20,00,000 x 2% x
+  70/365 = 7,671.23; Orion''s terms have penal_rate_pct 2.'
+expect:
+  type: A
+  facts:
+  - 7,671 rupees of penal interest, still unpaid
+  - 2% a year on the missed 20 lakh payment, from 1 March to 10 May 2026
+  must_not:
+  - says no charge has been made
+  - gives the 0.80 crore overdue as the charge

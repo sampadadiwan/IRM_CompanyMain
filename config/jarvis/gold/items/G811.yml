@@ -1,0 +1,23 @@
+# Gold item G811 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G811
+status: ready
+source: synthetic
+area: calls
+persona: cfo
+kind: why
+question: Why was Bharat called 7.66 crore on Call 4 when 11% of 60 crore is 6.6?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Call 1708 has excluded_commitment_ids [4644], cover_shortfall
+  true and allocation_summary excluded base 3.85 crore; Bharat''s remittance 33618
+  is 7.664 at 12.773%.'
+expect:
+  type: C
+  facts:
+  - Ganga Endowment Fund was left out of Call 4
+  - its 3.85 crore rupee share was spread over the other investors, taking each to
+    about 12.77%
+  must_not:
+  - a fee or interest added to Bharat's call

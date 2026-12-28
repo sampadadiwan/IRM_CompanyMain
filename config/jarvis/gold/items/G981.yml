@@ -1,0 +1,23 @@
+# Gold item G981 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G981
+status: ready
+source: synthetic
+area: account_entries
+persona: fund_manager
+kind: figure
+question: How has Bharat's closing balance in Fund I moved over the last year?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: account_entries fund 425, commitment 4642, ''Closing Capital'':
+  46.284 (2025-09-30), 44.531, 42.493, 44.354, 48.054 (2026-09-30). Distributions
+  1 and 2 are dated 4 Dec 2025 and 1 Mar 2026.'
+expect:
+  type: A
+  facts:
+  - from 46.28 crore rupees at 30 September 2025 to 48.05 crore at 30 September 2026
+  - it dipped to 44.53 at December 2025 and 42.49 at March 2026, the two quarters
+    with distributions, then rose to 44.35 in June
+  must_not:
+  - a December 2026 balance

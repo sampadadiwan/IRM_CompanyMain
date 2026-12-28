@@ -1,0 +1,24 @@
+# Gold item G788 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G788
+status: ready
+source: synthetic
+area: compliance
+persona: fund_manager
+kind: figure
+question: How much compliance work is sitting with Kabir?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: compliance_duties: owner_id 515 on all 10; done_on set
+  on ids 40 and 42; open with due date past: ids 43 (15 Oct) and 45 (14 Nov), both
+  fund 426; register item 32 assignee 515, fix_by 10 Jan 2027.'
+expect:
+  type: A
+  facts:
+  - all ten duties on record are Kabir Shah's; two are done and eight are open
+  - 'two of the open ones are late, both Fund II''s: the regulator''s report due 15
+    October and the investor report due 14 November 2026'
+  - he is also assigned the breach on approved amounts, to fix by 10 January 2027
+  must_not:
+  - says none of Kabir's work is late

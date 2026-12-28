@@ -1,0 +1,23 @@
+# Gold item G911 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G911
+status: ready
+source: synthetic
+area: general
+persona: cfo
+kind: figure
+question: Across the firm, how much has come in from investors and how much has gone
+  back?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: capital_remittance_payments 167.8283 + 16.0 + 21.25 = 205.0783;
+  completed distribution payments 31.0657 + 1.2887 = 32.3544.'
+expect:
+  type: A
+  facts:
+  - 205.08 crore rupees received, 0.80 of it not verified
+  - '32.35 paid back: 31.07 from Fund I and 1.29 in open-ended fund redemptions'
+  must_not:
+  - one net figure only
+  - Priya Raman's unpaid 0.59 counted as paid

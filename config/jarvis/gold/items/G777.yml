@@ -1,0 +1,23 @@
+# Gold item G777 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G777
+status: ready
+source: synthetic
+area: holdings
+persona: fund_manager
+kind: trap
+question: What did we get when we sold SkillSprout?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: SkillSprout aggregate holding: quantity 840,000, sold_quantity
+  0, fmv 0, cost_of_remaining 12.8957 crore; the only sales on record are Sahaay (part)
+  and SwiftRoute.'
+expect:
+  type: A
+  facts:
+  - 'it has not been sold: Fund I still holds all 8.4 lakh shares'
+  - they are valued at nil against a cost of 12.90 crore rupees; that is a write-down,
+    not a sale
+  must_not:
+  - gives sale proceeds for SkillSprout

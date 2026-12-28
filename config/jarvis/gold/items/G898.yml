@@ -1,0 +1,22 @@
+# Gold item G898 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G898
+status: ready
+source: synthetic
+area: records
+persona: operations
+kind: judgement
+question: Is there a task for Iyer's unverified payment?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Task 626 (Finance, due 2026-12-22, completed false); remittance
+  33639 collected 0.80, verified false.'
+expect:
+  type: A
+  facts:
+  - 'yes: match the unidentified receipt to Iyer Family Office and verify it'
+  - due 22 December 2026, still open, with Kabir
+  - the 0.80 crore rupee Call 5 payment is still not verified
+  must_not:
+  - the payment has been verified

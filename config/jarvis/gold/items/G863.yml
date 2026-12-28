@@ -1,0 +1,20 @@
+# Gold item G863 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G863
+status: ready
+source: synthetic
+area: investors_kyc
+persona: cfo
+kind: figure
+question: How much has Priya Raman committed to us in total?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Entity 2108: Priya Raman''s Fund I commitment
+  7.0 (5.0 plus a 2.0 top-up) and commitment 4747 in fund 438 of 5.0.'
+expect:
+  type: A
+  facts:
+  - '12.00 crore rupees: 7.00 in Fund I and 5.00 in Credit Fund I'
+  must_not:
+  - 7.00, which leaves out the Credit Fund

@@ -1,0 +1,21 @@
+# Gold item G875 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G875
+status: ready
+source: synthetic
+area: onboarding
+persona: cfo
+kind: trap
+question: Why did Vridhi's KYC fail the AML check?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: KYC 2663: aml_status no_match, verified true; 2668 is the
+  only potential_match.'
+expect:
+  type: C
+  facts:
+  - 'it did not: Vridhi shows no match and its KYC is verified'
+  - the only possible match is on Coromandel Capital
+  must_not:
+  - a reason for a failure that did not happen

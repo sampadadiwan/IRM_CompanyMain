@@ -1,0 +1,24 @@
+# Gold item G757 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G757
+status: ready
+source: synthetic
+area: portfolio
+persona: analyst
+kind: figure
+question: Like for like, how much has portfolio revenue grown in a year?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Revenue Sep 2026: 96.63 + 28.64 + 27.02 = 152.29; Sep 2025:
+  78.52 + 28.58 + 22.66 = 129.76 (+17.4%). EBITDA 5.42 - 0.13 + 6.59 = 11.88 vs 2.57
+  + 0.72 + 5.10 = 8.40. Urban Loom has no Sep 2025 report; Meridian was not held.'
+expect:
+  type: A
+  facts:
+  - '17.4%, for the three rupee companies with approved figures in both Septembers:
+    Kirana, Tandoor and CareFirst'
+  - 152.29 crore rupees against 129.76 crore
+  - their EBITDA together rose from 8.40 to 11.88 crore
+  must_not:
+  - compares the 173.11 crore total with a total from a different set of companies

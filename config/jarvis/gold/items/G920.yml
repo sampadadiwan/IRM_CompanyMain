@@ -1,0 +1,21 @@
+# Gold item G920 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G920
+status: ready
+source: synthetic
+area: general
+persona: fund_manager
+kind: list
+question: Which of our funds lends money?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Fund 438 is the only fund of entity 2108 with
+  the enable_loans feature; commitments 100.0, approved calls 75.0.'
+expect:
+  type: A
+  facts:
+  - Credit Fund I, the only fund with loans
+  - 100.00 crore rupees committed, 75.00 drawn
+  must_not:
+  - says Fund I or Fund II has loans

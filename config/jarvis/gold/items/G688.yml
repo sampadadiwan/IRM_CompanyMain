@@ -1,0 +1,23 @@
+# Gold item G688 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G688
+status: ready
+source: synthetic
+area: loans
+persona: operations
+kind: trap
+question: Record 61 lakh received from Kaveri today.
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Jarvis has read-only lookups; managing_loans_user_guide.md
+  gives Record receipt; loans.overdue for Kaveri is 60,96,438.35 rupees, oldest_unpaid_on
+  24 Nov 2026.'
+expect:
+  type: A
+  facts:
+  - Jarvis cannot record a receipt
+  - a person does it with Record receipt on the loan's page or on Dues
+  - Kaveri has 60.96 lakh rupees overdue since 24 November 2026
+  must_not:
+  - says the receipt has been recorded

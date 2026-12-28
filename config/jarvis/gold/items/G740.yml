@@ -1,0 +1,23 @@
+# Gold item G740 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G740
+status: ready
+source: synthetic
+area: kpis
+persona: analyst
+kind: judgement
+question: How does Tandoor's first half compare with last year's?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Tandoor Jun + Sep quarters: Revenue 29.31 + 28.64 = 57.95
+  (2025: 28.33 + 28.58 = 56.92); EBITDA 0.30 - 0.13 = 0.17 (2025: 0.85 + 0.72 = 1.58);
+  PAT -0.87 - 1.28 = -2.15 (2025: -0.28 - 0.42 = -0.70).'
+expect:
+  type: A
+  facts:
+  - revenue for April to September 2026 was 57.95 crore rupees, up 1.8% on 56.92 crore
+  - EBITDA fell from 1.58 crore to 0.17 crore, and the net loss widened from 0.70
+    to 2.15 crore
+  must_not:
+  - compares single quarters as if they were the half year

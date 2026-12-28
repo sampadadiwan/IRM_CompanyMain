@@ -1,0 +1,21 @@
+# Gold item G834 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G834
+status: ready
+source: synthetic
+area: distributions
+persona: operations
+kind: judgement
+question: How long do redemptions take to be paid after the dealing day?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Distribution dates 2026-08-03 and 2026-09-01 against payment
+  dates 2026-08-17 and 2026-09-15.'
+expect:
+  type: A
+  facts:
+  - 14 days both times so far
+  - 3 August paid on 17 August, and 1 September paid on 15 September 2026
+  must_not:
+  - a promise that the next one will take 14 days

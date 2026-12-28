@@ -1,0 +1,22 @@
+# Gold item G722 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G722
+status: ready
+source: synthetic
+area: kpis
+persona: analyst
+kind: judgement
+question: Are CareFirst's clinics getting busier?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: CareFirst Patient Visits / Clinics: Sep 2026 167,060 /
+  45 = 3,712; Sep 2025 138,125 / 38 = 3,635.'
+expect:
+  type: A
+  facts:
+  - 'slightly: about 3,712 visits a clinic in the September 2026 quarter against 3,635
+    a year before, up about 2%'
+  - clinics went from 38 to 45 and visits from 1.38 lakh to 1.67 lakh
+  must_not:
+  - compares total visits only, without saying the number of clinics rose

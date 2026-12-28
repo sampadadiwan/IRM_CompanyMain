@@ -1,0 +1,23 @@
+# Gold item G782 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G782
+status: ready
+source: synthetic
+area: compliance
+persona: cfo
+kind: figure
+question: How many checks ran on each fund, and how many passed?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: compliance_results of runs 23 (Fund I) and 24 (Fund II),
+  dated 21 Dec 2026: Fund I pass x7, breach x3 (lpa_single_company, lpa_ic_note, lpa_ic_amount);
+  Fund II pass x9, could_not_check x1 (lpa_expense_cap).'
+expect:
+  type: A
+  facts:
+  - 'Fund I: ten checks in the run dated 21 December 2026, seven passed and three
+    were breaches'
+  - 'Fund II: ten checks, nine passed and one could not be checked'
+  must_not:
+  - counts the check that could not be made as a pass

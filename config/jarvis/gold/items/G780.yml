@@ -1,0 +1,24 @@
+# Gold item G780 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G780
+status: ready
+source: synthetic
+area: holdings
+persona: operations
+kind: how_to
+question: How do I record a share split, like Kirana's?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: portfolio_investments_user_guide.md, Stock Splits and Adjustments;
+  Kirana''s own split is stock_adjustments id 16, adjustment 5, ''1:5 share split''.'
+expect:
+  type: B
+  facts:
+  - on the portfolio company's page open the Stock Adjustments tab and click New Stock
+    Adjustment
+  - 'pick the instrument and enter the Adjustment Factor, a multiplier: 5 for one
+    share becoming five'
+  - there is no separate split screen
+  must_not:
+  - says to edit the number of shares by hand

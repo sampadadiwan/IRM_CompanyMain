@@ -1,0 +1,22 @@
+# Gold item G726 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G726
+status: ready
+source: synthetic
+area: kpis
+persona: analyst
+kind: list
+question: What was Kirana's revenue for the last financial year?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Kirana Revenue quarters Jun 2025 to Mar 2026: 75.29 + 78.52
+  + 92.63 + 87.58 = 334.02 crore; Jun 2024 to Mar 2025: 61.50 + 65.89 + 78.08 + 72.16
+  = 277.64 crore.'
+expect:
+  type: A
+  facts:
+  - 334.02 crore rupees for April 2025 to March 2026
+  - up 20.3% on 277.64 crore the year before
+  must_not:
+  - gives a single quarter as the year

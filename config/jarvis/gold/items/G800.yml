@@ -1,0 +1,22 @@
+# Gold item G800 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G800
+status: ready
+source: synthetic
+area: compliance
+persona: cfo
+kind: figure
+question: How much room does Fund I have on running costs?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Result 215: running costs 14,00,000, corpus 251.9884 crore,
+  0.06% vs 0.50%; 0.5% x 251.9884 = 1.2599 crore; less 0.14 = 1.12 crore.'
+expect:
+  type: A
+  facts:
+  - 'about 1.12 crore rupees: the cap is 0.5% of 251.99 crore, which is 1.26 crore,
+    and 14 lakh is entered so far'
+  - that is 0.06% against 0.5%
+  must_not:
+  - gives room for Fund II, which could not be checked

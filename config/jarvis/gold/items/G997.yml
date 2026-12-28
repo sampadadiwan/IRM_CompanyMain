@@ -1,0 +1,25 @@
+# Gold item G997 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G997
+status: ready
+source: synthetic
+area: formulas
+persona: cfo
+kind: figure
+question: If we cut the Class A rate to 1.75%, what would Fund I's quarterly fee be?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Class A commitments in fund 425: 251.9884 - 5 (sponsor,
+  Class B) = 246.9884 crore. x 1.75% / 4 = 108.06 lakh; x 2% / 4 = 123.49 lakh (the
+  stored fee). Rule seq 40 reads fund_unit_setting.management_fee.'
+expect:
+  type: A
+  facts:
+  - 'about 1.08 crore rupees a quarter before GST, against 1.23 crore now: 15.4 lakh
+    less'
+  - the rule reads the rate from the class, so the rule itself would not change
+  - worked on today's 246.99 crore of Class A commitments; it is arithmetic, not a
+    stored figure
+  must_not:
+  - the rate has been changed

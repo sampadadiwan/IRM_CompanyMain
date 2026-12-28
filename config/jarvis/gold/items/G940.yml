@@ -1,0 +1,24 @@
+# Gold item G940 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G940
+status: ready
+source: synthetic
+area: fund_performance
+persona: cfo
+kind: why
+question: Why does selling Aster at three times cost bring Fund I's IRR down?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: fund_scenario_results 63 for scenario 82: steps
+  ''Hold value to 2027-07-27'' IRR 12.76, ''Exit Aster Labs'' IRR 14.69 / TVPI 1.4839,
+  ''Distribute'' DPI 0.4351; base IRR 17.11 / TVPI 1.411.'
+expect:
+  type: C
+  facts:
+  - 'the sale does not bring it down: holding everything at today''s value to 27 July
+    2027 gives 12.76%, and the sale lifts that to 14.69%'
+  - the fall from 17.11% is ten more months passing with no growth assumed elsewhere
+  - TVPI rises from 1.41 to 1.48 times
+  must_not:
+  - the sale loses money

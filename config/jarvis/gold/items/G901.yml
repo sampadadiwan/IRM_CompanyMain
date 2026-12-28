@@ -1,0 +1,22 @@
+# Gold item G901 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G901
+status: ready
+source: synthetic
+area: records
+persona: cfo
+kind: list
+question: Which quarters have a locked close package on file?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: documents owned by FinancialStatement 48 to 53, named ''Close
+  package as locked'', five for Fund I and one for Fund II.'
+expect:
+  type: A
+  facts:
+  - six, all filed on 21 December 2026
+  - 'Fund I: the five quarters from April to June 2025 through April to June 2026'
+  - 'Fund II: April to June 2026'
+  must_not:
+  - July to September 2026, which has none

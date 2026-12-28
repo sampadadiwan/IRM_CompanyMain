@@ -1,0 +1,24 @@
+# Gold item G953 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G953
+status: ready
+source: synthetic
+area: fees
+persona: cfo
+kind: figure
+question: How much set-up fee did Fund II's investors pay?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: fund_unit_settings 499 and 500: setup_fee 0.0. account_entries
+  fund 426 fund level: only ''Legal and Professional Fees'' 5 lakh on 2026-06-20 and
+  2026-09-20. ''Fund Set-up Costs'' 60 lakh exists only in fund 425 (2024-03-21).'
+expect:
+  type: A
+  facts:
+  - 'none: the set-up fee rate is zero in both classes, and no set-up cost is booked
+    in Fund II'
+  - Fund II's only costs besides the management fee are 10 lakh rupees of legal fees
+  - the 60 lakh of set-up costs is Fund I's, from March 2024
+  must_not:
+  - 60 lakh given as Fund II's set-up fee

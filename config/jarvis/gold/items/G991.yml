@@ -1,0 +1,24 @@
+# Gold item G991 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G991
+status: ready
+source: synthetic
+area: account_entries
+persona: cfo
+kind: judgement
+question: How was last quarter's loan income shared among the credit fund's investors?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: account_entries fund 438, 2026-09-30: fund
+  row ''Interest and Fees on Loans'' 181.82 lakh; investor Income rows 72.73, 54.547,
+  36.365, 9.091, 9.091. Commitments 40 / 30 / 20 / 5 / 5 crore of 100.'
+expect:
+  type: A
+  facts:
+  - 1.82 crore rupees of interest and fees on loans for July to September 2026
+  - Bharat 72.73 lakh, Vridhi 54.55 lakh, Silverline 36.37 lakh, and 9.09 lakh each
+    to Priya Raman and the sponsor
+  - 'that follows commitments: 40, 30, 20, 5 and 5%'
+  must_not:
+  - the amount distributed in August given as the income

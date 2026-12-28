@@ -1,0 +1,22 @@
+# Gold item G959 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G959
+status: ready
+source: synthetic
+area: fees
+persona: fund_manager
+kind: judgement
+question: Is any carry building up in the credit fund?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: account_entries fund 438 ''Estimated Carry'':
+  fund-level sum 0.0 across 7 quarters; investor rows 0.0 at 2026-09-30. fund_unit_settings
+  523 carry 15.0. fund_ratios 438 XIRR 3.64 at 2026-09-30.'
+expect:
+  type: A
+  facts:
+  - 'none: the estimate is zero in every quarter up to 30 September 2026'
+  - the carry rate is 15% for Class A; investors are earning 3.64% a year
+  must_not:
+  - 15% of the loan income is carry

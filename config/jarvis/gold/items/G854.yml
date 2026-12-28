@@ -1,0 +1,21 @@
+# Gold item G854 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G854
+status: ready
+source: synthetic
+area: investors_kyc
+persona: fund_manager
+kind: figure
+question: How many investors hold more than 10% of Fund I?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Commitments 4642 (60), 4643 (50), 4644 (35), 4652 (35);
+  the next is Iyer at 7.9%.'
+expect:
+  type: A
+  facts:
+  - 'four: Bharat Pension Trust 23.8%, Vridhi 19.8%, Ganga and Silverline 13.9% each'
+  - together 180 of 251.99 crore rupees, about 71%
+  must_not:
+  - includes Iyer, who is below 10%

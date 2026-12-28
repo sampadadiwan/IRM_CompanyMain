@@ -1,0 +1,24 @@
+# Gold item G923 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G923
+status: ready
+source: synthetic
+area: fund_performance
+persona: analyst
+kind: why
+question: Why was Fund I's IRR 95% in its first quarter?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: fund_ratios 425 at 2024-03-31: XIRR 94.64, TVPI 1.128.
+  Call 1 (24%) dated 15 Jan 2024, money in from 25 Jan; 1.128 over 66 days annualises
+  to about 94.6%. XIRR 17.41 at 2024-06-30.'
+expect:
+  type: C
+  facts:
+  - at 31 March 2024 the fund was up only to 1.13 times
+  - the money for Call 1 had been in for about two months, so a 13% gain was turned
+    into a yearly rate
+  - by June 2024 it was 17.41%
+  must_not:
+  - the fund nearly doubled its money

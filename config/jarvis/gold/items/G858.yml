@@ -1,0 +1,20 @@
+# Gold item G858 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G858
+status: ready
+source: synthetic
+area: investors_kyc
+persona: fund_manager
+kind: trap
+question: How much has Bharat put into the open-ended fund?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Investor 6205 has commitments 4642 (fund 425) and 4654
+  (fund 426) and none in fund 427.'
+expect:
+  type: A
+  facts:
+  - 'nothing: Bharat Pension Trust is in Fund I and Fund II only'
+  must_not:
+  - a Fund I or Fund II figure given as the open-ended fund's

@@ -1,0 +1,24 @@
+# Gold item G796 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G796
+status: ready
+source: synthetic
+area: compliance
+persona: operations
+kind: judgement
+question: How soon after a quarter ends do our reports have to go out?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Pack definitions: sebi_quarterly_report due 15 days after
+  period end, evidence true; lpa_quarterly_lp_report due 45 days after period end,
+  evidence false; duties 46, 48, 49, 51 for FY27-Q3 due 15 Jan and 14 Feb 2027.'
+expect:
+  type: A
+  facts:
+  - 'the regulator''s quarterly report: within 15 days, with proof of filing'
+  - 'the quarterly report to investors: within 45 days under our fund agreement, and
+    no proof file is required'
+  - for the December 2026 quarter that is 15 January and 14 February 2027
+  must_not:
+  - swaps the two deadlines

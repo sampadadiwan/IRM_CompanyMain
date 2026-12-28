@@ -1,0 +1,25 @@
+# Gold item G927 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G927
+status: ready
+source: synthetic
+area: fund_performance
+persona: cfo
+kind: why
+question: Why is the sponsor up in Fund II when every other investor is down?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: fund_ratios 426, owner CapitalCommitment at 2026-09-30:
+  Banyan Ridge Sponsor LLP (Class B) TVPI 1.0848 / XIRR 21.43; the three Class A folios
+  TVPI 0.9373 / XIRR -14.31. fund_unit_settings 499 Class A 2% fee, 20% carry; 500
+  Class B 0 and 0.'
+expect:
+  type: C
+  facts:
+  - the sponsor is at 1.08 times and 21.43%; Bharat, Vridhi and Silverline are at
+    0.94 times and minus 14.31%, at 30 September 2026
+  - the sponsor holds Class B, which pays no management fee and no carry; Class A
+    pays 2%
+  must_not:
+  - the sponsor holds different investments from the others

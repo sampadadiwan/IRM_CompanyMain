@@ -1,0 +1,22 @@
+# Gold item G713 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G713
+status: ready
+source: synthetic
+area: deals
+persona: fund_manager
+kind: judgement
+question: Did anyone from the Meridian deal ask to see our next one?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Note 1231 on DealInvestor 425 (Iyer, Meridian),
+  4 Jun 2026: ''Money received. Asked to see the next deal early.''; Iyer on deal
+  83 has 6 of 8 steps complete.'
+expect:
+  type: A
+  facts:
+  - Iyer Family Office, in the note of 4 June 2026 when its money arrived
+  - it is now in Monsoon, at Transaction Documents, the furthest along
+  must_not:
+  - says nobody asked

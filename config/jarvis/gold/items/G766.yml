@@ -1,0 +1,22 @@
+# Gold item G766 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G766
+status: ready
+source: synthetic
+area: holdings
+persona: cfo
+kind: judgement
+question: When did Tandoor first go below what we paid?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Tandoor valuations: cost 205.54 (25 Oct 2024), 209.67 (31
+  Mar 2025), 170.79 (30 Sep 2025), 187.89 (31 Mar 2026), 179.02 (30 Sep 2026).'
+expect:
+  type: A
+  facts:
+  - 'at the 30 September 2025 valuation: 170.79 rupees a share against our cost of
+    205.54'
+  - it had been above cost, at 209.67, in March 2025, and it is 179.02 now
+  must_not:
+  - says Tandoor has always been below cost

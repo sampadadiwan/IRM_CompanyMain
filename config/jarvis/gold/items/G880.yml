@@ -1,0 +1,23 @@
+# Gold item G880 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G880
+status: ready
+source: synthetic
+area: onboarding
+persona: cfo
+kind: figure
+question: How much of the Credit Fund's money came from an investor without a verified
+  KYC?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Commitment 4746: committed 20.0, collected
+  15.0, distributed 3.2395; KYC 2750 verified false; the other four investors'' KYCs
+  are verified.'
+expect:
+  type: A
+  facts:
+  - 15.00 of the 75.00 crore rupees paid in, from Silverline
+  - it has 20.00 committed and has had 3.24 back
+  must_not:
+  - 'Coromandel or Nilgiri named: they are not in the Credit Fund'

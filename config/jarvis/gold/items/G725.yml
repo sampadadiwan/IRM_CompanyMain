@@ -1,0 +1,26 @@
+# Gold item G725 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G725
+status: ready
+source: synthetic
+area: kpis
+persona: analyst
+kind: judgement
+question: Is Sahaay hitting its budget?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Sahaay Revenue (reported as Interest Income) actual vs
+  Budget: Dec 2025 27.48 vs 30.22, Mar 2026 28.75 vs 31.62, Jun 2026 30.92 vs 34.02,
+  Sep 2026 32.24 vs 35.47 crore, each -9.1%; Sep 2026 actual report status submitted.'
+expect:
+  type: A
+  facts:
+  - 'no: income has been about 9% under budget in every quarter that has one, since
+    December 2025'
+  - 'June 2026, the last approved quarter: 30.92 crore rupees against a budget of
+    34.02 crore'
+  - September's 32.24 against 35.47 crore is the same gap, but those figures are not
+    approved
+  must_not:
+  - presents the September figures as approved

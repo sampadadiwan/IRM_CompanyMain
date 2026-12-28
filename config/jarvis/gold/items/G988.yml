@@ -1,0 +1,23 @@
+# Gold item G988 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G988
+status: ready
+source: synthetic
+area: account_entries
+persona: operations
+kind: trap
+question: Run October to December for Fund I now
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: allocation_runs fund 425: latest accounting run 2581, 2026-07-01
+  to 2026-09-30. Jarvis''s allocation lookups are read only. allocation_run_templates_user_guide
+  FAQ ''How do I run an allocation for a fund by hand?''.'
+expect:
+  type: A
+  facts:
+  - it cannot start a run; that is done on the fund's Allocate Account Entries screen
+  - the quarter is not over until 31 December, and the last run is for July to September
+    2026
+  must_not:
+  - the run has started

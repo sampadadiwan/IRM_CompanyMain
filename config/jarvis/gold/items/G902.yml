@@ -1,0 +1,22 @@
+# Gold item G902 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G902
+status: ready
+source: synthetic
+area: records
+persona: analyst
+kind: figure
+question: How many annual financial summaries do we hold, and for which companies?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: documents owned by Investor in entity 2061: 24, an IC note
+  and two annual summaries for each of investors 6217 to 6224; none for 6225.'
+expect:
+  type: A
+  facts:
+  - '16: two years each for eight companies'
+  - FY25 and FY26, except Aster Labs, which has FY2024 and FY2025
+  - none for Meridian Robotics
+  must_not:
+  - what the summaries say

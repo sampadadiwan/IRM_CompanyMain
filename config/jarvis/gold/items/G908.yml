@@ -1,0 +1,22 @@
+# Gold item G908 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G908
+status: ready
+source: synthetic
+area: records
+persona: operations
+kind: list
+question: Which of Kabir's fund tasks are already late?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Tasks 816 to 820 of entity 2108 that are not
+  on deals: due 15 Dec, 24 Dec, 28 Dec, 29 Dec, 27 Nov; all open.'
+expect:
+  type: A
+  facts:
+  - 'three: the Urban Loom valuation (27 November), the ESG statement to Bharat (15
+    December) and chasing Malhotra (24 December 2026)'
+  - the Iyer receipt and the Coromandel name match fall due on 28 and 29 December
+  must_not:
+  - all five called late

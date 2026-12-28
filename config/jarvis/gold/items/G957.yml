@@ -1,0 +1,26 @@
+# Gold item G957 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G957
+status: ready
+source: synthetic
+area: fees
+persona: fund_manager
+kind: figure
+question: Has Class I earned us a performance fee yet?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: evergreen_class_terms 57: class I, class_hwm, 10%, hurdle
+  6% hard, annual. fund_navs 427 class I: perf_fee_accrued 12,405 rupees at 2026-07-31
+  and 0 from 2026-08-31; crystallised 0; NAV per unit 1,023.14 at 2026-11-30 against
+  a hurdle-raised mark of 1,000 x (1 + 6% x 153/365) = 1,025.15.'
+expect:
+  type: A
+  facts:
+  - 'no: nothing is set aside at 30 November 2026 and nothing has been booked'
+  - the fee is 10% of the gain over a 6% a year hurdle, booked once a year; Class
+    I is up 2.31% in five months, just under the hurdle
+  - about 12,400 rupees was set aside at 31 July and released by August
+  must_not:
+  - 10% of the whole 2.31% gain is owed
+  - Class A has a performance fee

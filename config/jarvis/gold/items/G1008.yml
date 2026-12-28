@@ -1,0 +1,24 @@
+# Gold item G1008 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G1008
+status: ready
+source: synthetic
+area: formulas
+persona: cfo
+kind: judgement
+question: Are the credit fund's quarters locked?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: allocation_runs entity 2108, quarterly runs:
+  fund 438 locked 0 of 7; fund 437 locked 5 of 11 (2675, 2678, 2681, 2684, 2687);
+  fund 439 locked 1 of 2 (2688). allocation_run_templates_user_guide: a locked period
+  must be unlocked before a rerun.'
+expect:
+  type: A
+  facts:
+  - none of its seven runs is locked
+  - Fund I's five runs from April 2025 to June 2026 are locked, and Fund II's first
+  - so running a credit fund quarter again would replace its figures
+  must_not:
+  - all quarters are locked

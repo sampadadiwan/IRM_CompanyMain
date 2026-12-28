@@ -1,0 +1,23 @@
+# Gold item G670 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G670
+status: ready
+source: synthetic
+area: loans
+persona: cfo
+kind: judgement
+question: And what will it owe when the loan matures?
+follows: G669
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Mira''s last open due, 15 Aug 2028: principal
+  8,75,04,551.81 rupees with the remaining PIK added; taken to mean Mira from the
+  question before.'
+expect:
+  type: A
+  facts:
+  - 8.75 crore rupees of principal, on 15 August 2028
+  - that assumes the 3% keeps being added each quarter
+  must_not:
+  - gives 8.00 crore

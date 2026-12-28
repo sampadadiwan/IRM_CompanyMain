@@ -1,0 +1,21 @@
+# Gold item G842 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G842
+status: ready
+source: synthetic
+area: distributions
+persona: fund_manager
+kind: list
+question: What has Bharat had back from the Credit Fund against what it put in?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Commitment 4744: collected 30.0, distribution
+  6.479 (payments 1.2974 + 3.1075 + 2.0742), committed 40, called 30.'
+expect:
+  type: A
+  facts:
+  - 6.48 crore rupees back on 30.00 paid in
+  - 10.00 of its 40.00 commitment is still undrawn
+  must_not:
+  - its Fund I figures mixed in

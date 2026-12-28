@@ -1,0 +1,22 @@
+# Gold item G930 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G930
+status: ready
+source: synthetic
+area: fund_performance
+persona: cfo
+kind: list
+question: What did the SwiftRoute sale do to what Fund I has given back?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: fund_ratios 425 DPI 0.0645 (2025-12-31) and 0.1938 (2026-03-31).
+  capital_distributions 805 ''Distribution 2 - SwiftRoute sale'', gross 21.31 crore,
+  dated 2026-03-01; Distribution 1 (Sahaay, 10.35 crore, 4 Dec 2025) gave the 0.06.'
+expect:
+  type: A
+  facts:
+  - DPI went from 0.06 times at 31 December 2025 to 0.19 at 31 March 2026
+  - that was Distribution 2, 21.31 crore rupees, on 1 March 2026
+  must_not:
+  - DPI is above 1

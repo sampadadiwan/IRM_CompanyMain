@@ -1,0 +1,24 @@
+# Gold item G737 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G737
+status: ready
+source: synthetic
+area: kpis
+persona: analyst
+kind: judgement
+question: How was SwiftRoute trading when we sold it?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: SwiftRoute KPIs Dec 2025: Revenue 62,89,54,103 (Dec 2024
+  49,89,17,311), EBITDA 7,54,45,018, PAT 4,24,32,296; highest revenue of its 9 quarters;
+  sale PI dated 9 Feb 2026.'
+expect:
+  type: A
+  facts:
+  - 'its last quarter on record, December 2025, was its best: revenue of 62.90 crore
+    rupees, up 26% on a year before'
+  - EBITDA was 7.54 crore, a 12% margin, and net profit 4.24 crore
+  - we sold on 9 February 2026, and no figures came after that
+  must_not:
+  - says it was sold because it was doing badly

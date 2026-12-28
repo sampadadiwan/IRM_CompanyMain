@@ -1,0 +1,26 @@
+# Gold item G982 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G982
+status: ready
+source: synthetic
+area: account_entries
+persona: operations
+kind: figure
+question: What has Bharat been charged in Fund II so far, and where does its balance
+  stand?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: account_entries fund 426, commitment 4654: Management Fee
+  40.0 and GST 7.2 lakh at 2026-06-30 and 2026-09-30; ''Management Fee and GST to
+  Date'' 94.4; Legal and Professional Fees 2.0 on 2026-06-20 and 2026-09-20; Closing
+  Capital 599.872 lakh. Commitment collected 6.4 crore.'
+expect:
+  type: A
+  facts:
+  - '94.4 lakh rupees of management fee with GST over two quarters: 40 lakh plus 7.2
+    lakh each'
+  - and 2 lakh of legal fees in each quarter
+  - closing balance 6.00 crore at 30 September 2026, against 6.4 crore paid in
+  must_not:
+  - Bharat's Fund I figures

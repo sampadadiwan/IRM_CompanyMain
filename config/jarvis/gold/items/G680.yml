@@ -1,0 +1,23 @@
+# Gold item G680 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G680
+status: ready
+source: synthetic
+area: loans
+persona: cfo
+kind: figure
+question: How much cash have the loans brought in this calendar year?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Sum of loan_receipts.cash for 2026: rupee loans
+  11.8939 crore (Vela 2.40 on 30 Jan and 0.10 on 20 May included); Straits four payments
+  of 16,500 dollars.'
+expect:
+  type: A
+  facts:
+  - 11.89 crore rupees and 66,000 US dollars in 2026, up to 27 December
+  - 2.50 crore of it is Vela's settlement and later recovery, not regular payments
+  must_not:
+  - adds the dollars to the rupees
+  - gives income earned instead of cash received without saying so

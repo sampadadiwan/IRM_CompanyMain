@@ -1,0 +1,23 @@
+# Gold item G892 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G892
+status: ready
+source: synthetic
+area: records
+persona: operations
+kind: list
+question: Which compliance tasks are still open?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: tasks of entity 2061 with category Compliance: 624 and
+  627 open, 629 completed.'
+expect:
+  type: A
+  facts:
+  - two, both overdue
+  - the annual ESG statement to Bharat, due 9 December, and the AML name match for
+    Coromandel, due 23 December 2026
+  - the quarterly regulatory report is done
+  must_not:
+  - compliance deadlines that are not tasks listed as tasks

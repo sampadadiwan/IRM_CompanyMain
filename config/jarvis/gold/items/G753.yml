@@ -1,0 +1,21 @@
+# Gold item G753 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G753
+status: ready
+source: synthetic
+area: portfolio
+persona: analyst
+kind: figure
+question: How much of portfolio revenue is Kirana?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Sep 2026 approved revenue: Kirana 96.63, Tandoor 28.64,
+  CareFirst 27.02, Urban Loom 20.82 = 173.11 crore (Meridian has none); 96.63 / 173.11
+  = 55.8%.'
+expect:
+  type: A
+  facts:
+  - '55.8%: 96.63 of 173.11 crore rupees for September 2026'
+  must_not:
+  - counts Sahaay's unapproved figures without saying so

@@ -1,0 +1,20 @@
+# Gold item G862 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G862
+status: ready
+source: synthetic
+area: investors_kyc
+persona: fund_manager
+kind: list
+question: Who is in the Credit Fund but not in Fund II?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Fund 438 investors: Bharat, Vridhi, Silverline,
+  Priya Raman, the sponsor; fund 439: Bharat, Vridhi, Silverline, the sponsor.'
+expect:
+  type: A
+  facts:
+  - only Priya Raman, with 5.00 crore rupees
+  must_not:
+  - names an investor who is in both funds

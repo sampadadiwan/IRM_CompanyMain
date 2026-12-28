@@ -1,0 +1,23 @@
+# Gold item G672 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G672
+status: ready
+source: synthetic
+area: loans
+persona: fund_manager
+kind: judgement
+question: How has Tapti's debt to earnings moved over the last year?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: loan_covenant_tests for covenant 3 (current
+  rows): 30 Sep 2025 3.1 pass, 31 Dec 3.4 pass, 31 Mar 2026 3.8 warning (warning level
+  3.6), 30 Jun 4.4 breach, 30 Sep 4.1 breach.'
+expect:
+  type: A
+  facts:
+  - 3.1, 3.4, 3.8, 4.4 and 4.1 times, from September 2025 to September 2026, against
+    a limit of 4.0
+  - an early warning in March 2026, then a breach in June and again in September
+  must_not:
+  - says it has fallen back within the limit

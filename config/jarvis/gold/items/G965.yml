@@ -1,0 +1,24 @@
+# Gold item G965 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G965
+status: ready
+source: synthetic
+area: ledger
+persona: operations
+kind: judgement
+question: Is anything in Fund II's books waiting for approval?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: fund_ledger_journals fund 426: J250 opening (2026-03-31),
+  J256 and J257 payments, all status approved, approved_by 514. financial_statements
+  55: draft, unmapped 0, all six checks passed.'
+expect:
+  type: A
+  facts:
+  - 'no: Fund II has three journals, the opening balance and two payments of July
+    2026, all approved by Arjun Rao'
+  - its September statements are a draft with every check passed, so they only need
+    locking
+  must_not:
+  - the valuer's fee or the courier payment, which are Fund I's

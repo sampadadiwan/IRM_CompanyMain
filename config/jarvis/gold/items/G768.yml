@@ -1,0 +1,22 @@
+# Gold item G768 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G768
+status: ready
+source: synthetic
+area: holdings
+persona: cfo
+kind: judgement
+question: Was everything in Fund I revalued at the end of September?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Latest valuation per Fund I instrument: Kirana, Sahaay,
+  SkillSprout, Tandoor, CareFirst 30 Sep 2026; Aster 30 Jun 2026 (it is valued each
+  June and December); Urban Loom 30 Sep 2025.'
+expect:
+  type: A
+  facts:
+  - 'no: five of the seven were, Kirana, Sahaay, SkillSprout, Tandoor and CareFirst'
+  - Aster was last valued on 30 June 2026 and Urban Loom on 30 September 2025
+  must_not:
+  - says all holdings carry a September 2026 value

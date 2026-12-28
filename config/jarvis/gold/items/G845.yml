@@ -1,0 +1,21 @@
+# Gold item G845 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G845
+status: ready
+source: synthetic
+area: investors_kyc
+persona: fund_manager
+kind: figure
+question: How much of our money comes from individuals rather than institutions?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Commitments 4647 (7.0), 4649 (4.9884), 4662 (1.5) against
+  473.4884 in all.'
+expect:
+  type: A
+  facts:
+  - 13.49 of 473.49 crore rupees committed, about 3%
+  - Priya Raman 7.00, Vikram Bose 4.99 and Anita Desai 1.50
+  must_not:
+  - counts family offices as individuals

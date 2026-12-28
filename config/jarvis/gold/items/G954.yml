@@ -1,0 +1,25 @@
+# Gold item G954 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G954
+status: ready
+source: synthetic
+area: fees
+persona: cfo
+kind: figure
+question: Split the open-ended fund's management fee by class
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: account_entries fund 427, ''Management Fee on NAV'', investor
+  rows joined to the commitment''s unit_type: A 0.5945 + 0.759 + 0.7368 + 0.7388 +
+  0.8088 = 3.6379 lakh; I 1.0616 + 1.0682 + 1.3461 + 1.4533 + 1.5083 = 6.4375 lakh.
+  fund_navs class_share I 0.749 at 2026-11-30.'
+expect:
+  type: A
+  facts:
+  - Class I 6.44 lakh rupees and Class A 3.64 lakh, of 10.08 lakh, for July to November
+    2026
+  - Class I pays 1.25% and Class A 2%, but Class I holds about three quarters of the
+    fund
+  must_not:
+  - December counted, which has no NAV yet

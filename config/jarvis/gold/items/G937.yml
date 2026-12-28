@@ -1,0 +1,25 @@
+# Gold item G937 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G937
+status: ready
+source: synthetic
+area: fund_performance
+persona: fund_manager
+kind: figure
+question: How far do Fund I's numbers fall in the stress case?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: fund_scenario_results 64 for scenario 83: base
+  TVPI 1.411 / IRR 17.11; steps: hold 14.23%, write-off Urban Loom TVPI 1.3547 / IRR
+  12.5, revalue Tandoor -25% TVPI 1.3253 / IRR 11.58; horizon 2027-03-27. fund_scenario_assumptions
+  193, 194.'
+expect:
+  type: A
+  facts:
+  - TVPI from 1.41 to 1.33 times and the IRR from 17.11% to 11.58%, by 27 March 2027
+  - writing off Urban Loom takes TVPI to 1.35; marking Tandoor down 25% takes it to
+    1.33
+  - it is a draft scenario, not a forecast
+  must_not:
+  - said as something that has happened

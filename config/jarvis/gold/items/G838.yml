@@ -1,0 +1,21 @@
+# Gold item G838 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G838
+status: ready
+source: synthetic
+area: distributions
+persona: cfo
+kind: list
+question: What is Distribution 3 made of?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Distribution 806 ''Escrow release'': income 1.00, cost_of_investment
+  0, approved false, zero payments.'
+expect:
+  type: A
+  facts:
+  - '1.00 crore rupees, all of it income: the escrow release'
+  - no return of cost; it is not approved and has no payments
+  must_not:
+  - a split by investor given as final

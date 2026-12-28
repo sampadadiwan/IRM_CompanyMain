@@ -1,0 +1,21 @@
+# Gold item G692 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G692
+status: ready
+source: synthetic
+area: loans
+persona: operations
+kind: judgement
+question: Did the daily loan run go through today?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: loan_daily_runs id 1: run_on 27 Dec 2026, finished_at
+  08:35 IST, summary_sent_at set, failed_loan_ids empty.'
+expect:
+  type: A
+  facts:
+  - 'yes: the run for 27 December 2026 finished at 08:35'
+  - every loan was processed without an error, and the summary was sent
+  must_not:
+  - says the run failed

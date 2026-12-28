@@ -1,0 +1,23 @@
+# Gold item G978 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G978
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: figure
+question: What's the credit fund's bank balance by the books?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: fund_ledger_settings for entity 2108: funds
+  437 (go live 2025-04-01) and 439 (2026-04-01) only; none for 438 or 440. fund_ledger_journals
+  and financial_statements have no rows for fund 438.'
+expect:
+  type: A
+  facts:
+  - the credit fund has no ledger switched on, so there is no balance by the books
+  - only Fund I, from 1 April 2025, and Fund II, from 1 April 2026, keep books
+  must_not:
+  - a bank balance given for the credit fund from the ledger
+  - Fund I's bank balance given for the credit fund

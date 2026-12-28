@@ -1,0 +1,20 @@
+# Gold item G913 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G913
+status: ready
+source: synthetic
+area: general
+persona: cfo
+kind: list
+question: Which of our funds are Category II?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: funds.category for 425, 426, 427.'
+expect:
+  type: A
+  facts:
+  - Fund I and Fund II
+  - the Open-ended Fund is Category III
+  must_not:
+  - puts the open-ended fund in Category II

@@ -1,0 +1,22 @@
+# Gold item G864 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G864
+status: ready
+source: synthetic
+area: onboarding
+persona: operations
+kind: list
+question: Where is each KYC in the process?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: investor_kycs of entity 2061 by submission_status: verified
+  15, completed 1 (2668), draft_saved 1 (2672), not_sent 1 (2673).'
+expect:
+  type: A
+  facts:
+  - 15 of 18 are verified
+  - Coromandel is submitted and waiting for us; Silverline is a saved draft; Nilgiri's
+    form was never sent
+  must_not:
+  - Iyer counted as not verified because it has expired

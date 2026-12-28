@@ -1,0 +1,22 @@
+# Gold item G839 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G839
+status: ready
+source: synthetic
+area: distributions
+persona: cfo
+kind: figure
+question: How much has the Credit Fund paid out, and how often?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Distributions 823, 825, 827 of fund 438: 3.2435
+  + 7.7686 + 5.1854 = 16.1975; 15 payments, all completed.'
+expect:
+  type: A
+  facts:
+  - 16.20 crore rupees in three distributions
+  - 'six months apart: 4 August 2025, 4 February 2026 and 4 August 2026'
+  - all 15 payments are completed
+  must_not:
+  - a date for the next one, which is not recorded

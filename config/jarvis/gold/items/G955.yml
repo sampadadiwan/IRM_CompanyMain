@@ -1,0 +1,24 @@
+# Gold item G955 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G955
+status: ready
+source: synthetic
+area: fees
+persona: operations
+kind: figure
+question: Which investor has paid the most fee in the open-ended fund?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: account_entries fund 427 ''Management Fee on NAV'' by folio:
+  Sundaram 3.4867, Rao 2.0125, Kapoor 1.8585, Mehta 1.0653, Vardhan 0.9384, Desai
+  0.7141 lakh. ''Early Redemption Fee'': Rao 1.0 lakh (2026-09-01), Mehta 0.3017 lakh
+  (2026-08-03).'
+expect:
+  type: A
+  facts:
+  - Sundaram Investments, 3.49 lakh rupees of management fee from July to November
+    2026
+  - then Rao Family Office, 2.01 lakh, which also paid a 1 lakh early redemption fee
+  must_not:
+  - a Fund I investor named

@@ -1,0 +1,24 @@
+# Gold item G987 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G987
+status: ready
+source: synthetic
+area: account_entries
+persona: operations
+kind: list
+question: What's Kapoor's closing capital in the open-ended fund?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: account_entries fund 427: investor rows are only ''Management
+  Fee on NAV'' (29 rows, 5 month ends) and ''Early Redemption Fee'' (2); no ''Closing
+  Capital''. Kapoor Family Trust fee rows sum to 1.8585 lakh.'
+expect:
+  type: A
+  facts:
+  - the open-ended fund books no closing capital entries; an investor's holding there
+    is its units at the unit price
+  - its entries for Kapoor are the monthly management fee, 1.86 lakh rupees from July
+    to November 2026
+  must_not:
+  - a closing capital figure for Kapoor

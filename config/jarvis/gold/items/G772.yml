@@ -1,0 +1,23 @@
+# Gold item G772 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G772
+status: ready
+source: synthetic
+area: holdings
+persona: fund_manager
+kind: judgement
+question: How are the open-ended fund's four holdings doing?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Aggregate holdings of fund 427: Saffron 4.7635 vs 4.50,
+  Indus 4.1158 vs 4.00, Lotus 2.9432 vs 3.00, Kaveri Clean Energy 2.5790 vs 2.50;
+  total 14.4014 vs 14.00; last valuations 30 Nov 2026.'
+expect:
+  type: A
+  facts:
+  - worth 14.40 crore rupees against 14.00 crore paid, as of 30 November 2026
+  - Saffron is up 0.26 crore, Indus 0.12 and Kaveri Clean Energy 0.08
+  - Lotus is down 0.06 crore
+  must_not:
+  - says all four are up

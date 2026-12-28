@@ -1,0 +1,24 @@
+# Gold item G694 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G694
+status: ready
+source: synthetic
+area: loans
+persona: cfo
+kind: figure
+question: If Orion's write-off goes through, how much of the loan is left?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: loan_credit_decisions id 6: write_off, status
+  requested, 1.25 crore, reason ''Stock given as security was sold; this part has
+  no cover left''; Orion outstanding 5.00 crore.'
+expect:
+  type: A
+  facts:
+  - '3.75 crore rupees: 5.00 crore less the 1.25 crore asked for'
+  - 'the reason given: the stock held as security was sold, so that part has no cover
+    left'
+  - it is still waiting for an approver
+  must_not:
+  - says the write-off has been approved

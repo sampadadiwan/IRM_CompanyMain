@@ -1,0 +1,26 @@
+# Gold item G947 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G947
+status: ready
+source: synthetic
+area: fees
+persona: operations
+kind: figure
+question: Did Seshadri's management fee halve when it sold half its holding to Nilgiri?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: account_entries fund 425, name Management Fee, cumulative
+  0: commitment 4650 (Seshadri) 2.5 lakh at all 11 dates; 4653 (Nilgiri) 2.5 lakh
+  at all 11 dates, from 2024-03-31. fund_unit_transfers 67: ratio 50, 2025-10-12,
+  transfer_account_entries true.'
+expect:
+  type: A
+  facts:
+  - the books now show 2.5 lakh rupees a quarter for Seshadri in every quarter since
+    the start, and the same for Nilgiri
+  - the transfer of 12 October 2025 moved half of Seshadri's past entries to Nilgiri,
+    so no step shows in October 2025
+  - together they still carry 5 lakh a quarter, 2% on 10 crore
+  must_not:
+  - Nilgiri was an investor in Fund I in 2024

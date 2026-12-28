@@ -1,0 +1,23 @@
+# Gold item G705 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G705
+status: ready
+source: synthetic
+area: deals
+persona: investment_officer
+kind: figure
+question: What stake would Bharat's 15 crore buy in Monsoon?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: deal 83 raises 40.00 crore at 160.00 crore
+  pre-money (deal_investors.pre_money_valuation), so 200.00 post; 15/200 = 7.5%. No
+  share count or cap table exists for the Monsoon company.'
+expect:
+  type: A
+  facts:
+  - '7.5%, if the full 40.00 crore comes in: 15.00 of 200.00 crore after the money'
+  - the 2.00 crore of existing shares would add to that, and how many shares that
+    is isn't recorded
+  must_not:
+  - divides by the 160.00 crore before the new money

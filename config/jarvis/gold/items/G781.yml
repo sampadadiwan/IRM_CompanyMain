@@ -1,0 +1,22 @@
+# Gold item G781 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G781
+status: ready
+source: synthetic
+area: holdings
+persona: operations
+kind: judgement
+question: A valuation was typed with the wrong price. How do I correct it?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: valuations_user_guide.md FAQ ''How do I edit a valuation?''.'
+expect:
+  type: B
+  facts:
+  - open the valuation with Show on its row in the company's Valuations tab, and click
+    Edit
+  - if it is the latest for that instrument, the holding's value is worked out again
+    on save
+  must_not:
+  - says Jarvis can change it

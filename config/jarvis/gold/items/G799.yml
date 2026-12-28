@@ -1,0 +1,24 @@
+# Gold item G799 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G799
+status: ready
+source: synthetic
+area: compliance
+persona: operations
+kind: list
+question: Which three purchases fail the committee note check, and what's wrong with
+  each?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Result 216 working lines for Fund I: 8 of 11 OK, 3 failing,
+  with exactly these three records and reasons.'
+expect:
+  type: A
+  facts:
+  - 'SkillSprout, 15 May 2024: the note was signed on 25 May 2024, after the money
+    went'
+  - 'Kirana, 30 April 2025: no note on file'
+  - 'CareFirst, 5 July 2026: the note is not marked as signed'
+  must_not:
+  - lists Fund II's purchases, which now pass

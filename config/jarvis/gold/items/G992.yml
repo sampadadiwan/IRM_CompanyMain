@@ -1,0 +1,26 @@
+# Gold item G992 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G992
+status: ready
+source: synthetic
+area: account_entries
+persona: cfo
+kind: figure
+question: Priya and the sponsor both put 5 crore into the credit fund. Why is the
+  sponsor's balance higher?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: account_entries fund 438 ''Closing Capital''
+  2026-09-30: sponsor 321.8953 lakh, Priya 306.4078; difference 15.4875. Priya''s
+  fee 1.875 + GST 0.3375 = 2.2125 lakh a quarter x 7 quarters = 15.4875. Sponsor''s
+  fee rows are 0.'
+expect:
+  type: C
+  facts:
+  - 3.22 crore rupees for the sponsor against 3.06 crore for Priya Raman, at 30 September
+    2026
+  - the 15.5 lakh gap is seven quarters of management fee and GST, which the sponsor's
+    Class B does not pay
+  must_not:
+  - the sponsor was given more loan income

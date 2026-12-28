@@ -1,0 +1,21 @@
+# Gold item G728 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G728
+status: ready
+source: synthetic
+area: kpis
+persona: analyst
+kind: list
+question: What was Tandoor's best quarter ever?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Highest Tandoor Revenue across 12 quarters is Dec 2025,
+  32,29,39,713; Budget for the same quarter 39,39,86,450.'
+expect:
+  type: A
+  facts:
+  - 'the December 2025 quarter: revenue of 32.29 crore rupees'
+  - even that was 18% under its budget of 39.40 crore
+  must_not:
+  - names the September 2026 quarter

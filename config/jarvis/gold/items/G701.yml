@@ -1,0 +1,22 @@
+# Gold item G701 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G701
+status: ready
+source: synthetic
+area: deals
+persona: fund_manager
+kind: list
+question: Which of the Monsoon investors also came into the Meridian co-investment?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: deal_investors of deal 82 (Meridian): investor
+  6332 Bharat 2.00 crore and 6335 Iyer 1.50 crore, both Complete; the same two investors
+  are on deal 83.'
+expect:
+  type: A
+  facts:
+  - Bharat Pension Trust and Iyer Family Office
+  - they put 2.00 and 1.50 crore rupees into Meridian
+  must_not:
+  - names Silverline, Ganga or Vridhi as a Meridian co-investor

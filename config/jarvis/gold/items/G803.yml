@@ -1,0 +1,22 @@
+# Gold item G803 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G803
+status: ready
+source: synthetic
+area: compliance
+persona: operations
+kind: how_to
+question: How do I run the checks on a fund now instead of waiting for tonight?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: compliance_monitoring_user_guide.md, The screens: Fund
+  dashboard row (''A fund''s Compliance tab, or View on the home page ... Run now'')
+  and Getting started step 5.'
+expect:
+  type: B
+  facts:
+  - open the fund's Compliance tab, or View beside the fund on Compliance home, and
+    click Run now
+  must_not:
+  - says Jarvis has started a run

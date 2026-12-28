@@ -1,0 +1,23 @@
+# Gold item G763 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G763
+status: ready
+source: synthetic
+area: holdings
+persona: investment_officer
+kind: list
+question: Who sold Fund II its Kirana shares?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Kirana cap table, funding_round Secondary, 20 May 2026:
+  Neem Tree Seed Fund -600,000 and Demo Capital 1 Fund II +600,000 at 129.7399; Fund
+  II''s purchase PI is 7.7844 crore on the same day.'
+expect:
+  type: A
+  facts:
+  - 'Neem Tree Seed Fund: 6 lakh shares in a secondary sale on 20 May 2026 at 129.74
+    rupees a share'
+  - so the 7.78 crore went to Neem Tree, not into the company
+  must_not:
+  - says Kirana issued new shares to Fund II

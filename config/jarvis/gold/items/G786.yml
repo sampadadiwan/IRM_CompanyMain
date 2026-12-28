@@ -1,0 +1,23 @@
+# Gold item G786 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G786
+status: ready
+source: synthetic
+area: compliance
+persona: analyst
+kind: list
+question: What are the investable funds each limit is worked on?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: compliance_entity_setups.input_mappings est_expenses: fund
+  425 15.00 crore, fund 426 12.00 crore; results 214 and 224 working lines.'
+expect:
+  type: A
+  facts:
+  - 'Fund I: 236.99 crore rupees, its 251.99 crore size less 15.00 crore of estimated
+    expenses'
+  - 'Fund II: 188.00 crore, 200.00 crore less 12.00 crore'
+  - the expense figures are entered by us in Setup
+  must_not:
+  - uses the money called so far

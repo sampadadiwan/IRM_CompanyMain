@@ -1,0 +1,24 @@
+# Gold item G735 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G735
+status: ready
+source: synthetic
+area: kpis
+persona: operations
+kind: how_to
+question: How do I ask a portfolio company to send its KPIs?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: kpi_upload_user_guide.md FAQ ''How do I ask a portfolio
+  company to upload its own KPIs?'' and section 1, Notification & Request (link valid
+  15 days, status Link Sent).'
+expect:
+  type: B
+  facts:
+  - on the KPI Reports list click Send Portco Notification, pick the company, set
+    As Of and Period, and click Send Reminders
+  - the company gets an email with an upload link that is valid for 15 days, and the
+    report shows Link Sent
+  must_not:
+  - says Jarvis has sent the request

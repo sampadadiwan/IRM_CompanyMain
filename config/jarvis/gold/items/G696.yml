@@ -1,0 +1,23 @@
+# Gold item G696 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G696
+status: ready
+source: synthetic
+area: loans
+persona: fund_manager
+kind: judgement
+question: Has Mandovi kept up its payments since the restructure?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: loan_dues 272 and 273 paid on 20 Aug and 20
+  Nov 2026 (receipts 32 and 38); due 274 open for 20 Feb 2027; loans.overdue for Mandovi
+  is nil.'
+expect:
+  type: A
+  facts:
+  - 'yes: both payments since were made on their due dates, 31.79 lakh on 20 August
+    and 32.25 lakh on 20 November 2026'
+  - the next, 32.25 lakh, is due on 20 February 2027
+  must_not:
+  - says Mandovi is overdue

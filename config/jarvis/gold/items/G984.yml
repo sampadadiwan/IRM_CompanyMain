@@ -1,0 +1,26 @@
+# Gold item G984 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G984
+status: ready
+source: synthetic
+area: account_entries
+persona: operations
+kind: figure
+question: How many entries did Fund I's September run make, and what was typed in
+  by hand?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: account_entries fund 425, reporting dates 2026-07-01 to
+  2026-09-30, excluding entry_type Financial Statement: allocation_run_id 2581 generated=1:
+  432 investor rows and 8 fund rows. generated=0 with no run: Fund Expense x3 and
+  Fund Income on 2026-09-20, Non Deal Expense 0.75 lakh and Bank Statement Balance
+  206.86 lakh on 2026-09-30.'
+expect:
+  type: A
+  facts:
+  - 'the run made 440: 432 for investors and 8 for the fund'
+  - 'six were typed in: legal 4 lakh, custody 2 lakh, trustee 1.5 lakh, deposit interest
+    12 lakh, director sitting fees 75,000 rupees and the bank statement balance'
+  must_not:
+  - the typed entries counted as made by the run

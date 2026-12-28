@@ -1,0 +1,22 @@
+# Gold item G866 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G866
+status: ready
+source: synthetic
+area: onboarding
+persona: cfo
+kind: list
+question: Who verified Bharat's KYC?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: verified_by_id is empty on KYC 2662 and on every verified
+  KYC of entity 2061.'
+expect:
+  type: A
+  facts:
+  - 'that is not recorded: the KYC is marked verified with nobody''s name against
+    it'
+  - the same is true of all 15 verified KYCs
+  must_not:
+  - a name

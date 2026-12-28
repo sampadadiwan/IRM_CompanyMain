@@ -1,0 +1,23 @@
+# Gold item G711 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G711
+status: ready
+source: synthetic
+area: deals
+persona: investment_officer
+kind: list
+question: Where did we first meet Ganga?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Note 1237 on DealInvestor 428, 19 Nov 2026:
+  ''Met at the food logistics summit. Asked for the teaser.''; deal_investors.source
+  Conference.'
+expect:
+  type: A
+  facts:
+  - at the food logistics summit, noted on 19 November 2026, where it asked for the
+    teaser
+  - its source is recorded as Conference
+  must_not:
+  - says it isn't recorded

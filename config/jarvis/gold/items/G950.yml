@@ -1,0 +1,20 @@
+# Gold item G950 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G950
+status: ready
+source: synthetic
+area: fees
+persona: analyst
+kind: figure
+question: Has Fund I's audit fee gone up?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: account_entries fund 425 fund level, name ''Audit Fees'':
+  8.0 lakh on 2024-03-21, 2025-03-21 and 2026-03-21; total 24 lakh.'
+expect:
+  type: A
+  facts:
+  - 'no: 8 lakh rupees each year, booked in March 2024, March 2025 and March 2026'
+  must_not:
+  - an audit fee given for the year to March 2027, which is not booked

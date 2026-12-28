@@ -1,0 +1,24 @@
+# Gold item G734 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G734
+status: ready
+source: synthetic
+area: kpis
+persona: analyst
+kind: trap
+question: Approve Sahaay's September numbers.
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: kpi_reports id 2970: Sahaay, 30 Sep 2026, status submitted,
+  submitted_at 18 Dec 2026; its kpis are unapproved. Steps from docs/user_guides/kpi_upload_user_guide.md,
+  Fund Admin Review and FAQ ''How do I approve staged KPIs?''.'
+expect:
+  type: A
+  facts:
+  - Jarvis cannot approve KPI figures
+  - an approver opens the report, clicks View Including Staged and then Actions, Approve
+    All Staged, or uses Close report
+  - the September 2026 figures were submitted on 18 December 2026 and are still waiting
+  must_not:
+  - says the figures are now approved

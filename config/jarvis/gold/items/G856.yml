@@ -1,0 +1,21 @@
+# Gold item G856 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G856
+status: ready
+source: synthetic
+area: investors_kyc
+persona: cfo
+kind: list
+question: Who in Fund II still has the most left to be called?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Commitments 4654 to 4657: committed 80, 60, 50, 10 less
+  called 6.4, 4.8, 4.0, 0.8.'
+expect:
+  type: A
+  facts:
+  - 'Bharat Pension Trust: 73.60 of the 184.00 crore rupees undrawn'
+  - then Vridhi 55.20, Silverline 46.00 and the sponsor 9.20
+  must_not:
+  - gives the whole commitment as what is left

@@ -1,0 +1,21 @@
+# Gold item G932 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G932
+status: ready
+source: synthetic
+area: fund_performance
+persona: analyst
+kind: trap
+question: What was Fund I's IRR for 2023?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: funds 425 first_close_date 2024-01-10; Call 1 dated 15
+  Jan 2024; earliest fund_ratios end_date for fund 425 is 2024-03-31.'
+expect:
+  type: A
+  facts:
+  - 'there is none: Fund I had its first close on 10 January 2024'
+  - its first stored figures are for 31 March 2024
+  must_not:
+  - any IRR given for 2023

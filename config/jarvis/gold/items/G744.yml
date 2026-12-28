@@ -1,0 +1,27 @@
+# Gold item G744 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G744
+status: ready
+source: synthetic
+area: portfolio
+persona: fund_manager
+kind: list
+question: Which sectors are we biggest in?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Aggregate holdings of funds 425 to 427 grouped by the instrument''s
+  sector: Retail 94.72, Healthcare 32.64, SaaS 31.47, Hospitality 18.80, Financial
+  Services 17.35, Consumer 9.03, Deep Tech 6.00, Agri 4.76, Logistics 4.12 (Indus),
+  Fintech 2.94, Climate 2.58, Education 0 of 224.42 crore; Education cost 12.90 of
+  150.77.'
+expect:
+  type: A
+  facts:
+  - 'by value: Retail 42.2%, Healthcare 14.5% and SaaS 14.0% of 224.42 crore rupees'
+  - 'each of these is a single company: Retail is Kirana, Healthcare CareFirst and
+    SaaS Aster'
+  - Education is 8.6% of the cost still held and nil by value, because SkillSprout
+    is valued at nothing
+  must_not:
+  - counts Logistics as SwiftRoute, which was sold

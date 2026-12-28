@@ -1,0 +1,24 @@
+# Gold item G755 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G755
+status: ready
+source: synthetic
+area: portfolio
+persona: analyst
+kind: judgement
+question: Add up actual against budget for the companies that have one.
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Sep 2026 Revenue: Kirana 96.63 vs Budget 93.73; Tandoor
+  28.64 vs 34.94; sums 125.26 vs 128.66 (-3.40, -2.6%). Budget reports exist only
+  for Kirana, Sahaay and Tandoor.'
+expect:
+  type: A
+  facts:
+  - 'for September 2026, Kirana and Tandoor together: 125.26 crore rupees of revenue
+    against a budget of 128.66 crore, 2.6% below'
+  - Kirana was 2.90 crore above and Tandoor 6.30 crore below
+  - Sahaay also has a budget, but its September figures are not approved
+  must_not:
+  - adds Sahaay's unapproved figures without saying so

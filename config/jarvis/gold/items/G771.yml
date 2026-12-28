@@ -1,0 +1,22 @@
+# Gold item G771 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G771
+status: ready
+source: synthetic
+area: holdings
+persona: fund_manager
+kind: list
+question: What did we get per share when we sold part of Sahaay?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Sahaay sale PI: -800,000 shares, 10.636 crore, 14 Nov 2025
+  (132.951 a share); cost of sold 7.756 crore (96.95 a share); 10.636 / 7.756 = 1.371.'
+expect:
+  type: A
+  facts:
+  - 132.95 rupees a share for 8 lakh shares on 14 November 2025, against a cost of
+    96.95
+  - that is 1.37 times cost
+  must_not:
+  - says the whole Sahaay holding was sold

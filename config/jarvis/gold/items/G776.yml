@@ -1,0 +1,21 @@
+# Gold item G776 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G776
+status: ready
+source: synthetic
+area: holdings
+persona: investment_officer
+kind: list
+question: What does our mark imply for the whole of CareFirst?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: CareFirst cap table total 11,500,000 shares x 401.24 (30
+  Sep 2026) = 461.43 crore; Fund I''s 813,567 shares = 32.64 crore.'
+expect:
+  type: A
+  facts:
+  - 'about 461.43 crore rupees: 1.15 crore shares at 401.24 rupees'
+  - our 7.07% is the 32.64 crore we carry
+  must_not:
+  - gives 32.64 crore, our own holding, as the company's value

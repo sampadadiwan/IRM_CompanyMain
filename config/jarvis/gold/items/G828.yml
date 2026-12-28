@@ -1,0 +1,21 @@
+# Gold item G828 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G828
+status: ready
+source: synthetic
+area: distributions
+persona: cfo
+kind: figure
+question: How much of Fund I's distributions went to our own sponsor?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Payments 26380 (0.2053) and 26392 (0.4228) to Banyan Ridge
+  Sponsor LLP, percentage 1.98; carry_cents is zero on both distributions.'
+expect:
+  type: A
+  facts:
+  - '0.63 crore rupees: 0.21 from Distribution 1 and 0.42 from Distribution 2'
+  - its share as an investor with 5 crore committed, about 2%
+  must_not:
+  - the 0.63 called carry

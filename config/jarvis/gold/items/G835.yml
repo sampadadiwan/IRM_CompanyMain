@@ -1,0 +1,22 @@
+# Gold item G835 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G835
+status: ready
+source: synthetic
+area: distributions
+persona: operations
+kind: figure
+question: How many distribution payments have we made in all, and how many are still
+  open?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: capital_distribution_payments of entity 2061: 24 in fund
+  425 (23 completed) and 2 in fund 427 (both completed).'
+expect:
+  type: A
+  facts:
+  - '25 of 26 are completed: 23 in Fund I and 2 redemptions in the open-ended fund'
+  - 'one is open: Priya Raman, 0.59 crore rupees from Distribution 2'
+  must_not:
+  - Distribution 3 counted, which has no payments yet

@@ -1,0 +1,25 @@
+# Gold item G960 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G960
+status: ready
+source: synthetic
+area: fees
+persona: cfo
+kind: figure
+question: How much of the credit fund's loan income goes on fees and costs?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: account_entries fund 438 fund level: Fund Income
+  ''Interest and Fees on Loans'' 961.67 lakh; Management Fee and GST to Date 294.26
+  lakh; Fund Expense legal 28.0 + trustee 10.5 + custody 10.5 + bank charges 1.72
+  = 50.72 lakh. (294.26 + 50.72) / 961.67 = 35.9%.'
+expect:
+  type: A
+  facts:
+  - 'about 36%: 3.45 crore rupees out of 9.62 crore of interest and fees on loans,
+    up to 30 September 2026'
+  - 2.94 crore is management fee with GST; 0.51 crore is legal, trustee, custody and
+    bank charges
+  must_not:
+  - loan losses counted as fees

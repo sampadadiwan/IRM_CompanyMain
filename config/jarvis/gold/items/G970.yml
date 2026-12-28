@@ -1,0 +1,24 @@
+# Gold item G970 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G970
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: figure
+question: How much TDS does Fund I owe?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: account_entries fund 425 ''FS - TDS payable'': 0.0 at all
+  six quarter ends. No fund_ledger_journal_lines touch account 761 (TDS payable):
+  the 16 journals are an opening, payments to the manager, bills, and one valuation
+  adjustment.'
+expect:
+  type: A
+  facts:
+  - 'nothing by the books: the TDS payable account is zero at every quarter end from
+    June 2025 to September 2026'
+  - no TDS deposit has been entered either
+  must_not:
+  - a TDS figure worked out from the distributions

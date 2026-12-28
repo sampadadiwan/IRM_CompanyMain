@@ -1,0 +1,21 @@
+# Gold item G907 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G907
+status: ready
+source: synthetic
+area: records
+persona: operations
+kind: judgement
+question: Is the Coromandel AML task late?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Task 819 of entity 2108: due 2026-12-29, completed
+  false, assigned_to 575; today is 27 December.'
+expect:
+  type: A
+  facts:
+  - 'not yet: it is due on 29 December 2026'
+  - it is open and with Kabir Shah
+  must_not:
+  - yes, it is overdue

@@ -1,0 +1,22 @@
+# Gold item G934 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G934
+status: ready
+source: synthetic
+area: fund_performance
+persona: analyst
+kind: how_to
+question: How do I see the cash flows behind an IRR figure?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: docs/user_guides/fund_ratios_user_guide.md, ''Auditing
+  a Result (Cash Flow Documents)''.'
+expect:
+  type: B
+  facts:
+  - tick Return Cash Flows on the form when you generate the ratios
+  - a CSV for each ratio is saved in the fund's FundRatios folder, with every transaction's
+    date, amount and description
+  must_not:
+  - the cash flows are shown on the ratio by default

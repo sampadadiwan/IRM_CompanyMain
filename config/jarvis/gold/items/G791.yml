@@ -1,0 +1,23 @@
+# Gold item G791 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G791
+status: ready
+source: synthetic
+area: compliance
+persona: fund_manager
+kind: list
+question: Who is working on each of Fund I's breaches?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: compliance_register_items: id 32 assignee 515 status in_progress;
+  ids 29 (pending_approval) and 30 (open) have no assignee.'
+expect:
+  type: A
+  facts:
+  - 'only one has an owner: the breach on approved amounts is with Kabir Shah, in
+    progress'
+  - the Kirana limit, waiting for approval, and the committee notes, open, have nobody
+    assigned
+  must_not:
+  - says all three are assigned

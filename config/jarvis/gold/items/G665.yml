@@ -1,0 +1,23 @@
+# Gold item G665 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G665
+status: ready
+source: synthetic
+area: loans
+persona: cfo
+kind: figure
+question: What rate is Kaveri paying right now?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Kaveri''s active terms: floating, benchmark
+  Repo rate, spread 9%; benchmark_rates latest 5.5% on 24 Nov 2026 (5.5% since 24
+  Feb 2026). The open due of 24 Feb 2027 checks: 5.00 crore x 14.5% x 92/365 = 18.27
+  lakh.'
+expect:
+  type: A
+  facts:
+  - '14.5%: the repo rate of 5.5% plus a spread of 9%'
+  - the repo rate on record has been 5.5% since 24 February 2026
+  must_not:
+  - gives a fixed rate from the loan's name

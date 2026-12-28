@@ -1,0 +1,21 @@
+# Gold item G750 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G750
+status: ready
+source: synthetic
+area: portfolio
+persona: cfo
+kind: figure
+question: What have we made in total so far, on paper and in cash?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Value 224.42 less cost held 150.77 = 73.66 unrealised;
+  portfolio_attributions gains 7.4583 + 2.8801 = 10.34 realised.'
+expect:
+  type: A
+  facts:
+  - 'about 84.00 crore rupees: 73.66 crore unrealised and 10.34 crore realised'
+  - the realised part is SwiftRoute 7.46 and part of Sahaay 2.88
+  must_not:
+  - gives only the unrealised gain as the total

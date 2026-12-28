@@ -1,0 +1,27 @@
+# Gold item G792 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G792
+status: ready
+source: synthetic
+area: compliance
+persona: analyst
+kind: judgement
+question: Apart from Tandoor, did any purchase go over what the committee approved?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: document_facts amount_approved vs invested: Kirana 29.80
+  vs 27.08, SwiftRoute 16.10 vs 14.60, Sahaay 21.30 vs 19.39, SkillSprout 14.20 vs
+  12.90, Urban Loom 10.10 vs 9.22, Aster 15.80 vs 14.33, Tandoor 19.40 vs 21.58; result
+  217: 6 of 11 OK, 4 to look at (Tandoor and three CareFirst), 1 without a document.'
+expect:
+  type: A
+  facts:
+  - 'none that could be checked: the six other purchases with an approved amount on
+    file were all under it'
+  - the three CareFirst purchases are waiting for their notes to be read, and the
+    second Kirana purchase has no note
+  - 'the first Kirana purchase was the furthest under: 27.08 of 29.80 crore rupees
+    approved'
+  must_not:
+  - says all purchases were within approval

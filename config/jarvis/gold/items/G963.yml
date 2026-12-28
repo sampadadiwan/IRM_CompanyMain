@@ -1,0 +1,26 @@
+# Gold item G963 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G963
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: figure
+question: Give me Fund II's balance sheet at 30 September
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: account_entries fund 426, entry_type Financial Statement,
+  2026-09-30 (lakh): Investments - cost 1378.44, Fair value adjustment 145.68, Bank
+  104.46, Management fee payable 112.1, Accrued expenses 5.0, Unit capital contributed
+  1600.0. 1628.58 - 117.1 = 1511.48. financial_statements 55 status draft.'
+expect:
+  type: A
+  facts:
+  - 'owns 16.29 crore rupees: companies 15.24 crore, of which 1.46 is above cost,
+    and bank 1.04 crore'
+  - 'owes 1.17 crore: 1.12 to the manager and 5 lakh of bills'
+  - leaves 15.11 crore for the investors; it is a draft
+  must_not:
+  - Fund I's 197.57 crore given for Fund II
+  - said as final or locked

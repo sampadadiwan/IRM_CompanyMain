@@ -1,0 +1,22 @@
+# Gold item G815 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G815
+status: ready
+source: synthetic
+area: calls
+persona: operations
+kind: how_to
+question: How do I leave one investor out of a call?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: docs/user_guides/capital_calls_user_guide.md, Excluding
+  Investors From a Call (lines 204 and 267 to 269).'
+expect:
+  type: B
+  facts:
+  - on New Call, step 3, Call Basis and Amounts, pick them in Excluded investors
+  - it is set when the call is created and cannot be changed afterwards
+  - they get no remittance and no notice for that call
+  must_not:
+  - editing an approved call to remove them

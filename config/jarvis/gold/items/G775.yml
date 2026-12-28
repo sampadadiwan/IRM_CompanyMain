@@ -1,0 +1,23 @@
+# Gold item G775 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G775
+status: ready
+source: synthetic
+area: holdings
+persona: fund_manager
+kind: list
+question: Which companies have we put the most money into?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Bought amounts per company: Kirana 27.08 + 7.37 + 7.78
+  = 42.24; Tandoor 21.58; Sahaay 19.39 (cost of remaining 11.634); CareFirst 18.86;
+  SwiftRoute 14.60 (sold); Aster 14.33.'
+expect:
+  type: A
+  facts:
+  - Kirana, 42.24 crore rupees across Fund I and Fund II
+  - then Tandoor 21.58 crore and Sahaay 19.39 crore, of which 11.63 crore is still
+    held after the part sale
+  must_not:
+  - ranks by today's value without saying so

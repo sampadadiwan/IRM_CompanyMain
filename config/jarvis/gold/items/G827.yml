@@ -1,0 +1,22 @@
+# Gold item G827 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G827
+status: ready
+source: synthetic
+area: distributions
+persona: fund_manager
+kind: list
+question: Which exit has given our investors the most back?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Distribution 805 ''SwiftRoute sale'' 21.3096 against 804
+  ''Sahaay partial exit'' 10.3481; no other fund of the firm has an exit distribution.'
+expect:
+  type: A
+  facts:
+  - 'the SwiftRoute sale: 21.31 crore rupees, Distribution 2 of Fund I, on 1 March
+    2026'
+  - against 10.35 from the Sahaay partial exit
+  must_not:
+  - counts Distribution 3, which is not approved

@@ -1,0 +1,21 @@
+# Gold item G773 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G773
+status: ready
+source: synthetic
+area: holdings
+persona: cfo
+kind: judgement
+question: Is Fund II up or down on its investments?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Fund 426 aggregates: Kirana 9.2412 vs 7.7844 (gain 1.4568),
+  Meridian 6.00 vs 6.00.'
+expect:
+  type: A
+  facts:
+  - 'up 1.46 crore rupees: 15.24 crore against a cost of 13.78 crore'
+  - all of the gain is Kirana; Meridian is still at its cost of 6.00 crore
+  must_not:
+  - says Meridian has gained in value

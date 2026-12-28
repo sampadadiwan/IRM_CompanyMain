@@ -1,0 +1,23 @@
+# Gold item G745 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G745
+status: ready
+source: synthetic
+area: portfolio
+persona: cfo
+kind: figure
+question: How much of the portfolio is in foreign currency?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: investment_instruments: Aster currency USD, all others
+  INR; Aster fmv 31.4725 crore of 224.4243; instrument_currency_fmv 3,574,800 dollars,
+  fmv_exchange_rate 88.04.'
+expect:
+  type: A
+  facts:
+  - 'only Aster Labs, in US dollars: 31.47 crore rupees, 14.0% of the portfolio''s
+    value'
+  - that is 3.57 million dollars at 88.04 rupees
+  must_not:
+  - says there is no foreign currency holding

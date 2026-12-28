@@ -1,0 +1,21 @@
+# Gold item G903 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G903
+status: ready
+source: synthetic
+area: records
+persona: fund_manager
+kind: trap
+question: Read me last week's note on Vridhi.
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: notes of entity 2061: three rows, owners investors 6205,
+  6209 and 6207.'
+expect:
+  type: A
+  facts:
+  - there is no note on Vridhi
+  - the only investor notes are on Bharat, Malhotra and Ganga
+  must_not:
+  - another investor's note given as Vridhi's

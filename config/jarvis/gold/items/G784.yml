@@ -1,0 +1,24 @@
+# Gold item G784 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G784
+status: ready
+source: synthetic
+area: compliance
+persona: investment_officer
+kind: figure
+question: And how far is Fund I from the regulator's limit on Kirana?
+follows: G783
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: sebi_concentration_cat12 limit 25% of 236.9884 = 59.2471
+  crore; less 34.4536 = 24.79 crore; lpa_single_company 13% is a breach at 14.54%.'
+expect:
+  type: A
+  facts:
+  - 'about 24.79 crore rupees of room: the regulator allows 25%, which is 59.25 crore,
+    and Kirana is at 34.45 crore'
+  - the fund's own 13% limit is already broken, so that room cannot be used without
+    an approval
+  must_not:
+  - says Fund I can invest 24.79 crore more in Kirana without mentioning its own limit
