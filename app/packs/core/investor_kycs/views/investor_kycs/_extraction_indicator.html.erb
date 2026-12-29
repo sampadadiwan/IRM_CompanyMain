@@ -26,7 +26,7 @@
                    elsif result["status"] == "fresh"
                      "bg-success"
                    else
-                     "bg-info text-dark"
+                     result["value_source"] == "form" ? "bg-secondary" : "bg-info text-dark"
                    end
     badge_label  = if has_invalid
                      "Invalid Doc"
@@ -40,6 +40,8 @@
                      "Verified"
                    elsif result["status"] == "fresh"
                      "Fresh Doc"
+                   elsif result["value_source"] == "form"
+                     "Pre-filled"
                    else
                      "Extracted"
                    end
