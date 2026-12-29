@@ -13,6 +13,13 @@
     has_mismatch = result["status"] == "mismatch"
     has_stale    = result["freshness_status"] == "stale"
     has_partial  = result["status"] == "partial_match"
+    has_warning  = has_invalid || has_mismatch || has_partial || has_stale ||
+                   result["status"] == "verified" || result["status"] == "fresh"
+
+    # No badge for pre-filled fields unless they have a warning/verification status
+    if result["value_source"] != "document" && !has_warning
+  %><!-- no badge for non-extracted field --><% else %>
+  <%
     badge_class  = if has_invalid
                      "bg-danger"
                    elsif has_mismatch
@@ -26,7 +33,7 @@
                    elsif result["status"] == "fresh"
                      "bg-success"
                    else
-                     result["value_source"] == "form" ? "bg-secondary" : "bg-info text-dark"
+                     "bg-info text-dark"
                    end
     badge_label  = if has_invalid
                      "Invalid Doc"
@@ -40,8 +47,6 @@
                      "Verified"
                    elsif result["status"] == "fresh"
                      "Fresh Doc"
-                   elsif result["value_source"] == "form"
-                     "Pre-filled"
                    else
                      "Extracted"
                    end
@@ -53,4 +58,5 @@
         data-action="click->extraction-indicator#toggleTooltip">
     <%= badge_label %>
   </span>
+<% end # if has_warning or extracted %>
 <% end %>

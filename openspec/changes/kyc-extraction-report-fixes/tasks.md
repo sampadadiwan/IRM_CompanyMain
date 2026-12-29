@@ -37,12 +37,12 @@
 - [x] 7.1 Remove `per_field_xvs[tf] << { status: "extracted", value: nil, ... }` push when `xv_doc.file.blank?` — only log the skip and call `next`
 - [x] 7.2 Verify on local: XV document not uploaded → no phantom "Entered manually" rows in Extracted tab
 
-## 8. Inline badge — "Manual" for cross-verify-only fields
+## 8. Inline badge — hide for non-extracted fields
 
-- [x] 8.1 In `_extraction_indicator.html.erb`, check `value_source` in badge_label: show "Pre-filled" when `value_source == "form"`, "Extracted" when `value_source == "document"`
-- [x] 8.2 Update badge_class: use `bg-secondary` for "Pre-filled", keep `bg-info` for "Extracted"
-- [x] 8.3 Change all "Entered manually" labels to "Pre-filled" in `_details.html.erb` (4 places) and `extraction_indicator_controller.js` (1 place) — value could be from CKYC, FM pre-fill, etc., not necessarily manual entry
-- [x] 8.4 Verify on local: XV-only rule (blank extraction prompt) → badge shows "Pre-filled" (grey); extracted field → badge shows "Extracted" (blue)
+- [x] 8.1 In `_extraction_indicator.html.erb`, skip rendering badge entirely when `value_source == "form"` and status is not invalid_doc/mismatch/partial_match/stale/verified/fresh — only show badge for fields actually extracted from a document
+- [x] 8.2 In `extraction_indicator_controller.js`, show source as "—" when `value_source != "document"`
+- [x] 8.3 In `_details.html.erb`, change source label from "Pre-filled" to "—" for `value_source == "form"` (4 places)
+- [x] 8.4 Verify on local: XV-only rule (blank extraction prompt) → no badge on form; extracted field → badge shows "Extracted" (blue)
 
 ## 9. Invalid doc skip — extraction report bookkeeping
 
