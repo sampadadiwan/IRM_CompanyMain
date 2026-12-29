@@ -13,10 +13,12 @@
         <thead><tr><th>Member</th><th>Why</th><th>What to do</th></tr></thead>
         <tbody>
           <% investors.each do |investor| %>
-            <% waiting = investor.investor_accesses.any? { |access| !access.approved } %>
+            <%# approving an advisor would not give the member a login %>
+            <% waiting = investor.investor_accesses.any? { |access| !access.approved && !access.is_investor_advisor } %>
+            <% advisor_only = investor.investor_accesses.any? { |access| access.approved && access.is_investor_advisor } %>
             <tr>
               <td><%= investor.investor_name %></td>
-              <td><%= waiting ? "Contact not approved yet" : "No login" %></td>
+              <td><%= waiting ? "Contact not approved yet" : (advisor_only ? "Only their advisor has a login" : "No login") %></td>
               <%# investor_accesses/create.turbo_stream.erb replaces this cell's content once the login is added %>
               <td id="<%= dom_id(investor, :spv_login) %>">
                 <% if !can_invite_spv_member?(investor) %>

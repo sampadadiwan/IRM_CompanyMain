@@ -591,6 +591,24 @@ Given("the investor {string} has no login") do |name|
   @lps.fetch(name)[:investor].investor_accesses.destroy_all
 end
 
+Given("only the advisor {string} has a login for the investor {string}") do |email, name|
+  investor = @lps.fetch(name)[:investor]
+  investor.investor_accesses.destroy_all
+  advisor = FactoryBot.create(:user, email:, entity: FactoryBot.create(:entity, name: "Wealthwise Advisors", entity_type: "Investor Advisor"))
+  access = InvestorAccess.create!(investor:, user: advisor, entity_id: @entity.id, email:, first_name: "Priya", last_name: "Nair", approved: true)
+  expect(access.is_investor_advisor).to be(true)
+end
+
+Given("the contact of the investor {string} is an advisor at that firm") do |name|
+  lp = @lps.fetch(name)
+  lp[:user].update_columns(advisor_entity_id: lp[:investor].investor_entity_id)
+  lp[:investor].investor_accesses.update_all(is_investor_advisor: true)
+end
+
+Then("the reason for {string} is {string}") do |name, reason|
+  expect(find("#spv_members_without_login tr", text: name)).to have_content(reason)
+end
+
 Then("only {string} is listed as a member with no login") do |name|
   expect(page).to have_css("#spv_members_without_login tbody tr", count: 1)
   expect(find("#spv_members_without_login tbody tr")).to have_content(name)

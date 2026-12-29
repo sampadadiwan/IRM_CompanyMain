@@ -33,7 +33,8 @@ When("I search the opportunities for {string}") do |text|
 end
 
 Then("the opportunities listed are {string}") do |names|
-  eventually { expect(all(".company-name-text").map { |name| name.text.squish }).to match_array(names.split(", ")) }
+  # No waiting inside: Capybara would retry an element of the page the search just replaced until eventually's time is up
+  eventually { Capybara.using_wait_time(0) { expect(all(".company-name-text").map { |name| name.text.squish }).to match_array(names.split(", ")) } }
 end
 
 Then("the card of {string} says {string}") do |name, text|
@@ -45,7 +46,7 @@ When("I follow the name {string}") do |name|
 end
 
 Then("the interests listed are {string}") do |names|
-  eventually { expect(all("#expression_of_interests tbody tr td:first-child a").map(&:text)).to match_array(names.split(", ")) }
+  eventually { Capybara.using_wait_time(0) { expect(all("#expression_of_interests tbody tr td:first-child a").map(&:text)).to match_array(names.split(", ")) } }
 end
 
 Then("I am on the interest of {string}") do |name|

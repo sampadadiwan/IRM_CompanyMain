@@ -66,6 +66,16 @@ Feature: IO to SPV creation
     When I invite "cedar.contact@example.com" for the member "Cedar"
     Then "Cedar" has the login "cedar.contact@example.com" and is no longer listed
 
+  # An advisor's login is not the member's. One whose own firm is the member is that firm's ordinary contact
+  Scenario: E27 a member whose only login is their advisor's is listed
+    Given only the advisor "priya@wealthwise.example" has a login for the investor "Cedar"
+    And the contact of the investor "Lena" is an advisor at that firm
+    When I create the SPV from the opportunity
+    Then only "Cedar" is listed as a member with no login
+    And the reason for "Cedar" is "Only their advisor has a login"
+    When I invite "cedar.contact@example.com" for the member "Cedar"
+    Then "Cedar" has the login "cedar.contact@example.com" and is no longer listed
+
   Scenario: H16 a member added to an SPV by hand is told, a member of an ordinary fund is not
     Given the SPV has been created from the opportunity
     When "Dune" is added by hand to the new SPV and to an ordinary fund
