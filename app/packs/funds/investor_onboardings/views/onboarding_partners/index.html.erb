@@ -1,23 +1,24 @@
 <%# Copies the fund's Access tab look: a card with a add row and a table. %>
+<% kind = @kind.noun %>
 <div class="container-fluid mw-100">
   <div class="d-flex align-items-center gap-2 mb-3">
-    <h3 class="mb-0">Onboarding Partners: <%= @fund.name %></h3>
+    <h3 class="mb-0">Onboarding Partners: <%= @owner.name %></h3>
     <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
-       title="Advisors from other firms who may onboard LPs into this fund, one at a time or from a sheet. They become the LP's investor advisor and see only the LPs they advise. They see nothing else of the fund."></i>
+       title="Advisors from other firms who may onboard LPs into this <%= kind %><%= @kind.fund? ? ', one at a time or from a sheet' : ', each with an interest for you to decide on' %>. They become the LP's investor advisor and see only the LPs they advise. They see nothing else of the <%= kind %>."></i>
   </div>
 
   <div class="card mb-3">
     <div class="card-header fw-semibold">Add an onboarding partner</div>
     <div class="card-body">
       <%# The button sits on the input's baseline: the helper text is its own row under both, not inside the input's column %>
-      <%= form_with url: fund_onboarding_partners_path(@fund), method: :post, class: "row g-2 align-items-end", data: { turbo: false } do |form| %>
+      <%= form_with url: polymorphic_path([@owner, :onboarding_partners]), method: :post, class: "row g-2 align-items-end", data: { turbo: false } do |form| %>
         <div class="col-md-6">
           <%= form.label :email, raw('<i class="ti ti-mail me-1"></i>Advisor\'s email'), class: "form-label" %>
           <%= form.email_field :email, class: "form-control", required: true, placeholder: "priya@advisor-firm.example" %>
         </div>
         <div class="col-md-3">
           <%= button_tag type: "submit", class: "btn btn-outline-primary", data: { "bs-toggle": "tooltip" },
-                         title: "Lets this advisor onboard LPs into this fund, and nothing else. They become the investor advisor of each LP they onboard." do %>
+                         title: "Lets this advisor onboard LPs into this #{kind}, and nothing else. They become the investor advisor of each LP they onboard." do %>
             <i class="ti ti-user-plus me-1"></i>Give Onboard
           <% end %>
         </div>
@@ -29,13 +30,13 @@
   </div>
 
   <div class="card">
-    <div class="card-header fw-semibold">Who can onboard into <%= @fund.name %></div>
+    <div class="card-header fw-semibold">Who can onboard into <%= @owner.name %></div>
     <div class="table-responsive">
       <table class="table mb-0 align-middle" id="onboarding_partners_table">
         <thead class="table-light"><tr><th>Advisor</th><th>Email</th><th>Given by</th><th>On</th><th class="text-end"></th></tr></thead>
         <tbody>
           <% if @grants.empty? %>
-            <tr><td colspan="5" class="text-muted text-center py-4">No advisor can onboard LPs into this fund yet.</td></tr>
+            <tr><td colspan="5" class="text-muted text-center py-4">No advisor can onboard LPs into this <%= kind %> yet.</td></tr>
           <% end %>
           <% @grants.each do |grant| %>
             <tr>
@@ -44,7 +45,7 @@
               <td><%= grant.granted_by&.full_name %></td>
               <td><%= l(grant.created_at.to_date) %></td>
               <td class="text-end">
-                <%= button_to fund_onboarding_partner_path(@fund, grant), method: :delete, class: "btn btn-outline-danger btn-sm",
+                <%= button_to polymorphic_path([@owner, :onboarding_partner], id: grant.id), method: :delete, class: "btn btn-outline-danger btn-sm",
                               title: "Remove Onboard. LPs they already onboarded stay with them; they can onboard no more.",
                               data: { "bs-toggle": "tooltip" },
                               form: { data: { turbo: false, turbo_confirm: "Remove Onboard? Their LPs stay with them, but they can onboard no more." } } do %>

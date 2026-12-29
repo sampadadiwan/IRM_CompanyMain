@@ -69,6 +69,19 @@ class InvestorOnboarding
   # new KYC is never verified yet - so for such a template nothing is generated and a warning says why.
   attribute :generate_documents, :boolean, default: false
 
+  # 4b. In place of the commitment: an outside advisor's prospect sends an interest in the opportunity, deal or secondary
+  # sale the advisor holds Onboard on (OnboardingTarget; docs/rm_removal_plan.md, piece B). The firm decides on it.
+  attribute :investment_opportunity_id, :integer
+  attribute :deal_id, :integer
+  attribute :secondary_sale_id, :integer
+  # What they would put in, for an opportunity or a deal
+  attribute :interest_amount, :decimal
+  # The shares they would buy and at what price, for a sale. A fixed-price sale sets the price itself
+  attribute :interest_quantity, :integer
+  attribute :interest_price, :decimal
+  # The interests table's quantity is a 4-byte number
+  MAX_INTEREST_QUANTITY = 2_147_483_647
+
   # 5. Investor advisor
   attribute :add_advisor, :boolean, default: false
   attribute :advisor_email, :string
@@ -141,6 +154,16 @@ class InvestorOnboarding
     validates :commitment_template, presence: { message: "is needed to generate the document: pick the template, or don't ask for the document to be generated" }, if: :generate_documents
   end
 
+  with_options if: :for_interest? do
+    validates :interest_amount, numericality: { greater_than: 0 }, unless: :for_sale?
+    validate :interest_is_allowed
+  end
+
+  with_options if: :for_sale? do
+    validates :interest_quantity, numericality: { greater_than: 0, less_than_or_equal_to: MAX_INTEREST_QUANTITY }
+    validates :interest_price, numericality: { greater_than: 0 }, unless: -> { delegated_target&.price_type == "Fixed Price" }
+  end
+
   # Several advisors must all exist already, so no name or firm is asked for: nothing is created from them
   validate :several_advisors_are_advisors, if: :several_advisors?
   with_options if: :single_advisor? do
@@ -163,6 +186,7 @@ class InvestorOnboarding
   validate :kyc_required_notification_is_valid
   validate :stakeholder_is_new
   validate :delegated_authority_is_held
+  validate :company_can_be_onboarded_by_an_advisor
 
   # Error messages use the wizard's own labels ("Folio ID can't be blank", not "Folio ...")
   ATTRIBUTE_LABELS = {
@@ -170,6 +194,8 @@ class InvestorOnboarding
     orig_folio_committed_amount: "Amount", esign_emails: "Investor signatory emails", commitment_template: "Commitment template", advisor_entity_name: "Advisor firm", custom_notification_id: "Notification",
     kyc_required_notification_id: "KYC required notification", generate_documents: "Generate document",
     add_advisor: "Investor advisor", send_notification: "KYC email", notification_kind: "Notification",
+    investment_opportunity_id: "Opportunity", deal_id: "Deal", secondary_sale_id: "Secondary sale",
+    interest_amount: "Amount of interest", interest_quantity: "Number of shares", interest_price: "Price per share",
     notification_topics: "Notification Topics", advisor_notification_topics: "Advisor Notification Topics"
   }.freeze
 
@@ -194,10 +220,10 @@ class InvestorOnboarding
   end
 
   # The company the records are made in. Fund staff: their own company (the wizard) or the upload's (an
-  # import). An outside advisor: the company of the fund they hold Onboard on - taken from that fund, never
+  # import). An outside advisor: the company of the fund (or opportunity, deal, sale) they hold Onboard on - taken from it, never
   # from a request value, and never their own firm. Worked example H1 / X2 — openspec/changes/advisor-lp-onboarding/design.md#d4--the-fund-company-comes-from-the-fund
   def entity
-    @entity || delegated_fund&.entity || current_user&.entity
+    @entity || delegated_fund&.entity || delegated_target&.entity || current_user&.entity
   end
 
   # The fund an outside advisor is onboarding into: one of the funds they hold Onboard on (OnboardingAuthority), or nil.
@@ -208,6 +234,42 @@ class InvestorOnboarding
 
     @delegated_fund_id = fund_id
     @delegated_fund = OnboardingAuthority.funds_for(current_user).find_by(id: fund_id)
+  end
+
+  # The opportunity, deal or sale named by the request, as OnboardingTarget kinds. More than one is refused
+  # (interest_is_allowed)
+  def prospect_kinds
+    OnboardingTarget::PROSPECT_KINDS.select { |kind| public_send(kind.id_attribute).present? }
+  end
+
+  def prospect_kind
+    prospect_kinds.first
+  end
+
+  # The same as delegated_fund for an opportunity, deal or sale: one the advisor holds Onboard on, or nil
+  def delegated_target
+    kind = prospect_kind
+    return nil if current_user.nil? || kind.nil?
+
+    # Looked up once for each id asked about
+    @delegated_targets ||= {}
+    @delegated_targets.fetch([kind.key, public_send(kind.id_attribute)]) do |key|
+      @delegated_targets[key] = OnboardingAuthority.records_for(current_user, kind).find_by(id: key.last)
+    end
+  end
+
+  # The prospect comes in with an interest in an opportunity, deal or sale, not a commitment in a fund
+  def for_interest?
+    prospect_kind.present?
+  end
+
+  def for_sale?
+    prospect_kind&.key == :secondary_sale
+  end
+
+  # What the advisor is given access to for this stakeholder: the commitment's fund, or what the interest is in
+  def advisor_target
+    for_interest? ? delegated_target : fund
   end
 
   # True when the user is onboarding into a company they are not staff of (an outside advisor acting on the
@@ -460,6 +522,23 @@ class InvestorOnboarding
     send_notification && notification_kind == "adhoc"
   end
 
+  # The company a stakeholder with this primary email would be linked to (Investor#find_or_build_investor_entity, so
+  # always the same answer as the save): may an outside advisor bring it in? Only a new company, or one that is an
+  # investor. The advisor becomes an advisor OF that company, so with a fund company's or a portfolio company's email
+  # they would be let into its stakeholders and KYCs.
+  def self.advisor_may_onboard_company?(company)
+    company.new_record? || UpdateInvestor::LP_FIRM_TYPES.include?(company.entity_type)
+  end
+
+  # Is the company behind the email checked, and are a login's own error messages kept from the user? For an outside
+  # advisor's prospect. Onboarding into a fund is as it always was.
+  def guards_company?
+    delegated? && for_interest?
+  end
+
+  # Says neither whose email it is nor what kind of company has it
+  COMPANY_REFUSED = "can't be used to onboard this stakeholder. Use the investor's own email, or ask the firm to add them".freeze
+
   private
 
   # Deleted KYCs are not looked at, so deleting one (or an upload's data) frees its ref
@@ -551,7 +630,8 @@ class InvestorOnboarding
   # An outside advisor onboards only into a fund they hold Onboard on, always with a commitment (they see an LP
   # only through its commitment). Checked again by InvestorOnboard. Examples X2, X3, E5 — design.md#-authority-check
   def delegated_authority_is_held
-    return unless delegated?
+    # An interest has its own check (interest_is_allowed)
+    return if !delegated? || for_interest?
 
     errors.add(:add_commitment, "is required: you can see an LP only through its commitment") unless add_commitment
     return if fund_id.blank?
@@ -560,8 +640,26 @@ class InvestorOnboarding
     errors.add(:fund_id, "You can't onboard into #{target&.name || 'this fund'}") unless OnboardingAuthority.allowed?(current_user, target)
   end
 
+  # An interest instead of a commitment: only from an outside advisor holding Onboard on that opportunity, deal or sale,
+  # and only while it takes interests (OnboardingTarget.open?).
+  def interest_is_allowed
+    errors.add(:base, "Onboard into one fund, opportunity, deal or sale at a time") if add_commitment || fund_id.present? || prospect_kinds.many?
+    # A tampered or stale id finds nothing here; the firm's own staff add an interest on the record's page
+    return errors.add(prospect_kind.id_attribute, "is not one you can onboard into") if delegated_target.nil?
+
+    errors.add(:base, "#{delegated_target.name} no longer takes interests") unless OnboardingTarget.open?(delegated_target)
+  end
+
+  # Checked again by InvestorOnboard on the company the stakeholder was really linked to
+  def company_can_be_onboarded_by_an_advisor
+    return if !guards_company? || primary_email.blank? || errors[:primary_email].any?
+
+    company = Investor.new(entity:, investor_name: investor_name.to_s, primary_email:).find_or_build_investor_entity
+    errors.add(:primary_email, COMPANY_REFUSED) unless self.class.advisor_may_onboard_company?(company)
+  end
+
   def advisor_needs_commitment
-    errors.add(:add_advisor, "needs a commitment: the advisor is given access to the commitment's fund") if add_advisor && !add_commitment
+    errors.add(:add_advisor, "needs a commitment: the advisor is given access to the commitment's fund") if add_advisor && !add_commitment && !for_interest?
   end
 
   # A brand new stakeholder has no contacts yet, so the email goes only to whoever this form adds. A reused one

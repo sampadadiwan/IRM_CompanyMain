@@ -410,6 +410,8 @@ resources :investment_opportunities do
   get 'finalize_allocation', on: :member
   get 'no_password_show', on: :collection
   get 'show_email_list', on: :member
+  # The advisors from other firms who may bring prospects to this opportunity (the Onboard permission)
+  resources :onboarding_partners, only: %i[index create destroy]
 end
 
 resources :allocation_runs do

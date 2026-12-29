@@ -28,6 +28,8 @@ resources :interests do
 end
 
 resources :secondary_sales do
+  # The advisors from other firms who may bring in prospects (the Onboard permission)
+  resources :onboarding_partners, only: %i[index create destroy]
   # patch 'make_visible', on: :member
   get 'search', on: :collection
   get 'download', on: :member

@@ -55,6 +55,13 @@
         <div id="access-rights-tab" class="tab-pane fade">
 
           <div id="access_rights" class="associated_entity" data-controller="datatable">
+            <%# As on a fund (Onboarding Partners in its Access menu) %>
+            <% if policy(investment_opportunity).update? %>
+              <p class="mb-3">
+                <%= link_to investment_opportunity_onboarding_partners_path(investment_opportunity), id: "onboarding_partners_link" do %><i class="ti ti-user-check me-1"></i>Onboarding Partners<% end %>
+                <span class="text-muted">: advisors from other firms who may bring you new investors for this opportunity, and see nothing else of it</span>
+              </p>
+            <% end %>
             <% form_type = !belongs_to_entity_id?(current_user, investment_opportunity.entity_id) ? "investor_form" : nil %>
             <% src = access_rights_path(owner_id: investment_opportunity.id, owner_type: "InvestmentOpportunity",
                                             entity_id: current_user.entity_id, form_type:) %>

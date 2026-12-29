@@ -1,5 +1,6 @@
-# Saves an InvestorOnboarding: stakeholder → login → blank KYC → commitment → advisor, then the
-# KYC email. Each record goes through the same model/operation the individual screens use, so the
+# Saves an InvestorOnboarding: stakeholder → login → blank KYC → commitment → advisor → interest, then the
+# KYC email. (Commitment for a fund; interest, instead, for an advisor's prospect on an opportunity, deal or
+# secondary sale.) Each record goes through the same model/operation the individual screens use, so the
 # callbacks, access rights and folder setup behind them are unchanged.
 #
 # All or nothing: the records are created in one transaction, and anything that fails (a
@@ -19,9 +20,10 @@
 # (#generate_commitment_document). Anything that stopped it is in result.warnings - the onboarding
 # itself still succeeded.
 class InvestorOnboard
+  # prospect_interest: the ExpressionOfInterest, DealInvestor or (buyer's) Interest of an advisor's prospect
   # warnings: things that did not happen although the onboarding succeeded (e.g. a document not generated)
   # notes: what the uploader should know about an import row that did all it was asked (a stakeholder was reused)
-  Result = Struct.new(:success, :investor, :investor_access, :investor_kyc, :capital_commitment, :investor_advisor, :warnings, :notes, keyword_init: true) do
+  Result = Struct.new(:success, :investor, :investor_access, :investor_kyc, :capital_commitment, :investor_advisor, :prospect_interest, :warnings, :notes, keyword_init: true) do
     def success?
       success
     end
@@ -58,13 +60,14 @@ class InvestorOnboard
     # committed - a Noticed notification that does is discarded, not retried - and dropped on rollback.
     DeferJobsToCommit.during do
       ActiveRecord::Base.transaction(requires_new: true) do
-        created = create_investor && create_user && create_kyc && create_commitment && create_advisor
+        created = create_investor && create_user && create_kyc && create_commitment && create_advisor && create_interest
         raise ActiveRecord::Rollback unless created
       end
     end
     return result(false) unless created
 
     send_notification
+    announce_prospect if @prospect_interest
     generate_commitment_document
     result(true)
   end
@@ -87,7 +90,16 @@ class InvestorOnboard
                              imported: import_upload.present?)
     return denied("add stakeholders") unless allowed?(@investor, :create?)
 
-    save_record(@investor, "Stakeholder")
+    save_record(@investor, "Stakeholder") && company_allowed?
+  end
+
+  # The form has checked this already (InvestorOnboarding#company_can_be_onboarded_by_an_advisor). Asked again of the company the
+  # stakeholder is now linked to, which another request may have made or changed since; false undoes everything
+  def company_allowed?
+    return true if !onboarding.guards_company? || InvestorOnboarding.advisor_may_onboard_company?(@investor.investor_entity)
+
+    onboarding.errors.add(:primary_email, InvestorOnboarding::COMPANY_REFUSED)
+    false
   end
 
   # A sheet row for a stakeholder the company already has: its name, category and tags are left as they are, and it is
@@ -130,7 +142,19 @@ class InvestorOnboard
     @investor_access.disallow_investor_advisor = true
     return denied("add users to this stakeholder") unless allowed?(@investor_access, :create?)
 
-    save_record(@investor_access, "User")
+    save_user
+  end
+
+  # The login's own messages name the company an existing login belongs to, or say it is another advisor's. An outside
+  # advisor is told neither, only that the email can't be used
+  def save_user
+    return save_record(@investor_access, "User") unless onboarding.guards_company?
+    return true if @investor_access.save
+
+    known = %i[user email].select { |attribute| @investor_access.errors.delete(attribute) }
+    messages = @investor_access.errors.full_messages
+    messages << "#{@investor_access.email} can't be given access to this stakeholder" if known.any?
+    copy_errors(messages, "User")
   end
 
   # The KYC form for a row / wizard with no form chosen (H-FT3): the only form of the row's KYC class,
@@ -180,7 +204,8 @@ class InvestorOnboard
   def create_advisor
     return true unless onboarding.add_advisor
 
-    fund = onboarding.fund
+    # The commitment's fund, or what the interest is in
+    fund = onboarding.advisor_target
     # Same check as InvestorAdvisorsController#create_for_investor (company admin, investor and fund ours)
     # An outside advisor is added by the Onboard check (delegated_allowed?), not by the company-admin rule
     allowed = delegated? || InvestorAdvisorPolicy.new(user, { investor_advisor: InvestorAdvisor.new, investor: @investor, fund: }).create_for_investor?
@@ -207,7 +232,9 @@ class InvestorOnboard
   def add_folio_advisor(fund, email, label, **firm_and_name)
     @investor_advisor = InvestorAdvisor.build_for_folio(investor: @investor, fund:, email:, acting_user: user)
     @investor_advisor.import_upload_id = import_upload&.id
-    result = AddFolioInvestorAdvisor.call(investor_advisor: @investor_advisor, investor: @investor, fund:, params: { investor_advisor: firm_and_name })
+    # In a sale the advisor acts for a buyer, and only a buyer
+    sale_side = fund.is_a?(SecondarySale) ? "Buyer" : nil
+    result = AddFolioInvestorAdvisor.call(investor_advisor: @investor_advisor, investor: @investor, fund:, sale_side:, params: { investor_advisor: firm_and_name })
     @investor_advisor = result[:investor_advisor] || @investor_advisor
     run_operation(result, @investor_advisor, label) && apply_advisor_notification_topics(result[:investor_access])
   end
@@ -221,6 +248,55 @@ class InvestorOnboard
     save_record(investor_access, "Advisor user")
   end
 
+  # An advisor's prospect: an interest in the prospect's own name for the firm to decide on, made by the operation the
+  # firm's own screens use
+  def create_interest
+    return true unless onboarding.for_interest?
+
+    # Read again: it may have been closed, or turned into an SPV, since the form was checked
+    kind = onboarding.prospect_kind
+    target = kind.model.find(onboarding.public_send(kind.id_attribute))
+    return copy_errors(["#{target.name} no longer takes interests"], "Interest") unless OnboardingTarget.open?(target)
+
+    operation, name, @prospect_interest = build_interest(target)
+    return denied("send an interest") unless allowed?(@prospect_interest, :create?)
+
+    # The limits (ticket sizes, a sale's price range) are the record's own checks
+    run_operation(operation.call(name => @prospect_interest), @prospect_interest, "Interest")
+  end
+
+  # [the operation, what it calls the record, the record]
+  def build_interest(target)
+    case target
+    when InvestmentOpportunity then [EoiCreate, :expression_of_interest, build_expression_of_interest(target)]
+    when Deal then [DealInvestorCreate, :deal_investor, build_deal_investor(target)]
+    when SecondarySale then [InterestCreate, :interest, build_buyer_interest(target)]
+    end
+  end
+
+  # Unapproved, so approving it, allocating it and turning it into an SPV commitment are the ordinary steps. Never a typed
+  # client name (investor_name): that is what the relationship managers' flow used, and it would make approval create a
+  # second stakeholder (EoiApprove).
+  def build_expression_of_interest(opportunity)
+    ExpressionOfInterest.new(entity:, user:, investor: @investor, eoi_entity_id: @investor.investor_entity_id,
+                             investment_opportunity: opportunity, investor_kyc: @investor_kyc, amount: onboarding.interest_amount)
+  end
+
+  # Waiting for the firm: "Pending", or where the deal has its own list of statuses, the first that is not a decision.
+  # created_by_user_id is left out on purpose: the deal's step tasks would be given to the advisor.
+  def build_deal_investor(deal)
+    statuses = Array(deal.deal_investor_status)
+    status = statuses.find { |name| name == "Pending" } || (statuses - ["Active", DealInvestor::DECLINED]).first || "Pending"
+    DealInvestor.new(entity:, deal:, investor: @investor, status:, primary_amount: onboarding.interest_amount,
+                     source: "Onboarded by #{user.full_name}".truncate(255))
+  end
+
+  # A buyer's interest, not short-listed: it counts for nothing in the sale until the firm short-lists it
+  def build_buyer_interest(secondary_sale)
+    Interest.new(entity:, user:, investor: @investor, interest_entity_id: @investor.investor_entity_id, secondary_sale:,
+                 quantity: onboarding.interest_quantity, price: onboarding.interest_price)
+  end
+
   # After commit only. The KYC was saved with send_kyc_form_to_user off so InvestorKycCreate did
   # not queue SendKycFormJob inside the transaction; it is switched on here, as the "Send KYC to
   # Stakeholder" button does, and the job clears it again once sent.
@@ -231,6 +307,19 @@ class InvestorOnboard
     elsif onboarding.notify_adhoc?
       onboarding.fund.adhoc_notification(onboarding.custom_notification_id, investor_kyc_ids: [@investor_kyc.id], triggered_by_user_id: user.id)
     end
+  end
+
+  # The firm's staff hear of an advisor's prospect. An opportunity's goes out as any investor's new interest does, so it is
+  # announced once; a deal's or a sale's has its own notice. A commitment in a fund tells nobody.
+  def announce_prospect
+    case @prospect_interest
+    when ExpressionOfInterest then NewInterestNotifier.announce(@prospect_interest, submitted_by: user)
+    else AdvisorProspectNotifier.announce(@prospect_interest, advisor: user)
+    end
+  rescue StandardError => e
+    # Everything is saved by now: a notice that fails must not show the advisor an error, or they would send it again
+    Rails.logger.error("InvestorOnboard: staff not told of #{@prospect_interest.class.name} #{@prospect_interest.id}: #{e.class}: #{e.message}")
+    ExceptionNotifier.notify_exception(e, data: { prospect_interest: @prospect_interest.to_global_id.to_s })
   end
 
   # After commit only, like the KYC email: the job loads the commitment and its KYC from the database.
@@ -286,13 +375,12 @@ class InvestorOnboard
     onboarding.delegated?
   end
 
-  # Staff: nothing to ask. Outside advisor: Onboard on the fund being onboarded into, read live
+  # Staff: nothing to ask. Outside advisor: Onboard on the fund, opportunity, deal or sale being onboarded into, read live
   def delegated_authority_held?
     return true unless delegated?
-    return true if OnboardingAuthority.allowed?(user, onboarding.fund)
+    return true if OnboardingAuthority.allowed?(user, onboarding.advisor_target)
 
-    denied("onboard into this fund")
-    false
+    denied("onboard into this #{onboarding.prospect_kind&.noun || 'fund'}")
   end
 
   def denied(action)
@@ -321,6 +409,7 @@ class InvestorOnboard
 
   def result(success)
     Result.new(success:, investor: @investor, investor_access: @investor_access, investor_kyc: @investor_kyc,
-               capital_commitment: @capital_commitment, investor_advisor: @investor_advisor, warnings: @warnings, notes: @notes)
+               capital_commitment: @capital_commitment, investor_advisor: @investor_advisor,
+               prospect_interest: @prospect_interest, warnings: @warnings, notes: @notes)
   end
 end

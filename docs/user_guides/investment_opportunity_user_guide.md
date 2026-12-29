@@ -178,6 +178,7 @@ flowchart TD
 | The client is | What to do |
 |---|---|
 | Already your stakeholder | **Access Rights** tab → **Add Investor Advisor**. The advisor switches to the client and submits as the investor does |
+| New to you | **Access Rights** tab → **Onboarding Partners** → **Give Onboard**. The advisor adds the prospect and their interest from **Onboard LPs**, and you approve or decline it |
 
 See the [Investor Advisor guide](investor_advisor_user_guide). Relationship managers (RMs) are being replaced by advisors and no new ones can be made. The next paragraph covers RM interests already sent.
 

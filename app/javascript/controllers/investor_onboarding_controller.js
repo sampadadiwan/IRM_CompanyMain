@@ -23,8 +23,11 @@ export default class extends Controller {
     advisorLookupUrl: String,
     stakeholderCheckUrl: String,
     taxIdCheckUrl: String,
-    // An outside advisor onboards into one fund; the live checks look in that fund's company (see InvestorOnboardingsController#helper_onboarding)
-    delegatedFundId: String
+    // What an outside advisor onboards into, as request parameters ({ fund_id: 3 }, { deal_id: 5 }, ...). The live checks
+    // send it, so they look in that record's company (see InvestorOnboardingsController#helper_onboarding)
+    delegatedTo: Object,
+    // Into an opportunity, deal or sale: step 5 takes the prospect's interest and there are no commitment fields
+    forInterest: Boolean
   }
 
   connect() {
@@ -41,14 +44,16 @@ export default class extends Controller {
   }
 
   refresh() {
-    const commitment = this.checked(this.addCommitmentTarget)
+    const commitment = this.hasAddCommitmentTarget && this.checked(this.addCommitmentTarget)
+    // An advisor needs something to be given access to: the commitment's fund, or what the interest is in
+    const advisorAllowed = commitment || this.forInterestValue
     this.show(this.userFieldsTarget, this.checked(this.addUserTarget))
-    this.show(this.commitmentFieldsTarget, commitment)
+    if (this.hasCommitmentFieldsTarget) this.show(this.commitmentFieldsTarget, commitment)
 
     if (this.hasAdvisorSectionTarget) {
-      this.show(this.advisorNeedsCommitmentTarget, !commitment)
-      this.show(this.advisorSectionTarget, commitment)
-      this.show(this.advisorFieldsTarget, commitment && this.checked(this.addAdvisorTarget))
+      this.show(this.advisorNeedsCommitmentTarget, !advisorAllowed)
+      this.show(this.advisorSectionTarget, advisorAllowed)
+      this.show(this.advisorFieldsTarget, advisorAllowed && this.checked(this.addAdvisorTarget))
     }
 
     // Ad-hoc emails go through a fund, so without a commitment only "KYC required" is offered
@@ -81,7 +86,7 @@ export default class extends Controller {
       investor_name: this.investorNameTarget.value.trim(),
       primary_email: this.primaryEmailTarget.value.trim()
     })
-    if (this.delegatedFundIdValue) params.set("fund_id", this.delegatedFundIdValue)
+    this.addDelegatedTarget(params)
     const response = await get(`${this.stakeholderCheckUrlValue}?${params}`, { responseKind: "json" })
     if (!response.ok) return // a failed check never blocks; the server re-checks on Onboard
 
@@ -140,7 +145,7 @@ export default class extends Controller {
     const pan = this.taxIdTarget.value.trim()
     if (!pan) return this.showTaxIdWarning(null)
 
-    const response = await post(this.taxIdCheckUrlValue, { body: { pan, fund_id: this.delegatedFundIdValue || undefined }, responseKind: "json" })
+    const response = await post(this.taxIdCheckUrlValue, { body: { pan, ...this.delegatedToValue }, responseKind: "json" })
     if (!response.ok) return // a failed check just shows nothing; it was only ever a warning
     // The field may have changed while this was in flight; only the latest value's answer counts
     if (this.taxIdTarget.value.trim() !== pan) return
@@ -192,7 +197,7 @@ export default class extends Controller {
     if (!email) return
 
     const lookup = new URLSearchParams({ email })
-    if (this.delegatedFundIdValue) lookup.set("fund_id", this.delegatedFundIdValue)
+    this.addDelegatedTarget(lookup)
     const response = await get(`${this.advisorLookupUrlValue}?${lookup}`, { responseKind: "json" })
     if (!response.ok) return
 
@@ -206,6 +211,11 @@ export default class extends Controller {
       select.value = String(advisor.entity_id)
       this.advisorFirmChanged()
     }
+  }
+
+  // Names the fund, opportunity, deal or sale an outside advisor is onboarding into, so a check looks in that company
+  addDelegatedTarget(params) {
+    Object.entries(this.delegatedToValue).forEach(([name, id]) => params.set(name, id))
   }
 
   notificationKind() {

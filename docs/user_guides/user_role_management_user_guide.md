@@ -107,7 +107,7 @@ Go to Company menu → [**User / Company Employees**](/users) → **New User**. 
 |-------|-------|
 | **Mobile Phone / Country Code** | For WhatsApp notifications. |
 | **Department** | Team or division label. |
-| **Tags** | Labels that help group users for sending notifications. |
+| **Tags** | Labels that help group users for sending notifications. For example, **IO**, **Deal** and **Secondary** choose who is told when an advisor brings a prospect to an opportunity, deal or secondary sale. |
 
 On creation, the system assigns the right role, activates the account, and links any Stakeholder User (Investor Access) records already added for that email. No invitation email is sent — share the password, or ask the user to use **Log in with an email link instead** or **Reset Password** on the login page.
 

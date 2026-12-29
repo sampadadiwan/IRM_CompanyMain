@@ -43,7 +43,9 @@ class SaleBasePolicy < ApplicationPolicy
   def specific_policy
     policy_class = specific_policy_class
     Rails.logger.debug { "####### Policy class: #{policy_class}" }
-    policy_class.new(user, record)
+    # No role for this user here (an advisor at their own firm, with only Onboard on the sale): ApplicationPolicy
+    # answers no to everything, so they are told Access Denied and not shown an error page
+    (policy_class || ApplicationPolicy).new(user, record)
   end
 
   def specific_policy_class

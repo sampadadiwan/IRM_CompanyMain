@@ -68,6 +68,8 @@ resources :deal_investors do
   post 'bulk_nudge', on: :collection
 end
 resources :deals do
+  # The advisors from other firms who may bring in prospects (the Onboard permission)
+  resources :onboarding_partners, only: %i[index create destroy]
   get 'search', on: :collection
   get 'overview', on: :member
   get 'investor_deals', on: :collection

@@ -1,0 +1,3 @@
+<% opportunity = sent.investment_opportunity %>
+Interest of <strong><%= io_money(sent.amount, opportunity) %></strong> in <strong><%= opportunity.name %></strong> sent for
+<strong><%= sent.investor.investor_name %></strong>. <%= opportunity.entity.name %> will approve or decline it.
