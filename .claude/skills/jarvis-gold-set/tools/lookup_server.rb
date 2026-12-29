@@ -95,7 +95,7 @@ class LookupServer
 
   # What ask.rb needs: each person's instruction and the names of the tools
   def write_plan
-    people = User.joins(:entity).where(entities: { name: ["Demo Capital 1", "Banyan Ridge Capital"] })
+    people = User.joins(:entity).where(entities: { name: ENV.fetch("FIRMS", "Demo Capital 1,Banyan Ridge Capital").split(",") })
     @tools = {}
     people.each do |user|
       setup = JarvisTokenService.setup_for(JarvisSession.new(user:, entity: user.entity, live_model: "trial", surface: "inline", created_at: Time.current))
@@ -104,6 +104,8 @@ class LookupServer
       @tools[user.id] = tools.map { |tool| { name: tool["name"], description: tool["description"][0, CUT], inputSchema: tool["parameters"] || { type: "object", properties: {} } } }
       text = [setup[:system_instruction], TRIAL, ("# The rest of the longer tool descriptions\n#{rest.join("\n\n")}" if rest.any?)].compact.join("\n")
       File.write(File.join(@out, "instruction_#{user.id}.md"), text)
+      # What Jarvis is told before it begins, for the marker of "backed": last month's copy did not hold a caveat added since
+      File.write(File.join(@out, "told.txt"), [setup[:system_instruction], *tools.map { |tool| "## #{tool['name']}\n#{tool['description']}" }].join("\n\n"))
     end
     File.write(File.join(@out, "people.json"), people.to_h { |user| ["#{user.entity.name}|#{user.first_name} #{user.last_name}", user.id] }.to_json)
   end

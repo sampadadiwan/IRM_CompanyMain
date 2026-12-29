@@ -14,11 +14,18 @@ File.write("docs/modules/ai/jarvis/three_firm_test.html", <<~H)
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Three-firm test: questions and answer methods</title>
 <style>:root{color-scheme:light}body{font:14px/1.5 system-ui,sans-serif;color:#1f2937;background:#fff;max-width:1400px;margin:24px auto;padding:0 20px}h1{font-size:22px}h2{font-size:16px;margin:28px 0 8px}small{color:#6b7280;font-weight:400}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px solid #e5e7eb;padding:8px 10px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#f8fafc}th:nth-child(1){width:23%}th:nth-child(2){width:23%}.n{background:#f8fafc;border:1px solid #e5e7eb;border-radius:8px;padding:12px 18px}</style></head><body>
 <h1>Three-firm test: #{set["questions"].size} questions and how each right answer is worked out</h1>
-<div class="n"><ul><li><b>Status:</b> waiting for the owner's approval. No question has been asked yet.</li>
+<div class="n"><ul><li><b>Status:</b> asked on 29 December 2026, with Sonnet as Jarvis and Opus as the marker. Nothing went to Gemini.</li>
 <li><b>Same golden set.</b> #{set["questions"].values.compact.size} questions are reworded so they make sense in any firm; the old wording is shown under them. The rest keep their own words.</li>
 <li><b>Answers are read straight from the records</b> by separate code, never by Jarvis's lookups. The two firm columns are the worked examples.</li>
 <li><b>"None" is a right answer</b> where it is true.</li>
 <li><b>Firm 3 is sealed</b>, so its answers are left out here. They are worked out the same way.</li>
 <li><b>A "why" question</b> is marked on its figure first; the reason must be backed by a record Jarvis read.</li></ul></div>
+<h2>Results: main point right</h2>
+<table><tr><th>Round</th><th>Firm 1, simple</th><th>Firm 2, complex</th><th>Firm 3, sealed</th><th>All</th></tr>
+<tr><td>1. Before any fix</td><td>60 of 60</td><td>58 of 60</td><td>58 of 60</td><td>97.8%</td></tr>
+<tr><td>2. After the first fixes</td><td>57 of 60</td><td>58 of 60</td><td>56 of 60</td><td>95.0%</td></tr>
+<tr><td>3. Thirty asked in other words (four more in firms 1 and 2)</td><td>34 of 34</td><td>34 of 34</td><td>29 of 30</td><td>99.0%</td></tr>
+<tr><td>4. All fixes in</td><td>60 of 60</td><td>58 of 60</td><td>57 of 60</td><td>97.2%</td></tr></table>
+<p>The old questions stand at 98%. A few points up or down between rounds is how much Sonnet varies. Three answer methods (G76, G417, G444) were corrected after round 1, the same way in every firm, and all rounds are marked by the corrected ones.</p>
 #{body}</body></html>
 H

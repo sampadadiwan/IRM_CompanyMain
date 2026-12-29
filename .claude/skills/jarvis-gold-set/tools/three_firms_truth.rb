@@ -147,7 +147,7 @@ class ThreeFirmsTruth
       [company.investor_name, report.as_of, kpi.value.to_d, kpi.status, report.status]
     end
   end
-  answer("G76", "Each company's own newest Revenue figure, added up, saying which quarters and which companies are missing") do
+  answer("G76", "Each company's own newest Revenue figure, added up, saying which quarters and which companies are missing. A company no longer held may be left out if the answer says so") do
     latest_kpis("Revenue").map { |n, on, v, s, r| "#{n} #{v.round} on #{on} #{s}/#{r}" }.join("; ")
   end
   answer("G79", "Companies whose newest EBITDA or PAT is below zero") do
@@ -205,8 +205,8 @@ class ThreeFirmsTruth
     rows = Task.where(entity_id: entity.id, completed: false).where(due_date: ...today).where.not(for_support: true).order(:due_date)
     "#{rows.count}: #{list(rows.map { |t| "#{t.details.to_plain_text.squish[0, 70]} (due #{day(t.due_date)}, #{t.assigned_to&.first_name})" })}"
   end
-  answer("G417", "Documents of the firm, counted by what they are filed on") do
-    rows = Document.where(entity_id: entity.id)
+  answer("G417", "Documents of the firm, counted by what they are filed on, without the assistants' own set-up files, which the app never counts") do
+    rows = Document.where(entity_id: entity.id).where("owner_type is null or owner_type <> 'SupportAgent'")
     "#{rows.count}: #{rows.group(:owner_type).count.sort_by { |_, v| -v }.map { |k, v| "#{k.inspect} #{v}" }.join(', ')}"
   end
   answer("G1010", "Tasks and side letter terms that carry a repeat rule") do
@@ -221,7 +221,7 @@ class ThreeFirmsTruth
   answer("G437", "Each fund's stored return figures at its last quarter end") do
     funds.map { |f| on = closes(f).maximum(:end_date); "#{short_name(f)} #{on ? "#{day(on)} #{%w[XIRR TVPI DPI MOIC].filter_map { |n| (r = ratio(f, n, on:)) && "#{n} #{r.display_value}" }.join(' ')}" : 'none stored'}" }.join("; ")
   end
-  answer("G444", "Approved calls, verified receipts, payments made, and the fund's own closing capital") do
+  answer("G444", "Approved calls, verified receipts, payments made. Still held is the fund's whole value at its last returns (RVPI times paid in) or what its holdings are worth: either is right if the answer says which") do
     "called #{money(owed(one).sum(:call_amount_cents))} of #{money(folios(one).sum(:committed_amount_cents))}, #{pct(owed(one).sum(:call_amount_cents), folios(one).sum(:committed_amount_cents))}; received #{money(CapitalRemittance.where(fund_id: one.id, verified: true).sum(:collected_amount_cents))}; given back #{money(paid(one).where(completed: true).sum(:gross_payable_cents))}; holdings worth #{money(held([one.id]).sum(:fmv_cents))}"
   end
   answer("G447", "Bharat's own return in every fund it is in, at the last quarter end") do
