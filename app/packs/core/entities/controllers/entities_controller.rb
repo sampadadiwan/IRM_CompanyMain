@@ -99,7 +99,7 @@ class EntitiesController < ApplicationController
   end
 
   def merge
-    if request.get?
+    if request.get? || request.head?
       authorize Entity, :merge?
       render "merge"
     else
@@ -110,7 +110,7 @@ class EntitiesController < ApplicationController
       authorize retained_entity, :merge?
 
       Entity.merge_investor_entity(defunct_entity, retained_entity)
-      redirect_to entity_url(new_entity), notice: "Entity Merge Completed"
+      redirect_to entity_url(retained_entity), notice: "Entity Merge Completed"
     end
   end
 

@@ -9,8 +9,10 @@
 
             <%= link_to @report_insight.report.to_s, @report_insight.report %>
 
-            <%= link_to @report_insight.report.url do %>
-                <i class="ti ti-external-link"></i>
+            <% if linkable_url?(@report_insight.report.url) %>
+                <%= link_to @report_insight.report.url do %>
+                    <i class="ti ti-external-link"></i>
+                <% end %>
             <% end %>
     </td>
   </tr>

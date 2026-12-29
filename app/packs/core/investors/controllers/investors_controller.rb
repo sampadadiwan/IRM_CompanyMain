@@ -319,7 +319,7 @@ class InvestorsController < ApplicationController
 
   def merge
     @entity = current_user.has_cached_role?(:super) ? Entity.find(params[:entity_id]) : current_user.entity
-    if request.get?
+    if request.get? || request.head?
       render "merge"
     else
       old_investor = Investor.find(params[:old_investor_id])

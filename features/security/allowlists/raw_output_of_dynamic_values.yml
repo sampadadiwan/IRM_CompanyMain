@@ -118,8 +118,8 @@ app/packs/ai/support_agents/views/deals_report_mailer/send_report.html.erb | "<s
 ? 'app/packs/ai/support_agents/views/whatsapp_conversations/index.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="#{frame}")))'
 : Pagy pagination HTML built by the gem from page numbers; frame is the literal "whatsapp_conversations" set in the same view; no user text.
 app/packs/ai/support_agents/views/whatsapp_conversations/index.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
-? 'app/packs/core/access_rights/views/access_rights/_index.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="#{frame}" data-remote="true")))'
-: Pagy pagination HTML built by the gem from page numbers; no user text.
+? 'app/packs/core/access_rights/views/access_rights/_index.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: pager_anchor(frame)))'
+: Pagy pagination HTML; the only outside value, the turbo frame name, is escaped by pager_anchor (brakeman_triage_fixes.feature BT1).
 app/packs/core/access_rights/views/access_rights/_index.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 'app/packs/core/base/views/admin/application/_pager.html.erb | <%== ( pagy_bootstrap_nav(pagy, param_name: param_name) ) %>': Pagy pagination HTML built by the gem from page numbers (shared footer for admin index and has_many tables); no user text.
 app/packs/core/base/views/dashboard_widgets/_index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
@@ -132,10 +132,10 @@ app/packs/core/base/views/quick_links/index.html.erb | raw(pagy_bootstrap_nav(@p
 app/packs/core/base/views/report_builder/view.html.erb | <%== ( pagy_nav(@pagy) if @pagy.pages > 1 ) %>: Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/base/views/website_leads/index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/components/number_stats_component.html.erb | "style=\"#{@css_style}\"".html_safe: Inline style passed by the developer code that renders the component; no user text.
-? 'app/packs/core/components/ransack_table.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="#{@turbo_frame}" data-remote="true")))'
-: Pagy pagination HTML built by the gem from page numbers; no user text.
-? 'app/packs/core/components/ransack_table.html.erb | raw(pagy_bootstrap_nav(@pagy, size: 0, anchor_string: %(data-turbo-frame="#{@turbo_frame}" data-remote="true")))'
-: Pagy pagination HTML built by the gem from page numbers; no user text.
+? 'app/packs/core/components/ransack_table.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: helpers.pager_anchor(@turbo_frame)))'
+: Pagy pagination HTML; the only outside value, the turbo frame name, is escaped by pager_anchor (brakeman_triage_fixes.feature BT1).
+? 'app/packs/core/components/ransack_table.html.erb | raw(pagy_bootstrap_nav(@pagy, size: 0, anchor_string: helpers.pager_anchor(@turbo_frame)))'
+: Pagy pagination HTML; the only outside value, the turbo frame name, is escaped by pager_anchor (brakeman_triage_fixes.feature BT1).
 app/packs/core/components/ransack_table.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/documents/views/doc_check_results/index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/documents/views/document_mailer/email_link.html.erb | @msg.html_safe: 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
@@ -144,10 +144,10 @@ app/packs/core/documents/views/document_mailer/email_link.html.erb | @msg.html_s
 ? 'app/packs/core/documents/views/documents/_index_cards.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="#{frame_id}")))'
 : Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/documents/views/documents/_index_cards.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
-? 'app/packs/core/documents/views/documents/_tree_view.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="#{documents_frame_id}" data-remote="true")))'
-: Pagy pagination HTML built by the gem from page numbers; no user text.
-? 'app/packs/core/documents/views/documents/index.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="#{documents_frame_id}" data-remote="true")))'
-: Pagy pagination HTML built by the gem from page numbers; no user text.
+? 'app/packs/core/documents/views/documents/_tree_view.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: pager_anchor(documents_frame_id)))'
+: Pagy pagination HTML; the only outside value, the turbo frame name, is escaped by pager_anchor (brakeman_triage_fixes.feature BT1).
+? 'app/packs/core/documents/views/documents/index.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: pager_anchor(documents_frame_id)))'
+: Pagy pagination HTML; the only outside value, the turbo frame name, is escaped by pager_anchor (brakeman_triage_fixes.feature BT1).
 app/packs/core/documents/views/documents/index.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/email_deliverability/views/email_bounce_events/index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/entities/views/entities/widgets/_funds.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
@@ -202,11 +202,11 @@ app/packs/funds/capital_commitments/views/account_entry_reports/_dependencies.ht
 : Pagy pagination HTML built by the gem from page numbers; no user text.
 ? app/packs/funds/capital_remittances/views/capital_remittance_payment_mailer/_capital_remittance_payment_email_details.html.erb | capital_remittance_payment.notes.html_safe
 : 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
-? 'app/packs/funds/capital_remittances/views/capital_remittance_payments/_index.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="#{@turbo_frame}" data-remote="true")))'
-: Pagy pagination HTML built by the gem from page numbers; no user text.
+? 'app/packs/funds/capital_remittances/views/capital_remittance_payments/_index.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: pager_anchor(@turbo_frame)))'
+: Pagy pagination HTML; the only outside value, the turbo frame name, is escaped by pager_anchor (brakeman_triage_fixes.feature BT1).
 app/packs/funds/capital_remittances/views/capital_remittance_payments/_index.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
-? 'app/packs/funds/compliance/views/compliance_requests/_list_frame.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="#{frame}" data-remote="true")))'
-: Pagy pagination HTML; frame is built from a tab the controller limits to its fixed TABS list; no user text.
+? 'app/packs/funds/compliance/views/compliance_requests/_list_frame.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: pager_anchor(frame)))'
+: Pagy pagination HTML; the only outside value, the turbo frame name, is escaped by pager_anchor (brakeman_triage_fixes.feature BT1).
 app/packs/funds/compliance/views/compliance_requests/_list_frame.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/funds/debt/views/benchmark_rates/index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 ? 'app/packs/funds/debt/views/loan_dues/_dues.html.erb | raw(pagy_bootstrap_nav(@pagy, link_extra: "data-turbo-frame=''loan_dues_frame''"))'
@@ -232,16 +232,15 @@ app/packs/funds/funds/views/fund_ratios/_index_scenarios.html.erb | "data-metric
 : 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
 ? 'app/packs/funds/funds/views/fund_stats_mailer/fund_stats_update.html.erb | "Here are the latest fund statistics for <strong>#{h @entity.name}</strong> covering <strong>#{l(@ctx[:period_start])} to #{l(@ctx[:effective_date])}</strong>.".html_safe'
 : 'Email view. Reviewed 2026-12-05: the entity name passes through h() (escaped) and both dates are l() of Date values; no user text unescaped.'
-? 'app/packs/funds/funds/views/fund_units/_index.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="#{frame}" data-remote="true")))'
-: Pagy pagination HTML built by the gem from page numbers; no user text.
+'app/packs/funds/funds/views/fund_units/_index.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: pager_anchor(frame)))': Pagy pagination HTML; the only outside value, the turbo frame name, is escaped by pager_anchor (brakeman_triage_fixes.feature BT1).
 app/packs/funds/funds/views/fund_units/_index.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/funds/funds/views/funds/_index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/funds/funds/views/funds/_index.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 ? 'app/packs/funds/investment_opportunities/views/investment_opportunities/_card_table.html.erb | raw(investment_opportunity.tag_list.split(",").collect{|tag| link_to(tag, search_investment_opportunities_path(query: tag))}.join(", "))'
 : Each tag goes through link_to, which escapes it; only the ", " joiner is raw.
 app/packs/funds/investment_opportunities/views/investment_opportunities/_index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
-? 'app/packs/funds/investment_opportunities/views/investment_opportunities/finalize_allocation.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="#{@turbo_frame}" data-remote="true")))'
-: Pagy pagination HTML built by the gem from page numbers; no user text.
+? 'app/packs/funds/investment_opportunities/views/investment_opportunities/finalize_allocation.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: pager_anchor(@turbo_frame)))'
+: Pagy pagination HTML; the only outside value, the turbo frame name, is escaped by pager_anchor (brakeman_triage_fixes.feature BT1).
 app/packs/funds/investment_opportunities/views/investment_opportunities/finalize_allocation.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 ? 'app/packs/funds/investor_onboardings/views/investor_onboardings/new.html.erb | raw(%(<i class="ti ti-receipt-tax me-1"></i>#{ERB::Util.html_escape(InvestorOnboarding.tax_id_label)} <span class="text-muted fw-normal">(optional)</span>))'
 : Developer-built markup; the one interpolated value (the Tax ID label) passes through ERB::Util.html_escape (escaped).
