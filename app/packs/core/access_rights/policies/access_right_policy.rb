@@ -5,7 +5,8 @@ class AccessRightPolicy < ApplicationPolicy
 
   def show?
     # Support only in firms it may act in (SUP-1)
-    belongs_to_entity?(user, record) || support_for?(record) || record.user_id == user.id || record.investor.investor_entity_id == user.entity_id
+    # Category and user grants name no investor, so the last check is for investor grants only
+    belongs_to_entity?(user, record) || support_for?(record) || record.user_id == user.id || (record.investor.present? && record.investor.investor_entity_id == user.entity_id)
   end
 
   def create?

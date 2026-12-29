@@ -6,6 +6,9 @@ class CapitalRemittancesController < ApplicationController
     fetch_rows
     # Totals for the stats cards above the list (nil where the list has none)
     @stats_scope, @stats_fund = stats_scope_and_fund(CapitalRemittance, @capital_remittances)
+    # Newest first, id breaking ties, so no row moves between pages. After the user's own sort it only settles ties.
+    # irm-rs sorts this list the same way.
+    @capital_remittances = @capital_remittances.order(remittance_date: :desc, id: :desc)
     @pagy, @capital_remittances = pagy(@capital_remittances, limit: params[:per_page]) if params[:all].blank?
 
     respond_to do |format|

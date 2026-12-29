@@ -12,6 +12,10 @@ class CapitalDistributionPaymentsController < ApplicationController
     # Totals for the stats cards above the list (nil where the list has none)
     @stats_scope, @stats_fund = stats_scope_and_fund(CapitalDistributionPayment, @capital_distribution_payments)
 
+    # Newest first, id breaking ties, so no row moves between pages. After the user's own sort it only settles ties.
+    # irm-rs sorts this list the same way.
+    @capital_distribution_payments = @capital_distribution_payments.order(payment_date: :desc, id: :desc)
+
     @pagy, @capital_distribution_payments = pagy(@capital_distribution_payments, limit: params[:per_page] || 10) if params[:all].blank? && !request.format.xlsx?
 
     respond_to do |format|

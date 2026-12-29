@@ -12,6 +12,9 @@ class CapitalDistributionsController < ApplicationController
     # Dedup by id - the policy scope can join access rights and repeat a row
     @stats_fund = Fund.find_by(id: params[:fund_id]) if params[:fund_id].present?
     @stats_scope = CapitalDistribution.where(id: @capital_distributions.select(:id)) if @stats_fund
+    # Newest first, id breaking ties, so no row moves between pages. After the user's own sort it only settles ties.
+    # irm-rs sorts this list the same way.
+    @capital_distributions = @capital_distributions.order(distribution_date: :desc, id: :desc)
     # funds-json-api-hardening ⑥ H7: API callers of the JSON list get pages and size headers; the website's
     # Distributions tab, and any .xlsx export, still list every row (E8)
     @pagy, @capital_distributions = pagy(@capital_distributions, limit: params[:per_page]) if api_request? && request.format.json? && params[:all].blank?
