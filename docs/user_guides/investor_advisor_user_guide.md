@@ -254,7 +254,6 @@ The KYC belongs to a client other than the one they are switched into. The "Acce
 **How does an advisor switch into a client's view?**
 After logging in, the advisor picks the client from the persona dropdown in the top bar (tooltip "Choose Persona"); choosing **Self** switches back to their own firm. The dropdown only lists active entities that have set them up as an advisor.
 
-**Where do I give an advisor of my organisation access to several funds at once?**
 **Where does an advisor see everything their clients have going on?**
 On **My Clients**: the **My Clients** list on their dashboard, or **Open My Clients** under it for the full page with an Excel download. It has five sections: interests, open opportunities, bids and offers, deals, and payments. Only advisors see it, and only while switched into a client.
 
@@ -267,6 +266,7 @@ Every capital call and distribution still open, and the last 12 months of those 
 **How does an advisor work on a record in My Clients?**
 **Open** at the end of the row opens it. For another client the button is **Switch & Open**: it switches to that client first.
 
+**Where do I give an advisor of my organisation access to several funds at once?**
 Company menu → [**Advisors**](/investor_advisors) → **Show** on the advisor → **Fund Access**. Tick the funds, pick the permissions and click **Grant access**. It works like the employee screen: it only adds access, and funds the advisor already has are left as they are. You need the company admin role and funds enabled.
 
 **Why don't I see Fund Access on an advisor?**
@@ -308,6 +308,7 @@ Adding an advisor from a commitment needs the company admin role of the fund's e
 
 **Why use an investor advisor instead of sharing the investor's login?**
 Each advisor has their own login and audit trail, sees only the funds you grant, and can be removed without touching the investor's own users. Shared logins cannot be traced to a person and are impossible to revoke cleanly.
+
 **How do I add an advisor for an investor on an opportunity, secondary sale or deal?**
 Open it → **Access Rights** tab → **Add Investor Advisor**. Choose the **Stakeholder**, enter the **Advisor Email** and, for a new advisor, their firm and name. For a secondary sale also choose whether they act as **Buyer** or **Seller**. You must be a company admin. The advisor sees it only while switched into that stakeholder.
 
@@ -316,7 +317,6 @@ No, one side per sale and investor. To change the side, delete the advisor's acc
 
 **What happens to an advisor's access when I delete their contact on a stakeholder?**
 They lose the funds, opportunities, sales and deals you gave them for that stakeholder. What other companies gave them stays.
-
 
 **What does an advisor let an investor do?**
 A wealth manager, family office or consultant can follow the investor's commitments, calls, distributions, documents and KYC in the portal, and receive the same notifications for the funds they are granted, while working across several clients from one login.
