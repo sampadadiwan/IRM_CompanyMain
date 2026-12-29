@@ -106,8 +106,8 @@ Feature: An investor advisor fills an investor's KYC from documents and sends it
     When the advisor "asha@wealthdesk.example" logs in and switches to "AdvisedInvestor"
     And the advisor opens the investor's KYC from the KYC list and presses Edit
     And the advisor uploads the PAN, address proof and CML and continues to the form
-    Then the KYC form is filled with what was read off the documents
-    When the advisor completes the rest of the KYC form
+    Then the KYC form is filled with what was read off the valid documents
+    When the advisor completes the rest of the KYC form including bank details
     And I click "Submit KYC"
     Then the "Before you send your KYC" popup is open
     And the open popup lists:
