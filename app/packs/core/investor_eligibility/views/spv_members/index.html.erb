@@ -39,6 +39,8 @@
     </div>
   </div>
 
+  <%= render "spvs/members_without_login", investors: @without_login %>
+
   <% if @commitments.empty? %>
     <div class="alert alert-info"><%= @status ? "No members with this status." : "No commitments yet." %></div>
   <% else %>

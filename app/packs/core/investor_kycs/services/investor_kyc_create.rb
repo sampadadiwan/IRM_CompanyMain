@@ -57,9 +57,20 @@ class InvestorKycCreate < InvestorKycAction
       # The owner must be in the KYC's own firm: the id comes from the request, so a bare find could
       # attach this KYC to another firm's commitment / EOI
       owner = owner_class.find_by!(id: ctx[:owner_id], entity_id: investor_kyc.entity_id)
-      owner.update_columns(investor_kyc_id: investor_kyc.id)
+      owner.update_columns(investor_kyc_id: investor_kyc.id) if may_attach?(ctx, owner, investor_kyc)
     end
     true
+  end
+
+  # X31 — the interest's id comes from the request: a KYC of another investor is never attached to it, nor is one
+  # attached to a withdrawn interest or, by an investor, one they already use on another interest there
+  def may_attach?(ctx, owner, investor_kyc)
+    return true unless owner.is_a?(ExpressionOfInterest)
+
+    allowed = !owner.withdrawn? && owner.linkable_kycs.exists?(id: investor_kyc.id) &&
+              !(ctx[:investor_user] && owner.other_interests.exists?(investor_kyc_id: investor_kyc.id))
+    Rails.logger.warn { "InvestorKycCreate: KYC #{investor_kyc.id} not attached to expression of interest #{owner.id}" } unless allowed
+    allowed
   end
   # rubocop:enable Rails/SkipsModelValidations
 end

@@ -14,6 +14,7 @@
             <% end %>
           <% when "completed" %>
             <div class="alert alert-success"><i class="ti ti-check"></i> SPV created with <%= pluralize(@lines_count, "commitment") %>.</div>
+            <%= render "spvs/members_without_login", investors: @without_login %>
             <% if @conversion.fund && !@conversion.fund.deleted? %>
               <%= link_to "View SPV", fund_path(@conversion.fund), class: "btn btn-outline-primary" %>
             <% end %>

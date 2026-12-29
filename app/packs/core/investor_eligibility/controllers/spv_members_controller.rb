@@ -14,6 +14,7 @@ class SpvMembersController < ApplicationController
     @status = params[:status].presence_in(STATUSES)
     @commitments = @status ? commitments.select { |commitment| @results[commitment.id].status.to_s == @status } : commitments
     @limits = SpvLimits.for(@fund)
+    @without_login = SpvMembersWithoutLogin.for(@fund)
     @bread_crumbs = { Funds: funds_path, "#{@fund.name}": fund_path(@fund), 'Members eligibility': nil }
   end
 end

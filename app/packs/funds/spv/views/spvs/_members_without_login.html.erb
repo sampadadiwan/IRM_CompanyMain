@@ -1,0 +1,41 @@
+<%# The SPV's members nobody could be told about, each with a way to add a login. Shown on the creation's status page and
+    the Members eligibility tab. Local: investors (SpvMembersWithoutLogin). E27 %>
+<% if investors.any? %>
+  <div id="spv_members_without_login" class="mb-3">
+    <div class="alert alert-warning">
+      <i class="ti ti-alert-triangle"></i> These members have no login, so they were not told about this SPV.
+      Adding a login does not email them: let them know yourself.
+    </div>
+    <%# "Invite" opens the New Stakeholder User form here, as a popup (layouts/_frame_popup) %>
+    <%= render "investor_accesses/blank" %>
+    <div class="table-responsive">
+      <table class="table table-bordered dataTable">
+        <thead><tr><th>Member</th><th>Why</th><th>What to do</th></tr></thead>
+        <tbody>
+          <% investors.each do |investor| %>
+            <% waiting = investor.investor_accesses.any? { |access| !access.approved } %>
+            <tr>
+              <td><%= investor.investor_name %></td>
+              <td><%= waiting ? "Contact not approved yet" : "No login" %></td>
+              <%# investor_accesses/create.turbo_stream.erb replaces this cell's content once the login is added %>
+              <td id="<%= dom_id(investor, :spv_login) %>">
+                <% if !can_invite_spv_member?(investor) %>
+                  Ask a company admin to add a login
+                <% elsif waiting %>
+                  <%= link_to investor_accesses_path(investor_id: investor.id), class: "btn btn-outline-primary", data: { turbo_frame: "_top" } do %>
+                    <i class="ti ti-user-check"></i> Approve contact
+                  <% end %>
+                <% else %>
+                  <%= link_to new_investor_access_path("investor_access[investor_id]": investor.id, "investor_access[entity_id]": investor.entity_id),
+                              class: "btn btn-outline-primary", data: { turbo_frame: "new_investor_access" } do %>
+                    <i class="ti ti-user-plus"></i> Invite
+                  <% end %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% end %>

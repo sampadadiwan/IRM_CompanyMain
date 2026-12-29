@@ -9,7 +9,9 @@
            settled ? ["success", "check", "3. Allocated"] : [(eoi.approved ? "info" : "secondary"), "coin", "3. Allocated"]]
   scaled = settled && eoi.allocation_amount_cents < eoi.amount_cents && opportunity.eoi_amount_cents > opportunity.fund_raise_amount_cents
 
-  next_line = if settled
+  next_line = if eoi.withdrawn?
+                "You withdrew this interest on #{l eoi.withdrawn_at.to_date}."
+              elsif settled
                 scaled ? "Investors asked for more than the raise, so amounts were scaled down." : "#{eoi.entity.name} will tell you what to do next."
               elsif eoi.approved
                 "#{eoi.entity.name} approved your interest and is working out what each investor gets."
@@ -23,6 +25,7 @@
   <div class="card-header border-bottom py-3"><h6 class="mb-0"><i class="ti ti-<%= settled ? 'coin' : 'hand-finger' %> me-1"></i> <%= link_to "Your interest", expression_of_interest_path(eoi), class: "text-reset" %></h6></div>
   <div class="card-body">
     <div class="d-flex flex-wrap gap-2 mb-3">
+      <% steps = [["secondary", "arrow-back-up", "Withdrawn"]] if eoi.withdrawn? %>
       <% steps.each_with_index do |(colour, icon, label), index| %>
         <% unless index.zero? %><i class="ti ti-arrow-right text-muted align-self-center"></i><% end %>
         <%= io_badge(colour, icon, label, css: "p-2") %>
@@ -33,10 +36,12 @@
       <% if eoi.investor_name.present? && eoi.investor_name != eoi.investor.investor_name %>
         <tr><td>For</td><td><%= eoi.investor_name %></td></tr>
       <% end %>
+      <%# Tells apart two interests of the same investor %>
+      <% if eoi.investor_kyc %><tr><td>KYC</td><td><%= eoi.investor_kyc.full_name %></td></tr><% end %>
       <tr><td style="width: 40%">You asked for</td><td><%= io_money(eoi.amount, opportunity) %></td></tr>
       <tr>
         <td>You get <%= io_info("Shown once the firm has settled the allocations") %></td>
-        <td><%= settled ? "#{io_money(eoi.allocation_amount, opportunity)} (#{io_percent(eoi.allocation_percentage)})" : "Being worked out" %></td>
+        <td><%= if eoi.withdrawn? then "Nothing" else settled ? "#{io_money(eoi.allocation_amount, opportunity)} (#{io_percent(eoi.allocation_percentage)})" : "Being worked out" end %></td>
       </tr>
       <tr><td>Data room</td><td><%= eoi.show_data_room ? eoi_data_room_badge(eoi) : tag.span("Not open to you yet", class: "text-muted") %></td></tr>
     </table>

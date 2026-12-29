@@ -156,7 +156,9 @@ When("they withdraw their interest in the opportunity") do
 end
 
 Then("{string} has no interest left") do |name|
-  expect(ExpressionOfInterest.where(investment_opportunity_id: @io.id, investor_id: @lps[name][:investor].id)).to be_empty
+  # Kept for the firm, as withdrawn (E28)
+  mine = ExpressionOfInterest.where(investment_opportunity_id: @io.id, investor_id: @lps[name][:investor].id)
+  expect([mine.active.count, mine.withdrawn.count]).to eq([0, 1])
 end
 
 Then("{string} cannot withdraw their approved interest") do |name|

@@ -59,7 +59,7 @@ class ExpressionOfInterestDecorator < ApplicationDecorator
     return h.tag.span("Being worked out", class: "text-muted") unless h.eoi_allocation_shown?(object)
 
     amount = money_to_currency(object.allocation_amount, h.params)
-    return amount unless object.allocation_manual && h.eoi_firm_view?
+    return amount unless object.allocation_manual && h.eoi_firm_view?(object)
 
     h.safe_join([amount, h.tag.br, h.render("expression_of_interests/manual_allocation_badge")])
   end

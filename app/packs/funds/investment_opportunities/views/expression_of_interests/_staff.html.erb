@@ -46,6 +46,10 @@
   </div>
 </div>
 
+<% if eoi.withdrawn? %>
+  <div class="alert alert-info" id="interest_withdrawn"><i class="ti ti-arrow-back-up me-1"></i> The investor withdrew this interest on <%= l eoi.withdrawn_at.to_date %>. It no longer counts towards the raise. Its notes, documents and tasks are kept.</div>
+<% end %>
+
 <div class="row g-0 mx-n2 mb-2">
   <% cards.each do |card| %>
     <%= render NumberStatsComponent.new(path: nil, amount: card[:stat], subtitle: card[:subtitle], progress_bar_color: card[:color],

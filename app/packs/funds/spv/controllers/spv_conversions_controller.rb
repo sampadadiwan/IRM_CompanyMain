@@ -26,6 +26,9 @@ class SpvConversionsController < ApplicationController
 
   def show
     @lines_count = @conversion.spv_conversion_lines.count
+    # E27 — members with no login were not told; a deleted fund's are not listed
+    fund = @conversion.fund
+    @without_login = @conversion.completed? && fund && !fund.deleted? ? SpvMembersWithoutLogin.for(fund) : []
   end
 
   # A job that never ran can be queued again; the job acts on pending only

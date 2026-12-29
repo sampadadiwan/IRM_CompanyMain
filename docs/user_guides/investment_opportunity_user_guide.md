@@ -125,7 +125,7 @@ Click **Preview as investor** to see the opportunity as an investor does:
 - **Content sections** — all your widgets, in order.
 - **Track record** — the highlight cards.
 - **Documents** — everything in the opportunity's documents folder.
-- **Express interest** — for an investor with no EOI yet, while the opportunity takes interests and **Take interest online** is on. After it closes, the panel says when it stopped and to contact you.
+- **Express interest** — for an investor with no EOI yet, or with another KYC to take part through, while the opportunity takes interests and **Take interest online** is on. After it closes, the panel says when it stopped and to contact you.
 - **Your interest** — for an investor who sent one: **Sent**, **Under review** or **Approved**, then **Allocated**, with the amounts, and **Change** and **Withdraw** until it is approved.
 - **Data Room** — shown to investors you opened it for (and always to fund managers).
 
@@ -160,7 +160,7 @@ flowchart TD
     D --> E{Approver reviews}
     E -->|Approve| F[Counts toward the raise]
     D -->|Investor changes it| D
-    D -->|Investor withdraws it| X[Removed]
+    D -->|Investor withdraws it| X[Withdrawn: your notes and documents stay]
     F --> G[Allocate or set by hand]
 ```
 
@@ -325,7 +325,13 @@ Open the opportunity → **Interests** tab → the row's **Actions** menu → **
 Click the investor's name and use **Edit** or **Delete**. Both work only while the EOI is unapproved; unapprove it first to change or remove an approved EOI. Investors can change or withdraw their own unapproved EOI; deleting one needs employee destroy rights.
 
 **How does an investor withdraw an EOI?**
-They open the opportunity and click **Withdraw** under **Your interest**, while the EOI is unapproved and the opportunity still takes interests. The EOI is removed, nobody is notified, and they can send a new one. After approval, only your firm can remove it.
+They open the opportunity and click **Withdraw** under **Your interest**, while the EOI is unapproved and the opportunity still takes interests. Nobody is notified, and they can send a new one. After approval, unapprove it first.
+
+**What happens to our notes and documents when an investor withdraws an EOI?**
+They are kept. The EOI no longer counts towards the raise, cannot be approved or allocated, and its data room access is closed. To see it, choose **Withdrawn** in the quick filter of the **Interests** tab (offered once there is one) and click the investor's name. **Delete** removes it with its notes and documents.
+
+**Can an investor send more than one EOI for the same opportunity?**
+Yes, one for each of their KYCs, for example themselves and their family trust. Once their first EOI has a KYC and they have another one, **Express interest** shows again and lists only the KYCs not used yet. The same KYC cannot be used twice, and an investor can only choose their own KYCs. Your staff can add any number from **New interest**.
 
 **How do I link a KYC to an EOI that is already approved?**
 Click the investor's name on the **Interests** tab, then **Link KYC** in the **For your firm only** card and choose one of that investor's KYCs. If they have none, **New KYC** creates one. Approval and amounts do not change.
@@ -448,7 +454,7 @@ It is a manual marker for your firm's own process (KYC, documents, transfer comp
 Yes. Switch on **Allow a share link** on the opportunity, open the preview and click **Copy link**. The link opens the page without login, expires after 7 days, and the viewer must log in to submit an EOI. See [The shareable link](#the-shareable-link).
 
 **Why doesn't the Express interest button appear?**
-It shows only while **Take interest online** is on, the last date has not passed, and interests are not locked. An investor who already sent an EOI sees **Your interest** instead. Visitors on the share link must log in before they can submit.
+It shows only while **Take interest online** is on, the last date has not passed, and interests are not locked. An investor who already sent an EOI sees **Your interest** instead; to send another, that EOI needs a KYC and they need a second KYC. Visitors on the share link must log in before they can submit.
 
 **How is allocation calculated when oversubscribed?**
 Each approved investor gets their EOI amount × (target ÷ total approved EOIs). Under-subscribed raises get their full amount. See the [Worked Allocation Example](#worked-allocation-example).

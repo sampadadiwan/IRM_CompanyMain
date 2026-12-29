@@ -59,6 +59,13 @@ Feature: IO to SPV creation
     When the member notice jobs run again
     Then "Harbor, Lena, Cedar" are each told once of their commitment in the new SPV
 
+  Scenario: E27 a member with no login is listed and can be invited
+    Given the investor "Cedar" has no login
+    When I create the SPV from the opportunity
+    Then only "Cedar" is listed as a member with no login
+    When I invite "cedar.contact@example.com" for the member "Cedar"
+    Then "Cedar" has the login "cedar.contact@example.com" and is no longer listed
+
   Scenario: H16 a member added to an SPV by hand is told, a member of an ordinary fund is not
     Given the SPV has been created from the opportunity
     When "Dune" is added by hand to the new SPV and to an ordinary fund

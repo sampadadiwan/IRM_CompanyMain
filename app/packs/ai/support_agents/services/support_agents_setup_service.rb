@@ -564,7 +564,8 @@ class SupportAgentsSetupService
         { name: "tolerance_amount",
           field_type: "NumberField", label: "Tolerance (absolute)", meta_data: "", position: 1,
           help_text: "Maximum absolute shortfall/excess (fund currency) still treated as an exact amount " \
-                     "match. Absorbs wire charges deducted in transit. Default: 500." },
+                     "match. Absorbs wire charges deducted in transit. Default: 500. For a US SPV in dollars, " \
+                     "500 counts as not set, and 1.00 is used." },
         { name: "tolerance_pct",
           field_type: "NumberField", label: "Tolerance (%)", meta_data: "", position: 2,
           help_text: "Maximum percentage difference, OR'd with the absolute tolerance — either passing " \

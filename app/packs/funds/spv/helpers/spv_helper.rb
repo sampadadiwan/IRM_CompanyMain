@@ -14,4 +14,10 @@ module SpvHelper
     end
     intro + tag.div(safe_join(items), class: "action-summary__list")
   end
+
+  # May this user add a login for a member of an SPV? InvestorAccessPolicy decides. Company admins only: for them it
+  # runs no query per member, and an employee's rights would need one each
+  def can_invite_spv_member?(investor)
+    current_user.has_cached_role?(:company_admin) && policy(InvestorAccess.new(investor:)).create?
+  end
 end

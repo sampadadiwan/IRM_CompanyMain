@@ -61,6 +61,15 @@ Feature: A support agent runs only over its own firm's records
       | PortfolioCompanyAgent |
       | NoteSummarizerAgent   |
 
+  # N8-E — Edge case: an expression of interest is a target only for the Note Summariser: another agent would file its
+  # documents there, where the investor reads them
+  Scenario: N8-E Only the Note Summariser runs over an expression of interest
+    Given the support agents are watched and must not run
+    And the firm has an expression of interest from "Harbor"
+    When Priya runs the "RtaReconciliationAgent" agent through "run" on the expression of interest
+    Then I am refused
+    And no agent ran and no agent report or document was created
+
   # N8-X — Edge case: a target type that is not an allowed model is a 404, not a 500
   Scenario Outline: N8-X Target type <type> through <endpoint> is not found
     Given the support agents are watched and must not run

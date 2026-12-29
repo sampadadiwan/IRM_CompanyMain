@@ -65,7 +65,8 @@ class SpvConversionPlan
 
   # One row per approved EOI with an allocation above zero, ordered by id so preview and run number alike
   def build_rows
-    eois = io.expression_of_interests.includes(:investor, :investor_signatory, investor_kyc: :investor, user: :roles).order(:id).to_a
+    # E28 — a withdrawn interest takes no part, so it is not even listed as left out
+    eois = io.expression_of_interests.active.includes(:investor, :investor_signatory, investor_kyc: :investor, user: :roles).order(:id).to_a
     included, left_out = eois.partition { |eoi| eoi.approved && eoi.allocation_amount_cents.to_i.positive? }
     # E6, E7
     left_out.each { |eoi| excluded << Excluded.new(eoi:, reason: eoi.approved ? "No allocation" : "Not approved") }

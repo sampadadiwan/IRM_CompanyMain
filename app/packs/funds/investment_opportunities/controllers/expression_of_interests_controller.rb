@@ -55,6 +55,9 @@ class ExpressionOfInterestsController < ApplicationController
     @expression_of_interest.user_id = current_user.id
 
     authorize @expression_of_interest
+    # X31 — the investor and the KYC it names must be this user's to use
+    authorize @expression_of_interest, :own_links?
+    @expression_of_interest.sent_by_investor = own_interest?
 
     result = EoiCreate.wtf?(expression_of_interest: @expression_of_interest)
     NewInterestNotifier.announce(@expression_of_interest, submitted_by: current_user) if result.success?
@@ -125,10 +128,11 @@ class ExpressionOfInterestsController < ApplicationController
     save_mark("The KYC of #{kyc.full_name} is linked to this interest.")
   end
 
-  # The investor takes back an interest that is not approved yet
+  # The investor takes back an interest that is not approved yet. The firm keeps the record, with its notes,
+  # documents and tasks (E28)
   def withdraw
     opportunity = @expression_of_interest.investment_opportunity
-    @expression_of_interest.destroy
+    @expression_of_interest.withdraw!
 
     respond_to do |format|
       format.html { redirect_to investment_opportunity_url(opportunity), notice: "Your interest was withdrawn.", status: :see_other }
@@ -253,12 +257,20 @@ class ExpressionOfInterestsController < ApplicationController
   # silently keeping the old amount would look like success
   def save_changes
     @expression_of_interest.assign_attributes(expression_of_interest_params)
+    # X31 — again after assigning: only a changed investor or KYC is asked about, so older interests stay editable
+    authorize @expression_of_interest, :own_links? if @expression_of_interest.investor_id_changed? || @expression_of_interest.investor_kyc_id_changed?
+    @expression_of_interest.sent_by_investor = own_interest?
     if @expression_of_interest.amount_cents_changed? && !policy(@expression_of_interest).change_amount?
       @expression_of_interest.errors.add(:amount, "cannot be changed: expressions of interest are closed")
       return false
     end
 
     save_with_allocation
+  end
+
+  # Sent or changed by the investor themselves: not the firm's staff, nor an RM, who sends one for each client
+  def own_interest?
+    current_user.curr_role_investor? && !current_user.has_cached_role?(:rm)
   end
 
   # The interest form's choices: the investors staff can see, and the KYCs of the one chosen (names and ids only)
@@ -281,6 +293,9 @@ class ExpressionOfInterestsController < ApplicationController
   # the saved EOI on update / allocate and with the class on new / create.
   def expression_of_interest_params
     record = @expression_of_interest&.persisted? ? @expression_of_interest : ExpressionOfInterest
-    params.require(:expression_of_interest).permit(policy(record).permitted_attributes)
+    permitted = params.require(:expression_of_interest).permit(policy(record).permitted_attributes)
+    # Kept beside the custom fields, but set only by withdrawing
+    permitted[:properties]&.delete(:withdrawn_at)
+    permitted
   end
 end

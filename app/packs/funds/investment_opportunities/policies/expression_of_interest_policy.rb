@@ -41,7 +41,7 @@ class ExpressionOfInterestPolicy < IoBasePolicy
   end
 
   def update?
-    unless_spv_frozen(!record.approved && (permissioned_employee?(:update) || permissioned_investor?))
+    unless_withdrawn(unless_spv_frozen(!record.approved && (permissioned_employee?(:update) || permissioned_investor?)))
   end
 
   def edit?
@@ -59,12 +59,24 @@ class ExpressionOfInterestPolicy < IoBasePolicy
 
   # An investor takes back their own interest: only until it is approved, and while the opportunity still takes them
   def withdraw?
-    unless_spv_frozen(!record.approved && permissioned_investor? && record.investment_opportunity.accepting_eois?)
+    unless_withdrawn(unless_spv_frozen(!record.approved && permissioned_investor? && record.investment_opportunity.accepting_eois?))
+  end
+
+  # X31 — whose interest it is, and which KYC pays for it, come from the request. Asked once they are assigned: an
+  # investor may name only themselves and one of their own KYCs. The firm's staff may name any of the firm's investors.
+  # Judged on the record, so a support session acting as an investor is held to the investor's rule
+  def own_links?
+    return true if belongs_to_entity?(user, record) || permissioned_employee?
+
+    investor = record.investor
+    return false unless investor && investor.entity_id == record.entity_id && own_investor?(investor)
+
+    record.investor_kyc_id.nil? || record.linkable_kycs.exists?(id: record.investor_kyc_id)
   end
 
   # The firm's own marks on an interest. Not update?, which also admits the investor and stops at approval
   def data_room?
-    unless_spv_frozen(permissioned_employee?(:update))
+    unless_withdrawn(unless_spv_frozen(permissioned_employee?(:update)))
   end
 
   def verify?
@@ -100,7 +112,7 @@ class ExpressionOfInterestPolicy < IoBasePolicy
   # (security review 2026-10, H19 follow-up).
   # X16 — approve and unapprove are one toggle action, so this refuses both on a frozen opportunity
   def approve?
-    unless_spv_frozen(permissioned_employee?(:update) && user.has_cached_role?(:approver))
+    unless_withdrawn(unless_spv_frozen(permissioned_employee?(:update) && user.has_cached_role?(:approver)))
   end
 
   # H19: allocating an EOI is the opportunity firm's decision. Was update?, which also admits the
@@ -108,7 +120,7 @@ class ExpressionOfInterestPolicy < IoBasePolicy
   # Approved ones too: only they share the raise, and unapproving to set an amount sent the approval email again.
   # Tests H19-5, H19-H3 — features/security/eoi_workflow_flags.feature
   def allocate?
-    unless_allocations_locked(unless_spv_frozen(permissioned_employee?(:update)))
+    unless_withdrawn(unless_allocations_locked(unless_spv_frozen(permissioned_employee?(:update))))
   end
 
   # Handing a hand-set allocation back to the calculation (H12)
@@ -139,7 +151,23 @@ class ExpressionOfInterestPolicy < IoBasePolicy
     # A saved EOI: update rights on its opportunity (support falls back inside permissioned_employee?)
     return permissioned_employee?(:update) if record.is_a?(ExpressionOfInterest) && record.persisted?
 
-    # A new EOI (asked with the class): a fund-side user; create? then checks it is their opportunity
-    !rm? && (user.curr_role == "employee" || support?)
+    # A new EOI (asked with the class): a fund-side user; create? then checks it is their opportunity. A support
+    # session acting as an investor sees and sends what that investor may
+    !rm? && !user.curr_role_investor? && (user.curr_role == "employee" || support?)
+  end
+
+  private
+
+  # The user's own investor record, or for a relationship manager one mapped to them
+  def own_investor?(investor)
+    investor.investor_entity_id == user.entity_id || (rm? && investor.rm_mappings.exists?(rm_entity_id: user.entity_id))
+  end
+
+  # E28 — a withdrawn interest can be read, noted on and deleted, nothing else
+  def unless_withdrawn(allowed)
+    return allowed unless allowed && record.try(:withdrawn?)
+
+    @denial_message = "This interest was withdrawn by the investor."
+    false
   end
 end

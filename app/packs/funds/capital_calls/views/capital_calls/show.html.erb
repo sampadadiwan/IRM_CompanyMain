@@ -16,6 +16,8 @@
 <%= render "/capital_calls/journey", record: @capital_call, journey: @journey, instance: nil %>
 <%# Real-time: an evaluation that changes this call's journey reloads the panel above in place %>
 <%= render "workflow_instances/journey_stream", record: @capital_call if @journey.present? %>
+<%# SPVs only: the members this call goes to who have not signed. A warning, never a block (H18) %>
+<%= render "spvs/members_unsigned", rows: SpvMembersUnsigned.for(@capital_call.fund, commitments: @capital_call.participating_commitments) if @capital_call.fund.spv? %>
 <%= render "/capital_calls/show", capital_call: @capital_call %>
 
 <div id="capital_call_<%= @capital_call.id %>_actions"

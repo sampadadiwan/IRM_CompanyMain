@@ -130,6 +130,7 @@ flowchart LR
 | E14 | No KYC | Cedar has none | Create | Commitment without KYC; no KYC row, no email | C: No KYC yet | C |
 | H16 | Investors told | H5 | Create, or add a member directly | Each investor's contacts told once: bell, email, link to the KYC. Not for imports | C: Investors told once what to do next | C |
 | E26 | Told once | H16 | The notice job is retried, or a second commitment | No second notice | C: Investors told once what to do next | C |
+| E27 | Member with no login | An investor has no approved contact | Create, or open Members eligibility | Listed as not told, with Invite (the investor access form); a login added there marks the row | C: Investors told once what to do next | C |
 | H13 | Signatories carried | KYC and source fund have signatory emails | Create | On the commitments and the SPV | C: SPV created | C |
 | E22 | No signatory known | None on the KYC, interest or source fund | Preview | Warned; creation allowed | C: SPV created | P |
 | H14 | Edit SPV details | SPV exists | Company admin changes EIN, exemptions, cap | Saved; a blank EIN keeps the stored one | V: SPV details are shown | V |
@@ -187,8 +188,31 @@ Approving and new interests, any firm (`eoi_manual_allocation.feature`, `eoi_new
 | E23 | Nobody tagged | — | An investor sends an interest | Every active employee is told |
 | E24 | Recorded by staff | — | Staff add an interest | Nobody is told |
 
+An investor's own interests, any firm (`eoi_own_interests.feature`):
+
+| # | Scenario | Given | When | Then |
+|---|---|---|---|---|
+| H17 | Second interest | First has a KYC; the investor has another KYC | Express interest | Saved for the other KYC; own document folder |
+| E28 | Withdrawn | Firm has notes and documents on it | Investor withdraws | Kept as Withdrawn: not counted, approved or allocated; firm can read or delete it |
+| X31 | Another's investor or KYC | Id posted by an investor, on create or change | Save | Refused |
+| X32 | Second without a KYC | One interest already | Save | Error: a KYC must be chosen |
+| X33 | Same KYC twice | KYC used on the first | Save | Error: already used |
+
 A hand-set allocation counts against the raise even while its interest is unapproved, so approving it later cannot
 pass the raise.
+
+## 5. Capital calls of an SPV
+
+Features: `features/funds/spv_unsigned_members.feature`, `features/ai/capital_remittance_reconciliation_agent.feature`.
+
+| # | Scenario | Given | When | Then |
+|---|---|---|---|---|
+| H18 | Member has not signed | Three members, two signed | New call, or its page | The third is listed with a link to the commitment; nothing is blocked |
+| E29 | Signed on paper | Copy uploaded with the tag "Signed" | H18 | Counts as signed |
+| E30 | Partly signed | One of two signers signed | H18 | Listed: "1 of 2 signed" |
+| E31 | Ordinary fund | Not an SPV | H18 | No warning |
+| H20 | Matching tolerance | US SPV in USD, no tolerance set | Reconcile a deposit 400 short | Partial: the default is 1.00. Other funds keep 500 |
+| E32 | Tolerance as set up | Same, the 500 the setup writes | H20 | Counts as not set. Any other amount is kept |
 
 ## Coverage
 
@@ -197,5 +221,6 @@ pass the raise.
 | 1 Vehicle and templates | 4 | 4 | 9 | 17 |
 | 2 Preview | 1 | 7 | 4 | 12 |
 | 3 Create, freeze, undo | 5 | 7 | 10 | 22 |
-| 4 Allocations set by hand | 2 | 3 | 3 | 8 |
-| **Total** | 12 | 21 | 26 | 59 |
+| 4 Allocations and interests | 3 | 4 | 6 | 13 |
+| 5 Capital calls | 2 | 4 | 0 | 6 |
+| **Total** | 15 | 26 | 29 | 70 |

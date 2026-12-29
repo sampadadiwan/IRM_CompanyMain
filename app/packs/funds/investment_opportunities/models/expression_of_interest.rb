@@ -30,6 +30,10 @@ class ExpressionOfInterest < ApplicationRecord
   validates_format_of :investor_email, with: URI::MailTo::EMAIL_REGEXP, multiline: true, if: -> { investor_email.present? }
 
   validate :check_amount
+  # X32, X33 — set by the controller when an investor sends or changes their own interest; staff and RMs are not limited
+  attr_accessor :sent_by_investor
+
+  validate :check_one_interest_per_kyc, if: -> { sent_by_investor && (new_record? || investor_kyc_id_changed?) }
   validate :check_manual_allocation, if: -> { allocation_manual && allocation_amount_cents_changed? }
 
   # Set by hand, so InvestmentOpportunityJob keeps it (H11). Declared, not only a column, so the screens that show
@@ -107,17 +111,22 @@ class ExpressionOfInterest < ApplicationRecord
 
   # === Scopes ===
   scope :approved, -> { where(approved: true) }
-  scope :unapproved, -> { where(approved: false) }
+  # A withdrawn interest stays on file, with the firm's notes, documents and tasks on it, but no longer takes part (E28).
+  # The time is kept in json_fields; JSON_EXTRACT reads it on MySQL and on the tests' SQLite.
+  WITHDRAWN_SQL = "JSON_EXTRACT(expression_of_interests.json_fields, '$.withdrawn_at') IS NOT NULL".freeze
+  scope :withdrawn, -> { where(WITHDRAWN_SQL) }
+  scope :active, -> { where("NOT (#{WITHDRAWN_SQL})") }
+  scope :unapproved, -> { active.where(approved: false) }
   scope :verified, -> { where(verified: true) }
   scope :unverified, -> { where(verified: false) }
   scope :allocated, -> { where("expression_of_interests.allocation_amount_cents > 0") }
 
-  # The lists' quick filters (?filter=). An unknown one shows everything
+  # The lists' quick filters (?filter=). An unknown one shows everything still taking part
   QUICK_FILTERS = { "waiting" => "Awaiting approval", "approved" => "Approved", "allocated" => "Allocated",
-                    "manual" => "Set by hand" }.freeze
+                    "manual" => "Set by hand", "withdrawn" => "Withdrawn" }.freeze
   def self.quick_filter(key)
-    { "waiting" => :unapproved, "approved" => :approved, "allocated" => :allocated, "manual" => :manually_allocated }
-      .fetch(key, :all).then { |name| public_send(name) }
+    { "waiting" => :unapproved, "approved" => :approved, "allocated" => :allocated, "manual" => :manually_allocated,
+      "withdrawn" => :withdrawn }.fetch(key, :active).then { |name| public_send(name) }
   end
 
   def self.search_investor(text)
@@ -181,6 +190,42 @@ class ExpressionOfInterest < ApplicationRecord
     InvestorKyc.where(entity_id:, investor_id: kyc_investor_id)
   end
 
+  # The investor's other interests here that still take part
+  def other_interests
+    self.class.active.where(investment_opportunity_id:, investor_id:).where.not(id:)
+  end
+
+  # X32, X33 — a second interest is for another of the investor's KYCs, so each must name its own
+  def check_one_interest_per_kyc
+    # One query: at most a few rows
+    used = other_interests.pluck(:investor_kyc_id)
+    return if used.empty?
+
+    if investor_kyc_id.nil?
+      errors.add(:investor_kyc, "must be chosen: you already have an interest in this opportunity")
+    elsif used.include?(investor_kyc_id)
+      errors.add(:investor_kyc, "is already used by another of your interests in this opportunity")
+    elsif new_record? && used.include?(nil)
+      errors.add(:base, "Choose a KYC for your first interest before you send another")
+    end
+  end
+
+  def withdrawn_at
+    Time.zone.parse(json_fields["withdrawn_at"].to_s)
+  end
+
+  def withdrawn?
+    json_fields["withdrawn_at"].present?
+  end
+
+  # E28 — taken back by the investor: it gets nothing and opens nothing, but the record and all filed on it stay.
+  # Without validation: an interest below a minimum ticket raised since must still be withdrawable
+  def withdraw!
+    self.json_fields = json_fields.merge("withdrawn_at" => Time.current.iso8601)
+    assign_attributes(show_data_room: false, allocation_amount_cents: 0, allocation_manual: false)
+    save!(validate: false)
+  end
+
   # Called by the screens after a person's changes are assigned. Only a changed amount counts: the allocation form
   # always sends it, also when just Approved or Verified was ticked (E19)
   def mark_manual_allocation
@@ -240,9 +285,20 @@ class ExpressionOfInterest < ApplicationRecord
     "#{investor_name.presence || investor&.investor_name}'s interest"
   end
 
-  # Path for storing EOI-related documents
+  # Path for storing EOI-related documents. A later interest of the same investor has its own folder, so deleting one
+  # never takes the other's documents (H17)
   def folder_path
-    "#{investment_opportunity.folder_path}/EOI/#{eoi_entity.name.delete('/')}"
+    path = "#{investment_opportunity.folder_path}/EOI/#{eoi_entity.name.delete('/')}"
+    own_folder? ? "#{path} (#{id_or_random_int})" : path
+  end
+
+  # Interests that already share a folder keep it: only a new one gets its own
+  def own_folder?
+    earlier = self.class.where(investment_opportunity_id:, eoi_entity_id:)
+    earlier = earlier.where(id: ...id) if id
+    return false unless earlier.exists?
+
+    document_folder_id.nil? || self.class.where(document_folder_id:).where.not(id:).none?
   end
 
   # List of documents investor needs to submit

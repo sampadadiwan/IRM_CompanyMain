@@ -302,6 +302,17 @@ When("Priya runs the {string} agent through {string} on the {word} {string}") do
   n8_run(endpoint, agent_type, { target_type: type, target_id: n8_record(type, name).id })
 end
 
+Given("the firm has an expression of interest from {string}") do |name|
+  opportunity = FactoryBot.create(:investment_opportunity, entity: @entity)
+  investor = FactoryBot.create(:investor, entity: @entity, investor_name: name, category: "LP")
+  @n8_interest = ExpressionOfInterest.create!(investment_opportunity: opportunity, entity: @entity, investor:, user: @user,
+                                              eoi_entity: investor.investor_entity, amount_cents: opportunity.min_ticket_size_cents)
+end
+
+When("Priya runs the {string} agent through {string} on the expression of interest") do |agent_type, endpoint|
+  n8_run(endpoint, agent_type, { target_type: "ExpressionOfInterest", target_id: @n8_interest.id })
+end
+
 When("Priya runs the {string} agent on the {word} {string} with an RTA statement PDF") do |agent_type, type, name|
   # The RTA modal's multipart post: the PDF is saved as a Document on the target before the job runs
   pdf = Rack::Test::UploadedFile.new(Rails.public_path.join("sample_uploads/SignedDoc.pdf"), "application/pdf")

@@ -4,7 +4,9 @@
   firm = policy(expression_of_interest).firm_side?
   new_record = expression_of_interest.new_record?
   # Names and ids only, of the investor chosen so far (commitmentselect loads them when another is chosen)
-  kycs = expression_of_interest.investor_id ? InvestorKyc.where(entity_id: opportunity.entity_id, investor_id: expression_of_interest.kyc_investor_id).pluck(:full_name, :id) : []
+  kycs = eoi_form_kycs(expression_of_interest)
+  # H17 — an investor's further interest is for another of their KYCs
+  another = !firm && !current_user.has_cached_role?(:rm) && expression_of_interest.other_interests.exists?
 %>
 <div class="card shadow-sm border-0 mb-4">
   <div class="card-header border-bottom py-3">
@@ -43,7 +45,9 @@
           <%= form.label :investor_kyc_id, class: "form-label" do %>KYC <%= io_info("The KYC this money will come from") %><% end %>
           <%= form.select :investor_kyc_id, kycs, { include_blank: (firm && new_record && expression_of_interest.investor_id.nil? ? "Select the investor first" : "Select KYC") },
                           class: "form-select", data: { commitmentselect_target: "kycSelect" } %>
-          <small class="form-text text-muted"><%= firm ? "Optional now. You can link one later, also after approval." : "Optional now. You can add one on the next page." %></small>
+          <small class="form-text text-muted"><%= if firm then "Optional now. You can link one later, also after approval."
+                                                 elsif another then "Needed: you already have an interest here, so this one is for another of your KYCs."
+                                                 else "Optional now. You can add one on the next page." end %></small>
         </div>
 
         <% if current_user.has_cached_role?(:rm) %>

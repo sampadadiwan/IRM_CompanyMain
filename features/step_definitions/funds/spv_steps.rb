@@ -587,6 +587,37 @@ When("the member notice jobs run again") do
   CapitalCommitment.where(fund_id: SpvConversion.completed.last.fund_id).pluck(:id).each { |id| SpvMemberNoticeJob.perform_now(id) }
 end
 
+Given("the investor {string} has no login") do |name|
+  @lps.fetch(name)[:investor].investor_accesses.destroy_all
+end
+
+Then("only {string} is listed as a member with no login") do |name|
+  expect(page).to have_css("#spv_members_without_login tbody tr", count: 1)
+  expect(find("#spv_members_without_login tbody tr")).to have_content(name)
+end
+
+When("I invite {string} for the member {string}") do |email, name|
+  find("#spv_members_without_login tr", text: name).click_link("Invite")
+  within(".modal.show") do
+    fill_in("investor_access_email", with: email)
+    fill_in("investor_access_first_name", with: "Casey")
+    fill_in("investor_access_last_name", with: "Contact")
+    click_button("Save")
+  end
+end
+
+Then("{string} has the login {string} and is no longer listed") do |name, email|
+  # the row says so at once, and the popup has closed
+  expect(find("#spv_members_without_login tr", text: name)).to have_content("Login added")
+  expect(page).to have_no_css(".modal.show")
+  access = InvestorAccess.find_by!(investor: @lps.fetch(name)[:investor], email:)
+  expect([access.approved, access.user.email]).to eq([true, email])
+  # a fresh look at the page lists nobody
+  visit(spv_conversion_path(SpvConversion.completed.last))
+  expect(page).to have_content("SPV created with")
+  expect(page).to have_no_css("#spv_members_without_login")
+end
+
 # The New Commitment form's service; the form itself is covered by the commitment features
 When("{string} is added by hand to the new SPV and to an ordinary fund") do |name|
   investor = spv_lp(name)[:investor]

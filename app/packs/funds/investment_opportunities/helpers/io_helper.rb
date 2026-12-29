@@ -37,10 +37,12 @@ module IoHelper
   end
 
   def eoi_status_badge(eoi)
-    if eoi.approved
-      io_badge("success", "circle-check", "Approved", ("Shares the raise when you allocate" if eoi_firm_view?))
+    if eoi.withdrawn?
+      io_badge("secondary", "arrow-back-up", "Withdrawn", "Taken back by the investor on #{l eoi.withdrawn_at.to_date}")
+    elsif eoi.approved
+      io_badge("success", "circle-check", "Approved", ("Shares the raise when you allocate" if eoi_firm_view?(eoi)))
     else
-      io_badge("info", "hourglass", "Waiting", (eoi_firm_view? ? "Not approved yet: gets no allocation" : "Not approved yet"))
+      io_badge("info", "hourglass", "Waiting", (eoi_firm_view?(eoi) ? "Not approved yet: gets no allocation" : "Not approved yet"))
     end
   end
 
@@ -98,15 +100,40 @@ module IoHelper
 
   # ---------------------------------------------------------------- who is looking
 
-  # The firm's staff (never an investor or their RM). Asked with the class: one answer for a whole list
-  def eoi_firm_view?
-    return @eoi_firm_view if defined?(@eoi_firm_view)
+  # The firm's staff (never an investor or their RM). For an interest, whether they are staff of its own firm: asked
+  # once per opportunity, as that is what decides. Without one (a list's columns), whether they are a firm's staff
+  def eoi_firm_view?(eoi = nil)
+    return false if current_user.nil?
 
-    @eoi_firm_view = current_user.present? && policy(ExpressionOfInterest).firm_side?
+    @eoi_firm_views ||= {}
+    key = eoi&.investment_opportunity_id
+    return @eoi_firm_views[key] if @eoi_firm_views.key?(key)
+
+    @eoi_firm_views[key] = eoi ? policy(eoi).firm_viewer? : policy(ExpressionOfInterest).firm_side?
   end
 
   def eoi_allocation_shown?(eoi)
-    eoi_firm_view? || eoi.investment_opportunity.allocations_shown_to_investors?
+    eoi_firm_view?(eoi) || eoi.investment_opportunity.allocations_shown_to_investors?
+  end
+
+  # H17 — whether an investor may send an interest: their first, or another for a KYC of theirs not used here yet.
+  # eois: theirs that still take part
+  def io_may_send_interest?(opportunity, eois)
+    return true if eois.empty?
+
+    used = eois.map(&:investor_kyc_id)
+    used.all? && InvestorKyc.where(entity_id: opportunity.entity_id, investor_id: eois.map(&:investor_id).uniq).where.not(id: used).exists?
+  end
+
+  # [[name, id]] for the interest form: the KYCs of its investor, without those an investor already uses here
+  def eoi_form_kycs(eoi)
+    return [] if eoi.investor_id.nil?
+
+    kycs = InvestorKyc.where(entity_id: eoi.investment_opportunity.entity_id, investor_id: eoi.kyc_investor_id)
+    # Staff and RMs may use one again
+    own = current_user.curr_role_investor? && !current_user.has_cached_role?(:rm)
+    kycs = kycs.where.not(id: eoi.other_interests.where.not(investor_kyc_id: nil).select(:investor_kyc_id)) if own
+    kycs.pluck(:full_name, :id)
   end
 
   # Company admins of a firm with the SPV feature
@@ -122,10 +149,11 @@ module IoHelper
   # something of theirs, and none about allocations before they may see them
   def eoi_quick_filters(totals, allocation_shown: true)
     filters = [["All", nil, totals.count]] +
-              ExpressionOfInterest::QUICK_FILTERS.map { |key, label| [label, key, totals[key == "manual" ? :manual : key.to_sym]] }
-    return filters if eoi_firm_view?
+              ExpressionOfInterest::QUICK_FILTERS.map { |key, label| [label, key, totals[key.to_sym]] }
+    # Staff see Withdrawn only once there is one
+    return filters.reject { |_label, key, count| key == "withdrawn" && count.zero? } if eoi_firm_view?
 
-    filters.reject { |_label, key, count| key && (count.zero? || key == "manual" || (key == "allocated" && !allocation_shown)) }
+    filters.reject { |_label, key, count| key && (count.zero? || %w[manual withdrawn].include?(key) || (key == "allocated" && !allocation_shown)) }
   end
 
   # ---------------------------------------------------------------- menus and popups
@@ -226,7 +254,7 @@ module IoHelper
 
   def eoi_withdraw_popup(eoi)
     io_popup("Withdraw your interest",
-             [["red", "ti-x", "Your interest of #{io_money(eoi.amount, eoi.investment_opportunity)} is removed", "This cannot be undone."],
+             [["red", "ti-x", "Your interest of #{io_money(eoi.amount, eoi.investment_opportunity)} is taken back", "This cannot be undone. #{eoi.entity.name} keeps its own notes and the documents."],
               ["blue", "ti-hand-finger", "You can send a new one", "While the opportunity takes interests."],
               ["grey", "ti-bell-off", "Nobody is notified", "Tell #{eoi.entity.name} yourself if they should know."]], proceed: "Withdraw", method: :delete, turbo: false)
   end

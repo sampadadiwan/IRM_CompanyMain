@@ -1,7 +1,7 @@
 <%
   # The investor's own interests (none for staff previewing the page, or for a visitor on a shared link)
   investor = current_user && current_user.curr_role == "investor"
-  eois = investor && !current_user.has_cached_role?(:rm) ? ExpressionOfInterest.where(id: policy_scope(ExpressionOfInterest).where(investment_opportunity_id: investment_opportunity.id).select(:id)).order(:id).preload(:entity, :investor, investment_opportunity: :entity).to_a : []
+  eois = investor && !current_user.has_cached_role?(:rm) ? ExpressionOfInterest.active.where(id: policy_scope(ExpressionOfInterest).where(investment_opportunity_id: investment_opportunity.id).select(:id)).order(:id).preload(:entity, :investor, :investor_kyc, investment_opportunity: :entity).to_a : []
   documents = investment_opportunity.document_folder.documents.to_a
 %>
 <div class="io-preview-page-wrapper" style="min-height: 100vh;">

@@ -5,6 +5,9 @@
   totals = EoiTotals.for(@all_interests)
   # The total row adds up what is listed, and only amounts of one opportunity (one currency)
   shown = params[:filter].present? || params[:q].present? ? EoiTotals.for(@expression_of_interests) : totals if opportunity
+  # H17 — an investor who has one is offered another only for a KYC not used here yet; staff and RMs send any number
+  may_send = opportunity && (!current_user.curr_role_investor? || current_user.has_cached_role?(:rm) ||
+                             io_may_send_interest?(opportunity, ExpressionOfInterest.active.where(id: @all_interests.select(:id)).to_a))
   allocation_shown = eoi_firm_view? || opportunity.nil? || opportunity.allocations_shown_to_investors?
 %>
 <div class="d-flex flex-wrap justify-content-end gap-2 mb-3">
@@ -15,7 +18,7 @@
     <%# Not offered while EOIs are locked, after the last date except to staff who may add a late one, or while the
         opportunity has an SPV (X16) %>
     <% if opportunity %>
-      <% if !opportunity.spv_converted? && policy(ExpressionOfInterest.new(investment_opportunity: opportunity, entity_id: opportunity.entity_id)).open_to_new_eoi? %>
+      <% if may_send && !opportunity.spv_converted? && policy(ExpressionOfInterest.new(investment_opportunity: opportunity, entity_id: opportunity.entity_id)).open_to_new_eoi? %>
         <%= link_to new_expression_of_interest_path("expression_of_interest[investment_opportunity_id]": opportunity.id),
                     class: "btn btn-outline-primary d-inline-flex align-items-center gap-1" do %><i class="ti ti-plus"></i> New interest<% end %>
       <% end %>

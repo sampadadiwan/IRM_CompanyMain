@@ -1,7 +1,7 @@
 # The figures above and under a list of interests, from one query: how many of each kind, and the totals of its Asked
-# and Allocated columns. Amounts are in cents, so only add them up for the interests of one opportunity.
+# and Allocated columns. A withdrawn interest is only counted as withdrawn. Amounts are in cents, so only add them up for the interests of one opportunity.
 class EoiTotals
-  FIELDS = %i[count waiting approved allocated manual asked_cents approved_cents allocated_cents manual_cents].freeze
+  FIELDS = %i[count waiting approved allocated manual asked_cents approved_cents allocated_cents manual_cents withdrawn].freeze
   Result = Struct.new(*FIELDS)
 
   def self.for(scope)
@@ -13,9 +13,12 @@ class EoiTotals
     asked = "expression_of_interests.amount_cents"
     allocated = "expression_of_interests.allocation_amount_cents"
 
-    row = eois.pick(Arel.sql("COUNT(*)"),
-                    sum_when("NOT (#{approved})", 1), sum_when(approved, 1), sum_when("#{allocated} > 0", 1), sum_when(manual, 1),
-                    Arel.sql("SUM(#{asked})"), sum_when(approved, asked), Arel.sql("SUM(#{allocated})"), sum_when(manual, allocated))
+    active = "NOT (#{ExpressionOfInterest::WITHDRAWN_SQL})"
+    # Approved, allocated and hand-set ones are never withdrawn (ExpressionOfInterest#withdraw!)
+    row = eois.pick(sum_when(active, 1),
+                    sum_when("NOT (#{approved}) AND #{active}", 1), sum_when(approved, 1), sum_when("#{allocated} > 0", 1), sum_when(manual, 1),
+                    sum_when(active, asked), sum_when(approved, asked), Arel.sql("SUM(#{allocated})"), sum_when(manual, allocated),
+                    sum_when(ExpressionOfInterest::WITHDRAWN_SQL, 1))
     # SUM over no rows is NULL
     Result.new(*row.map { |value| value || 0 })
   end
