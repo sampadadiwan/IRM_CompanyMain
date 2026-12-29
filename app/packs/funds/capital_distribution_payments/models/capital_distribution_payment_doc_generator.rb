@@ -92,7 +92,7 @@ class CapitalDistributionPaymentDocGenerator
     )
 
     context = {
-      date: Time.zone.today.strftime("%d %B %Y"),
+      date: document_date(Time.zone.today),
       entity: capital_distribution_payment.entity,
       fund: FundTemplateDecorator.decorate(fund_as_of),
       capital_distribution: TemplateDecorator.decorate(capital_distribution_payment.capital_distribution),

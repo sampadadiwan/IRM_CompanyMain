@@ -9,12 +9,12 @@ When('I create a new investment_opportunity {string}') do |arg1|
   @investment_opportunity = FactoryBot.build(:investment_opportunity)
   key_values(@investment_opportunity, arg1)
 
-  click_on("New Investment Opportunity")
+  click_on("New opportunity")
   fill_in('investment_opportunity_company_name', with: @investment_opportunity.company_name)
   fill_in('investment_opportunity_fund_raise_amount', with: @investment_opportunity.fund_raise_amount)
   fill_in('investment_opportunity_min_ticket_size', with: @investment_opportunity.min_ticket_size)
   fill_in('investment_opportunity_last_date', with: @investment_opportunity.last_date)
-  fill_in('investment_opportunity_currency', with: @investment_opportunity.currency)
+  select(@investment_opportunity.currency, from: 'investment_opportunity_currency')
   find('trix-editor').click.set(@investment_opportunity.details.to_plain_text)
   click_on("Save")
 end
@@ -32,7 +32,7 @@ end
 
 Then('I should see the investment_opportunity details on the details page') do
   visit(investment_opportunity_path(@investment_opportunity))
-  find(".show_details_link").click
+  click_tab("Details") # under the opportunity page's Overview dropdown
   expect(page).to have_content(@investment_opportunity.company_name)
   expect(page).to have_content(money_to_currency(@investment_opportunity.fund_raise_amount))
   expect(page).to have_content(money_to_currency(@investment_opportunity.min_ticket_size))
@@ -43,15 +43,9 @@ end
 
 Then('I should see the investment_opportunity in all investment_opportunities page') do
   visit(investment_opportunities_path)
-  force_units = @investment_opportunity.default_currency_units
   expect(page).to have_content(@investment_opportunity.company_name)
-  expect(page).to have_content(money_to_currency(@investment_opportunity.fund_raise_amount, { force_units: }))
-
-  if force_units == "Crores" && @investment_opportunity.min_ticket_size.to_d < 10_000_000
-    # If committed_amount is less than a crore, then show in lakhs
-    force_units = "Lakhs"
-  end
-  expect(page).to have_content(money_to_currency(@investment_opportunity.min_ticket_size, { force_units: }))
+  expect(page).to have_content(ApplicationController.helpers.io_money(@investment_opportunity.fund_raise_amount, @investment_opportunity))
+  expect(page).to have_content(ApplicationController.helpers.io_money(@investment_opportunity.min_ticket_size, @investment_opportunity))
   expect(page).to have_content(I18n.l(@investment_opportunity.last_date))
 end
 
@@ -76,7 +70,9 @@ end
 
 When('I upload a document for the investment_opportunity') do
   visit(investment_opportunity_path(@investment_opportunity))
-  click_on "Actions"
+  # Not click_tab: the sidebar has a Documents link too
+  find("a[href='#docs-tab']").click
+  within("#docs-tab") { click_on "Actions" }
   click_on "New Document"
   fill_in('document_name', with: "Test IO Doc")
   # select("Document", from: "document_tag_list")
@@ -101,10 +97,10 @@ When('I create an EOI {string}') do |arg1|
   key_values(@expression_of_interest, arg1)
 
   visit(investment_opportunity_path(@investment_opportunity))
-  click_on "Interests"
-  click_on "New Interest"
+  click_on "New interest"
+  # Nobody is chosen for you: the investor is picked by hand
+  select(Investor.find(@expression_of_interest.investor_id).investor_name, from: "expression_of_interest_investor_id")
   fill_in('expression_of_interest_amount', with: @expression_of_interest.amount.to_i)
-  # select(@expression_of_interest.investor.investor_name, from: "expression_of_interest_investor_id")
   find('trix-editor').click.set(@expression_of_interest.details.to_plain_text)
   # sleep(2)
   click_on("Save")
@@ -136,10 +132,11 @@ end
 
 Then('I should see the EOI in all EOIs page') do
   visit(investment_opportunity_path(@investment_opportunity))
-  click_on "Interests"
-  expect(page).to have_content(@expression_of_interest.investor.investor_name)
-  expect(page).to have_content(money_to_currency(@expression_of_interest.amount))
-  expect(page).to have_content(@expression_of_interest.user.full_name)
+  row = find("#expression_of_interest_#{@expression_of_interest.id}")
+  expect(row).to have_content(money_to_currency(@expression_of_interest.amount))
+  expect(row).to have_content("Waiting")
+  # The name opens the interest
+  expect(row).to have_link(@expression_of_interest.investor.investor_name, href: expression_of_interest_path(@expression_of_interest))
 end
 
 Then('the investment_opportunity eoi amount should be {string}') do |amount|
@@ -149,14 +146,13 @@ end
 
 Then('when the EOI is approved') do
   visit(investment_opportunity_path(@investment_opportunity))
-  click_on "Interests"
   within("#expression_of_interest_#{@expression_of_interest.id}") do
     click_on "Actions"
     click_on "Approve"
   end
-  within(".eoi_approved") do
-    expect(page).to have_content("Yes")
-  end
+  within("#confirmModal") { click_button("Approve") }
+  expect(page).to have_content("is approved")
+  expect(find("#expression_of_interest_#{@expression_of_interest.id}")).to have_content("Approved")
 
   # sleep(1)
 end
@@ -220,7 +216,7 @@ end
 
 When('I go to investment_opportunity preview') do
   visit(investment_opportunity_path(@investment_opportunity))
-  click_on("Preview")
+  click_on("Preview as investor")
 end
 
 Then('I can see all the investment_opportunity preview details') do
@@ -242,36 +238,30 @@ Then('I can see all the investment_opportunity preview details') do
 end
 
 # The metric tiles are uppercased by CSS, so the visible text Capybara sees is
-# "FUND RAISE AMOUNT". Match case insensitively, otherwise the negative
+# "RAISE". Match case insensitively, otherwise the negative
 # assertions below would pass even when the tiles are on screen.
-KEY_METRIC_LABELS = [/fund raise amount/i, /min ticket size/i, /last date/i].freeze
+KEY_METRIC_LABELS = [/raise/i, /min ticket/i, /last date/i].freeze
 
 Then('I can see the investment_opportunity key metrics') do
-  KEY_METRIC_LABELS.each { |label| expect(page).to have_text(label) }
+  KEY_METRIC_LABELS.each { |label| expect(find("#key_figures")).to have_text(label) }
 
-  force_units = @investment_opportunity.default_currency_units
-  expect(page).to have_content(money_to_currency(@investment_opportunity.fund_raise_amount, { force_units: }))
-
-  if force_units == "Crores" && @investment_opportunity.min_ticket_size.to_d < 10_000_000
-    # If min_ticket_size is less than a crore, then it is shown in lakhs
-    force_units = "Lakhs"
-  end
-  expect(page).to have_content(money_to_currency(@investment_opportunity.min_ticket_size, { force_units: }))
+  expect(page).to have_content(ApplicationController.helpers.io_money(@investment_opportunity.fund_raise_amount, @investment_opportunity))
+  expect(page).to have_content(ApplicationController.helpers.io_money(@investment_opportunity.min_ticket_size, @investment_opportunity))
   expect(page).to have_content(I18n.l(@investment_opportunity.last_date))
 end
 
 Then('I cannot see the investment_opportunity key metrics') do
-  KEY_METRIC_LABELS.each { |label| expect(page).to have_no_text(label) }
+  expect(page).to have_css(".io-preview-page-wrapper")
+  expect(page).to have_no_css("#key_figures")
 end
 
 Then('I can see the investment_opportunity express interest actions') do
-  expect(page).to have_link("Express Interest")
-  expect(page).to have_text(/ready to invest/i)
+  expect(find("#express_interest")).to have_link("Express interest")
 end
 
 Then('I cannot see the investment_opportunity express interest actions') do
-  expect(page).to have_no_link("Express Interest")
-  expect(page).to have_no_text(/ready to invest/i)
+  expect(page).to have_no_link("Express interest")
+  expect(page).to have_no_css("#express_interest")
 end
 
 When('the RM create an EOI {string} and the corresponding kyc {string}') do |eoi_args, kyc_args|

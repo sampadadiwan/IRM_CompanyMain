@@ -113,11 +113,11 @@ class KycDocGenerator
 
     context = {
       # Set the current date in the context
-      date: Time.zone.today.strftime("%d %B %Y"),
+      date: document_date(Time.zone.today),
       start_date:,
-      format_start_date: Time.zone.parse(start_date).strftime("%d %B %Y"),
+      format_start_date: document_date(Time.zone.parse(start_date)),
       end_date:,
-      format_end_date: Time.zone.parse(end_date).strftime("%d %B %Y"),
+      format_end_date: document_date(Time.zone.parse(end_date)),
       investor_kyc: TemplateDecorator.decorate(investor_kyc),
       entity: investor_kyc.entity,
 

@@ -1,0 +1,7 @@
+<%# One statement to tick. Locals: box, index %>
+<% field = "declaration[checkboxes][#{index}]" %>
+<div class="row checkbox-row align-items-center mb-2">
+  <div class="col-md-6"><%= text_area_tag "#{field}[text]", box["text"], id: "checkbox_#{index}_text", rows: 2, maxlength: DeclarationWording::TEXT_LIMIT, required: true, class: "form-control", aria: { label: "Statement" } %></div>
+  <div class="col-md-4"><%= select_tag "#{field}[required]", options_for_select([["Required: holds signing and calls until ticked", "1"], ["Optional: holds nothing", "0"]], box["required"] ? "1" : "0"), id: "checkbox_#{index}_required", class: "form-select", aria: { label: "Required or optional" } %></div>
+  <div class="col-md-2"><button type="button" class="btn btn-outline-danger" data-action="nested-form#remove"><i class="ti ti-trash"></i> Remove</button></div>
+</div>

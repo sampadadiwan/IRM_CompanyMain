@@ -131,7 +131,7 @@ Sale Type is stored as a label only and is set by CapHive support, not on the sa
 
 ## Giving Buyers and Sellers Access
 
-Access is granted per participant, each marked as a **Buyer** or a **Seller**. Only investors with the right access can view and submit. Grant access on the sale's **Access Rights** tab → **Grant Access**, choosing the Stakeholder (or category) and **Select Buyer or Seller** (**Buyer**, **Seller** or **RM**).
+Access is granted per participant, each marked as a **Buyer** or a **Seller**. Only investors with the right access can view and submit. Grant access on the sale's **Access Rights** tab → **Grant Access**, choosing the Stakeholder (or category) and **Select Buyer or Seller** (**Buyer** or **Seller**).
 
 ```mermaid
 graph LR
@@ -310,7 +310,7 @@ Add a template with the sale's **Actions → New Template**: set **Document For*
 
 ## Notifications
 
-You choose which employees are notified per sale (**Notify Employees**). When a buyer submits an interest or its status changes, notifications go to those employees, the buyer's relationship managers, and the buyer investor's users. Offers send no notification on submission or approval; the only offer email is the SPA confirmation to the seller. Switching off offer or interest emails for a sale is done by CapHive support. You can send ad-hoc messages to groups such as All Sellers, All Buyers, Approved Sellers, Verified Sellers, or Shortlisted Buyers.
+You choose which employees are notified per sale (**Notify Employees**). When a buyer submits an interest or its status changes, notifications go to those employees and the buyer investor's users. Offers send no notification on submission or approval; the only offer email is the SPA confirmation to the seller. Switching off offer or interest emails for a sale is done by CapHive support. You can send ad-hoc messages to groups such as All Sellers, All Buyers, Approved Sellers, Verified Sellers, or Shortlisted Buyers.
 
 ---
 
@@ -348,8 +348,8 @@ On a company (startup) login, Sidebar → [**Secondary Sales**](/secondary_sales
 **Where do sellers and buyers (investors) find a sale?**
 An investor login sees Sidebar → [**Offers**](/offers?card=true) and [**Interests**](/interests?card=true), listing their own offers and interests. To reach the sale itself they follow the link in the "open for offers" / "open for interests" email or notification, or open the [Secondary Sales list](/secondary_sales), which lists only sales they have access to.
 
-**Where do relationship managers (RMs) find sales?**
-An RM login sees Sidebar → [**Secondary Sales**](/secondary_sales) instead of Offers and Interests. On a sale they get **Offers** and **Interests** tabs covering the clients mapped to them.
+**How does an investor's advisor take part in a sale?**
+Open the sale → **Access Rights** tab → **Add Investor Advisor**, choose the stakeholder and **Buyer** or **Seller**. The advisor switches to that investor and then sees the sale's offers or interests as the investor does. See the [Investor Advisor guide](investor_advisor_user_guide).
 
 **What is on the sale page for the company?**
 The sale summary plus the **Actions** menu (**Edit**, **Delete**, **Allocate Sale**, **New Template**), **View Allocations** (**All Allocations**, **Un Allocated Offers**, **Allocated Offers**, **Un Allocated Interests**, **Allocated Interests**), **Reports** and **Notifications** menus. Tabs: **Offers**, **Interests**, **Access Rights**, **Notification** and **Documents**.
@@ -384,7 +384,7 @@ Open the sale → **Actions** → **Edit**. You can change dates, prices, docume
 Open the sale → **Actions** → **Delete** and confirm. Only users with destroy rights on the sale see it; the sale and its offers, interests and allocations are soft-deleted.
 
 **How do I give buyers and sellers access?**
-Open the sale → **Access Rights** tab → **Grant Access**, pick the Stakeholder (investor) or category and set **Select Buyer or Seller** to **Buyer**, **Seller** or **RM**. Add two access rights to make one investor both buyer and seller. See [Giving Buyers and Sellers Access](#giving-buyers-and-sellers-access).
+Open the sale → **Access Rights** tab → **Grant Access**, pick the Stakeholder (investor) or category and set **Select Buyer or Seller** to **Buyer** or **Seller**. Add two access rights to make one investor both buyer and seller. See [Giving Buyers and Sellers Access](#giving-buyers-and-sellers-access).
 
 **How do I add an offer for a seller?**
 Open the sale → **Offers** tab → **New Offer**, shown only while the sale is between its start and end dates. Sellers do the same from the **My Offers** tab of the sale. See [Seller Offers](#seller-offers).

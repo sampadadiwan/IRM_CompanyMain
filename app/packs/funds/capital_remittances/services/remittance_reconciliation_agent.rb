@@ -24,7 +24,7 @@
 # statement (or an overlapping one) never creates a duplicate payment.
 #
 # json_fields configuration:
-#   tolerance_amount           — float, absolute (default 500)
+#   tolerance_amount           — float, absolute (default 500; 1.00 for a US SPV in dollars, H20)
 #   tolerance_pct              — float, percentage (default 0, disabled) — OR'd with tolerance_amount
 #   name_similarity_threshold  — float 0-1 (default 0.90) — minimum score to accept a name-only match
 #   auto_apply_exact           — "Yes"/"No" (default No) — whether Exact-tier rows create payments
@@ -96,6 +96,11 @@ class RemittanceReconciliationAgent < SupportAgentService
   # "PVT LTD"/"HUF"/etc. under bank truncation isn't penalized for it on either side.
   LEGAL_SUFFIX_RE = /\b(PRIVATE\s+LIMITED|PVT\.?\s*LTD\.?|LIMITED|LTD\.?|LLP|HUF|TRUST)\b/i
 
+  # The setup service writes 500, meant as rupees, on every firm's agent
+  DEFAULT_TOLERANCE = 500.0
+  # H20 — a US SPV's bank lines are in dollars, where 500 would pass a wrong payment as an exact match
+  US_SPV_TOLERANCE = 1.0
+
   # Setup health check — unset tolerance means zero tolerance (every rounding/wire-fee
   # difference becomes a break), same rationale as RtaReconciliationAgent's own check.
   def self.config_issues(support_agent)
@@ -103,7 +108,7 @@ class RemittanceReconciliationAgent < SupportAgentService
     issues = []
 
     if fields["tolerance_amount"].to_s.strip.blank? && fields["tolerance_pct"].to_s.strip.blank?
-      issues << "No tolerance configured ('tolerance_amount' / 'tolerance_pct') — defaulting to ₹500 absolute. " \
+      issues << "No tolerance configured ('tolerance_amount' / 'tolerance_pct') — defaulting to 500 absolute, in the fund's currency (1.00 for a US SPV in dollars). " \
                 "Set explicitly if this fund's typical wire-fee shortfall differs."
     end
 
@@ -143,6 +148,7 @@ class RemittanceReconciliationAgent < SupportAgentService
     mark_step_running(report, :initialize_agent) if report
     super
     ctx[:capital_call] = target
+    @tolerance_fund = target&.fund
     ctx[:target_model] = target
     ctx[:issues] = []
     ctx[:deposits] = []
@@ -745,7 +751,15 @@ class RemittanceReconciliationAgent < SupportAgentService
 
   def tolerance_amount
     val = @support_agent.json_fields["tolerance_amount"].to_s.strip
-    val.present? ? val.to_f : 500.0
+    # Left as the setup service wrote it counts as not set by the firm (E32)
+    return US_SPV_TOLERANCE if us_dollar_spv? && (val.blank? || val == DEFAULT_TOLERANCE.to_i.to_s)
+
+    val.present? ? val.to_f : DEFAULT_TOLERANCE
+  end
+
+  # Other dollar funds keep the 500 they have always had
+  def us_dollar_spv?
+    @tolerance_fund&.us_spv? && @tolerance_fund.currency == "USD"
   end
 
   def name_similarity_threshold

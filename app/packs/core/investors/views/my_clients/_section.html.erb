@@ -1,0 +1,46 @@
+<%# One section of a MyClientsReport: a heading and its rows. Locals: section, rows, report, limit (optional: the widget shows
+    the first few and says how many more there are) %>
+<% shown = local_assigns[:limit] ? rows.first(limit) : rows %>
+<div class="mb-4" id="my_clients_<%= section.key %>">
+  <h5 class="mb-1"><i class="ti ti-<%= section.icon %> me-1"></i><%= section.title %> <span class="badge bg-light text-dark"><%= rows.size %></span></h5>
+  <p class="text-muted small mb-2"><%= section.help %></p>
+  <div class="table-responsive">
+    <table class="table table-bordered align-middle text-nowrap mb-0" id="my_clients_<%= section.key %>_table">
+      <thead>
+        <tr>
+          <th>Client</th>
+          <th>Firm</th>
+          <% section.columns.each do |column| %><th><%= column %></th><% end %>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% shown.each do |row| %>
+          <tr>
+            <td><%= row.investor.investor_name %></td>
+            <td><%= row.firm.name %></td>
+            <% row.cells.each do |value| %><%= my_clients_cell(value) %><% end %>
+            <td><%= my_clients_status_badge(row.status) %></td>
+            <td class="text-end">
+              <% if row.client_id == current_user.entity_id %>
+                <%= link_to "Open", row.path, class: "btn btn-sm btn-outline-primary", data: { turbo_frame: "_top" } %>
+              <% else %>
+                <%# As in Advisor KYC Status: a client's record opens only while switched into them, so switch first %>
+                <%= button_to switch_investor_advisors_path(id: report.grant_id(row.client_id), return_to: row.path),
+                              method: :post, form: { data: { turbo: false } }, class: "btn btn-sm btn-outline-secondary" do %>
+                  <i class="ti ti-switch-horizontal"></i> Switch &amp; Open
+                <% end %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <% if rows.size > shown.size %>
+    <p class="small mt-2 mb-0">
+      <%= link_to "See all #{rows.size}", my_clients_path(report.filters.merge(section: section.key)), data: { turbo_frame: "_top" } %>
+    </p>
+  <% end %>
+</div>

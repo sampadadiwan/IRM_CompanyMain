@@ -50,7 +50,6 @@ module UserGuideHelper
 
     # Investor Management
     'investors' => 'investors_user_guide.md',
-    'rm_mappings' => 'investors_user_guide.md',
     'investor_accesses' => 'investor_access_tutorial.md',
     'investor_advisors' => 'investor_advisor_user_guide.md',
     'mobile_devices' => 'lp_mobile_app_user_guide.md',

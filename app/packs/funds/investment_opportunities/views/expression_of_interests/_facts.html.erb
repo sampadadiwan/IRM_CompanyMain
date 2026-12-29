@@ -1,0 +1,26 @@
+<%# What the interest says, for the firm and for the investor. investor_link: whether the name may link to the investor %>
+<table class="table table-bordered dataTable mb-0">
+  <tr>
+    <td style="width: 40%">Opportunity</td>
+    <td><%= link_to eoi.investment_opportunity.company_name, eoi.investment_opportunity %></td>
+  </tr>
+  <tr>
+    <td>Investor</td>
+    <td>
+      <%= investor_link ? link_to(eoi.investor.investor_name, eoi.investor) : eoi.investor.investor_name %>
+      <%# An RM's client, named on the interest %>
+      <% if eoi.investor_name.present? && eoi.investor_name != eoi.investor.investor_name %>
+        <br>for <%= eoi.investor_name %>
+      <% end %>
+    </td>
+  </tr>
+  <% if eoi.investor_email.present? %>
+    <tr><td>Investor email</td><td><%= eoi.investor_email %></td></tr>
+  <% end %>
+  <tr><td>Added by</td><td><%= eoi.user&.full_name %>, <%= l eoi.created_at.to_date %></td></tr>
+  <% if eoi.investor_signatory %>
+    <tr><td>Signatory</td><td><%= eoi.investor_signatory.full_name %></td></tr>
+  <% end %>
+  <%= display_custom_fields(eoi) if current_user %>
+  <tr><td>Notes</td><td><%= eoi.details.present? ? eoi.details : tag.span("None", class: "text-muted") %></td></tr>
+</table>

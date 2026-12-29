@@ -1,0 +1,31 @@
+<%# Warns that some of an SPV's members have not signed their agreement, as _members_without_login. Shown on the new-call
+    form and the call's page; it blocks nothing. Local: rows (SpvMembersUnsigned). H18, E29–E31 %>
+<% if rows.any? %>
+  <% shown = 10 %>
+  <div id="spv_members_unsigned" class="mb-3">
+    <div class="alert alert-warning">
+      <i class="ti ti-alert-triangle"></i> <%= pluralize(rows.size, "member") %> of this SPV <%= rows.one? ? "has" : "have" %> not fully signed the agreement.
+      You can still make this call. For an agreement signed on paper, upload it to the commitment with the tag "Signed".
+    </div>
+    <div class="table-responsive">
+      <table class="table table-bordered dataTable">
+        <thead><tr><th>Member</th><th>Why</th><th>What to do</th></tr></thead>
+        <tbody>
+          <% rows.first(shown).each do |row| %>
+            <tr>
+              <td><%= SpvEligibility.member_name(row.commitment) %></td>
+              <td><%= row.progress ? "Out for signature: #{row.progress.first} of #{row.progress.last} signed" : "No agreement sent for signature" %></td>
+              <%# A new tab: the call being filled in stays as it is %>
+              <td>
+                <%= link_to capital_commitment_path(row.commitment), class: "btn btn-outline-primary", target: "_blank", rel: "noopener" do %>
+                  <i class="ti ti-eye"></i> Open commitment
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <% if rows.size > shown %><p class="text-muted">And <%= rows.size - shown %> more.</p><% end %>
+  </div>
+<% end %>

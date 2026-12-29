@@ -26,7 +26,7 @@ class CapitalCommitmentDocGenerator
   # the same names and values.
   def self.context_for(capital_commitment)
     {
-      date: Time.zone.today.strftime("%d %B %Y"),
+      date: DocumentGeneratorBase.document_date(Time.zone.today),
       entity: capital_commitment.entity,
       fund: TemplateDecorator.decorate(capital_commitment.fund),
       capital_commitment: TemplateDecorator.decorate(capital_commitment),

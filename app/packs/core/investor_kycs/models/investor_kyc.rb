@@ -231,6 +231,10 @@ class InvestorKyc < ApplicationRecord
     ENV.fetch("CURRENT_SITE", "").strip.casecmp?("US")
   end
 
+  # us-spv-investor-onboarding — country, state and, on the US site, PAN under the name tax_id.
+  # After the presence rules above: it answers the PAN one with the tax ID there
+  include UsTaxIdentity
+
   # remove spaces in esign_emails
   normalizes :esign_emails, with: ->(v) { v&.gsub(/\s+/, '') }
   validate :esign_emails_must_be_valid, if: -> { esign_emails.present? }
@@ -286,7 +290,9 @@ class InvestorKyc < ApplicationRecord
   # @return [Array<String>] e.g. ["Address", "PAN", "Cancelled Cheque"]
   def missing_required_details
     # 1. The KYC's own required columns
-    missing = REQUIRED_DETAIL_COLUMNS.select { |column| public_send(column).blank? }.map { |column| self.class.detail_label(column) }
+    # (on the US site the tax ID stands in for PAN)
+    columns = REQUIRED_DETAIL_COLUMNS.map { |column| column == :PAN ? self.class.tax_identifier_column : column }
+    missing = columns.select { |column| public_send(column).blank? }.map { |column| self.class.detail_label(column) }
     # 2. Required custom fields shown on its form (File fields are documents: step 3), as check_required_custom_fields
     if form_type.present?
       values = json_fields || {}

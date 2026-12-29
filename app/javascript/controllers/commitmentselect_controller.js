@@ -33,6 +33,9 @@ export default class extends Controller {
       responseKind: "turbo-stream"
     });
 
+    // Not every form has the contacts field (the interest form has not)
+    if (!this.hasEmployeeSelectTarget) return;
+
     let params2 = new URLSearchParams()
     params2.append(this.paramValue, event.target.selectedOptions[0].value)
     params2.append("target", this.employeeSelectTarget.id)

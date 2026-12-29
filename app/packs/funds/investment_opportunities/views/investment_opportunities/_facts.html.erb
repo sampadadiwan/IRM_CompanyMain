@@ -1,0 +1,136 @@
+<%# Every field of the opportunity (the Details tab) %>
+    <table class="table table-bordered dataTable">
+
+      <tr>
+        <td>
+          Company name
+        </td>
+        <td>
+          <%= investment_opportunity.company_name %>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          Logo
+        </td>
+        <td>
+          <%= image_tag investment_opportunity.logo_url,
+            style: "margin:0px; padding:0px; max-width:200px; max-height:200px;" if investment_opportunity.logo.present? %>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          Tags
+        </td>
+        <td>
+          <%= investment_opportunity.tag_list %>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          Raise
+        </td>
+        <td>
+          <%= money_to_currency investment_opportunity.fund_raise_amount, params %>
+          <div class="progress">
+            <div class="progress-bar progress-bar-striped bg-success progress-bar-animated" role="progressbar" style="width: <%= investment_opportunity.percentage_raised %>%" aria-valuenow="<%=investment_opportunity.percentage_raised%>" aria-valuemin="0" aria-valuemax="100">
+              <%= investment_opportunity.percentage_raised %> %
+            </div>
+          </div>
+        </td>
+      </tr>
+
+      <tr>
+        <td>
+          Approved interests
+        </td>
+        <td>
+          <%= money_to_currency investment_opportunity.eoi_amount, params %>
+        </td>
+      </tr>
+
+      <% if investment_opportunity.valuation_cents.to_i.positive? %>
+        <tr><td>Valuation</td><td><%= money_to_currency investment_opportunity.valuation, params %></td></tr>
+      <% end %>
+      <tr>
+        <td>
+          Min ticket
+        </td>
+        <td>
+          <%= money_to_currency investment_opportunity.min_ticket_size, params  %>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          Last date
+        </td>
+        <td>
+          <%= l investment_opportunity.last_date %>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          Currency
+        </td>
+        <td>
+          <%= investment_opportunity.currency %>
+        </td>
+      </tr>
+
+      <tr>
+        <td>
+          Interests locked
+        </td>
+        <td>
+          <%= display_boolean investment_opportunity.lock_eoi %>
+        </td>
+      </tr>
+
+      <tr>
+        <td>
+          Allocations locked
+        </td>
+        <td>
+          <%= display_boolean investment_opportunity.lock_allocations %>
+        </td>
+      </tr>
+
+      <%= display_custom_fields(investment_opportunity) if current_user %>
+
+      <tr>
+        <td>
+          Thesis
+        </td>
+        <td>
+          <%= investment_opportunity.details  %>
+        </td>
+      </tr>
+
+      <tr>
+        <td>
+          Share link allowed
+        </td>
+        <td>
+          <%= display_boolean investment_opportunity.shareable  %>
+        </td>
+      </tr>
+
+      <tr>
+        <td>
+          Key figures shown
+        </td>
+        <td>
+          <%= display_boolean investment_opportunity.show_key_metrics %>
+        </td>
+      </tr>
+
+      <tr>
+        <td>
+          Interest taken online
+        </td>
+        <td>
+          <%= display_boolean investment_opportunity.show_express_interest %>
+        </td>
+      </tr>
+
+    </table>

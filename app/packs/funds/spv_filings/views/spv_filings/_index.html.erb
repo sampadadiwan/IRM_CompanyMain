@@ -1,0 +1,31 @@
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+  <h1 class="h3 mb-0 text-gray-800">Filings
+    <i class="ti ti-info-circle text-muted fs-4" data-bs-toggle="tooltip" title="What each US SPV owes the SEC and the states, worked out from its first sale and where its investors live. CapHive tracks and reminds; it does not file."></i>
+  </h1>
+  <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
+    <%= link_to spv_filings_path(filter: true), class: "btn btn-outline-primary d-inline-flex align-items-center", id: "spv_filings_filter_btn" do %><i class="ti ti-filter me-1"></i>Filter<% end %>
+    <%= link_to us_state_filing_rules_path, class: "btn btn-outline-secondary d-inline-flex align-items-center" do %><i class="ti ti-map-pin me-1"></i>State rules<% end %>
+  </div>
+</div>
+
+<% if @awaiting.any? %>
+  <div class="alert alert-danger" id="spv_awaiting_first_sale">
+    <div class="fw-semibold"><i class="ti ti-alert-triangle me-1"></i>Confirm the first sale date</div>
+    <% @awaiting.each do |offering| %>
+      <% due_on = UsBusinessDay.roll(offering.proposed_first_sale_date + 15) %>
+      <div class="mt-1">
+        <%= link_to offering.fund.name, fund_path(offering.fund, tab: "spv-filings-tab"), class: "fw-semibold" %>:
+        first signature <%= l(offering.proposed_first_sale_date) %>. Form D is due <%= l(due_on) %> (<%= spv_days_left(due_on) %>).
+      </div>
+    <% end %>
+  </div>
+<% end %>
+
+<%= render "spv_filings/grid_stats", scope: @stats_scope %>
+<%= render SearchComponent.new(data_source: spv_filings_path(params: params.to_unsafe_h.except("controller", "action")), turbo_frame: "spv_filings_frame") %>
+<% if @spv_filings.empty? && params[:q].blank? && params.dig(:search, :value).blank? %>
+  <%= empty_state("No filings yet", hint: "They appear when the first investor of a US SPV e-signs, or when you enter the first sale date on the SPV's Filings tab.", icon: "file-check") %>
+<% else %>
+  <%= render RansackTable.new(SpvFiling, q: @q, current_user:, entity: current_user.entity, records: @spv_filings,
+                              turbo_frame: "spv_filings_frame", referrer: request.referrer, pagy: @pagy) %>
+<% end %>

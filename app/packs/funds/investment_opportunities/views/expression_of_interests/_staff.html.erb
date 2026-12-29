@@ -1,0 +1,100 @@
+<%# An interest for the firm: actions, its figures, what the investor sent, and what is kept from the investor %>
+<%
+  eoi_policy = policy(eoi)
+  opportunity = eoi.investment_opportunity
+  button = "btn d-inline-flex align-items-center gap-1"
+  no_kyc = eoi.investor_kyc.nil? && eoi.user&.has_cached_role?(:rm)
+  cards = [
+    { stat: money_to_currency(eoi.amount, params), subtitle: "Asked", color: "info", icon: "hand-finger", tooltip: "The amount on this interest",
+      footnote: "#{io_percent(100.0 * eoi.amount_cents / opportunity.fund_raise_amount_cents)} of the raise" },
+    { stat: money_to_currency(eoi.allocation_amount, params), subtitle: "Allocated", color: "success", icon: "coin", tooltip: "Worked out by Allocate once approved" },
+    { stat: io_percent(eoi.allocation_percentage), subtitle: "Share", color: "secondary", icon: "percentage", tooltip: "Allocated as a share of what they asked for" }
+  ]
+%>
+<div class="d-sm-flex align-items-center justify-content-between mb-3">
+  <h1 class="h3 mb-0 text-gray-800"><%= eoi_investor_name(eoi) %> <span class="fs-4"><%= eoi_status_badge(eoi) %> <%= render "expression_of_interests/manual_allocation_badge" if eoi.allocation_manual %></span></h1>
+
+  <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
+    <% if eoi_policy.approve? %>
+      <% if eoi.approved %>
+        <%= button_to approve_expression_of_interest_path(eoi), method: :patch, class: "#{button} btn-outline-danger", data: eoi_approve_popup(eoi) do %><i class="ti ti-circle-x"></i> Unapprove<% end %>
+      <% else %>
+        <%# The tooltip sits on the wrapper: a disabled button shows none %>
+        <span <%= tag.attributes(title: "Needs a KYC first: this came from a relationship manager", tabindex: 0, data: { bs_toggle: "tooltip" }) if no_kyc %>>
+          <%= button_to approve_expression_of_interest_path(eoi), method: :patch, class: "#{button} btn-outline-success", disabled: no_kyc, data: eoi_approve_popup(eoi) do %><i class="ti ti-circle-check"></i> Approve<% end %>
+        </span>
+      <% end %>
+    <% end %>
+
+    <% if eoi_policy.edit? %>
+      <%= link_to edit_expression_of_interest_path(eoi), class: "#{button} btn-outline-primary" do %><i class="ti ti-edit"></i> <%= t_common(:edit) %><% end %>
+    <% elsif eoi.approved && eoi_policy.data_room? %>
+      <span title="Approved interests cannot be edited. Unapprove it first." tabindex="0" data-bs-toggle="tooltip">
+        <button type="button" class="<%= button %> btn-outline-primary" disabled><i class="ti ti-edit"></i> <%= t_common(:edit) %></button>
+      </span>
+    <% end %>
+
+    <% if eoi_policy.verify? %>
+      <%= button_to verify_expression_of_interest_path(eoi, verified: !eoi.verified), method: :patch, class: "#{button} btn-outline-primary", data: eoi_verify_popup(eoi) do %><i class="ti ti-<%= eoi.verified ? 'certificate-off' : 'certificate' %>"></i> <%= eoi.verified ? "Clear verified mark" : "Mark as verified" %><% end %>
+    <% end %>
+    <% if eoi_policy.data_room? %>
+      <%= button_to data_room_expression_of_interest_path(eoi, open: !eoi.show_data_room), method: :patch, class: "#{button} btn-outline-primary", data: eoi_data_room_popup(eoi) do %><i class="ti ti-<%= eoi.show_data_room ? 'folder-off' : 'folder-check' %>"></i> <%= eoi.show_data_room ? "Close data room" : "Open data room" %><% end %>
+    <% end %>
+    <% if eoi_policy.destroy? %>
+      <%= button_to eoi, method: :delete, class: "#{button} btn-outline-danger", data: eoi_delete_popup(eoi) do %><i class="ti ti-trash"></i> <%= t_common(:delete) %><% end %>
+    <% end %>
+  </div>
+</div>
+
+<% if eoi.withdrawn? %>
+  <div class="alert alert-info" id="interest_withdrawn"><i class="ti ti-arrow-back-up me-1"></i> The investor withdrew this interest on <%= l eoi.withdrawn_at.to_date %>. It no longer counts towards the raise. Its notes, documents and tasks are kept.</div>
+<% end %>
+
+<div class="row g-0 mx-n2 mb-2">
+  <% cards.each do |card| %>
+    <%= render NumberStatsComponent.new(path: nil, amount: card[:stat], subtitle: card[:subtitle], progress_bar_color: card[:color],
+                                        text_info: card[:icon], tooltip: card[:tooltip], footnote: card[:footnote], fs_size: 5) %>
+  <% end %>
+</div>
+
+<div class="row">
+  <div class="col-lg-6">
+    <div class="card shadow-sm border-0 mb-4">
+      <div class="card-header border-bottom py-3"><h6 class="mb-0"><i class="ti ti-hand-finger me-1"></i> Interest</h6></div>
+      <div class="card-body">
+        <%= render "expression_of_interests/facts", eoi:, investor_link: policy(eoi.investor).show? %>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card shadow-sm border-0 mb-4">
+      <div class="card-header border-bottom py-3"><h6 class="mb-0"><i class="ti ti-settings me-1"></i> For your firm only <%= io_info("Investors never see these") %></h6></div>
+      <div class="card-body">
+        <table class="table table-bordered dataTable mb-0">
+          <tr>
+            <td style="width: 40%">KYC</td>
+            <td>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <%= link_to eoi.investor_kyc.full_name.presence || "KYC", eoi.investor_kyc if eoi.investor_kyc %>
+                <%= eoi_kyc_badge(eoi) %>
+                <%# Also after approval, when the form can no longer be opened %>
+                <% if eoi_policy.link_kyc? %>
+                  <button type="button" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#linkKycModal"><i class="ti ti-link"></i> <%= eoi.investor_kyc ? "Change" : "Link KYC" %></button>
+                <% end %>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>Verified <%= io_info("Your own check. It changes no amount") %></td>
+            <td><%= eoi.verified ? io_badge("success", "certificate", "Verified") : io_badge("secondary", "clock", "Not yet") %></td>
+          </tr>
+          <tr><td>Data room</td><td><%= eoi_data_room_badge(eoi) %></td></tr>
+          <tr><td>Comment</td><td><%= eoi.comment.presence || tag.span("None yet", class: "text-muted") %></td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%= render("expression_of_interests/link_kyc_modal", eoi:) if eoi_policy.link_kyc? %>

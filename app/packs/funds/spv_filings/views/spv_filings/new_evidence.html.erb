@@ -1,0 +1,25 @@
+<%# H6, H7, X5, X6, X13 %>
+<%= render layout: "spv_filings/modal", locals: { icon: "ti-upload", title: "Upload proof — #{@spv_filing.name}", url: evidence_spv_filing_path(@spv_filing), method: :post, submit: "Save proof" } do %>
+  <p class="text-muted"><%= @spv_filing.fund.name %><% if @spv_filing.due_on %> · due <%= l(@spv_filing.due_on) %><% end %></p>
+  <div class="form-group">
+    <%= label_tag :file, "Proof" %>
+    <%= file_field_tag :file, class: "form-control", accept: SpvFilingEvidence::CONTENT_TYPES.join(",") %>
+    <small class="form-text text-muted">The filed copy or the state's receipt. PDF, PNG or JPG.</small>
+  </div>
+  <div class="form-group">
+    <%= label_tag :filed_on, "Filed on" %>
+    <%= date_field_tag :filed_on, @spv_filing.filed_on %>
+  </div>
+  <div class="form-group">
+    <%= label_tag :filed_by, "Filed by" %>
+    <%= select_tag :filed_by, options_for_select(SpvFiling::FILED_BY.invert.to_a, @spv_filing.filed_by), class: "form-control" %>
+  </div>
+  <% if @spv_filing.sec? %>
+    <div class="form-group">
+      <%= label_tag :accession_number, "Accession number" %>
+      <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="The SEC's number for this submission. It is on the acceptance email and the filed copy."></i>
+      <%= text_field_tag :accession_number, @spv_filing.accession_number, class: "form-control", maxlength: 20, placeholder: "0001234567-27-000001" %>
+      <small class="form-text text-muted">CapHive then compares the filing with the SEC's public record.</small>
+    </div>
+  <% end %>
+<% end %>

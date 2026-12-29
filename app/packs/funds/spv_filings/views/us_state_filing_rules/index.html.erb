@@ -1,0 +1,57 @@
+<%# ③ The rules in force: the firm's own where it has one, else CapHive's default. H5, E14, E28 %>
+<div class="container-fluid mw-100">
+  <div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">State rules
+      <i class="ti ti-info-circle text-muted fs-4" data-bs-toggle="tooltip" title="What each US state asks for after a sale to an investor there. Your firm's own rule replaces CapHive's default."></i>
+    </h1>
+    <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
+      <%= form_with url: us_state_filing_rules_path, method: :get, class: "d-flex gap-2" do %>
+        <%= select_tag :source, options_for_select([["All rules", ""], ["Our own rules", "firm"], ["Pending legal review", "pending"]], params[:source]), class: "form-control", aria: { label: "Show" } %>
+        <%= search_field_tag :search, params[:search], class: "form-control", placeholder: "Search by state", aria: { label: "Search by state" } %>
+        <%= button_tag type: "submit", name: nil, class: "btn btn-outline-primary d-inline-flex align-items-center" do %><i class="ti ti-search me-1"></i>Search<% end %>
+      <% end %>
+      <% if policy(UsStateFilingRule.new(entity_id: current_user.entity_id)).create? %>
+        <%= link_to new_us_state_filing_rule_path, class: "btn btn-outline-primary d-inline-flex align-items-center" do %><i class="ti ti-plus me-1"></i>New rule<% end %>
+      <% end %>
+      <% if policy(UsStateFilingRule.new).create? %>
+        <%= link_to new_us_state_filing_rule_path(default: true), class: "btn btn-outline-secondary d-inline-flex align-items-center" do %><i class="ti ti-plus me-1"></i>New default rule<% end %>
+      <% end %>
+    </div>
+  </div>
+
+  <% if @rules.empty? %>
+    <%= empty_state("No state rules found", hint: "Without a rule, CapHive assumes #{UsStateFilingRule::DEFAULT_DAYS} days and marks the date as assumed.", icon: "map-pin") %>
+  <% else %>
+    <div class="table-responsive">
+      <table class="table table-bordered dataTable hover" id="us_state_filing_rules">
+        <thead>
+          <tr><th>State</th><th>Notice</th><th class="text-end">Days after sale</th><th>Renewal</th><th>Fee</th><th>Rule from</th><th>Checked</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          <% @rules.each do |rule| %>
+            <tr id="<%= dom_id(rule) %>">
+              <td><%= UsStateFilingRule.state_name(rule.state) %> (<%= rule.state %>)</td>
+              <td><%= rule.required_label %></td>
+              <td class="text-end"><%= rule.days_after_sale unless rule.required == false %></td>
+              <td><%= rule.renewal_months ? "Every #{rule.renewal_months} months" : (rule.renewal_unclear? ? "Check with counsel" : "—") %></td>
+              <td><%= rule.fee&.format || "—" %><% if rule.fee_note.present? %><div class="small text-muted"><%= rule.fee_note %></div><% end %></td>
+              <td><%= rule.default? ? spv_badge("CapHive default", "secondary") : spv_badge("Our own", "info") %>
+                <div class="small text-muted">In force from <%= l(rule.effective_from) %></div></td>
+              <td><%= rule.pending_legal_review? ? spv_legal_review_badge : spv_badge("Reviewed #{l(rule.legal_reviewed_on)}", "success", "ti-gavel") %>
+                <% if rule.source_url.present? %><div><%= link_to "Source", rule.source_url, target: "_blank", rel: "noopener noreferrer", class: "small" %><% if rule.checked_on %><span class="small text-muted"> read <%= l(rule.checked_on) %></span><% end %></div><% end %></td>
+              <td>
+                <% if policy(UsStateFilingRule.new(entity_id: current_user.entity_id)).create? %>
+                  <%= link_to rule.default? ? "Use our own" : "Change", new_us_state_filing_rule_path(rule_id: rule.id), class: "btn btn-outline-primary ti ti-edit" %>
+                <% end %>
+                <% if policy(rule).review? %>
+                  <%= button_to "Record legal review", review_us_state_filing_rule_path(rule), method: :patch, class: "btn btn-outline-success ti ti-gavel", form_class: "d-inline",
+                                title: "Only after a lawyer has checked this rule", data: { bs_toggle: "tooltip" } %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+</div>

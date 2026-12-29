@@ -71,7 +71,7 @@ A couple of things worth noting about this path:
 
 | Field | Type | Default | What it controls |
 |---|---|---|---|
-| Tolerance (absolute) | Number | `500` | The maximum shortfall or excess (in fund currency) still treated as an exact amount match. Set to absorb the wire/correspondent-bank charges that routinely get deducted in transit — a deposit landing a few hundred short of the due amount is the single most common "almost exact" pattern, not an anomaly. |
+| Tolerance (absolute) | Number | `500` | The maximum shortfall or excess (in fund currency) still treated as an exact amount match. Set to absorb the wire/correspondent-bank charges that routinely get deducted in transit — a deposit landing a few hundred short of the due amount is the single most common "almost exact" pattern, not an anomaly. For a US SPV in dollars the default is `1.00`: there, a blank field or the `500` every agent is set up with both count as not set. To allow more on a US SPV, enter another amount, such as `25`. |
 | Tolerance (%) | Number | `0` | A percentage tolerance, OR'd with the absolute tolerance — either one passing is enough. Leave at 0 to rely on the absolute tolerance alone (the default). |
 | Name similarity threshold | Number | `0.90` | The minimum similarity score (0–1) a name-only match must clear before it's accepted automatically as a "Likely match." Only relevant when the narration exposes no account number to check directly. |
 | Auto-apply exact matches | Select (Yes/No) | `No` | **The kill switch.** When No, even unambiguous "Matched" deposits are only proposed — you confirm each one (or use Confirm all Matched) rather than the agent recording payments on its own. Every fund starts here; you switch it to Yes deliberately, once you trust the matching for that fund. Every other outcome (Likely match, Needs review, No match) is *always* proposal-only, regardless of this setting. |
@@ -85,7 +85,7 @@ There is no configuration field for the bank statement itself — it's uploaded 
 
 The agent's **General** tab shows a yellow warning banner whenever setup would undermine a run. For this agent it flags:
 
-- **Both tolerance fields empty.** With neither set, the run falls back to the ₹500 absolute default — the banner tells you this explicitly so you can set it deliberately if this fund's typical wire-fee shortfall is different.
+- **Both tolerance fields empty.** With neither set, the run falls back to the default of 500 in the fund's currency (1.00 for a US SPV in dollars) — the banner tells you this explicitly so you can set it deliberately if this fund's typical wire-fee shortfall is different.
 - **"Email report after run" set to Yes with a blank Notify email** — the report would never be emailed.
 - **Either Yes/No toggle that has never been given a value** — an unset toggle counts as off, which silently skips that behaviour (most importantly, an unset "Auto-apply exact matches" behaves exactly like No).
 

@@ -1,0 +1,14 @@
+<%# The three key figures on the investor's page (Show key figures) %>
+<%
+  cards = [
+    { stat: io_money(investment_opportunity.fund_raise_amount, investment_opportunity), subtitle: "Raise", color: "info", icon: "target-arrow", tooltip: "The total this opportunity wants to raise" },
+    { stat: io_money(investment_opportunity.min_ticket_size, investment_opportunity), subtitle: "Min ticket", color: "secondary", icon: "ticket", tooltip: "The least you can put in" },
+    { stat: l(investment_opportunity.last_date), subtitle: "Last date", color: "success", icon: "calendar", tooltip: "You can send or change an interest up to and including this day" }
+  ]
+%>
+<div class="row g-0 mx-n2 mb-3" id="key_figures">
+  <% cards.each do |card| %>
+    <%= render NumberStatsComponent.new(path: nil, amount: card[:stat], subtitle: card[:subtitle], progress_bar_color: card[:color],
+                                        text_info: card[:icon], tooltip: card[:tooltip], fs_size: 5) %>
+  <% end %>
+</div>

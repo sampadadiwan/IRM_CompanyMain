@@ -33,7 +33,7 @@ class EoiDocGenerator
 
     context = {}
 
-    context.store  :date, Time.zone.today.strftime("%d %B %Y")
+    context.store  :date, document_date(Time.zone.today)
 
     context.store  :expression_of_interest, expression_of_interest
     context.store  :investment_opportunity, expression_of_interest.investment_opportunity

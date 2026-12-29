@@ -14,8 +14,14 @@ class InvestorAdvisor < ApplicationRecord
 
   # Roles an entity admin may grant to an advisor on switch.
   # :super is intentionally excluded — it is a platform-level role that no
-  # entity admin has authority to bestow.
-  ALLOWED_ADVISOR_ROLES = %w[approver company_admin employee investor investor_advisor rm].freeze
+  # entity admin has authority to bestow. The rm role is no longer given to anyone (docs/rm_removal_plan.md).
+  ALLOWED_ADVISOR_ROLES = %w[approver company_admin employee investor investor_advisor].freeze
+
+  # What an advisor can be given for one client, beyond a fund's folio: the "Add Investor Advisor" form names one of
+  # these (InvestorAdvisorsController#new_for_investor). A fixed list, as the type comes from the request.
+  CLIENT_ACCESS_TYPES = %w[Fund InvestmentOpportunity SecondarySale Deal].freeze
+  # In a sale an advisor acts for the client as one or the other, never both (AccessRight#metadata)
+  SALE_SIDES = %w[Buyer Seller].freeze
 
   belongs_to :entity
   belongs_to :user
@@ -57,6 +63,7 @@ class InvestorAdvisor < ApplicationRecord
   # The grant made when a fund team adds an advisor to one investor's folio in a fund: the advisor
   # acts in the LP's own entity as an investor, with read access to its KYC and stakeholder record.
   # entity_id is always the investor's entity, never taken from a request (IDOR — Finding 1).
+  # fund: the fund, or the opportunity, sale or deal the advisor is added to for this client.
   # Shared by InvestorAdvisorsController#create_for_investor and InvestorOnboard (the Onboard
   # Stakeholder wizard) so the two ways of adding a folio advisor cannot drift apart.
   def self.build_for_folio(investor:, fund:, email:, acting_user:)

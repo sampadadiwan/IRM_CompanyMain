@@ -11,6 +11,7 @@ class Fund < ApplicationRecord
   include FundShared
   include FundNotifiers
   include EvergreenFund
+  include SpvFund # vehicle_type / market / spv_setting (openspec/changes/us-spv-vehicle-and-conversion)
 
   include FundEnabled
   include FundFolioIds

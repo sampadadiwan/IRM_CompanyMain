@@ -75,5 +75,7 @@
   </table>
 </div>
 <div class="alert alert-info text-center associated_entity">
-  The option to send a document for eSignature is enabled only when the document is approved.
+  <%# X6 — an approved document held back because its US SPV member is not eligible (us-spv-investor-onboarding ⑤) %>
+  <% refusal = policy(owner).esign_refusal if owner && !current_user&.curr_role_investor? && owner.to_be_esigned? %>
+  <%= refusal || "The option to send a document for eSignature is enabled only when the document is approved." %>
 </div>

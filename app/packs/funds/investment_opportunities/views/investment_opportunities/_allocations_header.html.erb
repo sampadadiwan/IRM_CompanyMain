@@ -1,0 +1,42 @@
+<%# Title, actions, cards and filters of the Allocations page. Drawn again when a row is saved: all of it counts the rows %>
+<%
+  totals = io_totals(investment_opportunity)
+  io_policy = policy(investment_opportunity)
+%>
+<div id="allocations_header">
+  <div class="d-sm-flex align-items-center justify-content-between mb-3">
+    <h1 class="h3 mb-0 text-gray-800">Allocations <%= io_info("What each investor gets. Only approved interests share the raise.") %></h1>
+    <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
+      <% if io_policy.allocate? %>
+        <%= button_to allocate_investment_opportunity_path(investment_opportunity), class: "btn btn-outline-primary d-inline-flex align-items-center gap-1",
+                      data: io_allocate_popup(investment_opportunity, totals) do %><i class="ti ti-calculator"></i> Allocate<% end %>
+      <% end %>
+      <%# Locking is an SPV firm's; whoever may update can always unlock (X21) %>
+      <% if io_policy.toggle_lock_allocations? && (investment_opportunity.lock_allocations || io_spv_firm?(investment_opportunity)) %>
+        <button type="button" class="btn btn-outline-secondary d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#lockAllocationsModal">
+          <i class="ti ti-<%= investment_opportunity.lock_allocations ? 'lock-open' : 'lock' %>"></i> <%= investment_opportunity.lock_allocations ? "Unlock allocations" : "Lock allocations" %>
+        </button>
+      <% end %>
+      <%= link_to investment_opportunity_path(investment_opportunity), class: "btn btn-outline-secondary d-inline-flex align-items-center gap-1" do %><i class="ti ti-arrow-left"></i> Back to <%= investment_opportunity.company_name %><% end %>
+    </div>
+  </div>
+
+  <%= render "investment_opportunities/allocation_stats", investment_opportunity:, totals: %>
+
+  <% if investment_opportunity.spv_converted? %>
+    <div class="alert alert-info"><i class="ti ti-lock me-1"></i> <strong>This opportunity has an SPV.</strong> Its allocations can no longer change.</div>
+  <% elsif investment_opportunity.lock_allocations %>
+    <div class="alert alert-info"><i class="ti ti-lock me-1"></i> <strong>Allocations are locked.</strong> Unlock them to run Allocate or to change an amount.</div>
+  <% else %>
+    <div class="alert alert-info"><i class="ti ti-info-circle me-1"></i> <strong>How Allocate works:</strong> hand-set amounts stay. The rest of the raise is shared among the other approved interests. If they ask for more than is left, everyone is scaled down equally.</div>
+  <% end %>
+
+  <div class="d-flex flex-wrap justify-content-end gap-2 mb-3">
+    <%= render "expression_of_interests/quick_filters", filters: eoi_quick_filters(totals),
+               url: ->(key) { finalize_allocation_investment_opportunity_path(investment_opportunity, { filter: key, search: params[:search] }.compact_blank) } %>
+    <%= form_with url: finalize_allocation_investment_opportunity_path(investment_opportunity), method: :get, class: "d-flex gap-2" do |form| %>
+      <%= form.hidden_field :filter, value: params[:filter] if params[:filter].present? %>
+      <%= form.search_field :search, value: params[:search], class: "form-control", style: "width: 220px", placeholder: "Search investor", aria: { label: "Search investor" } %>
+    <% end %>
+  </div>
+</div>

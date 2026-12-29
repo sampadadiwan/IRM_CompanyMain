@@ -1,0 +1,55 @@
+<%# The same row of the Allocations page, open for editing. A form cannot wrap table cells, so it sits in the last one
+    and the fields name it (form:) %>
+<%
+  form_id = "allocation_form_#{expression_of_interest.id}"
+  opportunity = expression_of_interest.investment_opportunity
+  back = { filter: params[:filter], search: params[:search] }.compact_blank
+  field = ->(name) { "expression_of_interest[#{name}]" }
+  errors = expression_of_interest.errors.map(&:full_message)
+%>
+<tr id="tf_<%= dom_id(expression_of_interest) %>" data-controller="allocation-row" data-allocation-row-asked-value="<%= expression_of_interest.amount.to_d %>">
+  <td><%= expression_of_interest.decorate.investor_cell %></td>
+  <td>
+    <%# The saved state: a refused tick must not show as approved %>
+    <% if expression_of_interest.approved_in_database %>
+      <%= io_badge("success", "circle-check", "Approved", "Shares the raise when you allocate") %>
+    <% else %>
+      <%= io_badge("info", "hourglass", "Waiting", "Not approved yet: gets no allocation") %>
+      <%# Only an approver may approve; an RM's interest needs its KYC first, as on the Approve button %>
+      <% needs_kyc = expression_of_interest.investor_kyc.nil? && expression_of_interest.user&.has_cached_role?(:rm) %>
+      <% if policy(expression_of_interest).approve? && !needs_kyc %>
+        <div class="form-check mt-2">
+          <%= check_box_tag field.call(:approved), "1", expression_of_interest.approved, id: "approved_#{expression_of_interest.id}", class: "form-check-input", form: form_id %>
+          <%= label_tag "approved_#{expression_of_interest.id}", "Approve", class: "form-check-label", title: "Emails the investor when you save", data: { bs_toggle: "tooltip" } %>
+        </div>
+      <% else %>
+        <small class="text-muted d-block mt-2"><%= needs_kyc ? "Needs a KYC first" : "Needs the Approver role" %></small>
+      <% end %>
+    <% end %>
+    <div class="form-check mt-2">
+      <%= hidden_field_tag field.call(:verified), "0", id: nil, form: form_id %>
+      <%= check_box_tag field.call(:verified), "1", expression_of_interest.verified, id: "verified_#{expression_of_interest.id}", class: "form-check-input", form: form_id %>
+      <%= label_tag "verified_#{expression_of_interest.id}", "Verified", class: "form-check-label", title: "Your own check. Changes no amount", data: { bs_toggle: "tooltip" } %>
+    </div>
+  </td>
+  <td class="text-end"><%= money_to_currency expression_of_interest.amount, params %></td>
+  <td class="text-end">
+    <%= number_field_tag field.call(:allocation_amount), number_with_precision(expression_of_interest.allocation_amount.to_d, precision: 2), id: "allocation_amount_#{expression_of_interest.id}",
+                         class: "form-control text-end", step: "0.01", min: 0, form: form_id, aria: { label: "Allocated amount" },
+                         data: { allocation_row_target: "amount", action: "input->allocation-row#update" } %>
+    <small class="text-muted d-block">At most <%= io_cents([expression_of_interest.free_to_allocate_cents, 0].max, opportunity) %> is free</small>
+    <% if errors.any? %><small class="text-danger d-block"><%= errors.to_sentence %></small><% end %>
+  </td>
+  <td class="text-end"><span data-allocation-row-target="share"><%= io_percent(expression_of_interest.allocation_percentage) %></span></td>
+  <td><%= text_field_tag field.call(:comment), expression_of_interest.comment, id: "comment_#{expression_of_interest.id}", class: "form-control", form: form_id, aria: { label: "Comment" } %></td>
+  <td>
+    <%= form_with url: allocate_expression_of_interest_path(expression_of_interest), method: :patch, id: form_id do |form| %>
+      <% back.each { |name, value| %><%= form.hidden_field name, value: value, id: nil %><% } %>
+      <div class="d-flex flex-wrap gap-1">
+        <%= form.button type: :submit, name: nil, class: "btn btn-outline-success d-inline-flex align-items-center gap-1" do %><i class="ti ti-check"></i> Save<% end %>
+        <%= link_to allocation_form_expression_of_interest_path(expression_of_interest, back.merge(cancel: true)), data: { turbo_stream: true },
+                    class: "btn btn-outline-secondary d-inline-flex align-items-center gap-1" do %><i class="ti ti-x"></i> Cancel<% end %>
+      </div>
+    <% end %>
+  </td>
+</tr>

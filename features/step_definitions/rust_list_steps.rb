@@ -50,7 +50,8 @@ end
 
 # Pages the Rust app leaves to Rails, whichever app the browser opened
 Then("the page should come from Rails") do
-  expect(page).to have_css("table", wait: 20)
+  # Hidden tables count: an empty documents list hides its table and shows only the hint (documents/_index)
+  expect(page).to have_css("table", visible: :all, wait: 20)
   expect(page).to have_no_css("#rendered-by-rust", visible: :all, wait: 0)
 end
 

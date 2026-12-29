@@ -15,7 +15,7 @@ class AmlApiResponseService
       dob = aml_report_object.birth_date
     end
 
-    body = get_request_body(name, pan, dob)
+    body = get_request_body(name, pan, dob, AmlEntityType.for(aml_report_object))
     aml_response = get_async_response(body)
     initial_response = JSON.parse(aml_response.read_body)
 
@@ -59,7 +59,7 @@ class AmlApiResponseService
     https.request(request)
   end
 
-  def get_request_body(name, pan, dob)
+  def get_request_body(name, pan, dob, entity_type = AmlEntityType::PERSON)
     raise StandardError, "Name is required to generate AML Report!" if name.blank?
 
     data = {
@@ -74,7 +74,7 @@ class AmlApiResponseService
           name_fuzziness: "2",
           types: %w[sanctions pep warnings adverse_media],
           # pan_number: nil,
-          entity_type: "individual"
+          entity_type:
         },
         get_profile_pdf: true,
         cibil_check: false, # confirm with template

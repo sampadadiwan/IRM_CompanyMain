@@ -45,7 +45,12 @@ module WorkflowChecks
 
       # Remittances that get a notice and an email
       def notifiable_remittances(call)
-        remittances(call).where.not(capital_commitment_id: skip_doc_gen_commitment_ids(call))
+        remittances(call).where.not(capital_commitment_id: skip_doc_gen_commitment_ids(call) + spv_blocked_commitment_ids(call))
+      end
+
+      # H17 — members of a US SPV who are Blocked, so not emailed (CapitalCallJob#notify); empty for every other fund
+      def spv_blocked_commitment_ids(call)
+        JourneyReadCache.memo(:spv_blocked_ids, call.fund_id) { ::SpvEligibility.blocked_commitment_ids(call.fund) }
       end
 
       # Ids of the fund's commitments set to skip doc gen. Plucks every commitment's json_fields, so on

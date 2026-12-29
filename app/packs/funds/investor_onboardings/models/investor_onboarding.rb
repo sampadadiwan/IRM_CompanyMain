@@ -182,6 +182,9 @@ class InvestorOnboarding
 
   # Same lookup as LocaleHelper#sys_t('investor_kyc.tax_id'), which views use for this label
   def self.tax_id_label
+    # us-spv-investor-onboarding — on the US site it is saved on the KYC's tax_id
+    return InvestorKyc.human_attribute_name(:tax_id) if InvestorKyc.us_tax_id?
+
     I18n.t("investor_kyc.tax_id", locale: ENV.fetch("APP_LOCALE", "en").to_sym, default: "Tax ID")
   end
 
@@ -376,7 +379,8 @@ class InvestorOnboarding
     value = value.to_s.strip.upcase
     return nil if entity.nil? || value.blank?
 
-    InvestorKyc.where(entity_id: entity.id, PAN: value).order(:id).first
+    # E24 — a US tax ID is found with or without its dashes (UsTaxIdentity)
+    InvestorKyc.where(entity_id: entity.id, InvestorKyc.tax_identifier_column => InvestorKyc.tax_identifier_forms(value)).order(:id).first
   end
 
   DUPLICATE_MESSAGES = {

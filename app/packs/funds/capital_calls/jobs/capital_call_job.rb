@@ -98,6 +98,9 @@ class CapitalCallJob < ApplicationJob
     # before each save, read once for the call (H9). With none (E12) setup_form_type still looks per record.
     form_type = @capital_call.entity.form_types.where(name: "CapitalRemittance").last
 
+    # X10 — a Blocked US SPV member has not paid, even on a call whose remittances are created as paid
+    blocked_ids = @capital_call.generate_remittances_verified ? SpvEligibility.blocked_commitment_ids(@capital_call.fund).to_set : Set.new
+
     # find_each: a call over thousands of commitments is walked in batches instead of loaded whole
     capital_commitments.find_each do |capital_commitment|
       # Check if we alread have a CapitalRemittance for this commitment
@@ -109,11 +112,12 @@ class CapitalCallJob < ApplicationJob
       else
 
         # Note the due amount for the call is calculated automatically inside CapitalRemittance
-        status = @capital_call.generate_remittances_verified ? "Paid" : "Pending"
+        verified = @capital_call.generate_remittances_verified && blocked_ids.exclude?(capital_commitment.id)
+        status = verified ? "Paid" : "Pending"
         cr = CapitalRemittance.new(capital_call: @capital_call, fund: @capital_call.fund,
                                    entity: @capital_call.entity, investor: capital_commitment.investor, capital_commitment:, folio_id: capital_commitment.folio_id,
                                    created_by: "Call", form_type:,
-                                   status:, verified: @capital_call.generate_remittances_verified)
+                                   status:, verified:)
 
         cr.payment_date = @capital_call.due_date if cr.verified
         cr.allocation_plan = @allocation_plan
@@ -177,6 +181,13 @@ class CapitalCallJob < ApplicationJob
     # Preload all associations accessed by send_notification and skip_call_notice? to avoid N+1
     remittances = @capital_call.capital_remittances.includes(:capital_commitment, :capital_call, { investor: :approved_users }, :fund)
 
+    # H17 — Blocked members of a US SPV are held back; the rest of the call goes out
+    blocked_ids = SpvEligibility.blocked_commitment_ids(@capital_call.fund)
+    if blocked_ids.any?
+      report_held_back(remittances.where(capital_commitment_id: blocked_ids, notification_sent: [false, nil]), triggered_by_user_id)
+      remittances = remittances.where.not(capital_commitment_id: blocked_ids)
+    end
+
     # Size-check before sending any of them, so an oversized attachment stops the whole run
     # instead of bouncing investor by investor at the receiving mail servers. Scoped to the
     # remittances this run would actually email — an oversized document on one already
@@ -212,6 +223,15 @@ class CapitalCallJob < ApplicationJob
   end
 
   private
+
+  # Tells whoever pressed Send which investors were not emailed (names escaped: the alert renders HTML)
+  def report_held_back(held_back, user_id)
+    names = held_back.unscope(:order).order(:investor_name).pluck(:investor_name)
+    return if names.empty?
+
+    send_notification("Call notice not sent to #{ERB::Util.html_escape(names.to_sentence)}: Blocked for this SPV. " \
+                      "Clear it on the fund's Members eligibility tab, then send again.", user_id, "warning")
+  end
 
   # nil for calls that don't use the allocation (older calls, Upload). A missing FX rate stops the run
   # before any remittance is written, with the resolver's message in the log (lld.md Error Mapping).

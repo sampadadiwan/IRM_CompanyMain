@@ -1,0 +1,8 @@
+<%# us-spv-investor-onboarding H8, H2, E1 — the US site's tax ID and residence, on the KYC form's first step.
+    Locals: form, is_investor (an investor must fill them in; fund users may save a part-filled KYC) %>
+<div class="form-group">
+  <%= form.label :tax_id %><%= mandatory_marker %>
+  <%= form.text_field :tax_id, class: "form-control", maxlength: 15, autocomplete: "off", required: is_investor %>
+  <small class="form-text text-muted">SSN or ITIN for a person, EIN for a company, or the foreign tax ID of a non-US investor</small>
+</div>
+<%= render "investor_kycs/residency_fields", form: form, required: is_investor %>

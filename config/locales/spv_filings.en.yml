@@ -1,0 +1,29 @@
+# US SPV filings: refusals and SEC check results (openspec/changes/us-spv-filings)
+en: &spv_filings
+  spv_filings:
+    errors:
+      change_reason: "Say why the date is changing"
+      reject_reason: "Say why this is not a sale"
+      not_required_reason: "Say why it is not required"
+      nothing_to_reject: "There is no signature to look at"
+      date_missing: "Enter the first sale date"
+      date_future: "The date can't be in the future"
+      confirm_first: "Confirm the first sale date first"
+      proof_missing: "Upload the proof"
+      proof_type: "The proof must be a PDF, PNG or JPG of 20 MB or less"
+      filed_on_missing: "Enter the day it was filed"
+      filed_by_missing: "Choose who filed it"
+      accession: "Enter the accession number as on the SEC receipt, like 0001234567-27-000001"
+    checks:
+      verified: "Verified: the Form D on the SEC's record matches CapHive"
+      differs: "The Form D on the SEC's record differs from CapHive. See the comparison on the filing"
+      not_found: "The SEC has no matching Form D yet. Check the accession number, or try again tomorrow"
+      no_cik: "Enter the SPV's CIK in Filing details first"
+      confirm_first: "Confirm the first sale date first"
+      not_applicable: "This filing has no public record to check"
+      unavailable: "Could not reach the SEC. Nothing changed. Try again later"
+      unknown_cik: "The SEC has no record for CIK %{cik}. Check it in Filing details"
+      unreadable: "The SEC record could not be read. Nothing changed"
+      not_configured: "The SEC check is not set up here. Tell CapHive support"
+      too_soon: "This filing was checked less than a minute ago. Try again shortly"
+en-US: *spv_filings

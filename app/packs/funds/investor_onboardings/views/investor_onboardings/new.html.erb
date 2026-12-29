@@ -224,7 +224,7 @@
             <%= form.label :pan, raw(%(<i class="ti ti-receipt-tax me-1"></i>#{ERB::Util.html_escape(InvestorOnboarding.tax_id_label)} <span class="text-muted fw-normal">(optional)</span>)) %>
             <%= form.text_field :pan, class: "form-control", maxlength: InvestorOnboarding::PAN_MAX_LENGTH, autocomplete: "off",
                                 data: { "investor-onboarding-target": "taxId", action: "input->investor-onboarding#checkTaxId" } %>
-            <small class="text-muted d-block">PAN, EIN, SSN/TIN or other tax id. Saved on the KYC, so the investor sees it already filled in</small>
+            <small class="text-muted d-block"><%= InvestorKyc.us_tax_id? ? 'SSN, EIN or foreign tax id' : 'PAN, EIN, SSN/TIN or other tax id' %>. Saved on the KYC, so the investor sees it already filled in</small>
             <div class="form-text text-warning-emphasis d-none" id="tax_id_duplicate" data-investor-onboarding-target="taxIdDuplicate"></div>
           </div>
           <div class="form-group">

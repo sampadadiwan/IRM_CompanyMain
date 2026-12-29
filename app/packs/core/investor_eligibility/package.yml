@@ -1,0 +1,10 @@
+metadata:
+      stewards:
+      - "@CapHive/core"
+      slack_channels:
+      - "#core"
+      enforce_privacy: true
+      # SpvEligibility and SpvLimits read a fund's SPV settings and commitments
+      dependencies:
+        - app/packs/core
+        - app/packs/funds

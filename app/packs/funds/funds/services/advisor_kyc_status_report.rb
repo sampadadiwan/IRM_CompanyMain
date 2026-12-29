@@ -11,9 +11,9 @@
 # - fund staff (with a fund) see every advisor of that fund. A row appears only if their own
 #   commitment and KYC lists would show its records.
 # - an advisor (no fund) sees only their own rows, for all their clients in every fund they have
-#   access to. Nothing shows that they would not see by switching into each client in turn. The
-#   lists above know one client at a time, so the same conditions are checked here, for all together:
-#   an advisor may have 75 clients, and a pass per client would be about 1,000 queries.
+#   access to. Nothing shows that they would not see by switching into each client in turn: which clients
+#   and funds those are is AdvisorClientAccess, shared with My Clients. It checks all clients together:
+#   an advisor may have 75, and a pass per client would be about 1,000 queries.
 class AdvisorKycStatusReport
   include KycDashboardHelper # kyc_agent_status, kyc_result_summary: the KYC agent dashboard's wording
 
@@ -71,10 +71,7 @@ class AdvisorKycStatusReport
   end
 
   # The advisor's grant on a client, which switching into that client needs
-  def grant_id(client_id)
-    @grant_ids ||= InvestorAdvisor.where(user_id: user.id).pluck(:entity_id, :id).to_h
-    @grant_ids[client_id]
-  end
+  delegate :grant_id, to: :client_access
 
   # The rows after the filters
   def rows
@@ -194,42 +191,32 @@ class AdvisorKycStatusReport
   # left out by comparing the two. Not decided by InvestorAdvisor#kind, which goes by role: the
   # advisor import's blank-roles default (employee,investor) makes it call real LP advisors Fund Advisors.
   def rights
-    @rights ||= begin
-      scope = AccessRight.where(owner_type: "Fund").where.not(user_id: nil)
-      scope = own_rows_only? ? scope.where(user_id: user.id, entity_id: granted_client_ids) : scope.where(owner_id: fund.id)
-      # A right on a deleted fund or on a snapshot has no owner here, so an advisor's report leaves it out
-      loaded = scope.includes({ owner: { entity: :entity_setting } }, user: :advisor_entity).to_a.select { |right| right.user && fund_of(right) }
-      loaded.select! { |right| fund_of(right).entity_id == company_id.to_i } if company_id
+    @rights ||= own_rows_only? ? own_rights : fund_rights
+  end
 
-      # The grant must still exist: a right left behind after the advisor was removed is not an advisor
-      grants = InvestorAdvisor.where(user_id: loaded.map(&:user_id), entity_id: loaded.map(&:entity_id)).pluck(:user_id, :entity_id).to_set
-      loaded.select { |right| fund_of(right).entity_id != right.entity_id && grants.include?([right.user_id, right.entity_id]) && open_to_user?(right) }
-            .uniq { |right| [right.owner_id, right.user_id, right.entity_id] }
-    end
+  # The advisor's own report: their clients and funds, limited to one fund company in the dashboard widget
+  def own_rights
+    loaded = client_access.rights("Fund", includes: { entity: :entity_setting })
+    company_id ? loaded.select { |right| fund_of(right).entity_id == company_id.to_i } : loaded
+  end
+
+  def client_access
+    @client_access ||= AdvisorClientAccess.new(user)
+  end
+
+  # A fund's report, for its staff: every advisor of the fund
+  def fund_rights
+    loaded = AccessRight.where(owner_type: "Fund", owner_id: fund.id).where.not(user_id: nil)
+                        .includes({ owner: { entity: :entity_setting } }, user: :advisor_entity).to_a.select(&:user)
+    # The grant must still exist: a right left behind after the advisor was removed is not an advisor
+    grants = InvestorAdvisor.where(user_id: loaded.map(&:user_id), entity_id: loaded.map(&:entity_id)).pluck(:user_id, :entity_id).to_set
+    loaded.select { |right| fund.entity_id != right.entity_id && grants.include?([right.user_id, right.entity_id]) }
+          .uniq { |right| [right.owner_id, right.user_id, right.entity_id] }
   end
 
   # The report's own fund first: it may be a snapshot, which right.owner would not find
   def fund_of(right)
     fund || right.owner
-  end
-
-  # An advisor's report: only clients the fund's company has approved them for. Company and client
-  # together: one company's approval says nothing about another's.
-  def open_to_user?(right)
-    !own_rows_only? || approved_clients.include?([fund_of(right).entity_id, right.entity_id])
-  end
-
-  # [fund company id, client company id] the advisor is approved for
-  def approved_clients
-    @approved_clients ||= InvestorAccess.approved.where(user_id: user.id, investor_entity_id: granted_client_ids)
-                                        .distinct.pluck(:entity_id, :investor_entity_id).to_set
-  end
-
-  # The client companies whose grant would let this advisor see folios after switching into them
-  def granted_client_ids
-    @granted_client_ids ||= InvestorAdvisor.where(user_id: user.id).includes(:entity).select do |grant|
-      InvestorAdvisorPolicy.new(user, grant).kyc_status_all_clients?
-    end.map(&:entity_id)
   end
 
   # [fund company id, client company id] => the client's stakeholder records in that company
@@ -293,7 +280,7 @@ class AdvisorKycStatusReport
   # tables and may return a record several times, which would repeat its row and double its amount
   def visible(klass)
     # An advisor's report: these scopes know only the client switched into. The records are limited by
-    # the rights instead (open_to_user?, the fund + stakeholder keys in rows_for, kyc_visible?)
+    # the rights instead (AdvisorClientAccess, the fund + stakeholder keys in rows_for, kyc_visible?)
     return klass.where(investor_id: investor_ids) if own_rows_only?
 
     ids = Pundit.policy_scope!(user, klass).unscope(:order).reselect(klass.arel_table[:id])

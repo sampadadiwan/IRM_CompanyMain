@@ -1,0 +1,31 @@
+<%# Status of one creation (design ⑤). The frame reloads itself until the job has finished %>
+<div class="container-fluid mw-100">
+  <%= turbo_frame_tag "spv_conversion_status", target: "_top" do %>
+    <div data-controller="auto-refresh" data-auto-refresh-url-value="<%= spv_conversion_path(@conversion) %>"
+         data-auto-refresh-active-value="<%= @conversion.pending? %>" data-auto-refresh-interval-value="3000">
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header border-bottom py-3"><h6 class="mb-0"><i class="ti ti-building-bank"></i> <%= @conversion.fund_name %></h6></div>
+        <div class="card-body">
+          <% case @conversion.status %>
+          <% when "pending" %>
+            <div class="alert alert-info"><i class="ti ti-loader"></i> Creating SPV&hellip; this page updates itself. You will be told when it is done.</div>
+            <% if @conversion.stale? && policy(@conversion).requeue? %>
+              <%= button_to "Retry", requeue_spv_conversion_path(@conversion), class: "btn btn-outline-primary", form: { data: { turbo_frame: "_top" } } %>
+            <% end %>
+          <% when "completed" %>
+            <div class="alert alert-success"><i class="ti ti-check"></i> SPV created with <%= pluralize(@lines_count, "commitment") %>.</div>
+            <%= render "spvs/members_without_login", investors: @without_login %>
+            <% if @conversion.fund && !@conversion.fund.deleted? %>
+              <%= link_to "View SPV", fund_path(@conversion.fund), class: "btn btn-outline-primary" %>
+            <% end %>
+          <% when "failed" %>
+            <div class="alert alert-danger"><i class="ti ti-x"></i> SPV was not created: <%= @conversion.error_message %> Nothing was saved.</div>
+            <%= link_to "Back to the preview", new_investment_opportunity_spv_conversion_path(@conversion.investment_opportunity), class: "btn btn-outline-primary" %>
+          <% when "undone" %>
+            <div class="alert alert-secondary"><i class="ti ti-arrow-back-up"></i> This creation was undone on <%= l(@conversion.undone_at, format: :abbr_date_time) %>.</div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  <% end %>
+</div>

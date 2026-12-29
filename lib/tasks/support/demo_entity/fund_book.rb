@@ -108,6 +108,14 @@ class DemoEntity
       self
     end
 
+    # Takes over a fund that is already there with its folios (an SPV: the app made it), so that it can be called and paid like the others
+    def adopt(fund)
+      @fund = fund
+      @unit_types = fund.unit_types.split(",").map(&:strip)
+      @folios = fund.capital_commitments.order(:id).index_by(&:folio_id)
+      self
+    end
+
     # One folio through CapitalCommitmentCreate. On a fund that already called money the app raises the catch-up
     # remittances for a later-close LP itself (CapitalCommitmentRemittanceJob).
     def commit(folio_id, investor:, kyc:, amount_cents:, date:, close: "First Close", unit: "Class A", currency: @market.currency, onboarded: true)
@@ -115,7 +123,8 @@ class DemoEntity
                                  folio_currency: currency, commitment_date: date, orig_folio_committed_amount_cents: amount_cents,
                                  onboarding_completed: onboarded, notes: NOTE)
       run!(CapitalCommitmentCreate, cc, "Commitment #{folio_id}", capital_commitment: cc)
-      @folios[folio_id] = cc
+      # The app numbers the folio itself when no id is given and the fund asks for it (an SPV)
+      @folios[cc.folio_id] = cc
     end
 
     # A call at pct of commitment for every close in `closes`, approved by the second person unless approve: false

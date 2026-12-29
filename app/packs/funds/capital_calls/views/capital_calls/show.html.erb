@@ -16,6 +16,8 @@
 <%= render "/capital_calls/journey", record: @capital_call, journey: @journey, instance: nil %>
 <%# Real-time: an evaluation that changes this call's journey reloads the panel above in place %>
 <%= render "workflow_instances/journey_stream", record: @capital_call if @journey.present? %>
+<%# SPVs only: the members this call goes to who have not signed. A warning, never a block (H18) %>
+<%= render "spvs/members_unsigned", rows: SpvMembersUnsigned.for(@capital_call.fund, commitments: @capital_call.participating_commitments) if @capital_call.fund.spv? %>
 <%= render "/capital_calls/show", capital_call: @capital_call %>
 
 <div id="capital_call_<%= @capital_call.id %>_actions"
@@ -213,6 +215,15 @@
                 <p class="text-danger" style="font-size:0.875rem;margin-bottom:0.5rem">
                   <i class="ti ti-alert-triangle"></i>
                   <%= pluralize(skip_doc_gen_count, "remittance") %> will NOT be notified because its commitment has 'Skip Doc Gen' set to Yes.
+                </p>
+              <% end %>
+              <%# US SPVs only: the members CapitalCallJob#notify holds back %>
+              <% spv_blocked_ids = SpvEligibility.blocked_commitment_ids(@capital_call.fund) %>
+              <% spv_blocked_names = spv_blocked_ids.any? ? @capital_call.capital_remittances.unscope(:order).where(capital_commitment_id: spv_blocked_ids).order(:investor_name).pluck(:investor_name) : [] %>
+              <% if spv_blocked_names.any? %>
+                <p class="text-danger" id="spv_blocked_not_notified" style="font-size:0.875rem;margin-bottom:0.5rem">
+                  <i class="ti ti-alert-triangle"></i>
+                  <%= spv_blocked_names.to_sentence %> will NOT be notified: Blocked for this SPV (see the fund's Members eligibility tab).
                 </p>
               <% end %>
             <% end %>

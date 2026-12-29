@@ -38,7 +38,8 @@ class User < ApplicationRecord
   # other tags remain valid, e.g. per-entity Support Agent "notify_tag" config values.
   # "FundAccounting" gates recipients of FinancialStatementNotifier (FinancialStatementUnlockGuard::RECIPIENT_TAG).
   # "FundOps", "FundAccounting" and "Compliance" pick recipients for evergreen fund alerts (EvergreenRecipients).
-  NOTIFICATION_TAGS = %w[Kpi Tasks db_dump_notification FundOps FundAccounting Compliance].freeze
+  # "IO" picks who hears of a new expression of interest (NewInterestNotifier); with nobody tagged, all employees do.
+  NOTIFICATION_TAGS = %w[Kpi Tasks db_dump_notification FundOps FundAccounting Compliance IO].freeze
 
   # CKYC 2.0: the fund's verifying officers are its employees with this tag (exact match). Their designation,
   # employee code and own CKYC number, which go on every CKYC registration they verify, are kept in json_fields
@@ -593,12 +594,7 @@ class User < ApplicationRecord
       Rails.logger.debug "Setting up investor user"
       add_role :investor
       self.curr_role = :investor
-
-      # Special handling for RMs
-      if InvestorAccess.joins(:investor).where(user_id: id).where(investors: { category: "RM" }).first.present?
-        # If the user has InvestorAccess with RM category, then add the RM role
-        add_role :rm
-      end
+      # The stakeholder category "RM" is only a label: nobody is given the rm role any more (docs/rm_removal_plan.md)
     end
 
     self.permissions = User.permissions.keys if permissions.blank?

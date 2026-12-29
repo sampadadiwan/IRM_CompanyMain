@@ -1,7 +1,9 @@
 class AddFolioInvestorAdvisor < Trailblazer::Operation
   class AdvisorPresent < Trailblazer::Activity::Signal
   end
-  # Step-by-step operation to add an investor advisor for a fund
+  # Step-by-step operation to add an investor advisor for a client on a fund - or, passed as fund:, on an investment
+  # opportunity, secondary sale or deal (InvestorAdvisor::CLIENT_ACCESS_TYPES).
+  # sale_side: for a sale, "Buyer" or "Seller" - what the advisor may act as for this client.
   # Each step performs a specific task, and errors are handled gracefully.
   step :check_investor_advisor_presence,
        Output(AdvisorPresent, :advisor_present) => Id(:save) # If advisor exists, skip to save step directly - we need to save in case we have added some permissions
@@ -111,17 +113,28 @@ class AddFolioInvestorAdvisor < Trailblazer::Operation
 
   # Creates access rights for the investor advisor to the associated fund.
   # Uses the `CreateAccessRightForInvestorAdvisor` service to perform the operation.
-  def create_access_rights(ctx, investor_advisor:, fund:, **)
+  def create_access_rights(ctx, investor_advisor:, fund:, sale_side: nil, **)
     owner = fund
     result = CreateAccessRightForInvestorAdvisor.call(
       entity_id: investor_advisor.entity_id,
       owner: owner,
       user_id: investor_advisor.user_id,
       access_type: owner.class.name, # Access type is based on the owner's class name.
-      metadata: "investor_advisor" # Metadata to indicate the role.
+      metadata: sale_side || "investor_advisor" # Metadata to indicate the role.
     )
     ctx[:access_right] = result[:access_right] # Store the access right in the context.
-    result.success?
+    result.success? && (sale_side.nil? || label_sale_side(result[:access_right], sale_side))
+  end
+
+  # An access right found rather than made may have no side yet (the advisor import gives none): it is set now. One with
+  # the other side is refused, never swapped: that would close the client's existing bids or offers to the advisor.
+  def label_sale_side(access_right, sale_side)
+    current = access_right.metadata.to_s.strip
+    return true if current.casecmp?(sale_side)
+    return access_right.update(metadata: sale_side) if current.blank? || current == "investor_advisor"
+
+    access_right.errors.add(:base, "This advisor already acts as #{current} for this client in this sale. Remove that access first to change it")
+    false
   end
 
   # Handles errors that occur during the creation of access rights.

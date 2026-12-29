@@ -61,6 +61,15 @@ Feature: A support agent runs only over its own firm's records
       | PortfolioCompanyAgent |
       | NoteSummarizerAgent   |
 
+  # N8-E — Edge case: an expression of interest is a target only for the Note Summariser: another agent would file its
+  # documents there, where the investor reads them
+  Scenario: N8-E Only the Note Summariser runs over an expression of interest
+    Given the support agents are watched and must not run
+    And the firm has an expression of interest from "Harbor"
+    When Priya runs the "RtaReconciliationAgent" agent through "run" on the expression of interest
+    Then I am refused
+    And no agent ran and no agent report or document was created
+
   # N8-X — Edge case: a target type that is not an allowed model is a 404, not a 500
   Scenario Outline: N8-X Target type <type> through <endpoint> is not found
     Given the support agents are watched and must not run
@@ -85,6 +94,15 @@ Feature: A support agent runs only over its own firm's records
     When Priya cancels her "PortfolioCompanyAgent" agent with Zeta's report id
     Then I am refused
     And Zeta's report is still running
+
+  # N8-S — Edge case: the step details take a report id too. Through her own agent Zeta's report is not found; her own
+  # report still opens
+  Scenario: N8-S Opening a step of another firm's report is refused
+    Given Zeta Capital has a running "PortfolioCompanyAgent" report on "Zeta Labs"
+    When Priya opens step 1 of Zeta's report through her own "PortfolioCompanyAgent" agent
+    Then I am refused
+    When Priya opens step 1 of her own "PortfolioCompanyAgent" report on "Golden Robotics"
+    Then the step shown is "Golden KPI check"
 
   # N8-D — Edge case: a run's output (Execution History) takes a log id. Through her own agent the
   # lookup is scoped to that agent, so Zeta's run is not found; through Zeta's agent the policy refuses.

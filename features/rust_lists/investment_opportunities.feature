@@ -1,5 +1,5 @@
 # The Investment Opportunities (/investment_opportunities), on Rails or with RUST=true on the Rust app: see funds.feature.
-# Cards, or with view=row a table. Neither has a search box, a filter or sort links.
+# Cards, or with view=row a table. Quick filters, a tag filter and a search narrow both.
 @core
 Feature: Investment opportunities list
   The page shows the opportunities a user may see, as cards or as a table.
@@ -15,10 +15,10 @@ Feature: Investment opportunities list
     Then the screen with "Apex Foods" should come from the app being tested
     And the opportunity cards should be "Apex Foods, Bolt Motors" in any order
     And the Show button of the opportunity card "Apex Foods" should open "its page"
-    And I should see the "New Investment Opportunity" button above the list
+    And I should see the "New opportunity" button above the list
     When I open the "/investment_opportunities?view=row" page
     Then the page should come from the app being tested
-    And the "investment_opportunities" table headings should be "Company Name, Tags, Fund Raise Amount, Min Ticket Size, Last Date, Currency"
+    And the "investment_opportunities" table headings should be "Company Name, Status, Tags, Fund Raise Amount, Approved, Min Ticket Size, Last Date, Currency"
     And the "investment_opportunities" list should have the rows "Apex Foods, Bolt Motors" in any order
     And the row "Apex Foods" of the "investment_opportunities" list should have the buttons "Show"
     When I open the columns panel
@@ -28,7 +28,7 @@ Feature: Investment opportunities list
     Then the "investment_opportunities" table headings should include "Shareable"
     When I open the "/investment_opportunities?view=row" page
     Then the page should come from the app being tested
-    And the "investment_opportunities" table headings should be "Company Name, Fund Raise Amount, Min Ticket Size, Last Date, Currency, Shareable"
+    And the "investment_opportunities" table headings should be "Company Name, Status, Fund Raise Amount, Approved, Min Ticket Size, Last Date, Currency, Shareable"
 
   Scenario: More opportunities than fit on one page
     Given my firm has the opportunities "Co 3, Co 4, Co 5, Co 6, Co 7, Co 8, Co 9, Co 10, Co 11, Co 12"
@@ -49,7 +49,7 @@ Feature: Investment opportunities list
     And the opportunity cards should be "Bolt Motors" in any order
     # Looking only: the preview, not the page to work on it
     And the Show button of the opportunity card "Bolt Motors" should open "the preview"
-    And I should not see the "New Investment Opportunity" button above the list
+    And I should not see the "New opportunity" button above the list
     When I open the "/investment_opportunities?view=row" page
     Then the page should come from the app being tested
     And the "investment_opportunities" list should have the rows "Bolt Motors" in any order

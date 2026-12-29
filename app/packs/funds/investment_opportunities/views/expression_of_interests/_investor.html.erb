@@ -1,0 +1,32 @@
+<%# An interest for the investor who sent it (or their RM): how far it has got, and what they sent %>
+<% opportunity = eoi.investment_opportunity %>
+<div class="d-sm-flex align-items-center justify-content-between mb-3">
+  <h1 class="h3 mb-0 text-gray-800"><%= opportunity.company_name %> <span class="fs-4"><%= eoi_status_badge(eoi) %></span></h1>
+  <%= link_to investment_opportunity_path(opportunity), class: "btn btn-outline-secondary d-inline-flex align-items-center gap-1" do %><i class="ti ti-arrow-left"></i> Back to the opportunity<% end %>
+</div>
+
+<div class="row">
+  <div class="col-lg-6">
+    <%= render "expression_of_interests/progress_card", eoi: %>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm border-0 mb-4">
+      <div class="card-header border-bottom py-3"><h6 class="mb-0"><i class="ti ti-file-text me-1"></i> What was sent</h6></div>
+      <div class="card-body">
+        <%= render "expression_of_interests/facts", eoi:, investor_link: false %>
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+          <span>KYC:</span>
+          <% if eoi.investor_kyc %>
+            <%= link_to eoi.investor_kyc.full_name.presence || "KYC", eoi.investor_kyc %>
+          <% elsif policy(eoi).update? %>
+            <span class="text-muted">None yet</span>
+            <%= link_to new_investor_kyc_path(owner_id: eoi, owner_type: "ExpressionOfInterest", "investor_kyc[investor_id]": eoi.investor_id, "investor_kyc[entity_id]": eoi.entity_id),
+                        class: "btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1" do %><i class="ti ti-plus"></i> New KYC<% end %>
+          <% else %>
+            <span class="text-muted">None</span>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

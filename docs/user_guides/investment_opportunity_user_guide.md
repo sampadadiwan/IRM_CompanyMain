@@ -1,8 +1,8 @@
 # Investment Opportunity User Guide
 
-**Investment Opportunities** let a fund manager put a deal or fundraise in front of a chosen set of investors, collect their **Expressions of Interest (EOIs)**, and run the allocation process through to close. Each opportunity has a polished, investor-facing preview page, a documents area and private data room, marketing content sections, a track-record strip, and a fully tracked EOI pipeline with approval, verification, and proportional allocation.
+**Investment Opportunities** let a fund manager put a deal or fundraise in front of a chosen set of investors, collect their **interests** (expressions of interest, or **EOIs**), and share the raise among them. Each opportunity has an investor-facing page, documents and a private data room, marketing content, a track record, and a list of interests with approval, KYC and allocation.
 
-> **Where to find it:** Sidebar → [**Opportunities**](/investment_opportunities), shown when both your company and your user have the *Investment Opportunities* feature (`enable_inv_opportunities`). Create one with [**New Investment Opportunity**](/investment_opportunities/new); open an opportunity for its **Allocation** and **Notifications** menus and the **Documents, Widgets, Track Record, Tasks, Interests, Access Rights, Notifications** tabs. Creating, editing and allocating need create/update rights on the opportunity (company admins have them for every opportunity).
+> **Where to find it:** Sidebar → [**Opportunities**](/investment_opportunities), shown when both your company and your user have the *Investment Opportunities* feature (`enable_inv_opportunities`). Create one with [**New opportunity**](/investment_opportunities/new); open one for its **Allocation** and **Notify investors** menus and the **Interests, Documents, Overview, Manage** tabs. Creating, editing and allocating need create/update rights on the opportunity (company admins have them for every opportunity).
 
 This guide walks through the whole journey — from creating an opportunity to notifying investors of their final allocation.
 
@@ -49,7 +49,7 @@ flowchart LR
 | **Fund Admin** | Create, edit, and delete opportunities; manage access, documents, content, track record, and notifications. |
 | **Approver** | Everything a fund admin can do, plus approve or unapprove individual EOIs. |
 | **Relationship Manager (RM)** | Submit EOIs on behalf of their clients and view those EOIs. RMs cannot edit an EOI after submitting it. |
-| **Investor** | View opportunities they've been given access to, submit their own EOI and update it while it is unapproved, and access the data room if granted. |
+| **Investor** | View opportunities they've been given access to, submit their own EOI, change or withdraw it while it is unapproved, and open the data room if granted. |
 
 > The Investment Opportunities feature must be switched on for your account. If you don't see the menu, ask your administrator to enable it.
 
@@ -57,29 +57,29 @@ flowchart LR
 
 ## Creating an Opportunity
 
-Go to **Opportunities** in the sidebar → **New Investment Opportunity**.
+Go to **Opportunities** in the sidebar → **New opportunity**.
 
 ### Required information
 
 | Field | What it's for |
 |-------|---------------|
-| **Company Name** | The deal or company name shown on the listing card and preview. |
-| **Fund Raise Amount** | The total being raised. Drives the progress bar showing how much has been covered by approved EOIs. |
-| **Min Ticket Size** | The smallest amount an investor may express interest for. EOIs below this are rejected. |
+| **Company name** | The deal or company name, shown as the title. |
+| **Raise** | The total being raised. The progress bar shows how much of it approved EOIs cover. |
+| **Min ticket** | The smallest amount an investor may express interest for. EOIs below this are refused. |
 | **Currency** | The currency for all amounts. Defaults to your entity's currency. |
-| **Last Date** | The closing date for EOIs. Defaults to one month out. |
+| **Last date** | Investors can add an EOI up to and including this day. Defaults to one month out. |
 
 ### Optional information
 
 | Field | What it's for |
 |-------|---------------|
-| **Valuation** | The deal/company valuation, shown in the key-metrics strip. |
-| **Logo** | The company logo for the card and preview header. |
-| **Tags** | Labels like `SaaS, Series B, Healthcare` for filtering the opportunity list. |
-| **Details** | The investment thesis or deal description — long-form rich text shown prominently on the preview. |
-| **Shareable** | When on, a private link lets anyone view the preview *without logging in* — handy for advisors sharing a deal with prospects. |
-| **Show Key Metrics** | Shows the key-metrics strip on the preview. |
-| **Show Express Interest** | Shows the **Express Interest** button and **Ready to Invest?** card on the preview (on by default). Untick it to stop new EOIs being placed from the preview. |
+| **Valuation** | The deal/company valuation. For your firm: shown under **Overview → Details**. |
+| **Logo** | The company logo for the card. Initials are shown without one. |
+| **Tags** | Labels like `SaaS, Series B, Healthcare`, separated by commas, for filtering the opportunity list. |
+| **Thesis** | The investment thesis or deal description, the first thing investors read. The section is hidden when blank. |
+| **Show key figures** | Shows the raise, minimum ticket and last date at the top of the investor's page. |
+| **Take interest online** | Shows the **Express interest** button (on by default). Switch it off to take EOIs only through your own staff. |
+| **Allow a share link** | A private link lets anyone view the investor's page *without logging in*, for 7 days. |
 
 Click **Save** to create the opportunity and open its detail page.
 
@@ -87,12 +87,12 @@ Click **Save** to create the opportunity and open its detail page.
 
 ## Enriching the Opportunity
 
-The detail page is organised into tabs: **Documents, Widgets, Track Record, Tasks, Interests, Access Rights, Notifications**.
+The detail page has four tabs: **Interests**, **Documents**, **Overview** (**Details**, **Widgets**, **Track Record**) and **Manage** (**Tasks**, **Notes**, **Events**, **Access Rights**, **Notifications**).
 
 ### Documents and data room
 
 - **Documents** — files shown by default on the preview: offering memoranda, term sheets, pitch decks, and the like.
-- **Data Room** — a separate, private folder. Its documents are shown only to investors whose EOI has **Show Data Room** turned on.
+- **Data Room** — a separate, private folder. Its documents are shown only to investors for whom you chose **Open data room** on their EOI.
 
 ### Content sections (Widgets)
 
@@ -111,40 +111,42 @@ The **Manage → Access Rights** screen decides which investors can see the oppo
 - Add investors or investor groups individually.
 - An added investor immediately gains view access and is included in notification recipient lists.
 
-Before sending any notification, use **View Who Gets Notified** (linked in the confirmation prompt) to check the recipient list.
+Before sending a notice, use **Notify investors → Who gets notified** to check the list. An investor with access but no approved contact is marked **No contact**.
 
 ---
 
 ## The Investor Preview
 
-Click **Preview** to see the opportunity exactly as an investor does:
+Click **Preview as investor** to see the opportunity as an investor does:
 
-- **Header** — company name, logo, and close date.
-- **Key metrics strip** — fund raise amount, approved EOI amount, valuation, and minimum ticket size (when **Show Key Metrics** is ticked).
-- **Details** — the investment thesis.
+- **Header** — company name, tags, **Open until** the last date or **Closed**, and **Copy link** when a share link is allowed.
+- **Key figures** — raise, minimum ticket and last date (when **Show key figures** is on). How much has been approved so far is not shown to investors.
+- **Thesis** — hidden when blank.
 - **Content sections** — all your widgets, in order.
 - **Track record** — the highlight cards.
-- **Documents panel** — everything in the opportunity's documents folder.
-- **"Ready to Invest?"** — a clear call-to-action linking to the EOI form (when **Show Express Interest** is ticked).
-- **Your Interest** — for investors, a card showing their own EOI.
-- **Data Room** — shown to investors with data-room access (and always to fund managers).
+- **Documents** — everything in the opportunity's documents folder.
+- **Express interest** — for an investor with no EOI yet, or with another KYC to take part through, while the opportunity takes interests and **Take interest online** is on. After it closes, the panel says when it stopped and to contact you.
+- **Your interest** — for an investor who sent one: **Sent**, **Under review** or **Approved**, then **Allocated**, with the amounts, and **Change** and **Withdraw** until it is approved.
+- **Data Room** — shown to investors you opened it for (and always to fund managers).
 
 ### The shareable link
 
-With **Shareable** enabled, click **Copy** on the preview to copy a private, signed link that lets advisors or prospective investors view the full preview without an account. The link expires after 7 days. They can't submit an EOI from that link — they'd need to log in for that.
+With **Allow a share link** on, click **Copy link** on the preview to copy a private, signed link that lets advisors or prospective investors view the page without an account. The link expires after 7 days. They can't submit an EOI from that link — they'd need to log in for that.
 
 ---
 
 ## Notifying Investors
 
-Send notifications from the **Notifications** dropdown menu on the detail page (**Manage → Notifications** in the tabs below holds your custom templates).
+Send notices from the **Notify investors** menu on the detail page (**Manage → Notifications** holds your custom templates).
 
-| Notification | Use it to |
+| Notice | Use it to |
 |--------------|-----------|
-| **Send Investment Opportunity Open : To LPs** | Announce that investors can now place EOIs. |
-| **Send Investment Opportunity Allocated : To LPs** | Announce that final allocations are set. |
+| **Tell them it is open** | Announce that investors can now place EOIs. |
+| **Tell them it is allocated** | Announce that final allocations are set. |
 
-Both go to all investors with access. Any enabled custom notification template set up for opportunities (created under **Manage → Notifications**) appears as an extra **Send …** item in the dropdown and supports a custom subject, body, and attachments. The confirmation prompt always offers **View Who Gets Notified** so you can verify recipients first.
+Both go to all investors with access. Any enabled custom notification template for opportunities (created under **Manage → Notifications**) appears as an extra **Send …** item with its own subject, body and attachments. The popup says how many contacts at how many investors get it before you click **Send**, and **Who gets notified** lists them.
+
+Firms with the SPV feature: investors see their amount only once allocations are locked. If they are not locked yet, the popup of **Tell them it is allocated** warns you.
 
 ---
 
@@ -152,42 +154,62 @@ Both go to all investors with access. Any enabled custom notification template s
 
 ```mermaid
 flowchart TD
-    A[Investor opens the preview] --> B[Express Interest]
-    B --> C[Enter amount + details]
-    C --> D[EOI submitted, unapproved]
+    A[Investor opens the opportunity] --> B[Express interest]
+    B --> C[Enter amount + notes]
+    C --> D[EOI is Waiting]
     D --> E{Approver reviews}
     E -->|Approve| F[Counts toward the raise]
-    E -->|Amount edited later| D
-    F --> G[Optional: mark Verified]
+    D -->|Investor changes it| D
+    D -->|Investor withdraws it| X[Withdrawn: your notes and documents stay]
+    F --> G[Allocate or set by hand]
 ```
 
 ### How investors submit
 
 1. Open the opportunity (from a notification, a link, or the portal listing).
-2. Click **Express Interest**.
+2. Click **Express interest**.
 3. Enter the **amount** (must be at least the minimum ticket and no more than the raise), optionally link a **KYC record**, and add any **notes**.
-4. **Save.** The EOI is created unapproved, and the investor is automatically granted access.
+4. **Save.** The EOI is **Waiting**, and the investor is automatically granted access. Your staff are told of a new EOI by email and in-app: those tagged for opportunities, or every active employee if nobody is tagged.
 
-> If the amount is changed after submission, the EOI returns to unapproved and must be approved again.
+> Until it is approved, the investor can **Change** the EOI (the amount only while the opportunity takes interests) or **Withdraw** it. After approval, ask the firm to unapprove it first.
 
-### How RMs submit for clients
+### How advisors submit for clients
+
+| The client is | What to do |
+|---|---|
+| Already your stakeholder | **Access Rights** tab → **Add Investor Advisor**. The advisor switches to the client and submits as the investor does |
+
+See the [Investor Advisor guide](investor_advisor_user_guide). Relationship managers (RMs) are being replaced by advisors and no new ones can be made. The next paragraph covers RM interests already sent.
 
 Relationship managers can submit on behalf of clients, additionally providing the investor's **name**, **email**, and a **KYC record** (required before approval). When an RM's EOI is approved, the system finds or creates the investor record from that name and email and links the KYC to them; unapproving reverses this.
 
 ### Approving EOIs
 
-Users with the *Approver* role approve or unapprove EOIs from the **Interests** tab row menu (**Approve** / **UnApprove**). Approving adds the EOI's amount to the opportunity's **Approved EOI Amount** and advances the progress bar; unapproving reverses it. For an RM-submitted EOI without a KYC record, **Approve** is shown but greyed out until a KYC is attached.
+Users with the *Approver* role approve or unapprove EOIs from the row menu on the **Interests** tab, or on the EOI's own page. The popup says what changes and who is told. Approving adds the EOI's amount to the approved total; unapproving takes it out. For an RM-submitted EOI without a KYC record, **Approve** is greyed out until a KYC is linked.
 
-An unapproved EOI can also be approved by ticking **Approved** when editing its row on the Finalize Allocation screen. That route does not need the *Approver* role and skips the RM steps above (no investor record is created and the KYC is not moved).
+An approver can also tick **Approve** when changing an EOI's row on the **Allocations** page. It does the same as the **Approve** button.
 
-### Verification and data room
+### KYC, verification and data room
 
-- **Verified** is a manual flag for your internal process (e.g. confirming KYC, documents, and transfer are done). It doesn't affect allocation maths.
-- **Show Data Room** can be toggled per EOI from the Interests tab row menu to give that investor data-room access on the preview. The toggle is available only while the EOI is unapproved.
+- **Link KYC**, on the EOI's page, links one of that investor's own KYCs. It works before and after approval.
+- **Mark as verified** is your firm's own check (for example that KYC, documents and transfer are done). It doesn't affect allocation maths, and investors never see it.
+- **Open data room** lets that investor read the data room's documents; **Close data room** stops it. Both work before and after approval, from the row menu or the EOI's page.
+
+### Documents, notes and tasks on an EOI
+
+The EOI's page has three tabs:
+
+| Tab | What it holds | Does the investor see it? |
+|-----|---------------|---------------------------|
+| **Documents** | Files on this EOI | Yes, except generated documents until they are approved |
+| **Notes** | Your firm's own remarks | Never |
+| **Tasks** | Follow-ups on this EOI | Only a task raised with them |
+
+Press **Q** on an EOI or an opportunity to open the side panel with its tasks, notes, events and documents, and **Add** to any of them. What you add also shows in the open tab, without reloading. Investors do not have this panel.
 
 ### Filtering EOIs
 
-The Interests tab shows filter cards — **Total, Approved, Verified, Unapproved, Unverified** — click any to filter the table.
+The filter button beside **New interest** and **Download** opens a list with counts: **All, Awaiting approval, Approved, Allocated, Set by hand**. Click an investor's name to open their EOI. Investors and RMs see only the filters that match EOIs of theirs.
 
 ---
 
@@ -196,31 +218,31 @@ The Interests tab shows filter cards — **Total, Approved, Verified, Unapproved
 ```mermaid
 flowchart LR
     A[Close submissions] --> B[Run automatic allocation]
-    B --> C[Review & adjust in Finalize Allocation]
+    B --> C[Review & adjust under View allocations]
     C --> E[Notify investors]
 ```
 
 ### Step 1 — Lock EOIs
 
-When the opportunity closes (or sooner), stop new submissions by unticking **Show Express Interest** on the opportunity (**Edit**), which hides the **Express Interest** button on the preview. The **Allocation** menu also has **Lock EOIs** (it toggles to **Unlock EOIs**), but that only sets a **Lock EOI** flag shown on the detail page — it is not enforced, and investors can still submit and edit EOIs while it is on.
+After the **Last date**, investors can no longer add an EOI or change its amount, and **New interest** and **Express interest** are not shown to them; your staff with create rights can still record a late one. To close sooner, and to your staff too, use **Allocation** → **Lock interests** (it toggles to **Unlock interests**).
 
 ### Step 2 — Run automatic allocation
 
-Click **Allocate**. The system works in the background: it first resets every EOI's allocation to zero (wiping any manual overrides), then for each approved EOI it calculates a proportional allocation, and if the raise is **over-subscribed** it applies a pro-rata haircut so the total comes back to the target. The page shows "Allocation in progress" — refresh after a moment.
+Click **Allocate**. The system works in the background: it keeps allocations marked **Set by hand**, resets the others to zero, then calculates a proportional allocation for each other approved EOI from what is left of the raise, and if the raise is **over-subscribed** it applies a pro-rata haircut so the total comes back to the target. A message says the allocation has started — refresh after a moment.
 
 > The allocation each approved investor receives = their EOI amount × (target raise ÷ total approved EOIs), capped so a fully- or under-subscribed raise gives everyone their full amount.
 
 ### Step 3 — Review and adjust
 
-Click **View Allocations** to open **Finalize Allocation**, a table of every EOI. Filter by **All Interests** / **Verified** / **Un-Verified**. Unapproved EOIs have an **Edit** button that lets you set **Allocation Amount**, **Approved**, **Verified** and **Comment** and **Save** the row in place. Approved EOIs have no **Edit** button — unapprove one on the **Interests** tab first to override its allocation. The search box on this screen does not work.
+Click **Allocation** → **View allocations**: every EOI with what was asked, allocated and the share. Search by investor, or use the filter button. **Change** on a row lets you set the **Allocated** amount, **Approve** (approvers, on an unapproved EOI), **Verified** and **Comment**, then **Save**. It works on approved EOIs too, and nobody is told again. The row says how much of the raise is still free. An amount you change is marked **Set by hand** and is kept when **Allocate** is run again; **Use calculated** hands it back to the calculation.
 
 ### Step 4 — Lock allocations
 
-There is no **Lock Allocations** button. The detail page displays a **Lock Allocations** flag, but nothing sets or enforces it. To freeze allocations, restrict who has update rights on the opportunity.
+Firms with the SPV feature have **Allocation** → **Lock allocations**. While it is on, allocations cannot be run, set by hand or cleared until someone clicks **Unlock allocations**. Locking is also what shows investors of these firms their amount: until then they see **Being worked out**. In other firms, investors see their amount as soon as it is worked out; restrict who has update rights on the opportunity to stop changes.
 
 ### Step 5 — Notify investors
 
-Send the **Send Investment Opportunity Allocated : To LPs** notification to tell investors their final allocation.
+Send **Notify investors → Tell them it is allocated** to tell investors their final allocation.
 
 ---
 
@@ -239,15 +261,15 @@ A deal targets a **$100M** raise. After approvals, EOIs total **$150M** — 150%
 
 If the raise had instead come in **under** target — say $80M of EOIs against the $100M raise — no haircut applies and each investor receives their full stated amount.
 
-You can still override a single allocation on the Finalize Allocation screen (for example to honour a strategic investor's full ask) after the final **Allocate** run — re-running **Allocate** wipes overrides.
+You can still override a single allocation under **View allocations** (for example to honour a strategic investor's full ask). If Northwind LP is set to $60M by hand, the next **Allocate** keeps it and shares the remaining $40M: Briar Capital $22.2M and Kestrel Family Office $17.8M.
 
 ---
 
 ## Tracking Progress
 
-The detail page header shows four summary cards: **Fund Raise Amount** (the target), **Approved EOI Amount** (the running total of approved EOIs), **Valuation**, and **Min Ticket Size**. A progress bar shows how much of the raise is covered by approved EOIs.
+The detail page shows four cards: **Raise** (the target), **Asked** (every EOI), **Approved** (approved EOIs, and their share of the raise) and **Left to allocate**. The line under them says what to do next. In the opportunities list, each card shows how much is approved, how many EOIs are **waiting**, and the days left.
 
-Each EOI also has its own detail page (via **Show** on the Interests tab) with the investor's details, a documents tab for attachments like signed subscription forms, and a tasks tab.
+Each EOI has its own page (click the investor's name) with what the investor sent, a **For your firm only** card with the KYC, verified mark, data room and comment, and tabs for documents and tasks.
 
 ---
 
@@ -262,21 +284,21 @@ Sidebar → [**Opportunities**](/investment_opportunities). The item appears onl
 An investor or RM login with the feature sees the same **Opportunities** sidebar item, listing only opportunities they have access to. They can also follow the link in the "open for interests" email or in-app notification, or use **Investment Opportunities** in the fund's dropdown on the investor [**Investments**](/entities/investor_entities) page.
 
 **What is on the opportunity detail page?**
-For users who can edit it: the summary table, **Edit**, **Delete**, **Preview**, the **Allocation** menu (**Lock EOIs**, **Allocate**, **View Allocations**, **Investors**) and the **Notifications** menu. Below are the tabs **Documents**, **Interests**, **Overview** (**Widgets**, **Track Record**) and **Manage** (**Tasks**, **Access Rights**, **Notifications**). See [Enriching the Opportunity](#enriching-the-opportunity).
+For users who can edit it: **Edit**, **Preview as investor**, the **Allocation** menu (**Lock interests**, **Allocate**, **View allocations**, **Investors**), the **Notify investors** menu and **Delete**; then four cards and the next step. Below are the tabs **Interests**, **Documents**, **Overview** (**Details**, **Widgets**, **Track Record**) and **Manage** (**Tasks**, **Notes**, **Events**, **Access Rights**, **Notifications**). See [Enriching the Opportunity](#enriching-the-opportunity).
 
 **How do I see the page the way an investor sees it?**
-Click **Preview** on the detail page. Users without edit rights (investors, RMs) always get the preview instead of the admin page. See [The Investor Preview](#the-investor-preview).
+Click **Preview as investor** on the detail page. Users without edit rights (investors, RMs) always get this page. See [The Investor Preview](#the-investor-preview).
 
-**Where is the Finalize Allocations screen?**
-Open the opportunity → **Allocation** → **View Allocations**. It lists every EOI with **All Interests**, **Verified** and **Un-Verified** filters. See [Step 3 — Review and adjust](#step-3--review-and-adjust).
+**Where is the Allocations page (Finalize Allocations)?**
+Open the opportunity → **Allocation** → **View allocations**. It lists every EOI, with a search and a filter button. See [Step 3 — Review and adjust](#step-3--review-and-adjust).
 
-**How do I filter opportunities by tag?**
-Click any tag badge on an opportunity card; the list reloads showing only opportunities with that tag. Tags come from the **Tags** field on the opportunity form.
+**How do I filter or search opportunities?**
+Use the filter button beside **New opportunity**: **All**, **Open**, **Closed**, **Allocations locked** and, for firms with the SPV feature, **Converted to SPV**; choose a **Tag**; or search by name or tag. They work together. Switch between cards and a table with the buttons on the right. Tags come from the **Tags** field on the opportunity form.
 
 ### Creating, updating and managing opportunities
 
 **How do I create an investment opportunity?**
-Sidebar → **Opportunities** → [**New Investment Opportunity**](/investment_opportunities/new). Enter **Company Name**, **Fund Raise Amount**, **Min Ticket Size**, **Currency** and **Last Date** (defaults to one month out), optionally a logo, tags, details and the **Shareable**, **Show Key Metrics** and **Show Express Interest** checkboxes, then **Save**. See [Creating an Opportunity](#creating-an-opportunity).
+Sidebar → **Opportunities** → [**New opportunity**](/investment_opportunities/new). Enter **Company name**, **Raise**, **Min ticket**, **Currency** and **Last date** (defaults to one month out), optionally a logo, tags, thesis and valuation, choose what investors see with **Show key figures**, **Take interest online** and **Allow a share link**, then **Save**. See [Creating an Opportunity](#creating-an-opportunity).
 
 **How do I edit an opportunity?**
 Open it and click **Edit**. Every field on the create form stays editable, even after EOIs have arrived; changing the raise amount or minimum ticket does not re-check existing EOIs until they are next saved.
@@ -285,7 +307,7 @@ Open it and click **Edit**. Every field on the create form stays editable, even 
 Open it, click **Delete** and confirm. Only users with destroy rights on the opportunity (or company admins) see the button.
 
 **How do I add documents and a data room?**
-Open the opportunity → **Documents** tab. Files in the opportunity's folder show on the preview's documents panel; the **Data Room** sub-folder (created automatically) is shown only to investors whose EOI has **Show Data Room** on. See [Documents and data room](#documents-and-data-room).
+Open the opportunity → **Documents** tab. Files in the opportunity's folder show on the investor's page; the **Data Room** sub-folder (created automatically) is shown only to investors you chose **Open data room** for. See [Documents and data room](#documents-and-data-room).
 
 **How do I add content sections and track-record cards?**
 Open the opportunity → **Overview → Widgets** → **New Widget** for rich content blocks, or **Overview → Track Record** → **New Track Record** for highlight cards such as "3.2× MOIC". Both appear on the preview in the order added. See [Content sections (Widgets)](#content-sections-widgets).
@@ -297,28 +319,40 @@ On YouTube choose **Share → Embed** and copy the code. In CapHive open the opp
 Open the opportunity → **Manage → Access Rights** and add Stakeholders (investors) or investor categories. Tick **Send Notification** on the access-right form if you want them emailed that they have been granted access. See [Controlling Who Can See It](#controlling-who-can-see-it).
 
 **How do I submit an EOI for an investor myself?**
-Open the opportunity → **Interests** tab → **New Interest**. Pick the Stakeholder, enter the amount (at least the minimum ticket, at most the raise), optionally a KYC and **Show Data Room**, then save.
+Open the opportunity → **Interests** tab → **New interest**. Select the investor, enter the amount (at least the minimum ticket, at most the raise), optionally a KYC, and switch on the data room for them if you wish, then save.
 
 **How does an investor or RM submit an EOI?**
-From the preview they click **Express Interest** (shown only while **Show Express Interest** is ticked on the opportunity), enter the amount, optional KYC and details, and save. An RM also enters the end investor's **Investor Name** and **Investor Email**. See [How investors submit](#how-investors-submit).
+From the opportunity they click **Express interest** (shown while the opportunity takes interests and **Take interest online** is on), enter the amount, optional KYC and notes, and save. An RM also enters the **Client name** and **Client email**. See [How investors submit](#how-investors-submit).
 
 **How do I approve or unapprove an EOI?**
-Open the opportunity → **Interests** tab → the row's actions menu → **Approve** or **UnApprove**. Only users holding the *Approver* role (with update rights on the opportunity) see these items. See [Approving EOIs](#approving-eois).
+Open the opportunity → **Interests** tab → the row's **Actions** menu → **Approve** or **Unapprove**, and confirm. The same buttons are on the EOI's page. Only users holding the *Approver* role (with update rights on the opportunity) see them. See [Approving EOIs](#approving-eois).
 
 **How do I edit or delete an EOI?**
-Open the EOI with **Show** and use **Edit** or **Delete**. Both buttons appear only while the EOI is unapproved; unapprove it first to change or remove an approved EOI. Investors can edit their own unapproved EOIs; deleting needs employee destroy rights.
+Click the investor's name and use **Edit** or **Delete**. Both work only while the EOI is unapproved; unapprove it first to change or remove an approved EOI. Investors can change or withdraw their own unapproved EOI; deleting one needs employee destroy rights.
+
+**How does an investor withdraw an EOI?**
+They open the opportunity and click **Withdraw** under **Your interest**, while the EOI is unapproved and the opportunity still takes interests. Nobody is notified, and they can send a new one. After approval, unapprove it first.
+
+**What happens to our notes and documents when an investor withdraws an EOI?**
+They are kept. The EOI no longer counts towards the raise, cannot be approved or allocated, and its data room access is closed. To see it, choose **Withdrawn** in the quick filter of the **Interests** tab (offered once there is one) and click the investor's name. **Delete** removes it with its notes and documents.
+
+**Can an investor send more than one EOI for the same opportunity?**
+Yes, one for each of their KYCs, for example themselves and their family trust. Once their first EOI has a KYC and they have another one, **Express interest** shows again and lists only the KYCs not used yet. The same KYC cannot be used twice, and an investor can only choose their own KYCs. Your staff can add any number from **New interest**.
+
+**How do I link a KYC to an EOI that is already approved?**
+Click the investor's name on the **Interests** tab, then **Link KYC** in the **For your firm only** card and choose one of that investor's KYCs. If they have none, **New KYC** creates one. Approval and amounts do not change.
 
 **How do I run and adjust the allocation?**
-**Allocation** → **Allocate** calculates allocations in the background; then **Allocation** → **View Allocations** and click **Edit** on a row to set **Allocation Amount**, **Approved**, **Verified** and **Comment**, then **Save**. See [The Allocation Process](#the-allocation-process).
+**Allocation** → **Allocate** calculates allocations in the background; then **Allocation** → **View allocations** and click **Change** on a row to set the amount, **Verified** and **Comment**, then **Save**. **Set allocation** in a row's menu on the **Interests** tab opens that row for you. See [The Allocation Process](#the-allocation-process).
 
 **How do I send the "open" or "allocated" email to investors?**
-Open the opportunity → **Notifications** menu → **Send Investment Opportunity Open : To LPs** or **Send Investment Opportunity Allocated : To LPs**, and confirm. Enabled custom templates for opportunities appear as extra **Send <subject>** items. See [Notifying Investors](#notifying-investors).
+Open the opportunity → **Notify investors** → **Tell them it is open** or **Tell them it is allocated**, check how many people get it, and click **Send**. Enabled custom templates for opportunities appear as extra **Send <subject>** items. See [Notifying Investors](#notifying-investors).
 
 **How do I create a custom notification template for opportunities?**
-Open any opportunity → **Manage → Notifications** → **New Notification**. Templates created here are saved for your company with type *Investment Opportunity* and appear in the **Notifications** menu of every opportunity once enabled.
+Open any opportunity → **Manage → Notifications** → **New Notification**. Templates created here are saved for your company with type *Investment Opportunity* and appear in the **Notify investors** menu of every opportunity once enabled.
 
 **How do I customise the "open" or "allocated" email (email template) for investment opportunities?**
-Open any opportunity → **Manage → Notifications** → **New Notification** → **New Custom Notification**, choose **Notify open for interests** or **Notify allocation** in **For Notification**, write the subject and body and save (Company Admin role). While enabled it replaces the wording of **Send Investment Opportunity Open : To LPs** or **Send Investment Opportunity Allocated : To LPs** for every opportunity. See [Custom Notifications](custom_notifications_user_guide).
+Open any opportunity → **Manage → Notifications** → **New Notification** → **New Custom Notification**, choose **Notify open for interests** or **Notify allocation** in **For Notification**, write the subject and body and save (Company Admin role). While enabled it replaces the wording of **Tell them it is open** or **Tell them it is allocated** for every opportunity. See [Custom Notifications](custom_notifications_user_guide).
 
 **How do I export the EOIs?**
 Open the opportunity → **Interests** tab → **Download** for an Excel sheet of the EOIs you can see.
@@ -338,7 +372,7 @@ Market a deal to a chosen set of investors, share a no-login preview link, colle
 Fund managers and IR teams create and allocate opportunities, approvers sign off EOIs, relationship managers submit interest for their clients, and investors review the preview and express interest. See [Who Does What (Roles)](#who-does-what-roles).
 
 **What happens if I don't grant access rights?**
-No investor can see the opportunity, the **Send … To LPs** notifications reach nobody (they go only to investors with access), and **View Who Gets Notified** shows an empty list. Only people who already submitted an EOI get access automatically.
+No investor can see the opportunity, notices reach nobody (they go only to investors with access), and **Who gets notified** shows an empty list. Only people who already submitted an EOI get access automatically.
 
 ### What happens when I…
 
@@ -355,78 +389,84 @@ The opportunity is permanently removed together with all its EOIs, access rights
 An access right is created, the investor's users can open the opportunity and submit an EOI, the same access is copied to the data-room folder, and the investor joins the notification recipient list. They are emailed only if **Send Notification** was ticked on the access right.
 
 **What happens when an investor or RM submits an EOI?**
-The EOI is created unapproved and appears on the **Interests** tab, and the submitter's investor record is automatically given access to the opportunity. It does not count toward the **Approved EOI Amount** yet, and no one is notified.
+The EOI is created unapproved (**Waiting**) and appears on the **Interests** tab, and the submitter's investor record is automatically given access to the opportunity. It does not count toward the approved total yet. Your staff tagged for opportunities (or every active employee, if nobody is tagged) get an email and an in-app notification.
 
 **What happens when I approve an EOI?**
-Its amount is added to the opportunity's **Approved EOI Amount** and progress bar, and the investor's users receive an email ("Expression Of Interest received for: <company>") plus an in-app notification. For an RM-submitted EOI the system also finds or creates a Stakeholder from the investor name and email and moves the attached KYC to that Stakeholder.
+Its amount is added to the approved total and progress bar, and the investor's users receive an email ("Expression Of Interest received for: <company>") plus an in-app notification. For an RM-submitted EOI the system also finds or creates a Stakeholder from the client's name and email and moves the attached KYC to that Stakeholder.
 
 **What happens when I unapprove an EOI?**
-Its amount is removed from the **Approved EOI Amount**, and for an RM EOI the KYC is moved back to the RM's investor record (the Stakeholder created on approval stays). No one is notified. The EOI becomes editable again, but its existing allocation amount is not cleared until you re-run **Allocate**.
+Its amount is removed from the approved total, and for an RM EOI the KYC is moved back to the RM's investor record (the Stakeholder created on approval stays). No one is notified. The EOI becomes editable again, but its existing allocation amount is not cleared until you re-run **Allocate**.
 
 **What happens when an investor changes the amount on their EOI?**
-The EOI goes back to unapproved and its old amount drops out of the approved total, so an approver must approve it again. Approving again re-sends the approval email.
+The new amount is saved and the EOI stays **Waiting** for approval. Investors cannot change an approved EOI, or the amount once the opportunity is closed or locked.
 
 **What happens when I click Allocate?**
-A background job first resets the allocation amount and percentage of every EOI to zero, then gives each approved EOI its amount scaled by target ÷ total approved (no haircut if the raise is not over-subscribed). Unapproved EOIs end with zero. No one is notified; refresh after a few minutes. See [Worked Allocation Example](#worked-allocation-example).
+A background job gives each approved EOI its amount scaled by target ÷ total approved (no haircut if the raise is not over-subscribed). Allocations marked **Set by hand** are kept, and the rest of the raise is shared among the other approved EOIs in proportion. Other unapproved EOIs end with zero. No one is notified; refresh after a few minutes. See [Worked Allocation Example](#worked-allocation-example).
 
-**What happens when I save a row on Finalize Allocations?**
-The allocation amount, comment, **Verified** and **Approved** values are saved and the allocation percentage is recomputed. Ticking **Approved** there approves the EOI (updating the approved total and emailing the investor) without the RM-KYC steps of the **Approve** button.
+**What happens when I save a row on the Allocations page?**
+The allocated amount, comment and **Verified** are saved and the share is recomputed. An amount you changed is marked **Set by hand**. If you ticked **Approve**, the EOI is approved exactly as with the **Approve** button: the approved total changes, the investor is emailed, and an RM's client becomes an investor. Saving an EOI that was already approved emails nobody.
 
 **What happens when I send the "open" or "allocated" notification?**
 Every user with an approved access to each investor on the opportunity (users tagged for investment opportunities) gets an email and an in-app notification linking to the opportunity. Sending is immediate, cannot be recalled, and nothing checks whether you already sent it.
 
-**What happens when I click Lock EOIs?**
-The opportunity's **Lock EOI** flag switches on (the menu item becomes **Unlock EOIs**) and shows on the detail page. The flag is not enforced by the application: investors can still submit and edit EOIs, so to stop new submissions also untick **Show Express Interest** on the opportunity.
+**What happens when I click Lock interests?**
+No one can add a new EOI while it is on (the menu item becomes **Unlock interests**), and investors cannot change the amount of theirs or withdraw it. Your own staff can still edit an unapproved EOI's amount, approve and allocate.
 
-**What happens when I toggle Show Data Room on an EOI?**
-The investor behind that EOI sees (or stops seeing) the **Data Room** section on the preview straight away. No one is notified. The toggle is on the **Interests** tab row menu only while the EOI is unapproved; afterwards change it through **Edit** after unapproving.
+**What happens when I choose Open data room on an EOI?**
+The investor behind that EOI sees the **Data Room** section on the opportunity straight away; **Close data room** removes it. No one is notified. You can do either before or after approval.
 
 **Can an investor turn on data room access for themselves?**
-No. **Show Data Room** is your firm's decision, so only your users with update rights on the opportunity can switch it. Investors editing their own EOI cannot approve or verify it, or set its allocation, either.
+No. Opening the data room is your firm's decision, so only your users with update rights on the opportunity can do it. Investors cannot approve or verify their own EOI, or set its allocation, either.
+
+**When does an investor see their allocation?**
+Firms with the SPV feature: once you click **Lock allocations**. Until then the investor reads **Being worked out**. Other firms: as soon as **Allocate** has run or an amount is set by hand on an approved EOI. Investors never see that an amount was set by hand, your comment or the verified mark.
 
 ### Troubleshooting and edge cases
 
 **An investor can't see the opportunity. Why?**
-Check that the Stakeholder is listed under **Manage → Access Rights**, that the user has an approved investor access for that Stakeholder, and that the *Investment Opportunities* feature is on for their login. Use **View Who Gets Notified** in any notification confirmation to see which users qualify.
+Check that the Stakeholder is listed under **Manage → Access Rights**, that the user has an approved investor access for that Stakeholder, and that the *Investment Opportunities* feature is on for their login. Use **Notify investors → Who gets notified** to see which users qualify.
 
 **Why is the Approve option greyed out on an RM-submitted EOI?**
-An RM EOI cannot be approved until a KYC record is attached. Open the EOI with **Show**, use **New KYC** or **Edit** to select one, save, then approve.
+An RM EOI cannot be approved until a KYC record is linked. Click the investor's name, use **Link KYC** to choose or create one, then approve.
 
-**Why don't I see Approve or UnApprove at all?**
+**Why don't I see Approve or Unapprove at all?**
 Those items appear only for users who hold the *Approver* role in addition to update rights on the opportunity. Ask your company admin to add the role to your user.
 
-**Why is there no Edit button for an EOI on Finalize Allocations?**
-**Edit** is shown only for unapproved EOIs. To override an approved EOI's allocation, **UnApprove** it on the **Interests** tab, then **Edit** the row, set the amount, tick **Approved** and **Save** (this re-sends the approval email).
+**Can I set the allocation of an approved EOI?**
+Yes. Open **Allocation** → **View allocations**, click **Change** on its row, enter the amount and **Save**. The EOI stays approved and nobody is emailed again. **Change** is not shown while allocations are locked or the opportunity has an SPV.
 
 **Will re-running Allocate overwrite my manual overrides?**
-Yes. **Allocate** resets every EOI's allocation to zero before recalculating, so manual amounts entered on Finalize Allocations are lost. Make overrides after the final allocation run.
+No. An allocation amount you change under **View allocations** is marked **Set by hand**, and **Allocate** keeps it and works out the others around it, never passing the raise. It also stays reserved while its EOI is unapproved. To let the system calculate it again, click **Use calculated** on its row, then run **Allocate**.
+
+**Why does it say my allocation must be at most a certain amount?**
+Allocations set by hand cannot add up to more than the raise. The message gives what the others leave. Enter less, or click **Use calculated** on another hand-set row first.
 
 **How do I stop further allocation changes?**
-There is no **Lock Allocations** button on the opportunity and no lock is enforced; the detail page only displays a **Lock Allocations** flag. Restrict update rights on the opportunity (under its **Manage → Access Rights**) if you need to freeze allocations.
+While allocations are locked, they cannot be run, set by hand or cleared; **Allocation** → **Unlock allocations** releases them. **Lock allocations** is offered only to firms with the SPV feature. Otherwise, restrict update rights on the opportunity (under its **Manage → Access Rights**).
 
 **What if I unapprove an EOI after allocating?**
-Its amount drops out of the approved total but its allocation amount stays until you re-run **Allocate**, which recalculates everyone (and wipes manual overrides).
+Its amount drops out of the approved total but its allocation amount stays until you re-run **Allocate**, which recalculates everyone except allocations marked **Set by hand**.
 
 **Can an investor edit their EOI after submitting?**
-Yes, while it is still unapproved. Once approved, **Edit** and **Delete** disappear for everyone until it is unapproved.
+Yes, while it is still unapproved, with **Change** under **Your interest**. Once approved, it cannot be edited or deleted by anyone until it is unapproved.
 
 **Why was an EOI rejected with an amount error?**
-The amount must be at least the opportunity's **Min Ticket Size** and no more than its **Fund Raise Amount**. Enter an amount inside that range, or edit the opportunity if the limits are wrong.
+The amount must be at least the opportunity's **Min ticket** and no more than its **Raise**. Enter an amount inside that range, or edit the opportunity if the limits are wrong.
 
 **What's the Verified flag for?**
-It is a manual marker for your internal process (KYC, documents, transfer complete). It has no effect on allocation maths and notifies no one.
+It is a manual marker for your firm's own process (KYC, documents, transfer complete). It has no effect on allocation maths, investors never see it, and it notifies no one.
 
 **Can I share the opportunity with someone without a portal account?**
-Yes. Tick **Shareable** on the opportunity, open the preview and click **Copy** to copy the signed link. The link opens the preview without login, expires after 7 days, and the viewer must log in to submit an EOI. See [The shareable link](#the-shareable-link).
+Yes. Switch on **Allow a share link** on the opportunity, open the preview and click **Copy link**. The link opens the page without login, expires after 7 days, and the viewer must log in to submit an EOI. See [The shareable link](#the-shareable-link).
 
-**Why doesn't the Express Interest button appear on the preview?**
-The header button and the **Ready to Invest?** card show only when **Show Express Interest** is ticked on the opportunity (it is by default). Visitors on the shareable link see the card but must log in before they can submit.
+**Why doesn't the Express interest button appear?**
+It shows only while **Take interest online** is on, the last date has not passed, and interests are not locked. An investor who already sent an EOI sees **Your interest** instead; to send another, that EOI needs a KYC and they need a second KYC. Visitors on the share link must log in before they can submit.
 
 **How is allocation calculated when oversubscribed?**
 Each approved investor gets their EOI amount × (target ÷ total approved EOIs). Under-subscribed raises get their full amount. See the [Worked Allocation Example](#worked-allocation-example).
 
 **Who receives the opportunity notifications?**
-Only users of investors that have access to the opportunity and approved investor access; click **View Who Gets Notified** in the confirmation prompt to see the exact list before sending.
+Only users of investors that have access to the opportunity and approved investor access; choose **Notify investors → Who gets notified** to see the exact list before sending.
 
 ## Related Guides
 
@@ -437,4 +477,4 @@ Only users of investors that have access to the opportunity and approved investo
 - [Document Management](document_management_user_guide) — uploading and organising the opportunity's documents.
 - [Deals Management](deals_management_user_guide) — tracking a fundraise pipeline before opening it to EOIs.
 - [Custom Fields](custom_fields_user_guide) — adding your own fields to opportunities and EOIs.
-- [Custom Notifications](custom_notifications_user_guide) — the company-wide email templates behind the opportunity **Notifications** menu.
+- [Custom Notifications](custom_notifications_user_guide) — the company-wide email templates behind the opportunity **Notify investors** menu.

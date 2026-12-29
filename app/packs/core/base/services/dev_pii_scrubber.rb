@@ -44,6 +44,8 @@ class DevPiiScrubber
     "investors" => { "pan" => :pan },
     "entities" => { "pan" => :pan },
     "capital_commitments" => { "virtual_bank_account" => :digits },
+    # An SPV's tax id (us-spv-vehicle-and-conversion, Security item 21)
+    "spv_settings" => { "ein" => :empty },
     # Third-party grants (tokens, Slack webhook URLs) restored from production (integration-connections, item 21)
     "integration_connections" => { "credentials" => :empty },
     # Each firm's own Slack app keys (slack-firm-owned-app, item 21)

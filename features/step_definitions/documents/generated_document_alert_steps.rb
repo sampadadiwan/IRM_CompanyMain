@@ -36,7 +36,7 @@ end
 When("I open the first capital commitment's page") do
   visit(capital_commitment_path(@capital_commitment))
   # The Documents tab (active on load) carries the owner the toast looks for
-  expect(page).to have_css("table#documents[data-documents-owner='CapitalCommitment-#{@capital_commitment.id}']")
+  expect(page).to have_css("table#documents[data-documents-owner='CapitalCommitment-#{@capital_commitment.id}']", visible: :all)
 end
 
 When("I open the fund's page") do

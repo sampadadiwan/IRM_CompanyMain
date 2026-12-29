@@ -149,7 +149,7 @@ class InvestorOnboard
     # COMMIT, see #call), as it does when a fund user types a PAN on the KYC screen.
     @investor_kyc = InvestorKyc.new(entity:, investor: @investor, kyc_type: onboarding.kyc_type, form_type_id:,
                                     full_name: onboarding.investor_name, esign_emails: onboarding.esign_emails,
-                                    PAN: onboarding.pan, import_ref_id: onboarding.import_ref_id, **import_attrs)
+                                    InvestorKyc.tax_identifier_column => onboarding.pan, import_ref_id: onboarding.import_ref_id, **import_attrs)
     @investor_kyc.bank_change_actor = user
     @investor_kyc.bank_change_source = "screen"
     return denied("create KYCs") unless allowed?(@investor_kyc, :create?)

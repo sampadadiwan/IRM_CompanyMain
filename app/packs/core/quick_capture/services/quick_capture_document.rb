@@ -8,8 +8,8 @@ class QuickCaptureDocument
                  %w[Document SideLetterObligation ComplianceRegisterItem Valuation Entity]).freeze
 
   # Records whose documents are shared with their own investor as soon as they are uploaded
-  # (WithFolder#grant_access_rights_to_investor)
-  INVESTOR_SHARED_TYPES = %w[CapitalCommitment CapitalRemittance InvestorKyc].freeze
+  # (WithFolder#grant_access_rights_to_investor), or because they may open the record (an interest)
+  INVESTOR_SHARED_TYPES = %w[CapitalCommitment CapitalRemittance InvestorKyc ExpressionOfInterest].freeze
 
   attr_reader :user, :owner
 

@@ -67,6 +67,9 @@ module SecurityEventCatalogue
     "onboard.refused" => { category: "access", label: "Onboarding refused", detail_keys: %w[fund] },
     "support_access.enabled" => { category: "access", label: "Support access switched on", detail_keys: %w[from to scope], alert: true },
     "support_access.disabled" => { category: "access", label: "Support access switched off", detail_keys: %w[from to scope], alert: true },
+    # US SPV eligibility (openspec/changes/us-spv-investor-onboarding, Security item 20): the fund's decision on a declaration
+    "eligibility.accepted" => { category: "access", label: "Eligibility accepted", detail_keys: %w[kyc_id declaration_id] },
+    "eligibility.rejected" => { category: "access", label: "Eligibility rejected", detail_keys: %w[kyc_id declaration_id] },
     # ── Support access (P1–P3) ──
     "support.signed_in_as" => { category: "support", label: "Support signed in as", detail_keys: %w[via], alert: true },
     "support.session_ended" => { category: "support", label: "Support session ended", detail_keys: [] },
@@ -178,6 +181,10 @@ module SecurityEventCatalogue
                            act: "If nobody meant to, remove the advisor on the fund's Onboarding Partners screen." },
     "onboard.removed" => { normal: "Expected when your firm stops letting an advisor onboard into this fund. LPs already onboarded stay with the advisor.",
                            act: "If nobody meant to, give Onboard again on the fund's Onboarding Partners screen." },
+    "eligibility.accepted" => { normal: "A KYC approver accepted an investor's US eligibility declaration, so the investor can be sent SPV documents to sign.",
+                                act: "If the evidence was not checked, reject a new declaration on the KYC to stop further documents." },
+    "eligibility.rejected" => { normal: "A KYC approver rejected an investor's US eligibility declaration. No SPV documents go out to them until a new one is accepted.",
+                                act: nil },
     "onboard.refused" => { normal: "An advisor tried to onboard into a fund they no longer hold Onboard on, or typed a wrong fund.",
                            act: "Several in a row for a fund the advisor never had may be someone trying other funds: check with the advisor, and remove their Onboard if unsure." },
     "support_access.enabled" => { normal: "Expected when your firm asks CapHive support for help with this " \

@@ -1,0 +1,18 @@
+<%# One tax form, with the KYC's tax ID by its last 4 only (us-spv-investor-onboarding ②). E7, X5 %>
+<div class="container-fluid p-3">
+  <div class="card shadow-sm border-0 mb-4" id="tax_form">
+    <div class="card-header border-bottom py-3"><h5 class="mb-0 fw-bold"><i class="ti ti-receipt-tax me-2 text-primary"></i><%= @tax_form.kind_label %> : <%= @investor_kyc.full_name %></h5></div>
+    <div class="card-body">
+      <table class="table table-bordered dataTable mb-0">
+        <tr><td class="show_page_label">Tax ID <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Only the last 4 are shown. It is kept on the KYC."></i></td><td><%= InvestorTaxForm::TIN_TYPES[@tax_form.tin_type] %> <%= @tax_form.masked_tin %></td></tr>
+        <tr><td>Signed</td><td><%= l(@tax_form.signed_on) %></td></tr>
+        <tr><td>Expires</td><td><%= @tax_form.expires_on ? l(@tax_form.expires_on) : "Does not expire" %></td></tr>
+        <tr><td>Treaty country</td><td><%= ResidencyCodes::COUNTRIES[@tax_form.treaty_country] || "None" %></td></tr>
+        <tr><td>FATCA status</td><td><%= @tax_form.fatca_status.presence || "Not given" %></td></tr>
+        <tr><td>File</td><td><% if @tax_form.documents.empty? %>None<% end %><% @tax_form.documents.each do |document| %><%= link_to document.name, document_path(document) %><% end %></td></tr>
+        <tr><td>Added by</td><td><%= @tax_form.created_by&.full_name %>, <%= l(@tax_form.created_at.to_date) %></td></tr>
+      </table>
+    </div>
+  </div>
+  <%= link_to "Back to KYC", investor_kyc_path(@investor_kyc), class: "btn btn-outline-secondary" %>
+</div>

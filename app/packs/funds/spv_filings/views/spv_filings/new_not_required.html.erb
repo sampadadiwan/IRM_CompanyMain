@@ -1,0 +1,11 @@
+<%= render layout: "spv_filings/modal", locals: { icon: "ti-minus", title: "Not required — #{@spv_filing.name}", url: not_required_spv_filing_path(@spv_filing), method: :patch, submit: "Mark not required" } do %>
+  <%= spv_action_summary([
+        ["red", "ti-bell-off", "No more reminders", "This filing leaves the due and overdue counts and the calendar."],
+        ["blue", "ti-history", "Your reason is kept", "It shows on the filing, with your name in its history."],
+        ["amber", "ti-lock", "It stays not required", "CapHive will not reopen it when filings are refreshed."]
+      ], action: "Mark not required") %>
+  <div class="form-group mt-3">
+    <%= label_tag :reason, "Reason" %>
+    <%= text_field_tag :reason, nil, class: "form-control", maxlength: 255, placeholder: "e.g. Counsel confirmed an exemption applies" %>
+  </div>
+<% end %>

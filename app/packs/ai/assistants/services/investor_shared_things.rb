@@ -108,7 +108,7 @@ class InvestorSharedThings
   # Papers in these folders that investors can be shown. One investor's own papers are left out: the others never see them
   def paper_counts
     @paper_counts ||= Document.where(folder_id: top_folders.first(MAX_FOLDERS).map(&:id) + subfolders.map(&:first)).not_import_archive.not_pending_approval
-                              .where("documents.owner_type IS NULL OR documents.owner_type NOT IN (?)", DocumentPolicy::LP_OWNED_DOCUMENT_TABLES.keys).group(:folder_id).count
+                              .where("documents.owner_type IS NULL OR documents.owner_type NOT IN (?)", DocumentPolicy::LP_OWNED_DOCUMENT_TABLES.keys + DocumentPolicy::KYC_EVIDENCE_OWNERS).group(:folder_id).count
   end
 
   def papers_open? = McpAreas.open?(@user, "documents")

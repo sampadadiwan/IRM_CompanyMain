@@ -22,6 +22,7 @@ module DeadlineLinksHelper
     when :distribution then public_send(:"capital_distribution_#{suffix}", record, **)
     when :obligation then public_send(:"side_letter_obligation_#{suffix}", record, **)
     when :register_item then public_send(:"compliance_register_item_#{suffix}", record, **)
+    when :spv_filing then public_send(:"spv_filing_#{suffix}", record, **)
     when :compliance_duty
       public_send(:"compliance_duties_#{suffix}",
                   **, q: { duty_key_eq: record.duty_key, period_key_eq: record.period_key })

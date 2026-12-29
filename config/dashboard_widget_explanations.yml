@@ -394,6 +394,11 @@ funds/widgets/lp_advisor_kyc_status:
   data: "KYCs the advisor handles in the fund company picked on the dashboard."
   tips:
     - "Only investor advisors see it. It draws nothing for other investors."
+my_clients/widgets/lp_my_clients:
+  shows: "An advisor's clients together: their interests, open opportunities, bids and offers, deals, and payments."
+  data: "Exactly what the advisor would see by switching into each client. It starts on the client they are switched into."
+  tips:
+    - "Only investor advisors see it. It draws nothing for other investors."
 entities/widgets/lp_funds:
   shows: "Shortcuts to data rooms, commitments, KYCs and statements, then a card for each of the investor's commitments."
   data: "The investor's own commitments."

@@ -1,0 +1,7 @@
+<%= render layout: "spv_filings/modal", locals: { icon: "ti-lock", title: "Mark offering closed", url: close_fund_spv_offering_path(@fund), method: :patch, submit: "Mark closed" } do %>
+  <%= spv_action_summary([
+        ["red", "ti-calendar-off", "No more amendments or renewals", "Open ones become Not required."],
+        ["green", "ti-file-check", "Filed and first filings stay", "The Form D and state notices still owed remain due."],
+        ["amber", "ti-alert-circle", "It can't be reopened here", "Close only when no more investors will be taken."]
+      ], action: "Mark closed") %>
+<% end %>

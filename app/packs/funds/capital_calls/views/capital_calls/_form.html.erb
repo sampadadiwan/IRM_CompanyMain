@@ -70,6 +70,11 @@
       </div>
     <% end %>
 
+    <%# SPVs only, above every step: members who have not signed. A warning, never a block (H18) %>
+    <% if !editing && capital_call.fund.spv? %>
+      <div class="col-md-8"><%= render "spvs/members_unsigned", rows: SpvMembersUnsigned.for(capital_call.fund) %></div>
+    <% end %>
+
     <%= form.text_field :entity_id, class: "form-control", hidden: true %>
     <%= form.text_field :fund_id, class: "form-control", hidden: true %>
 

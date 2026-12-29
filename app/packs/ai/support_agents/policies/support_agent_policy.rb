@@ -95,7 +95,7 @@ class SupportAgentPolicy < ApplicationPolicy
     # The target must be in the agent's own firm - the same rule SupportAgentJob enforces - so a
     # group-company admin can't create a pending report on a child firm's record that the job refuses
     target_firm = SupportAgent.firm_id_of(target)
-    target_firm == record.entity_id && users_firm?(user, target_firm)
+    target_firm == record.entity_id && users_firm?(user, target_firm) && interest_run?(target)
   end
 
   def run_with_steps?
@@ -114,8 +114,9 @@ class SupportAgentPolicy < ApplicationPolicy
     run?
   end
 
+  # The run of an expression of interest is shown only to whoever may open that interest
   def status?
-    show?
+    show? && (!record.run_target.is_a?(ExpressionOfInterest) || ExpressionOfInterestPolicy.new(user, record.run_target).show?)
   end
 
   def step_details?
@@ -172,6 +173,12 @@ class SupportAgentPolicy < ApplicationPolicy
   end
 
   private
+
+  # An expression of interest became a run target only because notes can hang off it, so only the Note Summariser runs
+  # on one. Any other agent would file its documents there, where the investor reads them
+  def interest_run?(target)
+    !target.is_a?(ExpressionOfInterest) || record.agent_type == "NoteSummarizerAgent"
+  end
 
   def loan_agent? = LoanAgentService::TYPES.include?(record.agent_type)
 

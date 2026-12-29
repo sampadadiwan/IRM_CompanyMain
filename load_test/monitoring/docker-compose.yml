@@ -1,0 +1,60 @@
+# Local Prometheus and Grafana for load tests. Host networking, every port bound to 127.0.0.1.
+# rake load_test:monitoring:up / down
+name: load_test_monitoring
+
+services:
+  prometheus:
+    image: prom/prometheus:latest
+    network_mode: host
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.listen-address=127.0.0.1:9090
+      # k6 pushes its own timings here
+      - --web.enable-remote-write-receiver
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+
+  grafana:
+    image: grafana/grafana-oss:latest
+    network_mode: host
+    environment:
+      GF_SERVER_HTTP_ADDR: 127.0.0.1
+      GF_SERVER_HTTP_PORT: "3030"
+      # Local only: look without signing in
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards/load_test:ro
+      # The dashboards production uses
+      - ../../config/initializers/observability/graphana/in:/var/lib/grafana/dashboards/app:ro
+
+  node-exporter:
+    image: prom/node-exporter:latest
+    network_mode: host
+    pid: host
+    command: [--web.listen-address=127.0.0.1:9100, --path.rootfs=/host]
+    volumes:
+      - /:/host:ro,rslave
+
+  mysqld-exporter:
+    image: prom/mysqld-exporter:latest
+    network_mode: host
+    command: [--web.listen-address=127.0.0.1:9104, --mysqld.address=127.0.0.1:3306, --mysqld.username=root]
+    environment:
+      # The local development password, as in config/database.yml
+      MYSQLD_EXPORTER_PASSWORD: root
+
+  redis-exporter:
+    image: oliver006/redis_exporter:latest
+    network_mode: host
+    command: [--web.listen-address=127.0.0.1:9121, --redis.addr=redis://127.0.0.1:6379]
+
+  elasticsearch-exporter:
+    image: quay.io/prometheuscommunity/elasticsearch-exporter:latest
+    network_mode: host
+    command: [--web.listen-address=127.0.0.1:9114, --es.uri=http://127.0.0.1:9200, --es.indices]
+
+volumes:
+  prometheus_data:

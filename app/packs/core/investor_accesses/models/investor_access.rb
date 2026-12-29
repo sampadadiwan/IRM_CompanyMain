@@ -197,6 +197,7 @@ class InvestorAccess < ApplicationRecord
   before_validation :update_user
   validate :ensure_entity_id
   validate :block_investor_advisor_from_ui, if: :disallow_investor_advisor
+  validate :rm_grants_are_reviewed, if: -> { approved && (new_record? || will_save_change_to_approved?) }
 
   # This is to check that a user belonging to entity 1 is not given investor_access in an investor belonging to entity 2
   # This rule however does not hold for investor_advisors. This is because they can switch entity_ids to become
@@ -222,6 +223,18 @@ class InvestorAccess < ApplicationRecord
     return if user && investor_entity_id == (user.advisor_entity_id || user.entity_id)
 
     errors.add(:email, "belongs to a user with the Investor Advisor role and cannot be added as investor access from this page")
+  end
+
+  # What was shared with a relationship manager (RM) firm was meant for the RM rules. Nobody is given the rm role any
+  # more, so a contact approved now would see it as an ordinary investor does. The firm must first decide what they
+  # should see (docs/rm_removal_plan.md, step 2). Someone who still has the role keeps the RM rules, so is unaffected.
+  def rm_grants_are_reviewed
+    return unless investor&.category == "RM" && !user&.has_cached_role?(:rm)
+
+    grants = AccessRight.where(entity_id: investor.entity_id)
+    return unless grants.exists?(access_to_category: "RM") || grants.exists?(access_to_investor_id: investor_id)
+
+    errors.add(:base, "#{investor.investor_name} was a relationship manager and still has access rights from then. Remove those, or change its category if it is now an investor, before approving its contacts")
   end
 
   def full_name
@@ -291,6 +304,8 @@ class InvestorAccess < ApplicationRecord
   # InvestorAccess for investors in that fund via this user).  Previously the cache rebuild
   # handled this; now we clean the AR directly.
   after_commit :remove_advisor_fund_access_rights, on: :destroy, if: :is_investor_advisor?
+  # The same for this firm's opportunities, sales and deals the advisor was given for the client
+  after_commit :remove_advisor_other_access_rights, on: :destroy, if: :is_investor_advisor?
 
   # Changed: Module 10 — auto-tags this user as NDA signatory for folder NDAs the investor can access.
   # Why: Without this, investors added after NDA setup have zero signatories and their LPs are blocked.
@@ -365,6 +380,18 @@ class InvestorAccess < ApplicationRecord
         owner_id: fund_id,
         user_id: user_id
       ).destroy_all
+    end
+  end
+
+  # An opportunity, sale or deal can be shared with an advisor for a client that holds nothing in it yet, so there is no
+  # commitment to go by (compare remove_advisor_fund_access_rights): the rights go when this firm's last approved link
+  # between the advisor and the client goes. Another firm's grants for the same client are left alone.
+  def remove_advisor_other_access_rights
+    client_id = investor.investor_entity_id
+    return if InvestorAccess.approved.where(user_id:, entity_id:, investor_entity_id: client_id, is_investor_advisor: true).where.not(id:).exists?
+
+    AccessRight.where(entity_id: client_id, user_id:, owner_type: InvestorAdvisor::CLIENT_ACCESS_TYPES - ["Fund"]).includes(:owner).find_each do |right|
+      right.destroy if right.owner&.entity_id == entity_id
     end
   end
 end

@@ -108,18 +108,22 @@ class InvestorAccessesController < ApplicationController
   def approve
     @investor_access.approved = !@investor_access.approved
     @investor_access.granted_by = current_user.id
-    @investor_access.save
-    msg = if @investor_access.approved
+    saved = @investor_access.save
+    msg = if !saved
+            @investor_access.errors.full_messages.to_sentence
+          elsif @investor_access.approved
             "Approved #{@investor_access.email}."
           else
             "Un-approved #{@investor_access.email}."
           end
-    UserAlert.new(user_id: current_user.id, message: msg, level: "success").broadcast
+    # Not saved: the row must be redrawn as it still is, not as approved
+    @investor_access.reload unless saved
+    UserAlert.new(user_id: current_user.id, message: msg, level: saved ? "success" : "danger").broadcast
 
     respond_to do |format|
       # approve.turbo_stream.erb: redraws the user in the grid row, card and full-width row
       format.turbo_stream
-      format.html { redirect_to investor_access_path(@investor_access), notice: "Investor access was successfully approved." }
+      format.html { redirect_to investor_access_path(@investor_access), saved ? { notice: "Investor access was successfully approved." } : { alert: msg } }
       format.json { @investor_access.to_json }
     end
   end

@@ -178,7 +178,7 @@ For the Actual vs Budget table add a **Kpis Budget vs Actual** widget (its `cate
 ### Landing Pages
 
 - **FM Landing Page** (home dashboard for fund-entity employees) — FM Menus, FM Stats, Funds, Investment Opportunities. New fund companies start with these four already saved, with **card_type** set to `card5`. Companies created earlier keep the look they had; to switch, set **card_type** to `card5` on FM Menus, FM Stats and Funds.
-- **LP Landing Page** (home dashboard for investor logins) — Advisor KYC Status, Funds, Offers, Interests, Deals, Investment Opportunities, Entities. *Advisor KYC Status* shows only to investor advisors: their clients' KYCs in the fund company picked on the dashboard.
+- **LP Landing Page** (home dashboard for investor logins) — Advisor KYC Status, My Clients, Funds, Offers, Interests, Deals, Investment Opportunities, Entities. *Advisor KYC Status* shows only to investor advisors: their clients' KYCs in the fund company picked on the dashboard. *My Clients* also shows only to them: their clients' interests, opportunities, bids and offers, deals and payments.
 - **Ops Landing Page** — no built-in widgets today.
 
 The investor-relations widgets belong to the **IR Dashboard** (Sidebar → [**Stakeholders → IR Dashboard**](/dashboard_widgets/dashboard?dashboard_name=Ops%20Dashboard)), not a landing page. Its stored dashboard name is **Ops Dashboard**: that is the name to pick when you add a widget to it.

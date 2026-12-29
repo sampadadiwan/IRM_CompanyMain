@@ -1022,6 +1022,7 @@ namespace :irm do
   #   bin/rails irm:seed_demo_entity ONLY=debt_fund ENTITY_ID=2108 [FUND_NAME="…"] EXECUTE=1   # only the debt fund, in a firm already there
   #   bin/rails irm:seed_demo_entity ONLY=advisors ENTITY_ID=2061 EXECUTE=1                    # only the investor advisors, in a demo firm already there
   #   bin/rails irm:seed_demo_entity ONLY=cap_tables ENTITY_ID=2061 EXECUTE=1                  # only the cap tables of Kirana and CareFirst, in a demo firm already there
+  #   bin/rails irm:seed_demo_entity ONLY=spvs ENTITY_ID=2061 EXECUTE=1                        # only the US SPVs, in a demo firm already there (SPV=0 leaves them out of a full build)
   desc "Create one complete demo fund manager (funds, KPIs, edge cases, Jarvis and AI on); without options it prints how to run it"
   task seed_demo_entity: :environment do
     require_relative "support/demo_entity"
@@ -1035,7 +1036,7 @@ namespace :irm do
     Rails.application.reloader.check = -> { false }
 
     # A typing mistake here must not build a whole firm instead
-    raise "ONLY must be debt_fund, advisors or cap_tables" if ENV["ONLY"].present? && %w[debt_fund advisors cap_tables].exclude?(ENV.fetch("ONLY"))
+    raise "ONLY must be debt_fund, advisors, cap_tables or spvs" if ENV["ONLY"].present? && %w[debt_fund advisors cap_tables spvs].exclude?(ENV.fetch("ONLY"))
     raise "ENTITY_ID goes with ONLY" if ENV["ENTITY_ID"].present? != ENV["ONLY"].present?
 
     Chewy.strategy(:atomic) do
@@ -1049,6 +1050,11 @@ namespace :irm do
         next
       end
 
+      if ENV["ONLY"] == "spvs"
+        DemoEntity::SpvDesk.new(entity: Entity.find(ENV.fetch("ENTITY_ID")), execute: ENV["EXECUTE"] == "1").run
+        next
+      end
+
       if ENV["ONLY"].present?
         DemoEntity::DebtFundOnly.new(entity: Entity.find(ENV["ENTITY_ID"]), fund_name: ENV.fetch("FUND_NAME", nil), execute: ENV["EXECUTE"] == "1").run
         next
@@ -1059,7 +1065,8 @@ namespace :irm do
                      currency: ENV["CURR"].presence || "INR",
                      # Another story with the same names (support/demo_entity/setups): simple, complex or messy
                      setup: ENV["SETUP"].presence,
-                     gemini_key: ENV["GEMINI_API_KEY"], open_fund: ENV["OPEN_FUND"] != "0", debt_fund: ENV["DEBT_FUND"] != "0", passkey_sudo: ENV["PASSKEY_SUDO"] == "1").run
+                     gemini_key: ENV["GEMINI_API_KEY"], open_fund: ENV["OPEN_FUND"] != "0", debt_fund: ENV["DEBT_FUND"] != "0",
+                     spvs: ENV["SPV"] != "0", passkey_sudo: ENV["PASSKEY_SUDO"] == "1").run
     end
   end
 end

@@ -1,0 +1,27 @@
+<%# Confirm popup for Create SPV: action-summary cards, as KYC "Request Updates" %>
+<div class="modal fade" id="spvCreateModal" tabindex="-1" aria-labelledby="spvCreateModalLabel" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="spvCreateModalLabel">Create <%= @plan.fund_name %></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <%= form_with url: investment_opportunity_spv_conversion_path(@io), method: :post, data: { turbo_frame: "_top" } do %>
+        <%= hidden_field_tag :spv_template_id, @template.id %>
+        <%= hidden_field_tag :fund_name, @plan.fund_name %>
+        <%= hidden_field_tag :commitment_date, @commitment_date.iso8601, id: "confirm_commitment_date" %>
+        <div class="modal-body">
+          <%= spv_action_summary([
+                ["blue", "ti-building-bank", "The SPV is created", "A fund with its unit class, fees and document templates."],
+                ["green", "ti-file-certificate", "#{pluralize(@plan.rows.size, 'commitment')} created", "#{money.(@plan.total_cents)} in total. Each investor is told in the app and by email what to do next, with a link to their KYC."],
+                ["red", "ti-lock", "The opportunity is frozen", "Expressions of interest and allocations cannot change until you undo."]
+              ], action: "Create SPV") %>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+          <%= submit_tag "Create SPV", name: nil, class: "btn btn-outline-success" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

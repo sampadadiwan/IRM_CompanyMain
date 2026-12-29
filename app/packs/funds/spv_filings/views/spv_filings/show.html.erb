@@ -1,0 +1,9 @@
+<%# ⑤ ⑥ One filing: its date and why, its proof, and how it compares with the SEC's record. H10, E18–E23, X8–X11 %>
+<%# A finished check reloads the frame below from its own address (SpvFormDVerifyJob) %>
+<%= turbo_stream_from @spv_filing, :check %>
+<div class="container-fluid mw-100 p-3">
+  <%= turbo_frame_tag "spv_filing_modal" %>
+  <%= turbo_frame_tag "spv_filing_detail", target: "_top" do %>
+    <%= render "spv_filings/show", filing: @spv_filing, fund: @spv_filing.fund %>
+  <% end %>
+</div>
