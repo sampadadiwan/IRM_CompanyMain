@@ -108,3 +108,7 @@ Rails.application.configure do
 
   config.silence_healthcheck_path = "/health_check/*"
 end
+
+# LOAD_TEST=1 turns this into a production-like server for load tests (docs/engineering/load_test_design.md).
+# Last, so it wins over everything above. Without the flag nothing changes.
+require Rails.root.join("config/load_test_server").to_s if ENV["LOAD_TEST"] == "1"

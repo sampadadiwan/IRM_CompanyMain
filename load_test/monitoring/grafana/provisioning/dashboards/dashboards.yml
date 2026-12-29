@@ -1,0 +1,12 @@
+apiVersion: 1
+providers:
+  - name: load_test
+    folder: Load test
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards/load_test
+  - name: app
+    folder: App
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards/app
