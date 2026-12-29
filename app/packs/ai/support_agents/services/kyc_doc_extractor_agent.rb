@@ -215,6 +215,18 @@ class KycDocExtractorAgent < SupportAgentService
           validation_results[doc_label] = { document_valid: doc_valid, validation_note: doc_note }
           remember_validity(readings, doc, doc_label, doc_valid, doc_note)
           Rails.logger.info("[KycDocExtractorAgent] Validation #{doc_label}: valid=#{doc_valid}, note=#{doc_note.inspect}")
+
+          # Register skipped fields in extracted_data so store_extraction_results creates entries
+          # that the validation merge can mark as "invalid_doc" (same as the extraction path).
+          if doc_valid == false
+            doc_rules.each do |rule|
+              tf = rule["target_field"].to_s.strip
+              next if tf.blank?
+
+              ctx[:results] << { status: :invalid_doc, field: tf, message: "Document invalid — '#{doc_label}'." }
+              ctx[:extracted_data][tf] ||= { value: read_field(investor_kyc, tf).to_s, primary_doc: doc_label }
+            end
+          end
         rescue StandardError => e
           Rails.logger.warn("[KycDocExtractorAgent] Validation error for '#{doc_label}': #{e.message}")
         end
@@ -248,9 +260,13 @@ class KycDocExtractorAgent < SupportAgentService
         end
 
         # Skip writing extracted values when the document is invalid — the values aren't trustworthy.
+        # Still register each field in extracted_data so store_extraction_results creates entries
+        # that the validation merge can then mark as "invalid_doc".
         if doc_valid == false
           extractable_rules.each do |rule|
-            ctx[:results] << { status: :invalid_doc, field: rule["target_field"].to_s.strip, message: "Document invalid — values not extracted from '#{doc_label}'." }
+            tf = rule["target_field"].to_s.strip
+            ctx[:results] << { status: :invalid_doc, field: tf, message: "Document invalid — values not extracted from '#{doc_label}'." }
+            ctx[:extracted_data][tf] ||= { value: read_field(investor_kyc, tf).to_s, primary_doc: doc_label }
           end
           Rails.logger.info("[KycDocExtractorAgent] Skipping extraction from '#{doc_label}' — document is invalid")
           next
@@ -994,7 +1010,7 @@ class KycDocExtractorAgent < SupportAgentService
     entry["validation_note"] = validation[:validation_note]
     return unless was_invalid
 
-    if entry["primary_value"].present?
+    if entry["primary_value"].present? || current_value.present?
       # Somebody has typed the value since, or it was always theirs: the result now shows that value
       entry.merge!("status" => "extracted", "primary_value" => current_value, "value_source" => VALUE_ON_FORM)
     else
