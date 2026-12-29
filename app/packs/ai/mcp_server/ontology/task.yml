@@ -30,6 +30,9 @@ fields:
     description: Tags on the task.
 
 returned_only:
+  kind:
+    type: string
+    description: With `repeating` - whether it is a repeating task somebody set up, or a side letter term that makes a task each time it falls due. Say which.
   repeats:
     type: boolean
     description: True when the task is one of a series that comes round by itself. With `repeating`, how often in words. Empty when it does not repeat.

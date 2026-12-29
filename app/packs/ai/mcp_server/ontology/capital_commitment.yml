@@ -203,6 +203,11 @@ fields:
     sortable: true
 
 returned_only:
+  committed_in_folio_currency:
+    type: money
+    description: >-
+      What the investor promised in its own currency. There only when folio_currency differs from the fund's; committed_amount is the same commitment
+      in the fund's currency. Say both, this one first.
   fund:
     type: string
     description: The fund's name. To filter, pass fund_ids.

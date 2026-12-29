@@ -103,8 +103,25 @@ class JarvisNameResolver
     found = rows.select { |_id, label| strict_tokens(label).each_cons(words.size).include?(words) }.map { |id, label| { id:, name: label, score: 1.0 } }
     return if found.empty?
 
-    found = [found.find { |row| on_page?(row[:id]) }] if found.size > 1 && found.one? { |row| on_page?(row[:id]) }
-    { status: found.one? ? "one" : "several", matches: found.sort_by { |row| row[:name].downcase }.first(MAX_MATCHES), nearest: [] }
+    others = []
+    if found.size > 1
+      # The page the user is on picks first; else the fund that is called just that
+      picked = found.find { |row| on_page?(row[:id]) } if found.one? { |row| on_page?(row[:id]) }
+      picked ||= called_just_that(found, words)
+      if picked
+        others = found - [picked]
+        found = [picked]
+      end
+    end
+    { status: found.one? ? "one" : "several", matches: found.sort_by { |row| row[:name].downcase }.first(MAX_MATCHES), nearest: others.first(3) }
+  end
+
+  # "Fund I" is Larkspur Capital Fund I, not Larkspur Capital Credit Fund I: every other fund has all the words of its name and more, so nobody would
+  # call one of those just "Fund I". The rest go under nearest. With "Alpha Fund I" and "Beta Fund I" neither name holds the other: still several
+  def called_just_that(found, words)
+    beside = found.index_with { |row| strict_tokens(row[:name]) - words }
+    shortest, own = beside.min_by { |_row, rest| rest.size }
+    shortest if own.any? && beside.except(shortest).values.all? { |rest| rest.size > own.size && (own - rest).empty? }
   end
 
   def on_page?(id)

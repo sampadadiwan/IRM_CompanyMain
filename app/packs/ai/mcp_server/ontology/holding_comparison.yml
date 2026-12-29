@@ -155,6 +155,9 @@ tools:
       company_valuation: The whole company's value recorded with the price, in instrument_currency. Not our share of it.
       price_before_split: >-
         View marks. The same price as it was called before a recorded share split, and as an older paper gives it. The two are one price.
+      out_of_date: >-
+        View marks. There only when the price is older than the last quarter end, or there is none. Name every holding that has it when asked which valuations are
+        out of date or stale, with its price_date, and say what it was judged against.
       price_source: manual (a valuation the firm recorded), market (a price feed) or cost (the price of a purchase, not a valuation).
       value_change: >-
         What the value rose or fell by, leaving out money put in and taken out. When something was bought or sold it is not the whole

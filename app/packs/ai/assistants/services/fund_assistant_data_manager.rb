@@ -477,6 +477,8 @@ class FundAssistantDataManager
         call_date: c.call_date,
         call_amount: c.call_amount.format,
         collected_amount: c.collected_amount.format,
+        # "How much of Call 5 is in?" is asked as a share: verified money over the call, as the two amounts beside it
+        collected_percent: ((c.collected_amount_cents.to_d / c.call_amount_cents * 100).round(1).to_f unless c.call_amount_cents.to_d.zero?),
         due_amount: c.due_amount.format,
         # Owed by investors, counting money received but not verified as received; overdue is the same once the call is
         # approved and past its due date, else zero. Adding due_amount over calls gave "18.4 crore outstanding" with a call
@@ -539,6 +541,8 @@ class FundAssistantDataManager
         unit_type: c.unit_type,
         fund_close: c.fund_close,
         committed_amount: c.committed_amount.format,
+        # What the investor itself promised, when that is in another currency than the fund's
+        **(c.folio_currency.present? && c.folio_currency != c.fund.currency ? { committed_in_folio_currency: c.folio_committed_amount.format } : {}),
         call_amount: c.call_amount.format,
         uncalled: (c.committed_amount - c.call_amount).format,
         collected_amount: c.collected_amount.format,

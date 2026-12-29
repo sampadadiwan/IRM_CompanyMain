@@ -96,7 +96,7 @@ class FormulaChanges
     rows = (mine.keys & theirs.keys).filter_map { |key| difference(mine[key], theirs[key]) } +
            (mine.keys - theirs.keys).map { |key| only(mine[key], data) } + (theirs.keys - mine.keys).map { |key| only(theirs[key], @other) }
     shown = rows.first(MAX_ROWS)
-    { compared_with: @other.fund.name, overall: compared_words(rows, mine, theirs), rules: { data.fund.name => data.rules_in_all, @other.fund.name => @other.rules_in_all }, rows: shown, limited: (true if rows.size > shown.size), differences_total: rows.size,
+    { compared_with: @other.fund.name, overall: compared_words(rows, mine, theirs), rules: [data, @other].to_h { |fund| [fund.fund.name, { in_all: fund.rules_in_all, **fund.rules_by_kind }] }, rows: shown, limited: (true if rows.size > shown.size), differences_total: rows.size,
       same_order: same_order?(mine, theirs), class_rates: class_words, remember: FundFormulaChecks::REMEMBER }.compact
   end
 

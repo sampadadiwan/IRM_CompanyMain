@@ -68,6 +68,9 @@ tools:
         description: For movements and journals - last day (YYYY-MM-DD). Today when left out.
     returns:
       state: draft or locked. Say it with the figure.
+      periods_you_can_generate: >-
+        The earliest period statements can be made for, and the day a period may not run across. The answer to "from when can I generate statements" and "why can't I
+        generate January to June". ledger_since is not the earliest period.
       changed_since_locked: What the last comparison of the locked figures with today's records found, and when it was made.
       what_stops_the_lock: Only this holds the lock back. A bank difference is a warning - locking asks for a reason, and is not stopped.
       entries_on_no_line: Entries no rule places, by name. They are left out of the statements, not on purpose, and they stop the lock.

@@ -59,6 +59,12 @@ returned_only:
   side_letter_id:
     type: integer
     description: The side letter it comes from.
+  reviewed_by:
+    type: string
+    description: Who reviewed it. Say who and when with "has it been reviewed". Empty while it waits.
+  reviewed_on:
+    type: date
+    description: The day it was reviewed.
   fulfilments:
     type: integer
     description: How many times it has been recorded as fulfilled.

@@ -59,7 +59,7 @@ class FormulaHealth
   end
 
   def rule_counts
-    { in_all: data.rules_in_all, read: (book.rules.size if data.rules_in_all > book.rules.size), switched_on: book.rules.count(&:on?), switched_off: book.off.size,
+    { in_all: data.rules_in_all, **data.rules_by_kind, read: (book.rules.size if data.rules_in_all > book.rules.size), switched_on: book.rules.count(&:on?), switched_off: book.off.size,
       in_an_ordinary_run: book.running.size, checks_before_or_after_a_run: book.checks.size,
       run_only_with_the_statements: book.rules.count { |rule| rule.on? && rule.statements? }, read_others: book.reading_others.map(&:name).uniq.first(MAX_LISTED) }.compact
   end

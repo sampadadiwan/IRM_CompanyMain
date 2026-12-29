@@ -7,8 +7,11 @@
 class FundFeeOwnFigure
   # Rounding of the folios' own amounts
   ROUNDING = BigDecimal("0.0001")
-  Found = Struct.new(:name, :day, :own_cents, :counted_cents) do
-    def agrees? = (own_cents - counted_cents).abs <= [100, own_cents.abs * ROUNDING].max
+  Found = Struct.new(:name, :day, :own_cents, :counted_cents, :tax_cents) do
+    def agrees? = same?(counted_cents)
+    # Some funds keep the figure of the period with its GST in it: the same charge, not a difference to look into
+    def agrees_with_tax? = tax_cents.positive? && same?(counted_cents + tax_cents)
+    def same?(cents) = (own_cents - cents).abs <= [100, own_cents.abs * ROUNDING].max
   end
 
   # @param data [FundFeeData]
@@ -27,7 +30,10 @@ class FundFeeOwnFigure
     return unless found
 
     own = "The fund's own #{found.name.to_json} of #{@data.date(found.day)} is #{@data.amount(found.own_cents, fund)}"
-    found.agrees? ? "#{own}, the same as what was counted" : "They DO NOT agree: #{own[0].downcase}#{own[1..]}, and what was counted up to then is #{@data.amount(found.counted_cents, fund)}. Give both figures"
+    return "#{own}, the same as what was counted" if found.agrees?
+    return "#{own}, the same as what was counted with its tax" if found.agrees_with_tax?
+
+    "They DO NOT agree: #{own[0].downcase}#{own[1..]}, and what was counted up to then is #{@data.amount(found.counted_cents, fund)}. Give both figures"
   end
 
   private
@@ -42,7 +48,7 @@ class FundFeeOwnFigure
 
     name = @data.names.fetch(fund, []).find { |known| known.match?(/\A#{prefix}\s/i) && same?(known.sub(/\A#{prefix}\s+/i, ""), fees.first) }
     day = name && @data.folio_entries([name], range).where(fund_id: fund).maximum(:reporting_date)
-    Found.new(name, day.to_date, sum(fund, name, day..day), sum(fund, fees.first, range.first..day)) if day
+    Found.new(name, day.to_date, sum(fund, [name], day..day), sum(fund, fees, range.first..day), sum(fund, @data.choice.of(fund).taxes, range.first..day)) if day
   end
 
   def prefix_for(fund)
@@ -57,5 +63,5 @@ class FundFeeOwnFigure
   # "Management Fee" and "Management Fees" are one name
   def same?(one, other) = [one, other].map { |name| name.downcase.squish.gsub(/\bfees\b/, "fee") }.uniq.one?
 
-  def sum(fund, name, dates) = @data.grouped(@data.folio_entries([name], dates).where(fund_id: fund)).sum(0.to_d, &:last)
+  def sum(fund, names, dates) = names.empty? ? 0.to_d : @data.grouped(@data.folio_entries(names, dates).where(fund_id: fund)).sum(0.to_d, &:last)
 end

@@ -53,13 +53,29 @@ class LedgerViewStatus < LedgerView
   # ---- One fund --------------------------------------------------------------------------------------------------------------------------
 
   def one_fund
-    base = { fund: fund.name, keeps_ledger: setting&.active? ? "yes" : "no", ledger_since: (setting.go_live_date if setting&.active?) }
+    base = { fund: fund.name, keeps_ledger: setting&.active? ? "yes" : "no", ledger_since: (setting.go_live_date if setting&.active?), periods_you_can_generate: periods }.compact
     return { **base, rows: [], note: "Financial statements are not open to you, so nothing is said of them" }.compact unless statements_open?
     return { **base, rows: [], note: "#{fund.name} has no financial statements#{' and keeps no ledger' unless setting&.active?} in CapHive." }.compact if all_sets.empty?
 
     set = chosen_set
     checks = LedgerChecks.new(user: @user, fund:, set:, places: LedgerEntryPlaces.for_period(fund, setting, set.start_date), bank_id: (context.system_account_id("bank") if setting&.active?)).call
     { **base, summary: { state: state(set), **lock(set), **checks }, **limited(all_sets.map { |one| period_row(one) }), note: "The summary is about the period to #{date(set.end_date)}. #{NOT_AUDITED}" }.compact
+  end
+
+  # "What is the earliest period I can generate statements for?" was answered with the start of the ledger. FundLedgerContext refuses only a period that
+  # runs across that day; one that ends before it is made from the allocation run alone
+  def periods
+    return unless statements_open?
+
+    # A run has no list of its own that a user may see: whoever sees the fund and its statements sees its runs
+    first = ::AllocationRun.where(fund_id: fund.id, run_allocations: true).minimum(:start_date)
+    return unless first
+
+    from = "The first allocation run starts on #{date(first)}: that is the earliest period"
+    start = (setting.go_live_date if setting&.active?)
+    return "#{from}." if start.nil? || start <= first.to_date
+
+    "#{from}. A period may not run across the ledger start, #{date(start)}: end it by #{date(start - 1)}, without the ledger, or begin it on #{date(start)} or later."
   end
 
   def period_row(set)

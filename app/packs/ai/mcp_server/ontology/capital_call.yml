@@ -100,6 +100,10 @@ fields:
 # Returned in every result row but computed in Ruby after the SQL query, so they can be
 # read and reasoned over — never filtered, sorted or aggregated on.
 returned_only:
+  collected_percent:
+    type: percent
+    scale: 0-100
+    description: How much of the call is in - collected_amount as a share of call_amount, so verified money only. Say it with the two amounts.
   due_amount:
     type: money
     formula: call_amount + other_fee - collected_amount

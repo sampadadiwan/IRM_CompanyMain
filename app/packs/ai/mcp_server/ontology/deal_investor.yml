@@ -160,7 +160,7 @@ tools:
     notes:
       - >-
         Answers { summary, rows }. summary is the whole deal, added up on the server whatever was filtered: new shares of investors still in
-        against the target, how much of that is pending, still_to_find, existing shares and fees, what declined (apart), the deal page's own
+        against the target, how much of that is pending, still_to_find, existing shares and fees, what declined (apart, and by source too: say it beside the source it came from), the deal page's own
         Committed (Active) figure, investors at each step and new shares by source. Read every total from it. Never add up the rows: they
         can hold investors who declined.
       - >-

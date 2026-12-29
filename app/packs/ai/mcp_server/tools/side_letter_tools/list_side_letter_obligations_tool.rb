@@ -20,12 +20,13 @@ class ListSideLetterObligationsTool < ApplicationMcpTool
     end
     counts = nil
     list_response(server_context:, model: SideLetterObligation, query:, sort:, limit:, aggregate:, aggregate_field:,
-                  group_by_field:, base: obligations, includes: [{ side_letter: { capital_commitment: :investor } }]) do |obligation|
+                  group_by_field:, base: obligations, includes: [:reviewed_by, { side_letter: { capital_commitment: :investor } }]) do |obligation|
       # H16 — fulfilments counted once for every obligation of the same side letters, grouped
       counts ||= ObligationFulfillment.where(side_letter_obligation_id: obligations.call(server_context[:user]).select(:id))
                                       .group(:side_letter_obligation_id).count
       { id: obligation.id, title: obligation.title, obligation_type: obligation.obligation_type,
         next_due_date: obligation.next_due_date, owner_team: obligation.owner_team, review_status: obligation.review_status,
+        reviewed_by: obligation.reviewed_by&.full_name, reviewed_on: obligation.reviewed_at&.to_date,
         status: obligation.status, trigger_type: obligation.trigger_type, mfn_relevant: obligation.mfn_relevant,
         source_clause: obligation.source_clause, side_letter_id: obligation.side_letter_id,
         investor: obligation.side_letter&.capital_commitment&.investor&.investor_name,

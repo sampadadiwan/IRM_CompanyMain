@@ -89,7 +89,7 @@ class FundLimits
     item = @items[[pack.id, result.check_key]]
     { fund: @funds[pack.fund_id], check: working["check_name"] || result.check_key.humanize, result: OUTCOMES.fetch(result.outcome), figure: figure(result, working), limit: limit(result, working),
       about: working["largest"], kind_of_rule: kind_of_rule(pack.compliance_pack), rule_from: [pack.pack_name, working["citation"]].compact_blank.join(", "), detail: detail(result, working),
-      room_or_excess: room(working), **item_columns(item), checked_on: result.run_date&.iso8601, note: note(pack, result), view_link: "/funds/#{pack.fund_id}" }
+      worked_out: worked_out(working), room_or_excess: room(working), **item_columns(item), checked_on: result.run_date&.iso8601, note: note(pack, result), view_link: "/funds/#{pack.fund_id}" }
   end
 
   # "Would selling some fix it?" The limit adds up what was ever bought, and a company sold completely is the proof
@@ -159,7 +159,7 @@ class FundLimits
 
   def unchecked(fund_id, why) = blank.merge(fund: @funds[fund_id], result: "not checked", note: [why, not_checked_facts(fund_id)].compact.join(" "), view_link: "/funds/#{fund_id}")
 
-  def blank = %i[fund check result figure limit about kind_of_rule rule_from detail room_or_excess status assigned_to opened_on fix_by overdue explanation checked_on note view_link].index_with(nil)
+  def blank = %i[fund check result figure limit about kind_of_rule rule_from detail worked_out room_or_excess status assigned_to opened_on fix_by overdue explanation checked_on note view_link].index_with(nil)
 
   # A pack with no firm of its own is one CapHive keeps for a regulator (CompliancePack.caphive); the rest are entered by the firm
   def kind_of_rule(pack) = pack.entity_id.nil? ? "regulation (#{pack.regime})" : "the firm's own rule (#{pack.regime}), not a regulation"
@@ -209,6 +209,13 @@ class FundLimits
     named = records.first(MAX_NAMED).map { |record| "#{[record['label'], day(record['date'])].compact.join(', ')}: #{problem(record, working)}" }
     left = [working["failing_count"].to_i, records.size].max - named.size
     [*named, ("and #{left} more" if left.positive?)].compact.join("; ")
+  end
+
+  # A percent with the amounts it comes from, in the check's own lines: "Kirana: 4.99 ÷ 33.91 = 14.72%"
+  def worked_out(working)
+    return if working["unit"] != "pct" || counted?(working)
+
+    working["lines"].to_a.compact_blank.first(MAX_NAMED).join("; ").presence
   end
 
   def day(iso) = (I18n.l(Date.iso8601(iso)) if iso.present?)

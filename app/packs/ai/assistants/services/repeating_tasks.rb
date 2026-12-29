@@ -39,9 +39,12 @@ class RepeatingTasks
 
   def row(rule)
     task = rule.task_template_payload
-    { details: ApplicationController.helpers.strip_tags(task["details"].to_s).squish.truncate(300, omission: "…").presence || task["title"], category: task["category"], repeats: words(rule.rrule), next_due_on: next_due(rule),
+    { details: ApplicationController.helpers.strip_tags(task["details"].to_s).squish.truncate(300, omission: "…").presence || task["title"], kind: kind(task), category: task["category"], repeats: words(rule.rrule), next_due_on: next_due(rule),
       ends_on: rule.end_date&.to_date, assigned_to: people[task["assigned_to_id"].to_i], tasks_made_so_far: made.fetch(rule.id, 0), reminder_days_before: reminder(rule), **names.for(abouts[rule.id]) }.compact
   end
+
+  # A term of a side letter makes tasks when it falls due. The firm did not set up a repeating task itself: say which of the two it is
+  def kind(task) = task["owner_type"] == "SideLetterObligation" ? "a side letter term that makes a task each time it falls due" : "a repeating task"
 
   # "FREQ=QUARTERLY;BYMONTHDAY=15" => "every quarter, on day 15 of the month". The day is said only as it is stored
   def words(rrule)

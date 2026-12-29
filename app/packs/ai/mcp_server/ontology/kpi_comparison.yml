@@ -81,7 +81,8 @@ tools:
         description: >-
           What "latest" means across companies. same_period (the default) judges everyone on the newest period most of them have
           reported; a company behind has no figure and its note says what it last sent. each_company gives each company's own newest
-          approved figure whatever its date: use it for "the latest figure for every company". The dates then differ, so say the date
+          approved figure whatever its date: use it for "the latest figure for every company" and for "who is losing money", so that a
+          loss-making company that is behind with its figures is named with the others. The dates then differ, so say the date
           of any row whose as_of is not the others'.
       our_share:
         type: boolean

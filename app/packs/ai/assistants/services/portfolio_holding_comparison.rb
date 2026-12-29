@@ -41,6 +41,7 @@ class PortfolioHoldingComparison
   MOST_ROWS = PortfolioHoldingFigures::MAX_LOTS
   # Funds named on a row that spans several
   MAX_NAMED = 3
+  MAX_NAMED_FUNDS = 6
   IRR_NAMES = { "holding" => %w[AggregatePortfolioInvestment IRR], "company" => %w[Investor IRR], "fund" => ["Fund", "Gross Portfolio IRR"] }.freeze
 
   # Columns that mean nothing for a holding with no price
@@ -408,7 +409,7 @@ class PortfolioHoldingComparison
     price, previous = prices[holding.id]
     cost = position.instrument_cost / position.units
     { units: position.units.to_f, instrument_currency: @figures.instrument_currency(holding), average_cost_per_unit: major(cost), price_per_unit: (major(price.cents) if price),
-      price_date: price&.date&.iso8601, price_source: price&.source, price_age_days: ((@to - price.date).to_i if price), previous_price: (major(previous.cents) if previous),
+      price_date: price&.date&.iso8601, price_source: price&.source, price_age_days: ((@to - price.date).to_i if price), out_of_date: out_of_date(price), previous_price: (major(previous.cents) if previous),
       previous_price_date: previous&.date&.iso8601, price_change_percent: (change_percent(previous.cents, price.cents) if price && previous),
       change_since_cost_percent: (change_percent(cost, price.cents) if price), fmv: major(position.fmv),
       # The same value in dollars, for a dollar instrument in a rupee fund
@@ -416,6 +417,14 @@ class PortfolioHoldingComparison
       company_valuation: (major(price.company_cents) if price&.company_cents.to_d.positive?),
       # What a paper written before a share split calls the same price
       price_before_split: (major(price.cents * split_of(holding, price).factor) if price && split_of(holding, price)) }
+  end
+
+  # "Which valuations are out of date?" needs a day to be late against: the last quarter end, as the valuation checklist has it
+  def out_of_date(price)
+    quarter_end = @to.beginning_of_quarter - 1
+    return if price && price.date >= quarter_end
+
+    price ? "yes: older than the last quarter end, #{I18n.l(quarter_end)}" : "yes: never priced"
   end
 
   def gain_split_columns(group)
@@ -504,7 +513,7 @@ class PortfolioHoldingComparison
     # What belongs to one holding or date has no total
     columns = columns.merge(columns.slice(:irr_percent, :irr_as_of, :first_invested_on, :years_held, :last_sold_on).transform_values { nil })
     rows.first.transform_values { nil }.merge(TOTAL_IN[@by] || :portfolio_company => "Total of #{rows.size}", currency: whole.currency, as_of: I18n.l(@to), as_of_date: @to.iso8601, row_type: TOTAL, group: whole,
-                                              note: [netted_note(whole), missing_price_note(whole), foreign_note(whole), (HIDDEN_INCOME if @view == "returns" && !what_if? && income_hidden?(whole))].compact.join(" ").presence, **columns)
+                                              note: [by_fund_note(whole), netted_note(whole), loan_note(whole), missing_price_note(whole), foreign_note(whole), (HIDDEN_INCOME if @view == "returns" && !what_if? && income_hidden?(whole))].compact.join(" ").presence, **columns)
   end
 
   # A total of rupees with a dollar holding in it is a converted figure: given as it stands, it was read as rupees put in
@@ -563,9 +572,30 @@ class PortfolioHoldingComparison
      (HIDDEN_INCOME if @view == "returns" && !what_if? && income_hidden?(group)),
      (converted_note(group) if @view == "returns" && position.converted_in.positive?),
      *(fund_notes(group) if @view == "returns" && @by == "fund" && !what_if?),
-     netted_note(group),
+     netted_note(group), loan_note(group),
      ("Converted into another instrument of the company." if @view == "movement" && @by == "holding" && status_words(position) == "converted"),
-     (each_funds_gain(group) if @view == "returns" && !what_if?), mark_note(group), missing_price_note(group)].compact.join(" ").presence
+     (each_funds_gain(group) if @view == "returns" && !what_if?), (each_funds_units(group) if @view == "returns" && !what_if?), mark_note(group), missing_price_note(group)].compact.join(" ").presence
+  end
+
+  # What a loan pays back is stored as a sale: "we sold three holdings for 37.1 crore" was two sales and a borrower's instalments
+  def loan_note(group)
+    return unless @view == "exits"
+
+    loans, others = group.holdings.partition { |holding| loan_ids.include?(holding.id) }
+    paid = sold(Group.new(key: group.key, holdings: loans, currency: group.currency, position: position_of(loans))) if loans.any?
+    return unless paid && paid[:proceeds].positive?
+    return "A loan paid back, not a sale of a company. Leave it out of what was sold." if others.empty?
+
+    whole = sold(group)
+    rest = whole.to_h { |key, cents| [key, Money.new((cents - paid[key]).round, group.currency).format] }
+    "#{Money.new(paid[:proceeds].round, group.currency).format} of this is loans paid back, not sales. Without them: sold for #{rest[:proceeds]}, which cost #{rest[:cost_of_sold]}, a gain of #{rest[:realized]}. Give these."
+  end
+
+  def position_of(holdings) = add_up(holdings.filter_map { |holding| @figures.at(@to)[holding.id] })
+
+  # Only the loans this user may see
+  def loan_ids
+    @loan_ids ||= Pundit.policy_scope!(@user, Loan).where(aggregate_portfolio_investment_id: @figures.holdings.keys).unscope(:order).pluck(:aggregate_portfolio_investment_id).to_set
   end
 
   # "Most of our gains" is asked of the firm and answered by fund: a company held by two funds has its gain told apart
@@ -578,6 +608,31 @@ class PortfolioHoldingComparison
       [@figures.funds[id].name, positions.sum { |position| position.fmv - position.cost + position.realized }] if positions.any?
     end
     "Of the total gain: #{parts.sort_by { |_, cents| -cents }.map { |name, cents| "#{name} #{Money.new(cents.round, group.currency).format}" }.join(', ')}." if parts.many?
+  end
+
+  # "Do two funds own the same company?" goes on to "how much each?". Two instruments of one fund are not added: 10 notes and 1,000 shares are not 1,010
+  def each_funds_units(group)
+    return if group.fund_ids.size < 2 || @by != "company"
+
+    held = group.holdings.select { |holding| @figures.at(@to)[holding.id]&.units&.positive? }
+    return if held.map(&:fund_id).uniq.size < 2
+
+    words = held.map do |holding|
+      "#{@figures.funds[holding.fund_id].name} #{ActiveSupport::NumberHelper.number_to_delimited(@figures.at(@to)[holding.id].units.to_f.round(2)).delete_suffix('.0')} #{@figures.instruments[holding.instrument_id]&.name}".squish
+    end
+    "Units held: #{words.join(', ')}."
+  end
+
+  # The whole portfolio's cost and value is asked for by people who run several funds: the split is given with the total, so no second lookup is needed
+  def by_fund_note(whole)
+    return if @view != "returns" || what_if? || @by == "fund" || whole.fund_ids.size < 2 || whole.fund_ids.size > MAX_NAMED_FUNDS
+
+    parts = whole.holdings.group_by(&:fund_id).map do |id, own|
+      position = position_of(own)
+      cost, value = [position.cost, position.fmv].map { |cents| Money.new(cents.round, whole.currency).format }
+      "#{@figures.funds[id].name} cost #{cost}, value #{value}"
+    end
+    "By fund, on what is still held: #{parts.join('; ')}."
   end
 
   # Why there is no return beside the multiple

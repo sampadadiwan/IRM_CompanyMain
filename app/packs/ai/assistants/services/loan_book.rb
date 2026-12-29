@@ -68,8 +68,11 @@ class LoanBook < LoanLookup
   # "1 USD = 88.5 INR" for each other currency in the total: a converted total is only worth saying with its rate
   def converted_at(list)
     others = list.select { |loan| loan.currency != fund.currency && loan.outstanding_cents.to_d.positive? && owed(loan).positive? }.uniq(&:currency)
-    others.map { |loan| "1 #{loan.currency} = #{(owed(loan) / loan.outstanding_cents).round(2).to_f} #{fund.currency}" }.presence
+    others.map { |loan| "1 #{loan.currency} = #{rate_words(owed(loan) / loan.outstanding_cents)} #{fund.currency}" }.presence
   end
+
+  # 88.5, but 0.01278: with two decimals a rupee was 0.01 of a dollar, which does not give the converted total
+  def rate_words(rate) = rate.round([2, 4 - rate.exponent].max).to_s("F")
 
   def no_rate = lent.select { |loan| figures.amount("principal", loan).is_a?(DebtRatioFigures::Missing) }.map(&:currency).uniq.presence
 

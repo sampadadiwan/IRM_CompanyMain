@@ -19,6 +19,9 @@ caveats:
   - >-
     "could not be checked" and "needs a person to look" are not a pass and not a breach. Say what is missing.
   - >-
+    The regulator's smallest commitment for an investor in an Indian fund (AIF) is usually one crore rupees; staff of the manager may commit less. When no check
+    of it is on the fund, say that it is not checked here, name that usual figure as the general rule, and compare the smallest commitment with it (list_capital_commitments).
+  - >-
     Whether a purchase may go ahead is for the firm to decide. Say what the records show and never give permission or legal advice.
 
 tools:
@@ -45,6 +48,7 @@ tools:
         from a breach.
       about: The company the figure is about, for a limit on one company. It is the largest one.
       detail: The check's own sentence, or the investments with a problem and what it is.
+      worked_out: How a percent was worked out, step by step - what was put in the company and what it is measured against. Say the two amounts with the percent.
       room_or_excess: >-
         How much is left before the limit, or how far over it is and what would bring it back inside. Worked out on the day of the run.
       status: >-

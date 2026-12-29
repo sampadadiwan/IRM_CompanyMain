@@ -68,6 +68,12 @@ class FormulaCheckData
 
   def rules_in_all = records.size < FormulaRuleBook::MAX_RULES ? records.size : visible(FundFormula).where(fund_id: fund.id).count
 
+  # "84 rules" says little: most of them only write up what the others worked out
+  # @return [Hash] { accounting: 14, reporting: 70 }
+  def rules_by_kind
+    @rules_by_kind ||= visible(FundFormula).where(fund_id: fund.id).unscope(:order).group(:rule_for).count.transform_keys { |kind| kind.to_s.downcase.presence || "neither" }.symbolize_keys
+  end
+
   # ---- Runs and periods --------------------------------------------------------------------------------------------------------------------
 
   # The fund's allocation runs, the newest first; those made for the financial statements alone are not a period's allocation

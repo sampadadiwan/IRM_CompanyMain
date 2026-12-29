@@ -66,7 +66,7 @@ class DealPipelineSummary
 
   def declined_figures
     declined = rows.select(&:declined?)
-    { investors_declined: declined.size, new_shares_declined: amount(new_shares(declined)) }
+    { investors_declined: declined.size, new_shares_declined: amount(new_shares(declined)), new_shares_declined_by_source: (by_source(declined) if declined.any?) }
   end
 
   # One value only when every investor still in is at the same one; otherwise each row says its own
@@ -84,10 +84,11 @@ class DealPipelineSummary
     names.filter_map { |id, title| { step: title, investors: working[id].size } if working[id] }
   end
 
-  def by_source
-    still_in.group_by { |row| row.source.presence || NO_SOURCE }
-            .map { |source, list| [source, list.size, new_shares(list)] }.sort_by { |source, _, cents| [-cents, source] }
-            .map { |source, count, cents| { source: source, investors: count, new_shares: amount(cents) } }
+  # "Which source brought the most interest?" is of everyone who came, so those who declined are told apart in the same way
+  def by_source(list = still_in)
+    list.group_by { |row| row.source.presence || NO_SOURCE }
+        .map { |source, own| [source, own.size, new_shares(own)] }.sort_by { |source, _, cents| [-cents, source] }
+        .map { |source, count, cents| { source: source, investors: count, new_shares: amount(cents) } }
   end
 
   def notes
