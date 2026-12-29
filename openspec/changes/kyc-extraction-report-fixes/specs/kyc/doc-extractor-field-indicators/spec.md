@@ -85,6 +85,25 @@ And a valid Cancelled Cheque is uploaded
 When extraction runs
 Then values are extracted and written to the form as normal
 
+#### Scenario: Invalid doc skip still registers fields for the extraction report
+
+Given validate_documents is enabled
+And a document is flagged as invalid
+When extraction skips writing values
+Then each field from that document is still registered in `extracted_data`
+And `store_extraction_results` creates entries with status "invalid_doc"
+And the "Invalid Doc" badge appears on each field
+
+#### Scenario: Invalid doc replaced with valid doc, user typed a value in between
+
+Given a document was invalid on the first run (field left blank)
+And the user typed a value into the field after the first run
+And the document is replaced with a valid one
+When re-extraction runs
+Then the user's typed value is preserved (not overwritten)
+And the field shows status "extracted" with the user's value
+And `value_source` is "form" (the value is theirs)
+
 ### Requirement: XV loop does not create phantom entries when XV document is not uploaded
 
 When the cross-verification document (e.g. CML) has no uploaded file, the XV loop must NOT push any result into `per_field_xvs`. Previously, a nil-value result was pushed, triggering the XV stub to create noise entries.
