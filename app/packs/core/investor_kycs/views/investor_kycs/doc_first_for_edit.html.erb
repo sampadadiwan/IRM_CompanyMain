@@ -67,14 +67,17 @@
 
               <div class="form-group mb-3">
                 <%= file_fields("Upload Address Proof", investor_kyc, form, required: false) %>
-                <small class="text-muted">Passport, utility bill, or bank statement showing your address</small>
+                <%# Same per-region, per-KYC-type wording as the regular form (_form.html.erb); type may be unset here, so default to Individual %>
+                <small class="text-muted"><%= sys_t("investor_kyc.#{(investor_kyc.kyc_type.presence || 'Individual').downcase}_address_proof_docs") %></small>
               </div>
             </div>
 
             <%# File-type FormCustomFields — filtered to only documents the agent has rules for %>
             <%# D13: filter to only documents with actual extraction or freshness rules (skip empty doc_label-only entries) %>
             <%
-              file_cfs = investor_kyc.form_custom_fields.select { |f| f.field_type.downcase == "file" }
+              # Internal and Read only files are the fund team's to upload: not asked of an investor
+              investor_viewing = current_user&.curr_role_investor? || params[:signed_id].present?
+              file_cfs = investor_kyc.form_custom_fields.select { |f| f.field_type.downcase == "file" && !(investor_viewing && (f.internal || f.read_only)) }
               extractor_agent = SupportAgent.find_by(entity_id: investor_kyc.entity_id, agent_type: "KycDocExtractorAgent")
               if extractor_agent.present?
                 all_rules = extractor_agent.json_fields&.dig("extraction_rules", investor_kyc.form_type_id.to_s) || []

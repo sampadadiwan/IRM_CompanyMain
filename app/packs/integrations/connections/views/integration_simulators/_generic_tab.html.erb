@@ -30,7 +30,7 @@
             <i class="ti ti-plus"></i> Create simulated <%= tab.label %> connection
           <% end %>
         <% else %>
-          <%= button_to integration_connect_path(tab.key, simulated: 1), class: "btn btn-outline-primary btn-sm",
+          <%= button_to integration_simulate_path(tab.provider), class: "btn btn-outline-primary btn-sm",
                 id: "simulator_connect_#{tab.key}", form: { data: { turbo: false } } do %>
             <i class="ti ti-plus"></i> Create simulated <%= tab.label %> connection
           <% end %>

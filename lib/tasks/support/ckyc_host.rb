@@ -16,16 +16,13 @@ require "yaml"
 
 class CkycHost
   ROLE = "ckyc-host".freeze
-  SERVICE_PORTS = (1431..1499)
   PROXY_PORT = 8888
-  UI_PORT_OFFSET = 2800
   # tinyproxy only forwards to CERSAI and CVL and keeps no data, so there is no data disk
   INSTANCE_TYPE = "t3.small".freeze
   ROOT_VOLUME_GB = 10
   UBUNTU_AMI = "/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id".freeze
   TINYPROXY_SETUP = File.expand_path("../../../config/ckyc/tinyproxy_setup.sh", __dir__)
   SWAP_SETUP = File.expand_path("../../../config/ckyc/swap_setup.sh", __dir__)
-  TEMP_RULE = "TEMP admin access".freeze
 
   class Error < StandardError; end
 
@@ -85,46 +82,6 @@ class CkycHost
     say "Written to #{hosts_file.delete_prefix("#{Dir.pwd}/")}"
     say "Server IP for the client's connections: #{instance.private_ip_address}"
     say "Before anything else, put the client's key and certificate on it and back them up: docs/operations/ckyc_direct_infra_setup.md"
-  end
-
-  # The admin UI (PORT+2800) and the API it calls from the browser (PORT), from one IP, until admin_close
-  def admin_open(port:, ip:)
-    port = Integer(port)
-    raise Error, "PORT must be a service port, #{SERVICE_PORTS.first}-#{SERVICE_PORTS.last}" unless SERVICE_PORTS.cover?(port)
-    raise Error, "IP must be one IPv4 address" unless ip.to_s.match?(/\A\d{1,3}(\.\d{1,3}){3}\z/)
-
-    sg = security_group or raise Error, "No security group for #{name}: run ckyc:host:create first"
-    note = "#{TEMP_RULE} #{Time.now.utc.strftime('%F %H:%M')}Z - close with ckyc:host:admin_close"
-    [port, port + UI_PORT_OFFSET].each do |p|
-      say "#{@execute ? 'Opening' : 'Would open'} #{p}/tcp on #{sg.group_id} to #{ip}/32"
-      next unless @execute
-
-      @ec2.authorize_security_group_ingress(group_id: sg.group_id, ip_permissions: [
-                                              { ip_protocol: "tcp", from_port: p, to_port: p, ip_ranges: [{ cidr_ip: "#{ip}/32", description: note }] }
-                                            ])
-    rescue Aws::EC2::Errors::InvalidPermissionDuplicate
-      say "  already open"
-    end
-    eip = elastic_ip
-    say "Admin UI: http://#{eip&.public_ip || '<elastic ip>'}:#{port + UI_PORT_OFFSET}/digi-ckyc/" if @execute
-  end
-
-  # Every rule open to an address range goes; the rules from web-sg (the Rails servers) stay
-  def admin_close
-    sg = security_group or raise Error, "No security group for #{name}"
-    open = sg.ip_permissions.select { |perm| perm.ip_ranges.any? }
-    return say("#{sg.group_id}: nothing open to the internet") if open.empty?
-
-    open.each do |perm|
-      say "#{@execute ? 'Closing' : 'Would close'} #{perm.from_port}/tcp from #{perm.ip_ranges.map(&:cidr_ip).join(', ')}"
-    end
-    return say("Dry run: nothing closed. Run again with EXECUTE=1.") unless @execute
-
-    @ec2.revoke_security_group_ingress(group_id: sg.group_id, ip_permissions: open.map do |perm|
-      { ip_protocol: perm.ip_protocol, from_port: perm.from_port, to_port: perm.to_port,
-        ip_ranges: perm.ip_ranges.map { |r| { cidr_ip: r.cidr_ip } } }
-    end)
-    say "Closed. #{sg.group_id} now allows only web-sg."
   end
 
   def show
@@ -213,15 +170,13 @@ class CkycHost
   def elastic_ip = @ec2.describe_addresses(filters: tag_filters).addresses.first
 
   def create_security_group(net)
-    say "  security group #{name}-sg: #{SERVICE_PORTS.first}-#{SERVICE_PORTS.last}, #{PROXY_PORT} and 22 from web-sg #{net[:web_sg]} only"
+    say "  security group #{name}-sg: #{PROXY_PORT} and 22 from web-sg #{net[:web_sg]} only"
     return Struct.new(:group_id).new("<new security group>") unless @execute
 
     id = @ec2.create_security_group(group_name: "#{name}-sg", vpc_id: net[:vpc],
-                                    description: "CKYC for #{client}: service APIs and SSH from the Rails servers (web-sg) only",
+                                    description: "CKYC for #{client}: tinyproxy and SSH from the Rails servers (web-sg) only",
                                     tag_specifications: [{ resource_type: "security-group", tags: tags("Name" => "#{name}-sg") }]).group_id
     @ec2.authorize_security_group_ingress(group_id: id, ip_permissions: [
-                                            { ip_protocol: "tcp", from_port: SERVICE_PORTS.first, to_port: SERVICE_PORTS.last,
-                                              user_id_group_pairs: [{ group_id: net[:web_sg], description: "CKYC service APIs from the Rails servers (web-sg)" }] },
                                             { ip_protocol: "tcp", from_port: 22, to_port: 22,
                                               user_id_group_pairs: [{ group_id: net[:web_sg], description: "SSH from the app servers (web-sg)" }] },
                                             proxy_rule(net)

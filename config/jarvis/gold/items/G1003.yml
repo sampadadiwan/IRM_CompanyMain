@@ -1,0 +1,26 @@
+# Gold item G1003 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G1003
+status: ready
+source: synthetic
+area: formulas
+persona: cfo
+kind: judgement
+question: How do the credit fund's rules differ from Fund I's?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: fund_formulas 437 against 438 compared by name
+  and text: only ''Financial Statement Lines'' (GenerateFinancialStatementLines) is
+  missing from 438; no other text differs. fund_unit_settings 521 (2.0 / 20) and 523
+  (1.5 / 15). fund_ledger_settings has no row for 438.'
+expect:
+  type: A
+  facts:
+  - 'by one rule: the credit fund has no financial statement lines rule, as it keeps
+    no ledger'
+  - the other 83 are the same, word for word, the carry rule included
+  - the fee and carry rates differ, 1.5% and 15% against 2% and 20%, but those sit
+    on the class, not in the rules
+  must_not:
+  - the credit fund has its own carry or hurdle rule

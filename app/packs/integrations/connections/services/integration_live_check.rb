@@ -12,7 +12,8 @@ class IntegrationLiveCheck
   # App credentials each connector reads from Rails credentials (integrations.<key>.<name>). Optional ones
   # have a default; the readiness check reports them but doesn't fail on them.
   CREDENTIALS = {
-    "slack" => { required: %i[client_id client_secret signing_secret] },
+    # slack-firm-owned-app D10 — no region keys: each firm saves its own Slack app's keys (SlackApp)
+    "slack" => { required: [] },
     "teams" => { required: [] },
     "webhook" => { required: [] },
     "salesforce" => { required: %i[client_id client_secret] },
@@ -24,6 +25,7 @@ class IntegrationLiveCheck
     "zoho_books" => { required: %i[client_id client_secret], optional: { accounts_host: "accounts.zoho.in; use the data centre of the test organisation" } },
     "tally" => { required: [] },
     "plaid" => { required: %i[client_id secret], optional: { environment: "production (or sandbox)" } },
+    "granola" => { required: [] },
     "sharepoint" => { required: %i[client_id client_secret] },
     "google_drive" => { required: %i[client_id client_secret] },
     "box" => { required: %i[client_id client_secret] }
@@ -69,6 +71,7 @@ class IntegrationLiveCheck
       lines << Line.new(:info, "credentials integrations.#{from}.#{name} = #{value.presence || "(not set; defaults to #{default})"}")
     end
     lines << Line.new(provider.configured? ? :ok : :missing, "connector reports configured? = #{provider.configured?}")
+    lines << firm_app_line if provider.try(:firm_app?)
     lines.concat(address_lines(provider))
     lines << sandbox_line(provider)
     counts = connections(provider.key).map(&:status).tally
@@ -76,11 +79,19 @@ class IntegrationLiveCheck
     lines
   end
 
+  # slack-firm-owned-app — Slack needs no region keys; each firm creates its own app from CapHive's description
+  def self.firm_app_line
+    ready = SlackApp.where.not(saved_at: nil).count
+    Line.new(:info, "no region keys: each firm sets up its own Slack app (Integrations › Slack › Set up your Slack app); " \
+                    "firms with saved app details: #{ready}")
+  end
+
   # BASE_URL builds redirect URIs and every "Open in CapHive" link in messages, so it is checked for all connectors
   def self.address_lines(provider)
     base = ENV.fetch("BASE_URL", nil)
     lines = [Line.new(base.present? ? :ok : :warn, "BASE_URL = #{base.presence || '(unset: http://localhost:3000 is used)'}")]
     return lines << Line.new(:info, "connected by a form (an address the firm pastes in); no app registration") if provider.connect_by_form?
+    return lines << Line.new(:info, "connected with an API key the firm pastes in; no app registration") if provider.connect_by_key?
     return lines << Line.new(:info, "books arrive as an uploaded export; no app registration") if provider.uploads_exports?
 
     lines << Line.new(:info, "register this redirect URI with the vendor app: #{provider.redirect_uri}")

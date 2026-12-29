@@ -190,7 +190,7 @@ class PortfolioReportPptTemplateService
 
     data_rows = @mappings.each_with_index.map do |ikm, idx|
       fill  = idx.even? ? "EEF2F8" : "FFFFFF"
-      cells = ppt_tc(ikm.reported_kpi_name, fill: fill, color: "1A1A1A", bold: false, w: metric_col_w, h: row_h)
+      cells = ppt_tc(@draft.kpi_row_label(ikm), fill: fill, color: "1A1A1A", bold: false, w: metric_col_w, h: row_h)
       cells += @period_labels.map do |lbl|
         val = @draft.effective_kpi_table.dig(ikm.id.to_s, lbl)&.to_s || "—"
         ppt_tc(val, fill: fill, color: "1A1A1A", bold: false, w: period_col_w, h: row_h, align: "r")

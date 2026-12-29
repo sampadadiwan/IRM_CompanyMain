@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<!-- Static mocks for approval: jarvis_actions_design.md, sections 4 and 9. Nothing here ships.
+     Copies jarvis/_panel, jarvis/_distribution_action_card, distribution_action_proposals/_modal and _effects.
+     Uses the app's real theme (public/modernize) plus the app rules these partials use, copied below. Open it from inside the repo. -->
+<html lang="en" dir="ltr" data-bs-theme="light" data-color-theme="Blue_Theme">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis actions: plan card mocks</title>
+<link rel="stylesheet" href="../../../../public/modernize/css/styles.css">
+<style>
+/* Copied from the app's compiled stylesheet */
+.action-summary__intro{border-left: 4px solid var(--bs-primary, #2563eb); padding: 0.25rem 0px 0.25rem 1rem; margin-bottom: 1rem;}
+.action-summary__list{display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem;}
+.action-summary__item{display: flex; align-items: flex-start; gap: 1rem; padding: 1rem; border-radius: 0.75rem;}
+.action-summary__item--blue{background: rgb(239, 246, 255);}
+.action-summary__item--blue .action-summary__icon{background: rgb(219, 234, 254); color: rgb(37, 99, 235);}
+.action-summary__item--amber{background: rgb(255, 251, 235);}
+.action-summary__item--amber .action-summary__icon{background: rgb(254, 243, 199); color: rgb(217, 119, 6);}
+.action-summary__item--green{background: rgb(240, 253, 244);}
+.action-summary__item--green .action-summary__icon{background: rgb(220, 252, 231); color: rgb(22, 163, 74);}
+.action-summary__item--red{background: rgb(254, 242, 242);}
+.action-summary__item--red .action-summary__icon{background: rgb(254, 226, 226); color: rgb(220, 38, 38);}
+.action-summary__item--grey{background: rgb(248, 250, 252);}
+.action-summary__item--grey .action-summary__icon{background: rgb(226, 232, 240); color: rgb(71, 85, 105);}
+.action-summary__icon{width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1.25rem;}
+.action-summary__title{font-weight: 600; line-height: 1.25;}
+.action-summary__desc{color: var(--bs-secondary-color, #6c757d); margin-top: 0.25rem;}
+:root{--chat-bg: #f8fafc; --pastel-primary: #e0f2ff; --pastel-success: #e0f9f1; --crisp-white: #ffffff; --text-main: #1e293b; --text-muted: #64748b; --text-muted-extra-small: #94a3b8; --border-color: #f1f5f9; --primary-accent: #3b82f6; --primary-accent-dark: #2563eb;}
+@keyframes content-loading-appear { 
+  0% { opacity: 0; }
+}
+@keyframes content-loading-bar { 
+  0%, 100% { transform: scaleY(0.25); }
+  50% { transform: scaleY(1); }
+}
+.content-loading{display: flex; justify-content: center; gap: 6px; padding: 2rem 0px; animation: 0.25s ease 0.15s 1 normal both running content-loading-appear;}
+.content-loading i{width: 8px; height: 48px; border-radius: 4px; background: linear-gradient(var(--bs-secondary), var(--bs-primary)); transform-origin: center bottom; animation: 1.1s ease-in-out 0s infinite normal none running content-loading-bar;}
+.content-loading i:nth-of-type(1){animation-delay: -1.1s;}
+.content-loading i:nth-of-type(2){animation-delay: -0.98s;}
+.content-loading i:nth-of-type(3){animation-delay: -0.86s;}
+.content-loading i:nth-of-type(4){animation-delay: -0.74s;}
+.content-loading i:nth-of-type(5){animation-delay: -0.62s;}
+@media (prefers-reduced-motion: reduce){.content-loading i{animation: auto ease 0s 1 normal none running none;}}
+:root{--card-primary: var(--bs-primary, #5d87ff); --card-secondary: var(--bs-secondary, #49beff); --card-primary-rgb: var(--bs-primary-rgb, 93, 135, 255);}
+[data-color-theme="Blue_Theme"]{--card-primary: #5d87ff; --card-secondary: #49beff; --card-primary-rgb: 93, 135, 255;}
+:root{--fcv-surface: #ffffff; --fcv-surface-2: #f6f8fc; --fcv-line: #e4e8f1; --fcv-line-2: #eef1f7; --fcv-ink: #1b2437; --fcv-ink-2: #4a5670; --fcv-ink-3: #8590a6; --fcv-shadow: 0 2px 10px rgba(27, 36, 55, 0.06); --fcv-good: #0ea88b; --fcv-ok: #d97706; --fcv-poor: #dc2626;}
+:root{--card-primary: var(--bs-primary, #5d87ff); --card-secondary: var(--bs-secondary, #49beff); --card-primary-rgb: var(--bs-primary-rgb, 93, 135, 255);}
+[data-color-theme="Blue_Theme"]{--card-primary: #5d87ff; --card-secondary: #49beff; --card-primary-rgb: 93, 135, 255;}
+.jv-panel .jv-captions{min-height: 2.75rem;}
+.jv-panel .jv-caption{font-size: 0.9375rem; overflow-wrap: anywhere;}
+.jv-panel .jv-slot{flex: 1 1 0px; min-width: 0px;}
+.content-loading.jv-wait{display: inline-flex; align-items: flex-end; gap: 2px; padding: 0px;}
+.content-loading.jv-wait i{width: 3px; height: 14px; border-radius: 2px;}
+.btn{border-radius: 10px; font-weight: 600; padding: 10px 24px; font-size: 0.875rem; transition: 0.2s; letter-spacing: 0.01em;}
+.btn-outline-success{border-color: rgb(226, 232, 240); color: rgb(16, 185, 129); background: white;}
+.btn-outline-success:hover, .btn-outline-success:active{background: rgb(236, 253, 245); border-color: rgb(16, 185, 129); color: rgb(5, 150, 105); box-shadow: none;}
+.btn-outline-danger{border-color: rgb(226, 232, 240); color: rgb(239, 68, 68); background: white;}
+.btn-outline-danger:hover, .btn-outline-danger:active{background: rgb(254, 242, 242); border-color: rgb(239, 68, 68); color: rgb(220, 38, 38); box-shadow: none;}
+.table-responsive{border-radius: 12px; border: 1px solid rgb(241, 245, 249); background: white; margin-top: 5px;}
+.table{margin-bottom: 0px;}
+.table thead th{background-color: rgb(248, 250, 252); color: rgb(71, 85, 105); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.05em; border-bottom: 1px solid rgb(226, 232, 240); padding: 16px 24px; border-top-width: medium; border-top-style: none; border-top-color: currentcolor;}
+@media (max-width: 767.98px){.table thead th{padding: 12px;}}
+.table tbody td{padding: 20px 24px; vertical-align: middle; color: rgb(51, 65, 85); font-size: 0.875rem; border-bottom: 1px solid rgb(241, 245, 249); font-weight: 500;}
+@media (max-width: 767.98px){.table tbody td{padding: 12px;}}
+.table tbody tr{background-color: rgb(255, 255, 255);}
+.table tbody tr:hover{background-color: rgb(248, 250, 252);}
+.table tbody tr:last-child td{border-bottom-width: medium; border-bottom-style: none; border-bottom-color: currentcolor;}
+.badge{padding: 6px 10px; border-radius: 20px; font-weight: 600; font-size: 0.65rem; letter-spacing: 0.025em;}
+.badge.bg-warning{background-color: rgb(254, 243, 199) !important; color: rgb(146, 64, 14) !important;}
+.badge.bg-primary{background-color: rgb(219, 234, 254) !important; color: rgb(30, 64, 175) !important;}
+h1{font-weight: 400; color: rgb(80, 80, 81); letter-spacing: -0.025em;}
+ .text-muted{margin-top: 8px; font-size: 0.8rem; font-weight: 500; line-height: 1.5; color: rgb(100, 116, 139) !important;}
+h1{font-size: 1.4rem !important;}
+::placeholder{color: rgb(209, 211, 245) !important; opacity: 1;}
+.btn{margin: 1px;}
+.badge{color: white !important; padding: 0.5em 0.7em !important;}
+.modal-header{background-color: var(--bs-primary, #4e73df) !important; font-weight: bold;}
+.modal-header h5{color: white !important;}
+.modal-header .btn-close{filter: invert(1) grayscale(1) brightness(2);}
+.modal-body{padding-top: 2rem !important; padding-bottom: 2rem !important;}
+@media (max-width: 479px){.btn{padding: 0.25rem 0.5rem !important; font-size: 0.875rem !important; line-height: 1.5 !important;}
+h1, h2{font-size: 1.3rem !important;}}
+a{text-decoration: none !important;}
+.badge{margin: 2px;}
+@media only screen and (max-width: 450px){.card-body{padding: var(--bs-card-spacer-y) 15px !important;}}
+.btn-close{margin-left: auto;}
+ .btn .ti{margin-right: 0.2rem !important;}
+button:disabled{cursor: not-allowed; color: lightgray !important; border-color: lightgray !important; opacity: 0.65 !important; pointer-events: auto !important;}
+.card .card-title{font-weight: 700 !important;}
+:root{--app-scrollbar-track: #f1f5f9; --app-scrollbar-thumb: #94a3b8; --app-scrollbar-thumb-hover: #64748b;}
+body, html{overflow-x: visible !important;}
+[data-bs-theme="light"] thead th{color: rgb(255, 255, 255); text-align: left; vertical-align: top; background-color: var(--bs-primary) !important;}
+tbody tr:hover td{background-color: rgb(237, 243, 253) !important; box-shadow: rgb(237, 243, 253) 0px 0px 0px 9999px inset !important;}
+thead th{background-color: white;}
+[data-bs-theme="light"][data-color-theme="Blue_Theme"]:root .btn-outline-secondary{--bs-btn-color: #49beff; --bs-btn-border-color: #49beff; --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #49beff; --bs-btn-hover-border-color: #49beff; --bs-btn-focus-shadow-rgb: 73, 190, 255; --bs-btn-active-color: #fff; --bs-btn-active-bg: #49beff; --bs-btn-active-border-color: #49beff; --bs-btn-disabled-color: #49beff; --bs-btn-disabled-bg: transparent; --bs-btn-disabled-border-color: #49beff; --bs-gradient: none;}
+[data-bs-theme="light"][data-color-theme="Blue_Theme"]:root .btn-outline-success{--bs-btn-color: #13deb9; --bs-btn-border-color: #13deb9; --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #13deb9; --bs-btn-hover-border-color: #13deb9; --bs-btn-focus-shadow-rgb: 19, 222, 185; --bs-btn-active-color: #fff; --bs-btn-active-bg: #13deb9; --bs-btn-active-border-color: #13deb9; --bs-btn-disabled-color: #13deb9; --bs-btn-disabled-bg: transparent; --bs-btn-disabled-border-color: #13deb9; --bs-gradient: none;}
+[data-bs-theme="light"][data-color-theme="Blue_Theme"]:root .btn-outline-danger{--bs-btn-color: #fa896b; --bs-btn-border-color: #fa896b; --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #fa896b; --bs-btn-hover-border-color: #fa896b; --bs-btn-focus-shadow-rgb: 250, 137, 107; --bs-btn-active-color: #fff; --bs-btn-active-bg: #fa896b; --bs-btn-active-border-color: #fa896b; --bs-btn-disabled-color: #fa896b; --bs-btn-disabled-bg: transparent; --bs-btn-disabled-border-color: #fa896b; --bs-gradient: none;}
+:root{--value-bridge-positive-bg: #76b264; --value-bridge-negative-bg: #E97451; --value-bridge-positive-label: #ffffff; --value-bridge-negative-label: #ffffff;}
+:root{--card-primary: var(--bs-primary, #5d87ff); --card-secondary: var(--bs-secondary, #49beff); --card-primary-rgb: var(--bs-primary-rgb, 93, 135, 255);}
+[data-color-theme="Blue_Theme"]{--card-primary: #5d87ff; --card-secondary: #49beff; --card-primary-rgb: 93, 135, 255;}
+/* Mock page only */
+.mock-page { max-width: 1000px; margin: 0 auto; padding: 1.5rem; }
+.mock-title { font-size: 1.125rem; font-weight: 700; margin: 2.5rem 0 .25rem; }
+.mock-sub { margin-bottom: 1rem; }
+.static-modal { position: relative; display: block; z-index: 1; height: auto; overflow: visible; }
+.static-modal .modal-dialog { margin: 0 auto; }
+</style>
+</head>
+<body><main class="mock-page">
+<h1 class="h3 mb-1">Jarvis actions: plan card</h1>
+<p class="mb-0">Mocks for approval. The buttons don't work. Design: jarvis_actions_design.md. Example: Meera, Demo Fund II, 27/12/2026.</p>
+<section id="everyday"><h2 class="mock-title">1. Everyday plan: one click</h2><p class="mock-sub">No risky step, so the button approves at once. The pencil and the cross change or remove a step; Jarvis can also change one when asked.</p>
+  <div class="card shadow-sm border-0 jv-panel"><div class="card-body">
+    <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
+      <h5 class="card-title mb-0"><i class="ti ti-microphone me-1 text-primary"></i>Jarvis</h5>
+      <span class="ms-auto d-flex align-items-center gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap"><i class="ti ti-plus me-1"></i>New</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm">End</button>
+        <button type="button" class="btn-close ms-1" aria-label="Close Jarvis"></button>
+      </span>
+    </div>
+    <div class="jv-captions mb-3">
+      <div class="jv-caption"><span class="text-muted">You said:</span> "Raise a 10% call on Demo Fund II due 31 January, make the notices, give Arjun a task to chase payments on 1 February, and note on the fund that the GP asked for it today."</div>
+      <div class="jv-caption"><span class="text-muted">Jarvis:</span> I've prepared four steps. Please check the card, then press Approve. No investor is emailed.</div>
+    </div>
+    <div class="jv-slot">
+    <div class="jv-outbox-card">
+      <div class="d-flex align-items-center flex-wrap gap-2 mb-2"><span class="fw-semibold">Raise Call 4 <span class="text-muted fw-normal">(Demo Fund II)</span></span><span class="badge bg-primary">4 steps</span></div>
+      <div class="action-summary__list mb-2">
+      <div class="action-summary__item action-summary__item--green">
+        <span class="action-summary__icon"><i class="ti ti-cash"></i></span>
+        <div class="flex-grow-1" style="min-width: 0">
+          <div class="d-flex flex-wrap justify-content-between align-items-start"><div class="action-summary__title">1. Create Call 4</div><div class="d-flex"><div class="action-summary__title text-nowrap ms-3">₹1,00,00,000</div><span class="text-nowrap ms-2"><button type="button" class="btn btn-link btn-sm p-0 text-muted" title="Change this step" aria-label="Change this step"><i class="ti ti-pencil"></i></button>
+          <button type="button" class="btn btn-link btn-sm p-0 text-muted ms-1" title="Remove this step" aria-label="Remove this step"><i class="ti ti-x"></i></button></span></div></div>
+          <div class="action-summary__desc">10% of commitments, due 31/01/2027, 2 investors.</div><div class="action-summary__desc">10%: <span class="fst-italic">you said</span> &nbsp;·&nbsp; 31/01/2027: <span class="fst-italic">you said</span> &nbsp;·&nbsp; Call 4: <span class="fst-italic">default, the next number</span></div>
+          <button type="button" class="btn btn-link btn-sm p-0 mt-1" aria-expanded="true">Hide the split <i class="ti ti-chevron-up"></i></button>
+          <div class="table-responsive mt-1"><table class="table table-bordered table-sm bg-white mb-0">
+            <thead><tr><th>Investor</th><th class="text-end">Commitment</th><th class="text-end">This call</th></tr></thead>
+            <tbody><tr><td>Arora Holdings</td><td class="text-end">₹6,00,00,000</td><td class="text-end">₹60,00,000</td></tr>
+            <tr><td>Bluepeak Family</td><td class="text-end">₹4,00,00,000</td><td class="text-end">₹40,00,000</td></tr>
+            <tr class="fw-semibold"><td>Total</td><td class="text-end">₹10,00,00,000</td><td class="text-end">₹1,00,00,000</td></tr></tbody></table></div>
+        </div>
+      </div>
+      <div class="action-summary__item action-summary__item--blue">
+        <span class="action-summary__icon"><i class="ti ti-file-text"></i></span>
+        <div class="flex-grow-1" style="min-width: 0">
+          <div class="d-flex flex-wrap justify-content-between align-items-start"><div class="action-summary__title">2. Make the notices</div><div class="d-flex"><span class="text-nowrap ms-2"><button type="button" class="btn btn-link btn-sm p-0 text-muted" title="Change this step" aria-label="Change this step"><i class="ti ti-pencil"></i></button>
+          <button type="button" class="btn btn-link btn-sm p-0 text-muted ms-1" title="Remove this step" aria-label="Remove this step"><i class="ti ti-x"></i></button></span></div></div>
+          <div class="action-summary__desc">2 notices, one for each investor. You read and approve them before the call can be approved.</div>
+        </div>
+      </div>
+      <div class="action-summary__item action-summary__item--blue">
+        <span class="action-summary__icon"><i class="ti ti-checkbox"></i></span>
+        <div class="flex-grow-1" style="min-width: 0">
+          <div class="d-flex flex-wrap justify-content-between align-items-start"><div class="action-summary__title">3. Give Arjun a task</div><div class="d-flex"><span class="text-nowrap ms-2"><button type="button" class="btn btn-link btn-sm p-0 text-muted" title="Change this step" aria-label="Change this step"><i class="ti ti-pencil"></i></button>
+          <button type="button" class="btn btn-link btn-sm p-0 text-muted ms-1" title="Remove this step" aria-label="Remove this step"><i class="ti ti-x"></i></button></span></div></div>
+          <div class="action-summary__desc">"Chase payments for Call 4", due 01/02/2027. Arjun gets the usual task alert.</div><div class="action-summary__desc">Arjun: <span class="fst-italic">looked up</span> &nbsp;·&nbsp; 01/02/2027: <span class="fst-italic">you said</span></div>
+        </div>
+      </div>
+      <div class="action-summary__item action-summary__item--blue">
+        <span class="action-summary__icon"><i class="ti ti-note"></i></span>
+        <div class="flex-grow-1" style="min-width: 0">
+          <div class="d-flex flex-wrap justify-content-between align-items-start"><div class="action-summary__title">4. Add a note to Demo Fund II</div><div class="d-flex"><span class="text-nowrap ms-2"><button type="button" class="btn btn-link btn-sm p-0 text-muted" title="Change this step" aria-label="Change this step"><i class="ti ti-pencil"></i></button>
+          <button type="button" class="btn btn-link btn-sm p-0 text-muted ms-1" title="Remove this step" aria-label="Remove this step"><i class="ti ti-x"></i></button></span></div></div>
+          <div class="action-summary__desc">"The GP asked for Call 4 on 27/12/2026."</div>
+        </div>
+      </div>
+      <div class="action-summary__item action-summary__item--grey">
+        <span class="action-summary__icon"><i class="ti ti-mail-off"></i></span>
+        <div class="flex-grow-1" style="min-width: 0">
+          <div class="d-flex flex-wrap justify-content-between align-items-start"><div class="action-summary__title">No investor is emailed</div><div class="d-flex"></div></div>
+          <div class="action-summary__desc">Call 4 is created but not approved.</div>
+        </div>
+      </div>
+      </div>
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <button type="button" class="btn btn-success btn-sm"><i class="ti ti-circle-check me-1"></i>Approve 4 steps</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm">Dismiss</button>
+        <span class="small text-muted">Nothing happens until you approve. Open until the end of today.</span>
+      </div>
+    </div></div>
+  </div></div></section><section id="risky"><h2 class="mock-title">2. Risky plan: passkey</h2><p class="mock-sub">The button names the passkey and the line beside it says why. It opens the popup below.</p>
+  <div class="card shadow-sm border-0 jv-panel"><div class="card-body">
+    <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
+      <h5 class="card-title mb-0"><i class="ti ti-microphone me-1 text-primary"></i>Jarvis</h5>
+      <span class="ms-auto d-flex align-items-center gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap"><i class="ti ti-plus me-1"></i>New</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm">End</button>
+        <button type="button" class="btn-close ms-1" aria-label="Close Jarvis"></button>
+      </span>
+    </div>
+    <div class="jv-captions mb-3">
+      <div class="jv-caption"><span class="text-muted">You said:</span> "Approve Call 4 and email the notices."</div>
+      <div class="jv-caption"><span class="text-muted">Jarvis:</span> I've prepared two steps. They need your passkey, because one approves the call and one emails investors.</div>
+    </div>
+    <div class="jv-slot">
+    <div class="jv-outbox-card">
+      <div class="d-flex align-items-center flex-wrap gap-2 mb-2"><span class="fw-semibold">Approve Call 4 and email the notices <span class="text-muted fw-normal">(Demo Fund II)</span></span><span class="badge bg-primary">2 steps</span></div>
+      <div class="action-summary__list mb-2">
+      <div class="action-summary__item action-summary__item--green">
+        <span class="action-summary__icon"><i class="ti ti-circle-check"></i></span>
+        <div class="flex-grow-1" style="min-width: 0">
+          <div class="d-flex flex-wrap justify-content-between align-items-start"><div class="action-summary__title">1. Approve Call 4</div><div class="d-flex"><div class="action-summary__title text-nowrap ms-3">₹1,00,00,000</div><span class="text-nowrap ms-2"><button type="button" class="btn btn-link btn-sm p-0 text-muted" title="Change this step" aria-label="Change this step"><i class="ti ti-pencil"></i></button>
+          <button type="button" class="btn btn-link btn-sm p-0 text-muted ms-1" title="Remove this step" aria-label="Remove this step"><i class="ti ti-x"></i></button></span></div></div>
+          <div class="action-summary__desc">2 investors. Approval is recorded in your name.</div>
+        </div>
+      </div>
+      <div class="action-summary__item action-summary__item--amber">
+        <span class="action-summary__icon"><i class="ti ti-mail-forward"></i></span>
+        <div class="flex-grow-1" style="min-width: 0">
+          <div class="d-flex flex-wrap justify-content-between align-items-start"><div class="action-summary__title">2. Email the 2 notices</div><div class="d-flex"><span class="text-nowrap ms-2"><button type="button" class="btn btn-link btn-sm p-0 text-muted" title="Change this step" aria-label="Change this step"><i class="ti ti-pencil"></i></button>
+          <button type="button" class="btn btn-link btn-sm p-0 text-muted ms-1" title="Remove this step" aria-label="Remove this step"><i class="ti ti-x"></i></button></span></div></div>
+          <div class="action-summary__desc">To Arora Holdings (2 people) and Bluepeak Family (1 person). Emails can't be recalled.</div>
+        </div>
+      </div>
+      </div>
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <button type="button" class="btn btn-success btn-sm"><i class="ti ti-fingerprint me-1"></i>Approve 2 steps with passkey</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm">Dismiss</button>
+        <span class="small text-muted">Passkey needed: step 1 approves the call and step 2 emails investors.</span>
+      </div>
+    </div></div>
+  </div></div></section><section id="popup"><h2 class="mock-title">2a. The popup</h2><p class="mock-sub">The same popup as for a distribution. The passkey prompt itself is the browser's own.</p>
+  <div class="modal static-modal"><div class="modal-dialog modal-lg"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title"><i class="ti ti-circle-check me-1"></i>Approve 2 steps: Call 4</h5><button type="button" class="btn-close" aria-label="Close"></button></div>
+    <div class="modal-body">
+      <div class="action-summary__intro"><div class="fw-bold text-dark">Immediate Actions</div>
+        <div class="text-muted">The following will happen, in this order, when you confirm. Nothing happens until you do. Fund: Demo Fund II.</div></div>
+      <div class="action-summary__list">
+      <div class="action-summary__item action-summary__item--green">
+        <span class="action-summary__icon"><i class="ti ti-circle-check"></i></span>
+        <div class="flex-grow-1" style="min-width: 0">
+          <div class="d-flex flex-wrap justify-content-between align-items-start"><div class="action-summary__title">1. Approve Call 4</div><div class="d-flex"><div class="action-summary__title text-nowrap ms-3">₹1,00,00,000</div><span class="text-nowrap ms-2"><button type="button" class="btn btn-link btn-sm p-0 text-muted" hidden aria-label="Change this step"><i class="ti ti-pencil"></i></button>
+          <button type="button" class="btn btn-link btn-sm p-0 text-muted ms-1" hidden aria-label="Remove this step"><i class="ti ti-x"></i></button></span></div></div>
+          <div class="action-summary__desc">2 investors. Approval is recorded in your name.</div>
+        </div>
+      </div>
+      <div class="action-summary__item action-summary__item--amber">
+        <span class="action-summary__icon"><i class="ti ti-mail-forward"></i></span>
+        <div class="flex-grow-1" style="min-width: 0">
+          <div class="d-flex flex-wrap justify-content-between align-items-start"><div class="action-summary__title">2. Email the 2 notices</div><div class="d-flex"><span class="text-nowrap ms-2"><button type="button" class="btn btn-link btn-sm p-0 text-muted" hidden aria-label="Change this step"><i class="ti ti-pencil"></i></button>
+          <button type="button" class="btn btn-link btn-sm p-0 text-muted ms-1" hidden aria-label="Remove this step"><i class="ti ti-x"></i></button></span></div></div>
+          <div class="action-summary__desc">To Arora Holdings (2 people) and Bluepeak Family (1 person). Emails can't be recalled.</div>
+        </div>
+      </div>
+      <div class="action-summary__item action-summary__item--grey">
+        <span class="action-summary__icon"><i class="ti ti-info-circle"></i></span>
+        <div class="flex-grow-1" style="min-width: 0">
+          <div class="d-flex flex-wrap justify-content-between align-items-start"><div class="action-summary__title">If a step fails, the plan stops</div><div class="d-flex"></div></div>
+          <div class="action-summary__desc">Steps already done stay done. You are told what to fix.</div>
+        </div>
+      </div></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary">Cancel</button>
+      <button type="button" class="btn btn-outline-success" ><i class="ti ti-fingerprint"></i> Approve 2 steps with passkey</button></div>
+  </div></div></div></section><section id="nopasskey"><h2 class="mock-title">2b. The popup without a passkey</h2><p class="mock-sub">The same wording as today.</p>
+  <div class="modal static-modal"><div class="modal-dialog modal-lg"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title"><i class="ti ti-circle-check me-1"></i>Approve 2 steps: Call 4</h5><button type="button" class="btn-close" aria-label="Close"></button></div>
+    <div class="modal-body">
+      <div class="action-summary__intro"><div class="fw-bold text-dark">Immediate Actions</div>
+        <div class="text-muted">The following will happen, in this order, when you confirm. Nothing happens until you do. Fund: Demo Fund II.</div></div>
+      <div class="action-summary__list">
+      <div class="action-summary__item action-summary__item--green">
+        <span class="action-summary__icon"><i class="ti ti-circle-check"></i></span>
+        <div class="flex-grow-1" style="min-width: 0">
+          <div class="d-flex flex-wrap justify-content-between align-items-start"><div class="action-summary__title">1. Approve Call 4</div><div class="d-flex"><div class="action-summary__title text-nowrap ms-3">₹1,00,00,000</div><span class="text-nowrap ms-2"><button type="button" class="btn btn-link btn-sm p-0 text-muted" hidden aria-label="Change this step"><i class="ti ti-pencil"></i></button>
+          <button type="button" class="btn btn-link btn-sm p-0 text-muted ms-1" hidden aria-label="Remove this step"><i class="ti ti-x"></i></button></span></div></div>
+          <div class="action-summary__desc">2 investors. Approval is recorded in your name.</div>
+        </div>
+      </div>
+      <div class="action-summary__item action-summary__item--amber">
+        <span class="action-summary__icon"><i class="ti ti-mail-forward"></i></span>
+        <div class="flex-grow-1" style="min-width: 0">
+          <div class="d-flex flex-wrap justify-content-between align-items-start"><div class="action-summary__title">2. Email the 2 notices</div><div class="d-flex"><span class="text-nowrap ms-2"><button type="button" class="btn btn-link btn-sm p-0 text-muted" hidden aria-label="Change this step"><i class="ti ti-pencil"></i></button>
+          <button type="button" class="btn btn-link btn-sm p-0 text-muted ms-1" hidden aria-label="Remove this step"><i class="ti ti-x"></i></button></span></div></div>
+          <div class="action-summary__desc">To Arora Holdings (2 people) and Bluepeak Family (1 person). Emails can't be recalled.</div>
+        </div>
+      </div>
+      <div class="action-summary__item action-summary__item--grey">
+        <span class="action-summary__icon"><i class="ti ti-info-circle"></i></span>
+        <div class="flex-grow-1" style="min-width: 0">
+          <div class="d-flex flex-wrap justify-content-between align-items-start"><div class="action-summary__title">If a step fails, the plan stops</div><div class="d-flex"></div></div>
+          <div class="action-summary__desc">Steps already done stay done. You are told what to fix.</div>
+        </div>
+      </div></div>
+    </div>
+    <div class="modal-footer"><span class="small me-auto"><span class="text-danger">You need a passkey to confirm this.</span><br><a href="#" class="fw-semibold"><i class="ti ti-fingerprint"></i> Add a passkey</a> <span class="text-muted">(about 30 seconds), then open this card again.</span></span><button type="button" class="btn btn-outline-secondary">Cancel</button>
+      <button type="button" class="btn btn-outline-success" disabled><i class="ti ti-fingerprint"></i> Approve 2 steps with passkey</button></div>
+  </div></div></div></section><section id="running"><h2 class="mock-title">3. Running</h2><p class="mock-sub">The card updates after each step.</p>
+  <div class="card shadow-sm border-0 jv-panel"><div class="card-body">
+    <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
+      <h5 class="card-title mb-0"><i class="ti ti-microphone me-1 text-primary"></i>Jarvis</h5>
+      <span class="ms-auto d-flex align-items-center gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap"><i class="ti ti-plus me-1"></i>New</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm">End</button>
+        <button type="button" class="btn-close ms-1" aria-label="Close Jarvis"></button>
+      </span>
+    </div>
+    <div class="jv-captions mb-3">
+      <div class="jv-caption"><span class="text-muted">You said:</span> "Raise a 10% call on Demo Fund II due 31 January, make the notices, give Arjun a task to chase payments on 1 February, and note on the fund that the GP asked for it today."</div>
+      <div class="jv-caption"><span class="text-muted">Jarvis:</span> Call 4 is created. I'm making the notices now.</div>
+    </div>
+    <div class="jv-slot">
+    <div class="jv-outbox-card">
+      <div class="d-flex align-items-center flex-wrap gap-2 mb-2"><span class="fw-semibold">Raise Call 4 <span class="text-muted fw-normal">(Demo Fund II)</span></span><span class="badge bg-primary">Step 2 of 4</span></div>
+      <div class="action-summary__list mb-2">
+      <div class="action-summary__item action-summary__item--green">
+        <span class="action-summary__icon"><i class="ti ti-circle-check"></i></span>
+        <div class="flex-grow-1" style="min-width: 0">
+          <div class="d-flex flex-wrap justify-content-between align-items-start"><div class="action-summary__title">1. Call 4 created</div><div class="d-flex"><div class="action-summary__title text-nowrap ms-3">₹1,00,00,000</div></div></div>
+          <div class="action-summary__desc">2 investors, as shown before you approved. <a href="#">Open Call 4</a></div>
+        </div>
+      </div>
+      <div class="action-summary__item action-summary__item--blue">
+        <span class="action-summary__icon"><i class="ti ti-file-text"></i></span>
+        <div class="flex-grow-1" style="min-width: 0">
+          <div class="d-flex flex-wrap justify-content-between align-items-start"><div class="action-summary__title">2. Making the notices</div><div class="d-flex"><div class="action-summary__title text-nowrap ms-3"><span class="content-loading jv-wait" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div></div></div>
+          <div class="action-summary__desc">1 of 2 made.</div>
+        </div>
+      </div>
+      <div class="action-summary__item action-summary__item--grey">
+        <span class="action-summary__icon"><i class="ti ti-clock"></i></span>
+        <div class="flex-grow-1" style="min-width: 0">
+          <div class="d-flex flex-wrap justify-content-between align-items-start"><div class="action-summary__title">3. Give Arjun a task</div><div class="d-flex"></div></div>
+          <div class="action-summary__desc">Waiting.</div>
+        </div>
+      </div>
+      <div class="action-summary__item action-summary__item--grey">
+        <span class="action-summary__icon"><i class="ti ti-clock"></i></span>
+        <div class="flex-grow-1" style="min-width: 0">
+          <div class="d-flex flex-wrap justify-content-between align-items-start"><div class="action-summary__title">4. Add a note to Demo Fund II</div><div class="d-flex"></div></div>
+          <div class="action-summary__desc">Waiting.</div>
+        </div>
+      </div>
+      </div>
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <button type="button" class="btn btn-outline-secondary btn-sm"><i class="ti ti-player-stop me-1"></i>Stop after this step</button>
+        <span class="small text-muted">You can leave this page. You get an alert when it finishes.</span>
+      </div>
+    </div></div>
+  </div></div></section><section id="stop"><h2 class="mock-title">3a. The Stop popup</h2><p class="mock-sub">Opened by Stop after this step. It says what will be left before anything stops.</p>
+  <div class="modal static-modal"><div class="modal-dialog modal-lg"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title"><i class="ti ti-player-stop me-1"></i>Stop after step 2: Raise Call 4</h5><button type="button" class="btn-close" aria-label="Close"></button></div>
+    <div class="modal-body">
+      <div class="action-summary__intro"><div class="fw-bold text-dark">If you stop now</div>
+        <div class="text-muted">The notices being made are finished first. Then the plan stops. Fund: Demo Fund II.</div></div>
+      <div class="action-summary__list">
+      <div class="action-summary__item action-summary__item--amber">
+        <span class="action-summary__icon"><i class="ti ti-cash"></i></span>
+        <div class="flex-grow-1" style="min-width: 0">
+          <div class="d-flex flex-wrap justify-content-between align-items-start"><div class="action-summary__title">Call 4 stays, not approved</div><div class="d-flex"><div class="action-summary__title text-nowrap ms-3">₹1,00,00,000</div></div></div>
+          <div class="action-summary__desc">It counts in the fund's called total, and investors can see their draft amounts.</div>
+        </div>
+      </div>
+      <div class="action-summary__item action-summary__item--blue">
+        <span class="action-summary__icon"><i class="ti ti-file-text"></i></span>
+        <div class="flex-grow-1" style="min-width: 0">
+          <div class="d-flex flex-wrap justify-content-between align-items-start"><div class="action-summary__title">The 2 notices stay</div><div class="d-flex"></div></div>
+          <div class="action-summary__desc">They wait for you to read and approve them.</div>
+        </div>
+      </div>
+      <div class="action-summary__item action-summary__item--grey">
+        <span class="action-summary__icon"><i class="ti ti-minus"></i></span>
+        <div class="flex-grow-1" style="min-width: 0">
+          <div class="d-flex flex-wrap justify-content-between align-items-start"><div class="action-summary__title">2 steps won't happen</div><div class="d-flex"></div></div>
+          <div class="action-summary__desc">Arjun's task and the note on Demo Fund II.</div>
+        </div>
+      </div>
+      <div class="action-summary__item action-summary__item--grey">
+        <span class="action-summary__icon"><i class="ti ti-list-check"></i></span>
+        <div class="flex-grow-1" style="min-width: 0">
+          <div class="d-flex flex-wrap justify-content-between align-items-start"><div class="action-summary__title">You can finish later</div><div class="d-flex"></div></div>
+          <div class="action-summary__desc">The plan stays in Jarvis until you finish or dismiss it.</div>
+        </div>
+      </div></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary">Keep going</button>
+      <button type="button" class="btn btn-outline-danger"><i class="ti ti-player-stop"></i> Stop after step 2</button></div>
+  </div></div></div></section><section id="stopped"><h2 class="mock-title">4. Stopped partway</h2><p class="mock-sub">Finished steps stay done. The failed step says what to do.</p>
+  <div class="card shadow-sm border-0 jv-panel"><div class="card-body">
+    <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
+      <h5 class="card-title mb-0"><i class="ti ti-microphone me-1 text-primary"></i>Jarvis</h5>
+      <span class="ms-auto d-flex align-items-center gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap"><i class="ti ti-plus me-1"></i>New</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm">End</button>
+        <button type="button" class="btn-close ms-1" aria-label="Close Jarvis"></button>
+      </span>
+    </div>
+    <div class="jv-captions mb-3">
+      <div class="jv-caption"><span class="text-muted">You said:</span> "Raise a 10% call on Demo Fund II due 31 January, make the notices, give Arjun a task to chase payments on 1 February, and note on the fund that the GP asked for it today."</div>
+      <div class="jv-caption"><span class="text-muted">Jarvis:</span> Call 4 is created, but one of the two notices could not be made, so I stopped. The card says what to do.</div>
+    </div>
+    <div class="jv-slot">
+    <div class="jv-outbox-card">
+      <div class="d-flex align-items-center flex-wrap gap-2 mb-2"><span class="fw-semibold">Raise Call 4 <span class="text-muted fw-normal">(Demo Fund II)</span></span><span class="badge bg-warning">Stopped: 1 of 4 done</span></div>
+      <div class="action-summary__list mb-2">
+      <div class="action-summary__item action-summary__item--green">
+        <span class="action-summary__icon"><i class="ti ti-circle-check"></i></span>
+        <div class="flex-grow-1" style="min-width: 0">
+          <div class="d-flex flex-wrap justify-content-between align-items-start"><div class="action-summary__title">1. Call 4 created</div><div class="d-flex"><div class="action-summary__title text-nowrap ms-3">₹1,00,00,000</div></div></div>
+          <div class="action-summary__desc">2 investors, as shown before you approved. <a href="#">Open Call 4</a></div>
+        </div>
+      </div>
+      <div class="action-summary__item action-summary__item--red">
+        <span class="action-summary__icon"><i class="ti ti-alert-triangle"></i></span>
+        <div class="flex-grow-1" style="min-width: 0">
+          <div class="d-flex flex-wrap justify-content-between align-items-start"><div class="action-summary__title">2. Only 1 of 2 notices was made</div><div class="d-flex"></div></div>
+          <div class="action-summary__desc">Arora Holdings: made. Bluepeak Family: the file could not be saved.</div><div class="mt-1"><span class="fw-semibold">What to do:</span> press Finish the rest to try again. Only Bluepeak Family's notice is made.</div>
+        </div>
+      </div>
+      <div class="action-summary__item action-summary__item--grey">
+        <span class="action-summary__icon"><i class="ti ti-minus"></i></span>
+        <div class="flex-grow-1" style="min-width: 0">
+          <div class="d-flex flex-wrap justify-content-between align-items-start"><div class="action-summary__title">3. Give Arjun a task</div><div class="d-flex"></div></div>
+          <div class="action-summary__desc">Not run.</div>
+        </div>
+      </div>
+      <div class="action-summary__item action-summary__item--grey">
+        <span class="action-summary__icon"><i class="ti ti-minus"></i></span>
+        <div class="flex-grow-1" style="min-width: 0">
+          <div class="d-flex flex-wrap justify-content-between align-items-start"><div class="action-summary__title">4. Add a note to Demo Fund II</div><div class="d-flex"></div></div>
+          <div class="action-summary__desc">Not run.</div>
+        </div>
+      </div>
+      </div>
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <button type="button" class="btn btn-success btn-sm"><i class="ti ti-player-play me-1"></i>Finish the rest</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm">Dismiss</button>
+        <span class="small text-muted">Prepares steps 2 to 4 for you to approve. Stays here until you finish or dismiss it.</span>
+      </div>
+    </div></div>
+  </div></div></section>
+</main></body></html>

@@ -271,7 +271,7 @@ Then('the advisor is on the {string} page of the KYC of folio {string} acting fo
 end
 
 When('I confirm the request for updates') do
-  within("#confirmModal") { click_on("Proceed") }
+  within(".modal.show[id^='askForUpdatesModal_']") { click_on("Send Request") }
 end
 
 Then('the fund is told that updates were requested for the KYC of folio {string}') do |folio_id|

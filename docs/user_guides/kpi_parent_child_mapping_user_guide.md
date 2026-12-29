@@ -20,7 +20,7 @@ Operating Cost
   Mid-Market       430
 ```
 
-The system supports importing these breakdowns, but **all parent-child KPI mappings must be configured before uploading the Excel file**. The parser does not auto-create child mappings from indentation or column layout. It only imports values for KPIs that already have a matching `InvestorKpiMapping`.
+The system supports importing these breakdowns, but **all parent-child KPI mappings must be configured before uploading the Excel file**. The parser does not auto-create child mappings from indentation or column layout. It only imports values for KPIs that already have a matching mapping.
 
 This explicit approach prevents unwanted mappings from formatting artifacts and gives the fund manager full control over what gets tracked.
 
@@ -80,7 +80,7 @@ No duplicates are created, but every row whose mapping already exists is reporte
 
 The **Download** export on the **Kpi Mapping** tab heads its stakeholder column **Investor** (the import expects **Stakeholder**) and has no **Update Only** column, so rename that column and add **Update Only** before re-uploading an export.
 
-A mapping that already has KPI values reported under it cannot be deleted, and deleting a parent mapping also deletes its child mappings.
+Deleting a mapping that has KPI values also deletes those values, after a popup shows how many. A parent mapping cannot be deleted while it has child mappings; move or delete them first.
 
 ### Verify in the UI
 
@@ -309,7 +309,7 @@ A portco starts reporting a new region ("West") under "Net Sales".
 
 ### Key Design Decisions
 
-1. **No auto-creation of mappings.** The parser only imports values for pre-configured `InvestorKpiMapping` records. This prevents formatting artifacts (indents, merged cells, blank rows) from creating unwanted mappings.
+1. **No auto-creation of mappings.** The parser only imports values for mappings you have set up. This prevents formatting artifacts (indents, merged cells, blank rows) from creating unwanted mappings.
 
 2. **Auto-prefix `standard_kpi_name` (bulk import only).** The FM types "Enterprise" in the import file — the system stores "Net Sales - Enterprise". This ensures uniqueness without requiring the FM to type the full prefixed name. The single-mapping form does not prefix.
 
@@ -346,13 +346,19 @@ The **Kpis** and **Kpi Mapping** tabs only appear on stakeholders whose **Catego
 ### Creating, updating and managing mappings
 
 **How do I create parent and child mappings in bulk?**
-Prepare a sheet with **Stakeholder**, **Reported Kpi Name**, **Standard Kpi Name**, **Category**, **Data Type**, **Denomination**, **Parent Standard Kpi Name**, **Position**, **Show In Report** (optional: Lower/Upper Threshold, Auto Fill, Compute Formula, Update Only), list parents before children and upload it. See [Prepare the Mapping CSV](#prepare-the-mapping-csv).
+Prepare a sheet with **Stakeholder**, **Reported Kpi Name**, **Standard Kpi Name**, **Category**, **Data Type**, **Denomination**, **Fx Conversion**, **Parent Standard Kpi Name**, **Position** and **Show In Report** (optional: thresholds, **Auto Fill**, **Compute Formula**, **Update Only**, **Source Sheet**), list parents before children and upload it. See [Prepare the Mapping CSV](#prepare-the-mapping-csv).
 
 **How do I add a single mapping by hand?**
 On the **Kpi Mapping** tab click **New Investor Kpi Mapping**, fill **Reported kpi name**, **Standard kpi name**, category, data type and denomination, pick the parent in **Parent** for a child, and save. The form does not add the "Parent - " prefix, so type the full standard name (e.g. `Net Sales - Enterprise`) yourself.
 
 **How do I edit a mapping?**
 Click **Edit** on its row, change names, category, data type, denomination, **Parent**, **Position**, thresholds or the RAG rule, and save. Changing **Reported kpi name** changes which workbook label is matched from the next upload onward.
+
+**How do I read a KPI from only one sheet of the workbook?**
+Edit the mapping and type the sheet's name in **Source sheet**, or fill the **Source Sheet** column in the mapping upload. The KPI is then read only from that sheet. Leave it blank to read it from every sheet. This helps when the same label appears on two sheets with different figures.
+
+**How do I have a KPI calculated or carried forward automatically?**
+Edit the mapping and choose **Auto Fill**: **Cumulate** adds months into Quarter, YTD and Year figures, **Forward fill** carries the latest figure (use it for balances), and **Compute** works the KPI out from your **Compute Formula**, for example `Revenue - Cost`. Leave it blank to keep only reported values.
 
 **How do I update many existing mappings from a file?**
 Upload rows with **Update Only** = `Yes`. A row with an **Id** updates that mapping; without an **Id**, the mapping is found by **Stakeholder**, **Standard Kpi Name** and **Reported Kpi Name** (for a child, fill **Parent Standard Kpi Name** and the unprefixed child name is matched). Rows without **Update Only** = `Yes` are treated as new and fail if the mapping already exists.
@@ -361,7 +367,7 @@ Upload rows with **Update Only** = `Yes`. A row with an **Id** updates that mapp
 Click **Download** on the **Kpi Mapping** tab for an Excel file with **Id**, names, category, data type, parent and position. Its stakeholder column is headed **Investor**, so rename it to **Stakeholder** and add **Update Only** before re-uploading it.
 
 **How do I delete a mapping?**
-Open it with **Show** and click **Delete**. A mapping that already has KPI values reported under it cannot be deleted, and deleting a parent also deletes its child mappings.
+Open it with **Show** and click **Delete**. If KPIs use it, a popup says how many KPIs and periods will be deleted with it, how many are approved, and which formulas use it; this cannot be undone. A parent with children cannot be deleted: **Delete** is greyed out until you move or delete the children.
 
 **Can mappings be created from an existing report instead?**
 Yes: **Generate From Last Report** on the **Kpi Mapping** tab creates a flat mapping (reported name = standard name, **Show In Report** on) for each KPI in the company's most recent KPI report. It does not create parent-child links; set **Parent** afterwards.
@@ -402,6 +408,9 @@ The row is skipped and a warning is shown in the Workbook check; the parser neve
 
 **What happens when I add a new child mapping after an upload?**
 Existing values are unchanged. Re-upload the workbook: the new child's values are imported and existing ones are updated rather than duplicated. See [Scenario 3: Re-uploading After Adding New Mappings](#scenario-3-re-uploading-after-adding-new-mappings).
+
+**What happens to approved KPIs when I delete their mapping?**
+They are deleted with it, along with pending ones, and the company's totals and percentage changes are recalculated in the background. There is no restore. If you only want to change how the KPI is labelled, edit the names on the mapping instead and the history stays.
 
 ### Troubleshooting and edge cases
 

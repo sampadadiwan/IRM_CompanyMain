@@ -1,0 +1,17 @@
+<%# What was written or uploaded, each sentence marked used or not modelled (H41, H42, E38) %>
+<% used = draft.used_for %>
+<% quiet, shown = draft.sentences.partition { |s| draft.sentences.size > 15 && s["listed"] && !s["affects_cash"] && !used.key?(s["no"]) } %>
+<div class="card shadow-sm border-0 mb-4"><div class="card-body" id="sentences">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h5 class="mb-0"><%= draft.file_only? ? "What the term sheet says" : "What you wrote" %></h5>
+    <% if editable %><button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#describe_modal" id="describe_again"><i class="ti ti-pencil"></i> Start again</button><% end %>
+  </div>
+  <% if draft.source_document %><p><i class="ti ti-file-text"></i> <%= link_to draft.source_document.name, document_path(draft.source_document), data: { turbo_frame: "_top" } %></p><% end %>
+  <% if draft.sentences.empty? && !draft.file_only? %><p class="mb-0" id="description"><%= draft.description %></p><% end %>
+  <% shown.each do |sentence| %><%= render "loan_terms_drafts/sentence", sentence:, used: used[sentence["no"]] %><% end %>
+  <% if quiet.any? %>
+    <details id="quiet_sentences"><summary class="mb-2"><%= pluralize(quiet.size, "more sentence") %> with no effect on the payments</summary>
+      <% quiet.each do |sentence| %><%= render "loan_terms_drafts/sentence", sentence:, used: [] %><% end %>
+    </details>
+  <% end %>
+</div></div>

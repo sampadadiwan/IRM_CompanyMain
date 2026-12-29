@@ -30,6 +30,21 @@ module TaskFiltersHelper
   # header and is written into a DOM attribute.
   FRAMES = %w[tasks_frame task_list].freeze
 
+  # True inside a deal investor's Tasks tab, where the board opens in the tab itself (the investor panel stays
+  # open) rather than on a page of its own.
+  def task_board_in_tab?
+    turbo_frame_request? && params[:embedded_task_context] == "deal_investor_tab"
+  end
+
+  # Data attributes for the links that switch between list and board. In a tab the task-filter controller loads the
+  # link into the tab's own frame; naming the frame for Turbo is not enough, as the deal page has two "tasks_frame"s.
+  # Always "tasks_frame": it wraps both views, while "task_list" exists only in the list.
+  def task_view_link_data
+    return { turbo_frame: "_top" } unless task_board_in_tab?
+
+    { controller: "task-filter", task_filter_frame_value: "tasks_frame", action: "click->task-filter#open" }
+  end
+
   # Which Turbo frame a filter submit should refresh.
   #
   # Every frame the list lives in is declared `target: "_top"` — that is what

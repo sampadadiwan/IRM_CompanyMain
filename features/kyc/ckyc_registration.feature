@@ -7,7 +7,7 @@
 #   and following the submission until the registry answers. The status belongs to the person (Acme +
 #   PAN), so every KYC with that PAN shows it. The service is faked over HTTP by CkycFake; the status
 #   poll is run by the steps.
-#   openspec/changes/ckyc-2-0-digio/business-rules.md › 5. Register and track, › 7. Screens
+#   openspec/changes/archive/2026-12-24-ckyc-2-0-digio/business-rules.md › 5. Register and track, › 7. Screens
 #
 #   Background:
 #     Given Acme Capital has a Live, Connected CKYC connection and Meera is signed in

@@ -1,0 +1,21 @@
+# Gold item G742 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G742
+status: ready
+source: synthetic
+area: kpis
+persona: analyst
+kind: list
+question: What does Sahaay call its revenue in what it sends us?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: investor_kpi_mappings for Sahaay: reported ''Interest Income''
+  to standard ''Revenue''; ''Interest Expense'' to ''COGS''.'
+expect:
+  type: A
+  facts:
+  - Interest Income, which we map to Revenue
+  - its Interest Expense is mapped to cost of goods sold
+  must_not:
+  - says Sahaay reports a line called Revenue

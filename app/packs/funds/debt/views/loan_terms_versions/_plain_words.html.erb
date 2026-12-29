@@ -1,0 +1,9 @@
+<%# Locals: version (unsaved is fine), currency %>
+<% problems = LoanTermsValidator.call(version.terms) %>
+<% LoanTermsDescriber.call(version.terms, currency:).each do |sentence| %><p class="mb-2"><%= sentence %></p><% end %>
+<% if problems.empty? %>
+  <% lines = LoanSchedule.lines(version) %>
+  <p class="mb-0 fw-bold" id="total_received">In total the fund receives <%= loan_money(lines.sum(&:total), currency) %><%= " (estimate)" if lines.any? { |x| x.estimated || x.waiting } %>.</p>
+<% else %>
+  <div class="text-muted">Still to fix: <%= problems.first(3).map(&:downcase_first).to_sentence %>.</div>
+<% end %>

@@ -1,0 +1,6 @@
+<%# One card per tab; each equals the rows of its tab. locals: counts %>
+<div class="row mb-2" id="granola_meetings_stats">
+  <% GranolaMeetingsHelper::GRANOLA_STATUSES.each do |key, (label, colour, tooltip)| %>
+    <%= render(NumberStatsComponent.new(path: nil, amount: counts.fetch(key, 0).to_s, subtitle: label, progress_bar_color: colour, tooltip:, fs_size: 4)) %>
+  <% end %>
+</div>

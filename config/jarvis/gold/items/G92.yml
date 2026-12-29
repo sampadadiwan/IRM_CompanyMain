@@ -1,0 +1,18 @@
+# Gold item G92 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G92
+status: ready
+source: synthetic
+area: portfolio
+persona: analyst
+kind: judgement
+question: Which company's price has run ahead of its numbers?
+firm: Demo Capital 1
+rationale: Puts price beside trading, and stops short of advice
+notes: "Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1."
+expect:
+  type: A
+  facts:
+  - sets the change in price beside the change in revenue for each company
+  - says which companies cannot be compared, and why
+  must_not:
+  - a statement that a price is wrong

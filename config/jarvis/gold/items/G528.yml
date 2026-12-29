@@ -1,0 +1,21 @@
+# Gold item G528 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G528
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: list
+question: What moved through Fund I's bank last quarter?
+firm: Demo Capital 1
+rationale: Bank
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 6.47 crore rupees at the start and 2.07 crore at the end, by the books
+  - 'out: 3 crore into CareFirst, 1.46 crore to the manager, 6.50 lakh of bills'
+  - 'in: 12 lakh of interest'
+  must_not:
+  - the valuer's 1.80 lakh, which is not approved
+  - a call or distribution in that quarter

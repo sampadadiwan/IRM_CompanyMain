@@ -53,6 +53,10 @@ class SupportAgentService < Trailblazer::Operation
     []
   end
 
+  # For an agent that works from its own page and has nothing to run: where to find it, shown in place of Run Now.
+  # nil (every agent but those that override it) keeps the button.
+  def self.run_now_note = nil
+
   # Class-level mirror of the instance enabled? check (which fails CLOSED —
   # a missing/blank json_fields key disables the step). Used by config_issues
   # overrides so their warnings agree with actual runtime behaviour.

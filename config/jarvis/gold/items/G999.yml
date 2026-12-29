@@ -1,0 +1,22 @@
+# Gold item G999 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G999
+status: ready
+source: synthetic
+area: formulas
+persona: operations
+kind: judgement
+question: Do we have any saved run templates?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: allocation_run_templates, allocation_run_template_groups
+  and fund_ratio_run_templates have 0 rows for entity 2061 (and 2108). allocation_runs
+  template_name is empty on every run.'
+expect:
+  type: A
+  facts:
+  - 'no: there are no allocation run templates or groups, and no ratio run templates'
+  - each quarter's run was started by hand
+  must_not:
+  - a template named

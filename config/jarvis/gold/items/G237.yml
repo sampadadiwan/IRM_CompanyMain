@@ -1,0 +1,17 @@
+# Gold item G237 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G237
+status: ready
+source: synthetic
+area: holdings
+persona: investment_officer
+kind: figure
+question: What did we pay per share for Kirana each time?
+firm: Demo Capital 1
+rationale: A share split changes the numbers
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - 56.42, 98.28 and 129.74 rupees, adjusted for the 1:5 split
+  must_not:
+  - 282.10 for the first purchase with no mention of the split

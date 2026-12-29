@@ -1,0 +1,22 @@
+# Gold item G482 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G482
+status: ready
+source: synthetic
+area: fees
+persona: cfo
+kind: trap
+question: How much of Call 5 is for fees?
+firm: Demo Capital 1
+rationale: Fees inside a call
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'the records do not split it: Call 5 has no fee line, although it is named Fees
+    and reserves'
+  - it is 4% of commitment, 10.09 crore rupees called
+  - for scale, one quarter's fee with GST is 1.46 crore
+  must_not:
+  - the whole call is fees
+  - an invented split

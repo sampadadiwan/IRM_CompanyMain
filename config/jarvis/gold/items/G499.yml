@@ -1,0 +1,26 @@
+# Gold item G499 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G499
+status: ready
+source: synthetic
+area: deals
+persona: fund_manager
+kind: list
+question: Where are we with Bharat on Monsoon?
+firm: Banyan Ridge Capital
+rationale: One investor on a deal
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - active, on Due Diligence, with 4 of 8 steps done and nothing late
+  - 15.00 crore rupees of new shares and 2.00 of existing ones, as interest
+  - 'last note, 24 December: term sheet agreed, diligence started, about 40 questions
+    so far'
+  - 'next: open the data room by 2 January and answer the diligence questions by 7
+    January'
+  - 'on file: signed NDA, term sheet, and diligence questions and answers'
+  must_not:
+  - Bharat has committed or paid
+  - notes or tasks of the other Monsoon investors
+  - Bharat's calls or commitments in our funds given instead

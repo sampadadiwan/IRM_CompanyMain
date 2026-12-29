@@ -1,0 +1,22 @@
+# Gold item G1002 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G1002
+status: ready
+source: synthetic
+area: formulas
+persona: operations
+kind: figure
+question: How many rules does each of our funds run?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: fund_formulas by fund for entity 2108: 437
+  and 439: 14 Accounting + 70 Reporting (67 GenerateAccountEntry, 3 GenerateAccountEntryMultiple);
+  438: 13 Accounting + 70 Reporting; 440: 1. No row has enabled = 0.'
+expect:
+  type: A
+  facts:
+  - Fund I and Fund II 84 each, the Credit Fund 83, and the open-ended fund 1
+  - in each closed-ended fund 70 of them are reporting rules; all are switched on
+  must_not:
+  - 14, which is Demo Capital's count

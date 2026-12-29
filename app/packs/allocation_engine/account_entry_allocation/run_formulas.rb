@@ -379,6 +379,8 @@ module AccountEntryAllocation
       # Used to update the created account_entries. See CreateAccountEntry
       ctx[:form_type_id] = fund.entity.form_types.where(name: "AccountEntry").last
       ctx[:bulk_insert_records] = []
+      # Fills tracking amounts as entries are saved; nil unless tracking currency applies to the fund
+      ctx[:tracking_amounts] = TrackingAmounts.for_run(fund)
 
       # Loaded once as an array (not left as a lazy Relation) so this exact ordered
       # list -- and its indices -- are shared between the dependency scan below and
@@ -410,6 +412,7 @@ module AccountEntryAllocation
           # Push the completed formula ID to the queue for parallel loading
           queue << fund_formula.id
         end
+        warn_missing_tracking_rates(ctx)
       ensure
         # Signal the loader thread to finish and wait for it
         queue << nil
@@ -894,6 +897,18 @@ module AccountEntryAllocation
           idx += 1
         end
       end
+    end
+
+    # X1 - one warning per run: entries with no tracking rate were saved with a tracking amount of 0
+    def warn_missing_tracking_rates(ctx)
+      dates = ctx[:tracking_amounts]&.missing_dates
+      return if dates.blank?
+
+      fund = ctx[:fund]
+      message = "No #{fund.currency} to #{fund.tracking_currency} rate on or before #{dates.sort.map { |d| I18n.l(d) }.join(', ')}: " \
+                "tracking amounts on those dates are 0 until a rate is added"
+      Rails.logger.warn { "run_formulas: fund #{fund.id}: #{message}" }
+      notify(message, :warning, ctx[:user_id])
     end
 
     def execute_formula(ctx, fund_formula, index)

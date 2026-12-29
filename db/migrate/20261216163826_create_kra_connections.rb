@@ -1,5 +1,5 @@
 # One fund's login at CVL KRA, for KRA lookups that go straight to CVL's API instead of through Digio.
-# openspec/changes/kra-direct-cvl
+# openspec/changes/archive/2026-12-24-kra-direct-cvl
 class CreateKraConnections < ActiveRecord::Migration[8.1]
   def change
     create_table :kra_connections do |t|

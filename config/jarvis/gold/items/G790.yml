@@ -1,0 +1,24 @@
+# Gold item G790 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G790
+status: ready
+source: synthetic
+area: compliance
+persona: cfo
+kind: list
+question: Which breaches are past their fix-by date?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: compliance_register_items: id 30 lpa_ic_note fix_by 30
+  Sep 2026, id 29 lpa_single_company fix_by 27 Nov 2026, both escalated_on 21 Dec
+  2026; id 32 lpa_ic_amount fix_by 10 Jan 2027.'
+expect:
+  type: A
+  facts:
+  - 'two in Fund I: the committee notes, due 30 September 2026, 88 days ago; and the
+    Kirana limit, due 27 November, 30 days ago'
+  - both were escalated on 21 December 2026
+  - 'the breach on approved amounts is not late yet: it is due on 10 January 2027'
+  must_not:
+  - says the breach on approved amounts is already late

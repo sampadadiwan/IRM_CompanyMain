@@ -57,7 +57,7 @@ module DistributionReview
       gross_payable = money(@payment.gross_payable_cents, fund_currency) if @payment.gross_payable_cents.to_d.nonzero?
       { investor: @payment.investor_name, folio_id: @payment.folio_id, distribution: @dist.title, basis: @dist.distribution_on, mode:, how_made:,
         lines: lines.reject { |line| line[:amount].nil? },
-        net_payable: money(@payment.net_payable_cents, fund_currency),
+        net_payable: money(@payment.net_payable_cents, fund_currency), early_redemption_fee:,
         gross_payable:, gross_vs_net:, **currency_detail, status:, changed_since:, **edited, distribution_changed:,
         gross_note:, note:, upload_link:, original_payment_link:, view_link: payment_link(@payment.id) }.compact
     end
@@ -151,6 +151,20 @@ module DistributionReview
       [line("Income (#{how.downcase})", @payment.income_cents),
        line("Face value for redemption (#{how.downcase})", @payment.cost_of_investment_cents),
        line("Reinvestment (#{how.downcase})", -@payment.reinvestment_cents.to_d)]
+    end
+
+    # ── Early redemption fee ─────────────────────────────────────────────────
+
+    # Units given back early in an open-ended fund: the fee was taken off before the payment was made, so no line of the payment
+    # shows it. Read from the order's own fill; nil for every payment that did not come from one, or that had no fee.
+    def early_redemption_fee
+      fill = DealingFill.includes(:dealing_order).find_by(capital_distribution_payment_id: @payment.id)
+      return unless fill&.early_fee_cents.to_d.positive?
+
+      { percent: fill.dealing_order.early_fee_pct && "#{fill.dealing_order.early_fee_pct.to_d.to_s('F').sub(/\.?0+\z/, '')}%", amount: money(fill.early_fee_cents, fund_currency),
+        value_of_the_units: money(fill.amount_cents, fund_currency), paid_after_the_fee: money(fill.amount_cents.to_d - fill.early_fee_cents.to_d, fund_currency),
+        why: ("The units were still in their lock-up period" if fill.dealing_order.locked_units.to_d.positive?),
+        note: "Taken off the value of the units given back, before the payment was made. It is not a line of the payment" }.compact
     end
 
     # ── Fee lines ────────────────────────────────────────────────────────────

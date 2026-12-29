@@ -1,0 +1,23 @@
+# Gold item G579 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G579
+status: ready
+source: synthetic
+area: formulas
+persona: operations
+kind: figure
+question: If someone sells units part way through a month, does the open-ended fund's
+  rule charge them for those days?
+firm: Demo Capital 1
+rationale: Complete
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'no: the rule takes the units held on the last day and charges them for the whole
+    month'
+  - Mehta's 3,000 units were taken out on 17 August 2026 and carry no August fee;
+    Rao's 9,899 were taken out on 15 September and carry none for September
+  - 'it also works the other way: units issued on 3 August pay from 1 August'
+  must_not:
+  - it charges by the days each unit was held

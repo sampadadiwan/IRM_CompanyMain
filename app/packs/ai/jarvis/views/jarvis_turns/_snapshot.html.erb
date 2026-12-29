@@ -1,0 +1,18 @@
+<%# What Jarvis put on screen in one turn, as it was then (JarvisScreenSnapshot): data drawn by the same partials the panel uses, so
+    every value is escaped by ERB. Collapsed by default behind a toggle; `turn` is the JarvisTurn, `open` expands it. %>
+<% items = Array(turn.screen_snapshot.is_a?(Hash) ? turn.screen_snapshot["items"] : nil) %>
+<% items.each_with_index do |item, index| %>
+  <% next unless JarvisScreenSnapshot::PARTIALS.key?(item["kind"]) %>
+  <% dom_id = "jarvis_snapshot_#{open ? "open" : "conv"}_#{turn.id}_#{index}" %>
+  <% partial, locals = JarvisScreenSnapshot.partial_for(item, dom_id) %>
+  <% label = JarvisScreenSnapshot::LABELS[item["kind"]] %>
+  <div class="mt-2" data-jarvis-snapshot="<%= item['kind'] %>">
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#<%= dom_id %>"
+            aria-expanded="<%= open ? 'true' : 'false' %>" aria-controls="<%= dom_id %>">
+      <i class="ti ti-eye me-1"></i>Show <%= label %> <span class="text-muted">as shown then</span>
+    </button>
+    <div class="collapse <%= 'show' if open %> mt-2" id="<%= dom_id %>">
+      <div class="border rounded p-2 bg-white"><%= render partial: partial, locals: locals %></div>
+    </div>
+  </div>
+<% end %>

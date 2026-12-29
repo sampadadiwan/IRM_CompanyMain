@@ -1,0 +1,25 @@
+# Gold item G752 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G752
+status: ready
+source: synthetic
+area: portfolio
+persona: analyst
+kind: figure
+question: What's total EBITDA across the portfolio?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: EBITDA KPI for 30 Sep 2026, approved, rupee companies:
+  5.4202 + 6.5950 - 0.1320 - 1.5236 - 0.8200 = 9.5396 crore; the same five companies
+  as the revenue total in G76.'
+expect:
+  type: A
+  facts:
+  - 9.54 crore rupees for September 2026, from five companies
+  - Kirana 5.42 and CareFirst 6.59, less losses at Urban Loom 1.52, Meridian 0.82
+    and Tandoor 0.13
+  - 'Aster, Sahaay and SkillSprout are left out: unit, not approved, nothing sent'
+  must_not:
+  - adds Aster's figure, which is in millions with no currency
+  - includes Sahaay's unapproved figure without saying so

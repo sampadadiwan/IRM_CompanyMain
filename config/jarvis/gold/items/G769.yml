@@ -1,0 +1,23 @@
+# Gold item G769 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G769
+status: ready
+source: synthetic
+area: holdings
+persona: cfo
+kind: figure
+question: What's Aster worth in dollars against what we paid?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Aster PI: 1,080,000 shares, base amount 1,695,600 dollars,
+  instrument_currency_fmv 3,574,800 dollars (3.31 a share, valuation of 30 Jun 2026);
+  3,574,800 / 1,695,600 = 2.108; rupees 31.47 / 14.33 = 2.196 (84.54 then, 88.04 now).'
+expect:
+  type: A
+  facts:
+  - 3.57 million dollars against 1.70 million paid, 2.11 times
+  - a share is 3.31 dollars against 1.57 at purchase
+  - in rupees the multiple is 2.20, because the dollar has also risen
+  must_not:
+  - gives the rupee multiple as the dollar one

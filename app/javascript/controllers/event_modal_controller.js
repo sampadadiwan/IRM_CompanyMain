@@ -7,7 +7,7 @@ import { refreshOpenLists } from "custom/refresh_open_lists"
 // - shows itself on connect
 // - closes after a successful form submit inside it (the server answers with a turbo_stream that
 //   redraws the calendar and shows the flash; a failed save re-renders the fields, popup stays)
-// - after a successful save of a form marked data-refresh-lists="task|note|event", redraws the
+// - after a successful save of a form marked data-refresh-lists="task|note|event|document", redraws the
 //   lists of that kind already on the page (custom/refresh_open_lists.js)
 // - once hidden, empties the frame and drops its src, so clicking the same link again reloads it
 // - swaps the details pane for an "Immediate Actions" confirmation and back (delete an event,

@@ -1,0 +1,21 @@
+# Gold item G748 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G748
+status: ready
+source: synthetic
+area: portfolio
+persona: analyst
+kind: judgement
+question: Is any company held by more than one of our funds?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: aggregate_portfolio_investments: Kirana appears for fund
+  425 (5,550,000 shares) and fund 426 (600,000); every other company has one fund.'
+expect:
+  type: A
+  facts:
+  - 'Kirana: Fund I holds 55.5 lakh shares and Fund II 6 lakh'
+  - no other company is in two funds
+  must_not:
+  - names a company that only one fund holds

@@ -183,6 +183,17 @@ Feature: Portco KPI Self-Reporting Workflow
     Then I should see "KPI report submitted"
     And the KPI report for "TestStartup" should have status "submitted"
 
+  # 13b. A new portco user accepts the terms from the link and stays on the report
+  @kpi_workflow @kpi_magic_link
+  Scenario: Accepting the terms from the KPI magic link keeps the portco user on the report
+    Given a KPI report shell exists for "TestStartup" as of "2025-03-31" with status "link_sent"
+    And the portco user has not accepted the terms
+    When I open the KPI report edit page as the portco user via a valid signed link
+    And I accept the terms in the popup
+    Then the terms banner is gone and the acceptance is saved
+    And I should see "KPI Report"
+    And I am still on the email link
+
   # ─────────────────────────────────────────────────────────
   # 14. Submit guard — invalid XLSX structure blocks submission
   # ─────────────────────────────────────────────────────────

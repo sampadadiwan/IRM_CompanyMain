@@ -1,0 +1,100 @@
+# What a firm's review template may change, per review kind (owner, Dec 19, 2026: "1. But as a template which is free text").
+#
+# The firm writes its template in plain words on Settings › Jarvis house rules. One Gemini Flash call (JarvisReviewTemplateReader) maps
+# each line to one of these settings, a section/tile/table to hide, a wording preference, or "can't do"; Ruby then checks every value
+# against this file (JarvisReviewTemplate.check) and an admin applies it. A review reads only the applied settings (JarvisReviewSettings):
+# every figure is still worked out in Ruby, so a template can move a cut-off but never invent a fact.
+#
+#   settings   key => label (what the firm calls it), type (days, count, percent, kpis), default (today's cut-off in the pack), min, max
+#   hide       the sections, tiles and tables the firm may switch off; a tile or table is matched by the start of its name
+#              ("KPIs" hides "KPIs, report to Sep 30, 2026")
+#
+# A default here must equal the constant it replaces in the pack, so a firm without a template reviews exactly as before.
+capital_call:
+  title: Capital call
+  settings:
+    names_per_line: { label: "Investors named in one line before the rest are counted", type: count, default: 6, min: 1, max: 20 }
+    fee_outlier_percent: { label: "How far an investor's fee share may be from the typical one before it is flagged", type: percent, default: 25, min: 5, max: 100 }
+  hide:
+    sections: ["Where the call stands", "Payments", "Notices", "Amounts and fees"]
+    tiles: ["Called", "Collected", "Outstanding", "Due date", "Investors paid"]
+    tables: ["Investors not paid"]
+
+capital_distribution:
+  title: Distribution
+  settings:
+    names_per_line: { label: "Investors named in one line before the rest are counted", type: count, default: 6, min: 1, max: 20 }
+  hide:
+    sections: ["Where the distribution stands", "Amounts and totals", "Payments", "Notices and units"]
+    tiles: ["Gross", "Net to investors", "Paid out", "Distribution date", "Payments completed"]
+    tables: ["Payments not completed"]
+
+investor:
+  title: Investor
+  settings:
+    names_per_line: { label: "Calls or folios named in one line before the rest are counted", type: count, default: 6, min: 1, max: 20 }
+    kyc_warning_days: { label: "Days before a KYC expires that it is flagged", type: days, default: 60, min: 7, max: 365 }
+    notice_recent_days: { label: "How far back an approved call without a notice is flagged (days)", type: days, default: 90, min: 7, max: 730 }
+  hide:
+    sections: ["Commitments", "Late payments", "Notices", "Distributions", "KYC and onboarding", "Folio currency and balances"]
+    tiles: ["Committed", "Called", "Paid", "Outstanding", "Distributed", "KYC"]
+    tables: ["Commitments", "Open calls"]
+
+fund_onboarding:
+  title: Investor onboarding
+  settings:
+    names_per_line: { label: "Investors named in one line before the rest are counted", type: count, default: 6, min: 1, max: 20 }
+    stuck_days: { label: "Days an investor may sit on a KYC link before they are chased", type: days, default: 14, min: 1, max: 180 }
+    stale_days: { label: "Days a KYC may wait for the fund team before it is flagged", type: days, default: 30, min: 1, max: 365 }
+    kyc_expiry_days: { label: "Days before a KYC expires that it is flagged", type: days, default: 60, min: 7, max: 365 }
+  hide:
+    sections: ["Where onboarding stands", "KYC and AML", "Documents and signatures", "Who to chase"]
+    tiles: ["Investors", "Onboarded", "Waiting on investor", "Waiting on fund team", "Oldest waiting"]
+    tables: ["Stuck investors"]
+
+fund:
+  title: Fund
+  settings:
+    names_per_line: { label: "Investors or calls named in one line before the rest are counted", type: count, default: 6, min: 1, max: 20 }
+    upcoming_days: { label: "Days ahead a deadline counts as coming up", type: days, default: 30, min: 1, max: 180 }
+    stale_ratio_days: { label: "Days after a quarter-end that fund ratios count as out of date", type: days, default: 100, min: 30, max: 400 }
+  hide:
+    sections: ["Capital position", "Performance", "Calls and collections", "Portfolio", "Deadlines"]
+    tiles: ["Committed", "Called", "Distributed", "TVPI", "IRR", "Needs you"]
+    tables: ["Overdue investors", "Open capital calls", "Upcoming deadlines"]
+
+fund_portfolio:
+  title: Fund portfolio
+  settings:
+    top_share_medium: { label: "Share of the portfolio's value in one company that is worth a mention (%)", type: percent, default: 25, min: 5, max: 100 }
+    top_share_high: { label: "Share of the portfolio's value in one company that is a high concern (%)", type: percent, default: 40, min: 5, max: 100 }
+    top_five_share: { label: "Share of the value in the top five companies that is flagged (%)", type: percent, default: 70, min: 10, max: 100 }
+    sector_share: { label: "Share of the value in one sector that is flagged (%)", type: percent, default: 50, min: 10, max: 100 }
+  hide:
+    sections: ["Holdings and value", "Concentration", "Losses and exits", "Valuations"]
+    tiles: ["Companies", "Cost", "Fair value", "MOIC", "Valuations out of date", "Below cost or at zero"]
+    tables: ["Companies"]
+
+portfolio_company:
+  title: Portfolio company
+  settings:
+    valuation_move_percent: { label: "Change in a company's valuation that is flagged (%)", type: percent, default: 20, min: 1, max: 200 }
+    kpi_wrong_way_percent: { label: "Move of a KPI the wrong way that is flagged (%)", type: percent, default: 10, min: 1, max: 100 }
+    kpi_very_overdue_days: { label: "Days without a KPI report before it is a high concern", type: days, default: 365, min: 60, max: 730 }
+  hide:
+    sections: ["Our position", "Valuation", "Income and conversions", "Reporting (KPIs)"]
+    tiles: ["Invested (cost)", "Fair value", "MOIC", "Funds holding", "Latest revenue", "Last KPI report", "Last valuation"]
+    tables: ["Our position", "KPIs"]
+
+kpi_comparison:
+  title: KPI comparison
+  settings:
+    default_kpis: { label: "The KPIs compared when none is named", type: kpis, default: ["Revenue", "EBITDA", "Gross margin"], max: 6 }
+    names_per_line: { label: "Companies named in one line before the rest are counted", type: count, default: 6, min: 1, max: 20 }
+    sharp_fall_percent: { label: "Fall on the previous period that is a sharp fall (%)", type: percent, default: 20, min: 1, max: 100 }
+    off_plan_percent: { label: "Distance from budget that is flagged (%)", type: percent, default: 10, min: 1, max: 100 }
+    grace_days: { label: "Days after a period ends before a missing report counts as late", type: days, default: 45, min: 0, max: 180 }
+  hide:
+    sections: ["Who is growing and who is shrinking", "Who has not reported", "Against plan and thresholds", "What could not be compared"]
+    tiles: ["Companies compared", "Reported this", "Best mover", "Worst mover", "Not reported", "Unit looks wrong"]
+    tables: []

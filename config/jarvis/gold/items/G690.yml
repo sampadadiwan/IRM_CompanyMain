@@ -1,0 +1,23 @@
+# Gold item G690 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G690
+status: ready
+source: synthetic
+area: loans
+persona: analyst
+kind: list
+question: What credit ratings do our borrowers have?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: loan_terms_versions.rating is empty on all
+  ten versions (seniority and security_note too); loans.credit_status holds the internal
+  status.'
+expect:
+  type: A
+  facts:
+  - no rating is recorded on any of the ten loans
+  - 'what is recorded is each loan''s own status: performing, watch, restructured
+    or default'
+  must_not:
+  - gives a rating for any borrower

@@ -1,0 +1,24 @@
+# Gold item G985 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G985
+status: ready
+source: synthetic
+area: account_entries
+persona: operations
+kind: figure
+question: Show me the working behind Bharat's 30 lakh management fee for September
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: account_entries fund 425, commitment 4642, ''Management
+  Fee'', 2026-09-30, cumulative 0: 30.0 lakh; its stored explanation reads capital_commitment.committed_amount_cents
+  x (fund_unit_setting.management_fee / 4) / 100 with 60,00,00,000 rupees and 2.0.
+  GST entry 5.4 lakh.'
+expect:
+  type: A
+  facts:
+  - its commitment of 60 crore rupees, times the Class A rate of 2% a year, divided
+    by four
+  - that gives 30 lakh; GST of 5.4 lakh is a separate entry
+  must_not:
+  - worked out on money drawn or on the fund's value

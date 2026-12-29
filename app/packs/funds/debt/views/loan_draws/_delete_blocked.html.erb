@@ -1,0 +1,4 @@
+<%# Delete, greyed out with the reason. Bootstrap shows no tooltip on a disabled button, so the span carries it (X20) %>
+<span class="d-inline-block" tabindex="0" id="<%= id %>" data-bs-toggle="tooltip" title="<%= LoanMadeRows::DELETE_REFUSED %>">
+  <button type="button" class="btn btn-outline-danger" disabled><i class="ti ti-lock"></i> <%= t_common(:delete) %></button>
+</span>

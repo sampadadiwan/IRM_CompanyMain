@@ -7,6 +7,16 @@ plugins:
 require:
   # Custom cop: forbids blank?/present? directly on query chains (loads whole relation)
   - ./lib/rubocop/cop/irm/relation_blank_present.rb
+  # Custom cop: AI agent code may not email investors itself - it drafts into the Outbox (add-jarvis-outbox D38)
+  - ./lib/rubocop/cop/irm/agent_direct_investor_send.rb
+
+IRM/AgentDirectInvestorSend:
+  Include:
+    - app/packs/ai/**/*.rb
+  Exclude:
+    - app/packs/ai/agent_outbox/services/agent_outbox_kinds.rb
+    # AiPortfolioReport#send_notification tells the firm's own staff a report is ready - not an investor message
+    - app/packs/ai/report_insights/jobs/generate_report_insight_job.rb
 
 Style/SafeNavigationChainLength:
   Enabled: false

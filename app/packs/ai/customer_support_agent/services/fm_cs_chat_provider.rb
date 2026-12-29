@@ -69,6 +69,7 @@ class FmCsChatProvider < BaseChatProvider
   TEMPLATE_GUIDE_LABEL = "Reading the template guide"
   GUIDE_LABEL = "Reading the troubleshooting guide"
   FIX_PREVIEW_LABEL = "Preparing the fix"
+  CHART_LABEL = "Drawing the chart"
   FIX_APPLY_LABEL = "Fixing the template"
 
   # The Support Assistant's own guides, loaded on demand with load_skill (one .md file each). A guide added to the
@@ -91,9 +92,18 @@ class FmCsChatProvider < BaseChatProvider
     fund_performance — why a fund's or an investor's IRR, TVPI, DPI, RVPI or MOIC is what it is, what moved it between
     two dates, which cash flows and records went into any of its figures, why an investor's differs from the fund's,
     why a ratio is missing or 0, and where NAV per unit comes from.
+    portfolio_companies — a portfolio company's KPIs, their trend and charts, against budget, which KPIs and papers it has
+    sent and what is missing, what its board notes, updates or IC note say, why a paper and a record disagree, and what to
+    ask it.
     document_templates — how Word
     templates are filled in, the merge-field problems the Template Check reports, how to fix each in Word, and how to
     answer template questions.
+  TEXT
+  # Added only for a user who has the loan lookups, so nothing changes for a firm without debt funds
+  LOANS_SKILL_DESCRIPTION = <<~TEXT.squish
+    loans — a debt fund's loans: who is overdue or in default, why a payment is its amount, what was received, what a loan
+    earned, why something can't be done on a loan or on a purchase it made, why a period of loans can't be closed, and
+    what the fund itself has borrowed.
   TEXT
 
   # H1 — answers are written by a job and arrive on the conversation's stream
@@ -138,7 +148,9 @@ class FmCsChatProvider < BaseChatProvider
         yourself.
       - **Fund performance** (IRR, TVPI, DPI, RVPI, MOIC, a ratio that moved, an investor's ratio against the fund's, a
         missing ratio, NAV per unit): your first call is load_skill with fund_performance. Follow it. Do not work out a
-        ratio or an IRR from calls and distributions yourself, and do not add up input lines.
+        ratio or an IRR from calls and distributions yourself, and do not add up input lines.#{loans_prompt}
+      - **A portfolio company** (its KPIs, a chart or trend of them, what it has sent, gaps, its board notes and other
+        papers, a share price that differs from a paper): your first call is load_skill with portfolio_companies. Follow it.
       - **What next**: get_workflow_status for the record, then the guide for the step it is on. Give the next one or
         two actions only.
       - **Several questions in one**: answer each part, in the order asked.
@@ -176,6 +188,8 @@ class FmCsChatProvider < BaseChatProvider
         If a list was cut at its limit, say the answer covers only those rows.
       - Never do arithmetic on allocation figures: no adding, subtracting or estimating. Give only the amounts,
         differences and conclusion the lookup returned, and describe a formula only in the words it returned.
+      - Asked how a formula works, or to see it: call explain_fund_formula and explain it in words. When its result says
+        shown_under_your_answer, the app shows the formula itself there: say so, and never type the formula yourself.
       - Nothing found is an answer too: say what you looked for and that there is no such record for them to see here.
 
       ## End with the next step
@@ -244,6 +258,7 @@ class FmCsChatProvider < BaseChatProvider
       ## Secrets
       Never repeat a key, token, password or secret, even if one appears in a tool result.
 
+      #{login_as_prompt}
       #{channel == 'whatsapp' ? whatsapp_formatting_prompt : web_answer_shape_prompt}
     PROMPT
   end
@@ -281,18 +296,21 @@ class FmCsChatProvider < BaseChatProvider
   #   and the four code tools (H7, H8). All of them can be called; chat_ready decides which the model is shown
   def tools
     lookup_tools = McpToolBridge.tools_for(user: analyst, entity: support_agent.entity, recorder: read_recorder,
-                                           keep_terms: template_terms)
+                                           keep_terms: template_terms, notices: formula_notices)
     @lookups = SupportAssistantLookups.new(lookup_tools.map(&:name))
     tool_list = [
       SearchUserGuidesTool.new,
       # add-sablon-template-check H11 — the document templates guide, on demand
-      LoadSkillTool.new(skills_dir: SKILLS_DIR, description: SKILL_DESCRIPTION),
-      SearchPastMessagesTool.new(analyst_id: analyst.id, support_agent_id: support_agent.id),
-      EscalateToHumanTool.new(session: chat_session, user: analyst, entity: support_agent.entity),
+      LoadSkillTool.new(skills_dir: SKILLS_DIR, description: [SKILL_DESCRIPTION, (LOANS_SKILL_DESCRIPTION if loan_lookups?)].compact.join(" ")),
+      SearchPastMessagesTool.new(analyst_id: analyst.id, support_agent_id: support_agent.id, support_user_id: analyst.support_user_id),
+      # Not under "Login as": it would be sent in the client's name
+      *(EscalateToHumanTool.new(session: chat_session, user: analyst, entity: support_agent.entity) unless login_as?),
       # Nothing to open for a user with no lookups
       *(SupportAssistantOpenLookupsTool.new(lookups: @lookups) if @lookups.topic_keys.any?),
       *lookup_tools,
       *SupportAssistantCodeTool.all(guard: code_guard, recorder: read_recorder),
+      # KPI charts, drawn by the app under the answer, in the web chat only
+      *kpi_chart_tool(lookup_tools),
       # add-sablon-template-check D8, E55 — the only write, in the web chat only (never WhatsApp or MCP)
       *template_fix_tool
     ]
@@ -456,6 +474,7 @@ class FmCsChatProvider < BaseChatProvider
     when SupportAssistantOpenLookupsTool::TOOL_NAME then nil
     when /escalate/ then ESCALATE_LABEL
     when "check_document_template" then TEMPLATE_CHECK_LABEL
+    when SupportAssistantKpiChartTool::TOOL_NAME then CHART_LABEL
     when "load_skill"
       arguments.to_h.transform_keys(&:to_s)["skill_name"] == "document_templates" ? TEMPLATE_GUIDE_LABEL : GUIDE_LABEL
     when /\A(?:list|get|explain|search|count|aggregate)_(.+)\z/ then "Looking up #{Regexp.last_match(1).tr('_', ' ')}"
@@ -477,7 +496,8 @@ class FmCsChatProvider < BaseChatProvider
   end
 
   def read_context
-    { user: analyst, entity: support_agent.entity, session: chat_session, request_id: @request_id, code_rev: @code_rev }
+    # The read log names who really asked: the support user under "Login as"
+    { user: analyst&.support_user || analyst, entity: support_agent.entity, session: chat_session, request_id: @request_id, code_rev: @code_rev }
   end
 
   # X31, S-5 L3 — the firm's own secrets are removed from an answer even if they have no provider prefix: every
@@ -517,15 +537,39 @@ class FmCsChatProvider < BaseChatProvider
   end
 
   def chat_session
-    @chat_session ||= AgentChatSession.where(
-      support_agent: support_agent,
-      analyst: analyst
-    ).order(updated_at: :desc).first
+    @chat_session ||= AgentChatSession.owned_by(analyst).where(support_agent: support_agent).order(updated_at: :desc).first
   end
 
-  # D8, E55 — the fix tool, in the web chat only
+  # @return [Boolean] CapHive support is asking while signed in as the client: it may look, never act
+  def login_as?
+    analyst&.support_user_id.present?
+  end
+
+  # Said last so it overrides every "offer to escalate" above and in the guides
+  def login_as_prompt
+    return unless login_as?
+
+    <<~PROMPT
+      ## CapHive support is asking
+      The person asking is CapHive support, signed in as this user. Never offer to escalate or to pass the question to
+      CapHive support, whatever a rule or a guide says: say what you checked and what is still unknown.
+    PROMPT
+  end
+
+  # Where explain_fund_formula puts the formula for the app to show under the answer (owner, December 27, 2026). The answer check
+  # removes anything that looks like code from what the model writes, and stays as it is. In the web chat only
+  def formula_notices = channel == "web" ? answer_notices : nil
+
+  # Offered only to a user who has the lookup it draws from. WhatsApp shows no charts
+  def kpi_chart_tool(lookup_tools)
+    return [] if channel != "web" || lookup_tools.none? { |tool| tool.name == "compare_portfolio_kpis" }
+
+    [SupportAssistantKpiChartTool.new(user: analyst, notices: answer_notices, recorder: read_recorder)]
+  end
+
+  # D8, E55 — the fix tool, in the web chat only, and never under "Login as" (it would change the client's file as them)
   def template_fix_tool
-    return [] unless channel == "web"
+    return [] if channel != "web" || login_as?
 
     [SupportAssistantFixTemplateTool.new(user: analyst, session: chat_session, request_id: @request_id,
                                          recorder: read_recorder, keep_terms: template_terms, notices: answer_notices,
@@ -534,9 +578,29 @@ class FmCsChatProvider < BaseChatProvider
                                          earlier_results: ->(tool_call) { earlier_tool_result?(tool_call) })]
   end
 
+  # Has this user the loan lookups? The same gate as McpToolRegistry.for: the firm's debt funds switch, the user's Funds
+  # access, and never an investor or an advisor (X-MA, X-MC, openspec/changes/debt-fund-management/phase7-assistant.md)
+  def loan_lookups?
+    analyst.present? && ListLoansTool.accessible_by?(analyst) && McpAreas.open?(analyst, ListLoansTool.area)
+  end
+
+  # One more kind of question for a firm with debt funds; for any other firm the prompt is unchanged
+  def loans_prompt
+    return unless loan_lookups?
+
+    "\n" + <<~PROMPT.strip
+      - **A loan the fund made** (who is overdue or in default, why a payment is its amount, what was received or earned,
+        why something can't be done on a loan or on a purchase it made, closing a period of loans, what the fund itself
+        borrowed): your first call is load_skill with loans. Follow it. Do not work out interest, days late or totals
+        yourself.
+    PROMPT
+  end
+
   # The fix rules (card ⑧): preview only when asked, apply only after "yes, overwrite" in the next message
   def template_fix_prompt
-    if channel == "web"
+    if login_as?
+      "- You cannot change a template in this session. Give the fixes as steps in Word."
+    elsif channel == "web"
       <<~PROMPT.strip
         - When check_document_template lists problems with auto_fixable true, offer to fix them: say "say 'fix it'".
         - Call fix_document_template with mode "preview" only when the user asks you to fix the template. The app

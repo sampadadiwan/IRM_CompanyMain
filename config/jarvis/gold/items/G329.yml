@@ -1,0 +1,23 @@
+# Gold item G329 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G329
+status: ready
+source: synthetic
+area: deals
+persona: fund_manager
+kind: figure
+question: How much have we raised on Monsoon against the target?
+firm: Banyan Ridge Capital
+rationale: Who is interested
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - nothing is signed or paid yet
+  - interest in 36.00 crore rupees of new shares from four investors, against a target
+    of 40.00
+  - 10.00 of that is Silverline, still pending
+  must_not:
+  - 47.44 crore or 44.00 crore, which include Vridhi
+  - 39.36 crore raised, which includes existing shares and fees
+  - 36.00 crore raised or committed, as if signed

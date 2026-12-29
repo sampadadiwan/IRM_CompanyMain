@@ -1,0 +1,21 @@
+# Gold item G671 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G671
+status: ready
+source: synthetic
+area: loans
+persona: operations
+kind: figure
+question: When did Tapti draw its money, and how much is left to draw?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: loan_draws for loan 5: two draws of 3.00 crore;
+  commitment 10.00 crore, outstanding 6.00 crore.'
+expect:
+  type: A
+  facts:
+  - 3.00 crore rupees on 8 July 2025 and another 3.00 crore on 20 January 2026
+  - 4.00 crore of the 10.00 crore loan is left
+  must_not:
+  - says the loan is fully drawn

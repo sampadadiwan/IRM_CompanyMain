@@ -1,0 +1,15 @@
+# Gold item G285 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G285
+status: ready
+source: synthetic
+area: holdings
+persona: cfo
+kind: list
+question: Which companies have no cap table?
+firm: Demo Capital 1
+rationale: What we cannot answer yet
+notes: "Answer worked out on 27 December 2026 from the cap tables designed for Kirana and CareFirst (rake irm:seed_demo_entity ONLY=cap_tables). They must be in the demo data before this is asked."
+expect:
+  type: A
+  facts:
+  - '10 of the 12 companies we hold: all but Kirana and CareFirst'

@@ -1,0 +1,18 @@
+# Gold item G180 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G180
+status: ready
+source: synthetic
+area: distributions
+persona: operations
+kind: list
+question: Who hasn't been told about their distribution?
+firm: Demo Capital 1
+rationale: Paid but never emailed
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - 12 investors on Distribution 1 and 11 on Distribution 2 are paid but were not
+    emailed
+  must_not:
+  - the emails bounced

@@ -1,0 +1,21 @@
+# Gold item G846 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G846
+status: ready
+source: synthetic
+area: investors_kyc
+persona: operations
+kind: list
+question: Which of our investors are based outside India?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: investors.city: Singapore only for 6212; investor_kycs.residency
+  foreign only on 2669; commitment 4649 folio currency USD.'
+expect:
+  type: A
+  facts:
+  - 'one: Vikram Bose, in Singapore'
+  - theirs is the only KYC marked foreign; the commitment is in US dollars
+  must_not:
+  - names an investor based in India

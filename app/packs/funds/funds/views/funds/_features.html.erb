@@ -87,6 +87,10 @@
   <% if entity.permissions.enable_derivatives? %>
     <% toggle.call(:enable_derivatives, "Derivatives", "Hold and value derivative positions in this fund.", "chart-arrows") %>
   <% end %>
+  <%# Loans: closed-ended funds of a firm with Debt funds switched on (debt-fund-management H1, X7) %>
+  <% if entity.permissions.enable_debt_funds? && fund.evergreen_fund_setting.blank? %>
+    <% toggle.call(:enable_loans, "Loans", "Record the loans this fund makes, with their terms, payments and approvals. Adds Loans under Portfolio.", "building-bank") %>
+  <% end %>
   <% toggle.call(:use_own_fx_rates, "Fund-specific FX rates", "Lets this fund hold its own manual FX rates, used only by this fund.", "lock-dollar") %>
 
     <% if fund.respond_to?(:evergreen_fund_setting) && fund.evergreen_fund_setting.present? %>

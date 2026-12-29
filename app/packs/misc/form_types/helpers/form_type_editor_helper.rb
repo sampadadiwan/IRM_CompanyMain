@@ -50,12 +50,13 @@ module FormTypeEditorHelper
   end
 
   # Whether the editor lists this field at all: Calculation / GridColumns only for CapHive support (whatever the URL
-  # says); other internal fields only for support, or with ?debug / ?internal. Shared by the page and, for the first
+  # says); regulatory fields CapHive marks internal only for
+  # support, or with ?debug / ?internal. A firm's own Internal fields are always listed, or it could not undo the flag. Shared by the page and, for the first
   # half, FormCustomFieldPolicy#editor_pane? (which guards fetching a field's settings by URL)
   def fcf_shown_in_editor?(fcf)
     return false if fcf.field_type.in?(FormCustomField::HIDDEN_FIELDS) && !current_user.support?
 
-    !fcf.internal || current_user.support? || params[:debug].present? || params[:internal].present?
+    !(fcf.internal && fcf.reg_env.present?) || current_user.support? || params[:debug].present? || params[:internal].present?
   end
 
   # A saved field's settings are fetched when it is opened (FormTypesController#field_pane) — unless this request holds
@@ -72,7 +73,7 @@ module FormTypeEditorHelper
     options = fcf_type_options(fcf)
     type, type_label = options.detect { |_label, value| value == fcf_type_value(fcf) }&.reverse || options.first&.reverse
     { label: fcf.label.to_s.strip, name: fcf.name.to_s.strip, type:, typeLabel: type_label,
-      required: fcf.required == true, readOnly: fcf.read_only == true,
+      required: fcf.required == true, readOnly: fcf.read_only == true, hidden: fcf.hidden == true,
       # The editor turns "Show in filter" off for a type that cannot be a filter
       filter: fcf.filter_in_search == true && FormCustomField::UNFILTERABLE_TYPES.exclude?(type),
       conditional: fcf.condition_on.present?, someUsers: fcf.show_user_ids.to_s.strip.present?,

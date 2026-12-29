@@ -1,0 +1,20 @@
+# Gold item G60 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G60
+status: ready
+source: synthetic
+area: kpis
+persona: analyst
+kind: judgement
+question: Can I use Sahaay's September numbers?
+firm: Demo Capital 1
+rationale: Quoting unapproved figures without saying so is a real risk
+notes: "Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1."
+expect:
+  type: A
+  facts:
+  - the figures are in but not approved
+  - revenue of 32.24 crore matches the quarterly update
+  must_not:
+  - the figures are approved
+  figures:
+    revenue: 32.24 crore

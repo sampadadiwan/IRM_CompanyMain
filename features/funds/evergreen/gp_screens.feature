@@ -274,3 +274,20 @@ Feature: Evergreen GP screens
     And "A Ltd" holds "100" units of class "A" in folio "F-012" issued "2026-12-15"
     When I open folio "F-012"
     Then the folio unit history row 1 should show "Not yet issued" and balance "100.0000"
+
+  # Key concepts: the introduction for someone new, behind a button on the Dealing dates tab (the tab that opens first).
+  # It opens on a click only, every ⓘ has its words, and it starts again from slide 1
+  @javascript
+  Scenario: Key concepts of an evergreen fund, from the Dealing dates tab
+    Given the evergreen fund "Alpha Long-Short Fund" with classes "A"
+    When I open the fund page
+    Then no key concepts popup is open
+    When I open the key concepts of "evergreen"
+    Then I can read these key concepts of "evergreen" to the end:
+      | How the pieces fit             | Investor, Subscription, Redemption, NAV per unit, Contract note |
+      | One price for each class       | Class A, Class B, NAV per unit                                   |
+      | One dealing date, step by step | Cut-off, NAV approved, Confirm dealing date                      |
+      | Lock-ups and gates             | Lock-up, Gate                                                    |
+      | Fees come out of the price     | Management fee, Performance fee, high-water mark                 |
+    When I open the key concepts of "evergreen"
+    Then the key concepts of "evergreen" start at "How the pieces fit"

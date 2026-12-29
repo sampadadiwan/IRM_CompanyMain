@@ -13,10 +13,11 @@ module EvergreenDealingHelper
   ].freeze
 
   # The current step's name for the list: "Open for orders" before anything is ordered, ✓ Closed at the end
-  def evergreen_dealing_step(dealing_date)
+  # kinds: the date's entry of DealingProgress.kinds_by_date, when a list has read it for all its dates
+  def evergreen_dealing_step(dealing_date, kinds: nil)
     return "✓ Closed" if dealing_date.closed?
 
-    progress = DealingProgress.new(dealing_date)
+    progress = DealingProgress.new(dealing_date, kinds:)
     return "○ Open for orders" if dealing_date.open? && !progress.subscriptions? && !progress.redemptions?
 
     # F5: before the last deadline the date is still taking orders — the NAV and the review come after it.

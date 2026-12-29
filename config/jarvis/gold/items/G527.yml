@@ -1,0 +1,23 @@
+# Gold item G527 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G527
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: list
+question: Show me Fund I's trial balance at 30 September
+firm: Demo Capital 1
+rationale: Reading the ledger
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - both sides come to 239.62 crore rupees, so it balances
+  - bank 2.07 crore, holdings at cost 122.98 crore and 71.65 crore above cost, investors
+    owe 2.40 crore
+  - manager owed 1.46 crore and bills 7.50 lakh
+  - the September statements are a draft
+  must_not:
+  - the draft figures called final
+  - figures for a day other than 30 September

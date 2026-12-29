@@ -83,9 +83,13 @@
     <a class="nav-link active" data-bs-toggle="pill" href="#requests-tab">Requests</a>
     <a class="nav-link" data-bs-toggle="pill" href="#unit-history-tab"><%= eg_t(:Unit) %> History</a>
     <a class="nav-link" data-bs-toggle="pill" href="#folio-documents-tab">Documents</a>
+    <%# Emails filed on this folio: the firm's staff only (smart-email-filing E22) %>
+    <% show_emails = IncomingEmailPolicy.staff_may_file?(current_user, @folio) %>
+    <% if show_emails %><a class="nav-link" data-bs-toggle="pill" href="#emails-tab" id="emails_tab_link">Emails</a><% end %>
   </nav>
 
   <div class="tab-content">
+    <%= render "incoming_emails/tab_pane", owner: @folio if show_emails %>
     <%# Requests: this folio's subscriptions and redemptions with what each got on its dealing date (H67, E206) %>
     <div id="requests-tab" class="tab-pane fade show active">
       <div class="card shadow-sm border-0 mb-4">

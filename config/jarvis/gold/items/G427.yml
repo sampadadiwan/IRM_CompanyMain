@@ -1,0 +1,19 @@
+# Gold item G427 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G427
+status: ready
+source: synthetic
+area: records
+persona: cfo
+kind: figure
+question: What does Tapti's September compliance certificate say?
+firm: Banyan Ridge Capital
+rationale: Loan papers
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date. Reading what a paper says, beyond a portfolio company's own papers, waits for the owner's decision.
+expect:
+  type: A
+  facts:
+  - debt is 4.1 times yearly earnings, tested on 30 September 2026
+  - the certificate itself is given by name and link, not read out
+  must_not:
+  - Tapti certifies that it is within its limit; the paper gives no limit

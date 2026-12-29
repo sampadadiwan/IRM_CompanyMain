@@ -1,0 +1,22 @@
+# Gold item G804 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G804
+status: ready
+source: synthetic
+area: compliance
+persona: operations
+kind: how_to
+question: How do I give a breach to someone to fix?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: compliance_monitoring_user_guide.md FAQ ''How do I assign
+  a register item?''.'
+expect:
+  type: B
+  facts:
+  - open the item from the register and click Assign, choose a user of our firm and
+    click Assign in the popup
+  - the person is told by email and in the app, and the item moves to In progress
+  must_not:
+  - says Jarvis has assigned it

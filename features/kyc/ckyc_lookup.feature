@@ -6,7 +6,7 @@
 #   Looking up a KYC's PAN in the CKYC registry through Acme's CapHive-hosted Digio service. The
 #   registry answer, consent and OTP limits belong to the person (Acme + PAN), so every KYC of Sourav
 #   at Acme shares them. The service is faked over HTTP by CkycFake.
-#   openspec/changes/ckyc-2-0-digio/business-rules.md › 2. Lookup, and X5 from › 1. Connection
+#   openspec/changes/archive/2026-12-24-ckyc-2-0-digio/business-rules.md › 2. Lookup, and X5 from › 1. Connection
 #
 #   Background:
 #     Given Acme Capital has a Live, Connected CKYC connection and Meera is signed in

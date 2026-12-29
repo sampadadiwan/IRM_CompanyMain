@@ -1,0 +1,18 @@
+# Gold item G78 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G78
+status: ready
+source: synthetic
+area: portfolio
+persona: analyst
+kind: figure
+question: What's the average EBITDA margin across the portfolio?
+firm: Demo Capital 1
+rationale: A simple average hides one strong company
+notes: "Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1."
+expect:
+  type: A
+  facts:
+  - 6.81% simple average of five companies, median 5.61%, September 2026
+  - each company counts the same whatever its size
+  must_not:
+  - the average given as the margin of the whole portfolio's revenue

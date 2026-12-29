@@ -1,0 +1,23 @@
+# Gold item G524 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G524
+status: ready
+source: synthetic
+area: account_entries
+persona: operations
+kind: how_to
+question: How do I fix a run that stopped with an error in one rule for one investor?
+firm: Demo Capital 1
+rationale: Runs
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: B
+  facts:
+  - the run stopped at that rule and the later ones wrote nothing, so don't use the
+    period's figures yet
+  - open the rule the message names and check that investor's inputs, such as a missing
+    percentage, unit class or earlier entry
+  - correct it, run the same period again, and check it says Success
+  must_not:
+  - only that investor's figures are affected
+  - type the missing figure in and carry on

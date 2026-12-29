@@ -202,6 +202,10 @@ class FundRatioWorkingRecorder
     c = @calc
     fmv_part = { part: "Portfolio value (FMV)", cents: @fmv.to_d.to_f }
     nca = { part: "Net Current Assets", cents: c.net_current_assets_cents.to_d.to_f }
+    # A line of its own, only when the fund has loan interest (H69)
+    loans = c.respond_to?(:loan_interest_cents) ? c.loan_interest_cents : 0
+    nca = [nca]
+    nca = [nca.first.merge(cents: (c.net_current_assets_cents.to_d - loans).to_f), { part: "Loan interest receivable", cents: loans.to_d.to_f }] unless loans.zero?
     cih = { part: "Cash In Hand", cents: c.cash_in_hand_cents.to_d.to_f }
     dist = { part: "Distributions", cents: c.distribution_cents.to_d.to_f }
     paid_in = [{ part: "Capital paid in", cents: @pre_denominator.to_d.to_f }]
@@ -213,9 +217,9 @@ class FundRatioWorkingRecorder
       [[{ part: "Distributions", cents: @pre_numerator.to_d.to_f }], paid_in,
        { remittance_ids: @input_ids.remittance_ids, distribution_payment_ids: @input_ids.distribution_payment_ids }]
     when "RVPI"
-      [[fmv_part, nca, cih], paid_in, { remittance_ids: @input_ids.remittance_ids }.merge(value_inputs(values + ["Net Current Assets", "Cash In Hand"], fund_level))]
+      [[fmv_part, *nca, cih], paid_in, { remittance_ids: @input_ids.remittance_ids }.merge(value_inputs(values + ["Net Current Assets", "Cash In Hand"], fund_level))]
     when "TVPI"
-      [[dist, fmv_part, nca, cih], paid_in,
+      [[dist, fmv_part, *nca, cih], paid_in,
        { remittance_ids: @input_ids.remittance_ids, distribution_payment_ids: @input_ids.distribution_payment_ids }
          .merge(value_inputs(values + ["Net Current Assets", "Cash In Hand"], fund_level))]
     when "PIC"

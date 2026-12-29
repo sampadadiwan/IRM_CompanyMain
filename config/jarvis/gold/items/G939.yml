@@ -1,0 +1,23 @@
+# Gold item G939 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G939
+status: ready
+source: synthetic
+area: fund_performance
+persona: investment_officer
+kind: list
+question: What would Aster have to sell for next June to beat today's IRR?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: fund_scenarios 82 sensitivity: rows 1.5 / 2.25
+  / 3.0 / 3.75 / 4.5 times cost, column 2027-06-27 values 11.08, 12.92, 14.69, 16.39,
+  18.04; base_irr 17.11.'
+expect:
+  type: A
+  facts:
+  - 'four and a half times cost: that gives 18.04% against today''s 17.11%'
+  - at three times cost it is 14.69%, and at one and a half times 11.08%
+  - these are from the scenario's sensitivity grid for a sale on 27 June 2027
+  must_not:
+  - three times cost is enough to beat 17.11%

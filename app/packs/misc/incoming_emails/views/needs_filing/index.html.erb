@@ -1,0 +1,60 @@
+<%# Emails that arrived but are on no record yet (smart-email-filing mock 2). Copies capital_calls/_index's heading.
+    Filing a row removes it in place (incoming_emails/move.turbo_stream). %>
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+  <h1 class="h3 mb-0 text-gray-800">
+    Needs Filing
+    <i class="ti ti-info-circle text-muted fs-5" data-bs-toggle="tooltip" data-bs-container="body"
+       title="Emails CapHive received but could not match to exactly one record. Nothing is lost: each one stays here until someone files or deletes it."></i>
+    <%= render "needs_filing/count", count: @pagy.count %>
+  </h1>
+  <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
+    <%= user_guide_info_icon %>
+    <%# The tooltip is on the text: Bootstrap keeps one component per element, and the button opens the popup %>
+    <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#needs_filing_how_it_works">
+      <span data-bs-toggle="tooltip" data-bs-container="body" title="What happens to an email, and the rules that match it to a record"><i class="ti ti-help-circle"></i> How it works</span>
+    </button>
+    <% if policy(IncomingEmail).index? %>
+      <%= link_to incoming_emails_path, class: "btn btn-outline-primary d-inline-flex align-items-center" do %>
+        <i class="ti ti-mail"></i> All Incoming Emails
+      <% end %>
+    <% end %>
+  </div>
+</div>
+
+<div id="needs_filing_list">
+  <% if @incoming_emails.empty? %>
+    <%# E13 — Edge case: nothing is waiting %>
+    <%= render "needs_filing/empty" %>
+  <% else %>
+    <div class="alert alert-info py-2">
+      <i class="ti ti-info-circle me-1"></i>These emails arrived safely but are not attached to any record yet. Pick where each one belongs.
+      <% unless current_user.has_cached_role?(:company_admin) %>You see the emails you sent in; company admins see everyone's.<% end %>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-bordered align-middle" id="needs_filing_table">
+        <thead class="table-light">
+          <tr>
+            <th>Received</th>
+            <th>From</th>
+            <th>Subject</th>
+            <th>Files</th>
+            <th data-bs-toggle="tooltip" data-bs-container="body" title="What stopped CapHive from filing it without asking you">Why it is here <i class="ti ti-info-circle text-muted"></i></th>
+            <th data-bs-toggle="tooltip" data-bs-container="body" title="Likely records, from the addresses on the email. Click one to file the email there. Only records you can see are listed.">Suggestions <i class="ti ti-info-circle text-muted"></i></th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @incoming_emails.each do |email| %>
+            <%= render "needs_filing/row", email: email, suggested: @suggestions.fetch(email.id, []), files: @file_counts.fetch(email.id, 0) %>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <%= raw pagy_bootstrap_nav(@pagy) %>
+  <% end %>
+</div>
+
+<%= render "needs_filing/how_it_works" %>
+
+<%# The "File" popup loads here %>
+<%= turbo_frame_tag "email_move" %>

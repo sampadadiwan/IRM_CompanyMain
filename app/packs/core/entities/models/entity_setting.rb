@@ -27,13 +27,48 @@ class EntitySetting < ApplicationRecord
 
   validates :from_email, length: { maximum: 100 }
   validates :mailbox, length: { maximum: 30 }
+  # The firm's filing address: the name before the @ (smart-email-filing). Checked only when it changes, so a
+  # firm with an older value can still save its other settings.
+  normalizes :mailbox, with: ->(value) { value.to_s.strip.downcase.presence }
+  # E35 — the form posts an older "Incoming@Acme.com" back, and lower-casing it is not a change
+  validate if: -> { mailbox.present? && mailbox != mailbox_in_database.to_s.strip.downcase } do
+    problem = FirmFilingName.problem(mailbox, entity_id:)
+    errors.add(:mailbox, problem) if problem
+  end
+
+  # The whole address, from what is saved: an older value may already be one
+  def filing_address
+    saved = mailbox_in_database
+    return saved if saved.blank? || saved.include?("@")
+
+    "#{saved}@#{EmailFiling.domain}"
+  end
   validates :investor_presentations_email, length: { maximum: 100 }, allow_blank: true
+  validates :kpi_days_to_report, numericality: { only_integer: true, in: 1..365 }, allow_nil: true
   validates :kpi_reminder_frequency, length: { maximum: 10 }, allow_blank: true
   validates :regulatory_env, length: { maximum: 20 }, allow_blank: true
   validates :db_dumps_retention_period, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
   validates :db_dumps_interval, numericality: { only_integer: true, greater_than: 0 }, if: -> { db_dumps_frequency&.interval? }
   validates :db_dumps_custom_days, presence: true, if: -> { db_dumps_frequency&.custom_days? }
   serialize :kpi_doc_list, type: Array
+  # Jarvis allowances (design D9, X19): each value inside JarvisLimits::CEILINGS; blank = the default. Only CapHive
+  # super admins can set them (Admin::EntitiesController#update); every change is audited by Trackable.
+  validate :jarvis_allowances_within_ceilings
+  # Agent outbox allowances (add-jarvis-outbox D37): blank = 200 a day; 1..1000 otherwise. Super admins only (Admin::EntitiesController).
+  validates :outbox_drafts_per_day, :outbox_sends_per_day, numericality: { only_integer: true, in: 1..1000 }, allow_nil: true
+  # Jarvis slow brain (add-jarvis-slow-brain D35, D36, D47): deep-answer allowances inside their ceilings (blank = default), the front door,
+  # and a pinned deep model the firm has a key for. Super admins only (Admin::EntitiesController, phase 6).
+  JARVIS_FRONT_DOORS = %w[support_assistant both jarvis].freeze
+  validates :jarvis_front_door, inclusion: { in: JARVIS_FRONT_DOORS }
+  validate :jarvis_deep_allowances_within_ceilings
+  validate :jarvis_slow_brain_settings_consistent
+  # The admin select's "Automatic" posts a blank: stored as nil (no pin)
+  before_validation { self.jarvis_slow_brain_model = nil if jarvis_slow_brain_model.blank? }
+
+  # add-jarvis-wow D70, E424: allowing or stopping stage mode is a security event, whoever saves it (the admin form is super-admin only)
+  after_commit :record_jarvis_stage_allowed, on: :update
+  # Letting Jarvis make changes, or stopping it (JarvisChanges), is a security event too
+  after_commit :record_jarvis_changes_allowed, on: :update
 
   before_save :check_esign_provider
   before_create :set_kanban_steps
@@ -67,6 +102,57 @@ class EntitySetting < ApplicationRecord
   after_update_commit :announce_maker_checker_off, if: -> { saved_change_to_approval_maker_checker == [true, false] }
   # Add new flags to the end of this list
   flag :custom_flags, %i[no_password_login]
+
+  def record_jarvis_stage_allowed
+    change = saved_change_to_jarvis_stage_allowed
+    return unless change
+
+    SecurityEvents.record("jarvis_stage_allowed", entity_id: entity_id, details: { entity: entity&.name, allowed: change.last })
+  end
+
+  def record_jarvis_changes_allowed
+    change = saved_change_to_jarvis_changes_allowed
+    return unless change
+
+    SecurityEvents.record("jarvis_changes_allowed", entity_id: entity_id, details: { entity: entity&.name, allowed: change.last })
+  end
+
+  # X19 — the messages are exact: "Jarvis lookups per minute must be at most 120", "Jarvis retention must be between 30
+  # and 3650 days", "Jarvis sessions per day must be at least 1"
+  def jarvis_allowances_within_ceilings
+    JarvisLimits::CEILINGS.each do |key, range|
+      value = public_send(:"jarvis_#{key}")
+      next if value.nil? || range.cover?(value)
+
+      label = key == :retention_days ? "Jarvis retention" : "Jarvis #{key.to_s.tr('_', ' ')}"
+      errors.add(:base, "#{label} #{jarvis_range_words(range, key)}")
+    end
+  end
+
+  # "Jarvis deep answers a day must be between 1 and 200"
+  def jarvis_deep_allowances_within_ceilings
+    JarvisDeepLimits::CEILINGS.each do |column, range|
+      value = public_send(column)
+      next if value.nil? || range.cover?(value)
+
+      errors.add(:base, "#{JarvisDeepLimits::LABELS.fetch(column)} must be between #{range.begin} and #{range.end}")
+    end
+  end
+
+  # A pinned model must be one the firm has a key for; the Jarvis front door needs Jarvis switched on for the firm first
+  def jarvis_slow_brain_settings_consistent
+    errors.add(:base, "The firm has no key for that model.") if jarvis_slow_brain_model.present? && available_llm_models.none? { |_label, models| models.any? { |(_name, id)| id == jarvis_slow_brain_model } }
+    return unless jarvis_front_door != "support_assistant" && !entity&.permissions&.enable_jarvis?
+
+    errors.add(:base, "Jarvis must be switched on for this firm first.")
+  end
+
+  # Open range: "at least 1". Closed range: "between 1 and 120" (days for retention), so 0 and 500 both read true.
+  def jarvis_range_words(range, key)
+    return "must be at least #{range.begin}" if range.end.nil?
+
+    "must be between #{range.begin} and #{range.end}#{' days' if key == :retention_days}"
+  end
 
   # Keep only the words actually changed (a blank field means "use the default"); nil when none
   def compact_evergreen_labels

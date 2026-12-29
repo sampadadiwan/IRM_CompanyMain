@@ -133,7 +133,8 @@ Given("Slack accepts messages on that connection's webhook") do
 end
 
 Then("the real Slack webhook received the test message") do
-  expect(a_request(:post, "https://hooks.slack.com/services/x").with(body: hash_including("text" => SlackProvider::TEST_MESSAGE))).to have_been_made
+  text = @connection.connector.welcome_text(@connection)
+  expect(a_request(:post, "https://hooks.slack.com/services/x").with(body: hash_including("text" => text))).to have_been_made
 end
 
 Then("nothing was simulated or logged for it") do

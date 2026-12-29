@@ -12,7 +12,6 @@
     <% cur_c = data["cols"].index(data["current"][1]) %>
     <% ref = (cur_r && cur_c && data["values"].dig(cur_r, cur_c)) || base %>
     <% fund = fund_scenario.fund %>
-    <% row_label = ->(v) { case data["basis"] when "price_per_share" then "#{scenario_money((v.to_f * 100).round, fund)}/sh" when "proceeds" then scenario_money((v.to_f * 100).round, fund) else "#{number_with_precision(v, precision: 2, strip_insignificant_zeros: true)}×" end } %>
     <% target = fund_scenario.assumptions.find_by(id: data["assumption_id"]) %>
     <div class="fs-panel">
       <div class="fs-panel__head">
@@ -25,14 +24,12 @@
           <tbody>
             <% data["rows"].each_with_index.to_a.reverse.each do |price, ri| %>
               <tr>
-                <th class="text-end"><%= row_label.call(price) %></th>
+                <th class="text-end"><%= scenario_sensitivity_row_label(data["basis"], price, fund) %></th>
                 <% data["cols"].each_with_index do |col, ci| %>
                   <% v = data["values"][ri][ci] %>
                   <% diff = v.nil? ? 0 : v - ref %>
-                  <% pct = [diff.abs * 10, 45].min.round %>
-                  <% color = diff >= 0 ? "var(--bs-success)" : "var(--bs-danger)" %>
                   <% current = price.to_f == data["current"][0].to_f && col == data["current"][1] %>
-                  <td class="<%= 'is-current' if current %>" data-bs-toggle="tooltip" data-bs-title="<%= current ? "The exit as entered: fund IRR #{scenario_metric('irr', v)}" : "Exit at #{row_label.call(price)} on #{l(Date.parse(col))}: fund IRR #{scenario_metric('irr', v)}#{v.nil? ? '' : format(' (%+.1f pts vs the exit as entered, %+.1f vs actuals)', diff, v - base)}" %>" style="--fs-cell: color-mix(in srgb, <%= color %> <%= pct %>%, var(--bs-body-bg));"><%= scenario_metric("irr", v) %></td>
+                  <td class="<%= 'is-current' if current %>" data-bs-toggle="tooltip" data-bs-title="<%= current ? "The exit as entered: fund IRR #{scenario_metric('irr', v)}" : "Exit at #{scenario_sensitivity_row_label(data["basis"], price, fund)} on #{l(Date.parse(col))}: fund IRR #{scenario_metric('irr', v)}#{v.nil? ? '' : format(' (%+.1f pts vs the exit as entered, %+.1f vs actuals)', diff, v - base)}" %>" style="--fs-cell: <%= scenario_sensitivity_color(v, ref) %>;"><%= scenario_metric("irr", v) %></td>
                 <% end %>
               </tr>
             <% end %>

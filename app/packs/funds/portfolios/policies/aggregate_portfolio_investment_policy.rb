@@ -80,6 +80,8 @@ class AggregatePortfolioInvestmentPolicy < FundBasePolicy
   # M26 — destroying an API cascades to its portfolio investments, so it needs destroy rights on the
   # fund (M26-X2, M26-H2). No extra refusal when the buys have attributions (decided: not added).
   def destroy?
-    permissioned_employee?(:destroy)
+    # A loan's holding stays while the loan does: deleting it would delete the purchases its draws made (X20 — debt-fund-management)
+    # So does the holding of shares a loan was swapped for (X-J)
+    permissioned_employee?(:destroy) && !Loan.exists?(aggregate_portfolio_investment_id: record.id) && !LoanMadeRows.holds_swapped_shares?(record)
   end
 end

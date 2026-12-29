@@ -1,0 +1,48 @@
+<%# The activity filter (security_events/_filter look): period, person (admins), figures, lookups, input and a words search. Open when
+    a filter is applied, so the person sees why the list is short. %>
+<div class="collapse mb-3 <%= 'show' if @filter.narrowed? %>" id="jarvis_turns_filters">
+  <div class="card card-body shadow-sm border-0">
+    <%= form_with url: jarvis_turns_path, method: :get, id: "jarvis_turns_filter_form" do %>
+      <div class="row g-2">
+        <div class="col-md-2">
+          <label class="form-label" for="from">From
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="First day of the period. The list starts at the last 7 days; it can go back as far as the records are kept (<%= @filter.retention_days %> days)."></i>
+          </label>
+          <%= date_field_tag :from, @filter.from %>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label" for="to">To</label>
+          <%= date_field_tag :to, @filter.to %>
+        </div>
+        <% if @people %>
+          <div class="col-md-2">
+            <label class="form-label" for="user_id">Person</label>
+            <%= select_tag :user_id, options_for_select(@people.map { |person| [person.full_name, person.id] }, @filter.user_id), include_blank: "Everyone", class: "form-select", id: "user_id" %>
+          </div>
+        <% end %>
+        <div class="col-md-2">
+          <label class="form-label" for="figure_check">Figures</label>
+          <%= select_tag :figure_check, options_for_select([["Not found", "mismatch"], ["Checked", "ok"], ["No figures", "none"]], @filter.figure_check), include_blank: "All", class: "form-select", id: "figure_check" %>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label" for="lookups">Lookups</label>
+          <%= select_tag :lookups, options_for_select([["Refused or failed", "refused_or_failed"]], @filter.lookups), include_blank: "All", class: "form-select", id: "lookups" %>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label" for="input_mode">Input</label>
+          <%= select_tag :input_mode, options_for_select([%w[Voice voice], %w[Typed text]], @filter.input_mode), include_blank: "All", class: "form-select", id: "input_mode" %>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="q">Words
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Finds turns where the question or the answer contains these words."></i>
+          </label>
+          <%= text_field_tag :q, @filter.q, class: "form-control", maxlength: JarvisTurnFilter::Q_MAX, placeholder: "e.g. revenue" %>
+        </div>
+      </div>
+      <div class="mt-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary" id="jarvis_turns_apply">Apply</button>
+        <%= link_to "Clear", jarvis_turns_path, class: "btn btn-outline-secondary", id: "jarvis_turns_clear" %>
+      </div>
+    <% end %>
+  </div>
+</div>

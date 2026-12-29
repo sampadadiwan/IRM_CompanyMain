@@ -1,0 +1,21 @@
+# Gold item G355 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G355
+status: ready
+source: synthetic
+area: deals
+persona: fund_manager
+kind: figure
+question: How did the Meridian co-investment end up?
+firm: Banyan Ridge Capital
+rationale: Looking back
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'fully raised: 3.50 crore of a 3.50 crore target'
+  - Bharat 2.00 and Iyer 1.50
+  - closed on 4 June 2026, all eight steps done
+  must_not:
+  - nothing committed, or 0%
+  - '3.54 crore raised: that includes fees'

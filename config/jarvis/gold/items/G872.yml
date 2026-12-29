@@ -1,0 +1,23 @@
+# Gold item G872 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G872
+status: ready
+source: synthetic
+area: onboarding
+persona: fund_manager
+kind: figure
+question: 'How many investors have a completely clean KYC: verified, no AML match
+  and not expired?'
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: KYCs verified with aml_status no_match: nine (2662 to 2667,
+  2669 to 2671); 2665 expired on 1 December 2026; 2674 to 2679 have no aml_status.'
+expect:
+  type: A
+  facts:
+  - 8 of 18
+  - 'of the rest: three are not verified, Iyer has expired, and the six open-ended
+    fund investors have no AML result'
+  must_not:
+  - 15, which is only the verified count

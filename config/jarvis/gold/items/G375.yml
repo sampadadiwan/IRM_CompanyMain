@@ -1,0 +1,20 @@
+# Gold item G375 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G375
+status: ready
+source: synthetic
+area: investors_kyc
+persona: cfo
+kind: why
+question: Why does Seshadri show only 3.55 crore paid when they paid us more?
+firm: Demo Capital 1
+rationale: Transfers
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - 'They have paid us 6.90 crore rupees: 6.70 on Calls 1 to 4 and 0.20 on Call 5'
+  - Half of the 6.70 moved to Nilgiri's folio with the units on 12 October 2025
+  must_not:
+  - money was refunded to Seshadri
+  - payments are missing

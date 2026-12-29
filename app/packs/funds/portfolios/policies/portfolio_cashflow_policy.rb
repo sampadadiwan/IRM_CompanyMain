@@ -4,7 +4,7 @@ class PortfolioCashflowPolicy < FundBasePolicy
   end
 
   def report?
-    update?
+    permissioned_employee?(:update)
   end
 
   def show?
@@ -22,7 +22,7 @@ class PortfolioCashflowPolicy < FundBasePolicy
   end
 
   def update?
-    permissioned_employee?(:update)
+    permissioned_employee?(:update) && !loan_row?
   end
 
   def edit?
@@ -30,6 +30,10 @@ class PortfolioCashflowPolicy < FundBasePolicy
   end
 
   def destroy?
-    permissioned_employee?(:destroy)
+    permissioned_employee?(:destroy) && !loan_row?
   end
+
+  # Income made by a loan receipt can be viewed only, or the loan would say one amount was received and the fund's income
+  # another (X20 — openspec/changes/debt-fund-management/business-rules.md)
+  def loan_row? = LoanMadeRows.made?(record)
 end

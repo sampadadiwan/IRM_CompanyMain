@@ -94,6 +94,12 @@ class InvestorKycPolicy < ApplicationPolicy
     end
   end
 
+  # Emails filed on this KYC, and its address: the firm's own staff who can see it (smart-email-filing, D6).
+  # Never the investor, who passes show? for their own KYC.
+  def file_mail?
+    belongs_to_entity?(user, record) && !user.curr_role_investor? && show?
+  end
+
   # E: the fields this user may send. M28 (Test M28-7): user_id and kyc_data_id are not KYC columns (sending them
   # only raised a 500); kyc_data_id is read directly by investor_kycs#assign_kyc_data. investor_id is create-only
   # (attr_readonly + same firm).
@@ -367,6 +373,11 @@ class InvestorKycPolicy < ApplicationPolicy
     permissioned_employee?(:investor_kyc_update) && !record.verified
   end
 
+  # Taking the investor's request for changes off the KYC page without re-opening the KYC
+  def dismiss_update_request?
+    permissioned_employee?(:investor_kyc_update)
+  end
+
   # Verify on Save / Send To Fund (docs/kyc_doc_extractor/extract_before_form_verify_on_save.md).
   # Sending is a status change of the KYC: whoever may update it — the investor (login or magic link) or the
   # fund's staff, who see the same button labelled "Mark as Submitted".
@@ -380,9 +391,17 @@ class InvestorKycPolicy < ApplicationPolicy
     update? && !record.submission_completed? && !record.submission_verified?
   end
 
-  # Re-opening a sent KYC for edits: the fund staff who may request updates, and only once it was sent
+  # Re-open KYC: a submitted or verified KYC goes back to the investor to edit. On a verified KYC it also unverifies,
+  # so it needs a KYC approver, as UnVerify does.
   def reopen?
-    request_updates? && record.submission_completed?
+    locked = record.verified || record.submission_completed? || record.submission_verified?
+    permissioned_employee?(:investor_kyc_update) && locked && (!record.verified || kyc_approver?)
+  end
+
+  # Who is emailed the investor's request to change this KYC (InvestorKyc#notify_kyc): whoever can re-open it. An
+  # advisor who is switched out of the firm is judged by their grant on it, as for the other KYC emails (V7, V8).
+  def receives_update_request?
+    reopen? || advisor_grant_can_reopen?
   end
 
   # The status bar of the document check: whoever may see the KYC page it sits on
@@ -454,6 +473,17 @@ class InvestorKycPolicy < ApplicationPolicy
     InvestorKycPolicy.staff_visible_kycs(InvestorKyc.all, entity_id: record.entity_id, user_id: user.id,
                                                           extended_permissions: grant.extended_permissions)
                      .exists?(id: record.id)
+  end
+
+  # reopen? for an advisor who is not in the KYC's firm right now, from their grant on it
+  def advisor_grant_can_reopen?
+    return false unless advisor_grant_can_see?
+
+    grant = record.entity.investor_advisors.find_by(user_id: user.id)
+    return true if grant.is_company_admin?
+
+    grant.extended_permissions.set?(:investor_kyc_update) &&
+      (!record.verified || grant.extended_permissions.set?(:investor_kyc_approve))
   end
 
   # Returns true when access was granted via a signed magic link token and

@@ -217,8 +217,15 @@ So if Fund A includes expenses in its XIRR but Fund B doesn't, the combined enti
 
 ## Frequently Asked Questions
 
+### Navigation and getting there
+
 **Where do I find Ratio Formulas in CapHive?**
 Sidebar → [**Funds → Funds**](/funds), open the fund, click **Actions** (top right), open the **Account Entries** sub-menu and click **Ratio Formulas**. The same page is linked as **Ratio Formulas** in the **Actions** dropdown of the fund's **Ratios** tab. The **Account Entries** sub-menu only appears when account entries are enabled for your company. See [Finding Ratio Formulas](#finding-ratio-formulas).
+
+**What permission do I need?**
+Any employee who can see the fund can view its ratio formulas; creating and importing need create rights on the fund, editing and deleting need update rights. Access rights are granted on the fund's **Access** tab, and company admins have all of them.
+
+### Creating, updating and managing ratio formulas
 
 **How do I create a ratio formula?**
 On the fund's Ratio Formulas page click **New Ratio Formula**, choose the **Level**, **Action**, one **Ratio** (the form takes a single ratio per rule; create a second rule for another ratio), the **Account Entry Names**, the **Period** and an optional **Label**, then press **Save**. See [Building a Rule](#building-a-rule).
@@ -232,8 +239,7 @@ Yes. The page has **Download** (Excel of the fund's rules) and **Import** (an Im
 **Can I copy ratio formulas from another fund?**
 Not automatically: the fund's **Copy Formulas** action copies allocation formulas only. Use **Download** on the source fund and **Import** on the destination fund to move ratio formulas.
 
-**What permission do I need?**
-Any employee who can see the fund can view its ratio formulas; creating and importing need create rights on the fund, editing and deleting need update rights. Access rights are granted on the fund's **Access** tab, and company admins have all of them.
+### Why use ratio formulas
 
 **Why should I use ratio formulas instead of adjusting the numbers by hand?**
 Because the adjustment is applied by the platform every time ratios are generated, at fund, folio or company level, in the right currency, and is documented as a rule anyone can inspect. Hand-adjusted figures in a spreadsheet drift from the statements, LP portal and dashboards, which all read the stored ratios. See [When You'd Use One](#when-youd-use-one).
@@ -243,6 +249,8 @@ Make XIRR net of expenses, count side investments toward TVPI and MOIC, add reba
 
 **Who typically sets these up?**
 Fund finance or fund administration teams, usually once when a fund is onboarded and again when a new kind of account entry (a rebate, a sidecar) starts appearing; fund managers and IR consume the resulting ratios.
+
+### What happens when I …
 
 **What happens if I don't set any up?**
 Every ratio is computed from the standard components only (calls, distributions, FMV, cash in hand, net current assets, estimated carry). Nothing breaks, but any fund-specific economics recorded as account entries are ignored.
@@ -261,6 +269,8 @@ Each row creates a rule on the fund (or updates an existing one when **Update On
 
 **What happens if I get the account entry name wrong?**
 Nothing fails: the rule simply finds no entries and the ratio is unchanged, with no warning. The **Account Entry Names** picker lists only names that already exist on the fund's account entries, so choose from it rather than typing.
+
+### Troubleshooting and edge cases
 
 **Do I have to define formulas for the standard components?**
 No. FMV, cash in hand, net current assets, and estimated carry are included automatically. Use formulas only to add something extra or to override a specific ratio.
@@ -286,6 +296,15 @@ There is no version history on the rule itself; re-edit it and regenerate the ra
 **I can't see the Account Entries sub-menu or the New Ratio Formula button.**
 The sub-menu requires the account-entries feature to be enabled for your company; the button requires create rights on the fund. Ask your company admin or CapHive support.
 
+**Can a ratio formula change a loan ratio?**
+No. Loan ratios such as **Running yield** and **At risk 90+ days** are worked out only from the fund's loans, and they aren't in the **Ratio** list of a formula. To change one, correct the loan itself. See [Managing Loans](managing_loans_user_guide#loan-ratios).
+
+**Do I need a formula, or an uploaded entry, to count interest receivable on loans?**
+No. When a loan period is closed, its interest receivable joins the fund's net current assets in RVPI, TVPI and XIRR by itself. If you also add it with an account entry or a formula, it counts twice.
+
+**My formula adds the fund's value to an investor's ratio. Why does Compute Ratios still warn me?**
+The warning checks for investor entries named exactly **Portfolio FMV**, **Cash In Hand** and **Net Current Assets**. If a formula without a label adds the value instead, the warning names that formula and the ratios it covers. The other investor ratios still count no value from that item.
+
 ## Related Guides
 
 - [Fund Ratios](fund_ratios_user_guide) — the ratios these rules adjust and how to generate them.
@@ -293,3 +312,4 @@ The sub-menu requires the account-entries feature to be enabled for your company
 - [Fund Ratio Run Templates](fund_ratio_run_templates_user_guide) — cross-fund runs, where each fund's rules are applied before combining.
 - [Formula Dependencies](formula_dependencies_user_guide) — checking the allocation formulas that produce the account entries a rule reads.
 - [Tracking Currency](tracking_currency_guide) — how amounts picked up by a rule are converted.
+- [Managing Loans](managing_loans_user_guide) — loan ratios, which formulas can't change.

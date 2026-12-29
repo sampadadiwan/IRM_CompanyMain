@@ -1,0 +1,21 @@
+# Gold item G335 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G335
+status: ready
+source: synthetic
+area: deals
+persona: investment_officer
+kind: list
+question: Where has each investor got to on Monsoon?
+firm: Banyan Ridge Capital
+rationale: Moving investors on
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - Iyer at Transaction Documents, 6 of 8 steps done
+  - Bharat at Due Diligence, 4 done
+  - Silverline at Management Meeting, 2 done
+  - Ganga at NDA Signed, 1 done
+  must_not:
+  - Ganga has signed the NDA (that is the step it is on, not one it has finished)

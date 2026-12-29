@@ -1,0 +1,25 @@
+# Gold item G1007 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G1007
+status: ready
+source: synthetic
+area: formulas
+persona: cfo
+kind: judgement
+question: Have the credit fund's allocation runs been checked?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: allocation_run_reports for entity 2108: ids
+  22 and 23 only, on runs 2687 and 2692 of fund 437, status Warn. allocation_runs
+  fund 438: seven quarterly runs 2674 to 2694, all Success.'
+expect:
+  type: A
+  facts:
+  - no check report is stored for any of its seven runs, January 2025 to September
+    2026
+  - only Fund I's last two runs have one, for April to June and July to September
+    2026, both with a warning
+  - the runs themselves finished with status Success
+  must_not:
+  - the credit fund's runs passed their checks

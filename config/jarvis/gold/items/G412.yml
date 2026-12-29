@@ -1,0 +1,22 @@
+# Gold item G412 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G412
+status: ready
+source: synthetic
+area: records
+persona: operations
+kind: figure
+question: How many deadlines have we already missed?
+firm: Demo Capital 1
+rationale: What is coming up
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - five
+  - 'Fund I: signed committee notes (30 September), the single-company limit (27 November),
+    Bharat''s ESG statement (9 December)'
+  - 'Fund II: the regulator''s quarterly report (15 October), the quarterly report
+    to investors (14 November)'
+  must_not:
+  - two, which is only the last 30 days

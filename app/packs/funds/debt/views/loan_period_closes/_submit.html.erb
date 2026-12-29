@@ -1,0 +1,24 @@
+<%# Sends a period for approval, with the journal it will post (H63, H66). Locals: fund, period, built, errors %>
+<% money = ->(cents) { loan_money(cents, fund.currency) } %>
+<% to = l(period.last) %>
+<%= form_with url: fund_loan_period_closes_path(fund), method: :post, id: "loan_close_submit",
+              data: { controller: "tooltip modal-form", turbo_frame: "_top", action: "turbo:submit-end->modal-form#close" } do %>
+  <%= hidden_field_tag :period_to, period.last.iso8601, id: nil %>
+  <div class="modal-body">
+    <% if errors.any? %><div class="alert alert-danger" id="close_errors"><ul class="mb-0"><% errors.each do |e| %><li><%= e %></li><% end %></ul></div><% end %>
+    <% if built.lines.any? %>
+      <table class="table table-bordered align-middle" id="close_journal_lines">
+        <thead><tr><th>Journal dated <%= to %><%= loan_tip("Posted in the fund's ledger when the close is approved. A plus raises the account, a minus lowers it") %></th><th class="text-end">Amount</th></tr></thead>
+        <tbody><% loan_journal_lines(built).each do |name, cents| %><tr><td><%= name %></td><td class="text-end"><%= "+" if cents.positive? %><%= money.(cents) %></td></tr><% end %></tbody>
+      </table>
+    <% end %>
+    <%= fs_action_summary([
+          ["amber", "ti-user-check", "Approvers are asked to check it", "By email and in the app. Nothing is closed until one of them approves"],
+          built.lines.any? ? ["purple", "ti-book", "One journal is posted on approval", "The lines above. Until then it waits in the ledger's journals"] : ["grey", "ti-book-off", "No journal is posted", built.ledger ? "There is nothing to post for this period" : "The fund has no ledger running on #{to}. The figures are kept here and join the fund's value"],
+          ["green", "ti-lock", "On approval, dates to #{to} are locked", "Receipts, charges, draws and credit decisions then have to be dated #{l(period.last + 1)} or later"],
+          ["grey", "ti-lock-open", "To change something afterwards", "Take it back before it is approved. After that, ask an approver to reopen it: only the latest period, with a reason"]
+        ], intro_action: "Submit for approval") %>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+    <%= button_tag type: "submit", name: nil, class: "btn btn-outline-primary", id: "confirm_submit_close" do %><i class="ti ti-send"></i> Submit for approval<% end %></div>
+<% end %>

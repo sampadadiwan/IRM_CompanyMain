@@ -1,0 +1,198 @@
+// Jarvis voice panel (app/packs/ai/jarvis/views/jarvis/_panel.html.erb, controllers/jarvis_controller.js).
+// The panel is built from the theme's own card, badge, button and table classes; this file holds only what the app has no
+// equivalent of: the talk button's listening / speaking state, the live caption line and the small speaking indicator.
+// Theme variables only - no hand-picked colours.
+.jv-panel {
+  // The caption lines: what Jarvis heard and said. One line each, long speech wraps.
+  .jv-captions { min-height: 2.75rem; }
+  .jv-caption { font-size: 0.9375rem; overflow-wrap: anywhere; }
+
+  // Held down (Hearing): the button fills with the theme's primary. touch-action keeps a finger hold from scrolling the page.
+  .jv-talk {
+    touch-action: none;
+    user-select: none;
+    &.is-hearing {
+      background: var(--bs-primary);
+      border-color: var(--bs-primary);
+      color: var(--bs-white);
+    }
+  }
+
+  // Speaking indicator: three bars that pulse, shown beside the talk button label only while Jarvis speaks.
+  .jv-speaking {
+    display: none;
+    align-items: flex-end;
+    gap: 2px;
+    height: 0.9rem;
+    i {
+      width: 3px;
+      height: 100%;
+      background: currentColor;
+      border-radius: 1px;
+      animation: jv-pulse 0.9s ease-in-out infinite;
+      &:nth-child(2) { animation-delay: 0.15s; }
+      &:nth-child(3) { animation-delay: 0.3s; }
+    }
+  }
+  .jv-talk.is-speaking .jv-speaking { display: inline-flex; }
+
+  // The answer row (design card ①): the table (or comparison) and the chart side by side, stacked on a narrow screen. An empty
+  // slot takes no room, so a table alone is full width.
+  .jv-answer-row {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+  .jv-slot { flex: 1 1 0; min-width: 0; }
+  .jv-slot:empty { display: none; }
+  @media (max-width: 767.98px) {
+    .jv-answer-row { flex-direction: column; align-items: stretch; }
+  }
+
+  // A comparison keeps every column on one line (the Change and % columns are the point of it) and scrolls inside its card
+  // rather than clipping. Cell padding is the app's own, from the user's Layout setting (custom/layout.scss, [data-density]):
+  // Jarvis tables look like every other table in the app (owner, Dec 19, 2026), and the card scrolls when a comparison is wide.
+  [data-jarvis-table] table th,
+  [data-jarvis-table] table td { white-space: nowrap; }
+  [data-jarvis-table] { overflow-x: auto; }
+
+  // Headline tiles: two to a row on a phone leaves no room for the icon beside a rupee figure
+  @media (max-width: 575.98px) {
+    [data-jarvis-tiles] .number-stats-icon { display: none; }
+  }
+}
+
+@keyframes jv-pulse {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jv-panel .jv-speaking i { animation: none; }
+}
+
+// Jarvis on any page except the dashboard, which always shows its card: the same card at the top of the page's content, hidden until Alt+J
+// (owner, Dec 27, 2026: it was a small window in the corner). Only whether it shows lives here; the card, buttons and badges are the theme's.
+.jv-floating {
+  // Opened from further down the page, it is scrolled to: clear of the sticky top bar
+  scroll-margin-top: 6rem;
+
+  // No launcher button (owner, Dec 19, 2026: "Alt+J is the only way"). The element stays, hidden, as the toggle's target and the home of the
+  // ready-answers count, which the panel's Ready answers button repeats once open.
+  .jv-launch { display: none !important; }
+  .jv-window { display: none; }
+  &.is-open .jv-window { display: block; }
+}
+
+// The app's loader (custom/content_loading.scss) at badge height, beside the state badge while Jarvis waits: the same bars,
+// timing and theme colours as a page load, only smaller
+.content-loading.jv-wait {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 0;
+
+  i { width: 3px; height: 14px; border-radius: 2px; }
+  &.d-none { display: none; }
+}
+
+// "This page" pill: the Support Assistant's chip (ai_chat.scss, scoped to .aic-window), the same four rules for the Jarvis panel
+.jv-panel {
+  .aic-page-ref.d-flex { display: flex; }
+  .aic-page-ref-chip { max-width: 70%; }
+  .btn-check:not(:checked) + .aic-page-ref-chip span { text-decoration: line-through; }
+  .btn-check:checked ~ .aic-page-ref-off,
+  .btn-check:not(:checked) ~ .aic-page-ref-on { display: none; }
+}
+
+// IC deck page (add-jarvis-wow D68): print = PDF, one slide a page, none of the page chrome. The title inputs and buttons carry
+// d-print-none; the slide title is printed as a heading (d-print-block) instead.
+@media print {
+  .jarvis-deck {
+    .jarvis-deck__slide { break-inside: avoid; page-break-after: always; box-shadow: none !important; border: 0 !important; }
+    .jarvis-deck__slide:last-child { page-break-after: auto; }
+  }
+}
+
+// Stage mode (add-jarvis-wow card ⑧): the panel fills the screen; the sidebar and top bar are hidden so the room sees only Jarvis.
+// Captions are three times the normal size, the typed-question box is off until the keyboard button asks for it.
+body:has(.jarvis-stage) {
+  .left-sidebar, .topbar, .app-header, .breadcrumbs, .sidebartoggler { display: none !important; }
+  .page-wrapper { margin-left: 0 !important; padding-top: 0 !important; width: 100% !important; }
+  .body-wrapper { padding-top: 1rem !important; }
+}
+.jarvis-stage {
+  min-height: calc(100vh - 3rem);
+
+  .jv-panel { font-size: 1.25rem; }
+  .jv-captions { min-height: 8rem; }
+  .jv-caption { font-size: clamp(1.75rem, 3vw, 2.8125rem); line-height: 1.25; }
+  .jv-typed { display: none !important; }
+  &.is-typing .jv-typed { display: flex !important; }
+}
+:fullscreen .jarvis-stage { background: var(--bs-body-bg); padding: 1.5rem; overflow: auto; }
+
+// Deep answer card (add-jarvis-slow-brain ⑧): the key point whose sentence Jarvis is reading is tinted with the theme's primary; the
+// others show a dim marker. The Ready answers count rides the launcher's corner. Theme variables only.
+.jv-panel {
+  .jv-point { transition: background-color 0.15s; }
+  .jv-point .jv-point-mark { opacity: 0.25; }
+  .jv-point.is-lit { background: var(--bs-primary-bg-subtle); font-weight: 600; }
+  .jv-point.is-lit .jv-point-mark { opacity: 1; }
+  .jv-figures .number-stats-icon { font-size: 1.5rem; }
+  @media (max-width: 575.98px) {
+    .jv-figures .number-stats-icon { display: none; }
+  }
+  .jv-launch { position: relative; }
+  .jv-launch .jv-ready-count { position: absolute; top: -0.35rem; right: -0.35rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jv-panel .jv-point { transition: none; }
+}
+
+// add-jarvis-wow D72: the ring Jarvis draws round a named thing on the page (4 s, then the controller removes the class). Theme primary colour.
+.jv-ring {
+  outline: 3px solid var(--bs-primary);
+  outline-offset: 3px;
+  border-radius: var(--bs-border-radius);
+  transition: outline-color .2s;
+}
+
+// "How to use": the one button on the panel meant to catch the eye, and the guide it opens. Theme variables only.
+.jv-panel {
+  .jv-howto-btn {
+    background: linear-gradient(135deg, var(--bs-primary), var(--bs-info));
+    border: 0;
+    color: var(--bs-white);
+    font-weight: 600;
+    animation: jv-glow 2.4s ease-in-out 3; // three pulses, then still
+    &:hover, &:focus-visible { color: var(--bs-white); filter: brightness(1.08); }
+  }
+  .jv-howto { border: 1px solid var(--bs-primary-border-subtle); }
+  .jv-howto-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 0.5rem;
+  }
+  .jv-howto-try {
+    white-space: normal; // a long fund or call name wraps inside its card
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+    &:hover { transform: translateY(-1px); box-shadow: var(--bs-box-shadow-sm); }
+  }
+}
+
+@keyframes jv-glow {
+  50% { box-shadow: 0 0 0 0.3rem var(--bs-primary-bg-subtle); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jv-panel .jv-howto-btn { animation: none; }
+}
+
+// A kept answer on the turn page (jarvis_turns/show), with .chat-markdown. The theme removes list bullets and paints every table header
+// in its primary colour, where .chat-markdown's dark header text is hard to read: bullets back, header text white as in the app's tables.
+.jv-said {
+  ul { list-style: disc; }
+  ol { list-style: decimal; }
+  table thead th { color: var(--bs-white); }
+}

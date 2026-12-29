@@ -1,0 +1,23 @@
+# Gold item G553 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G553
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: judgement
+question: How much of that profit is real money?
+follows: G552
+firm: Demo Capital 1
+rationale: The profit and loss
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'none of it: the whole profit is a rise in value on paper'
+  - nothing was sold in the quarter
+  - 'without the rise the fund lost 1.41 crore rupees: 12 lakh of interest against
+    1.53 crore of costs'
+  must_not:
+  - 15.57 crore can be paid out
+  - the 12 lakh interest called the quarter's profit

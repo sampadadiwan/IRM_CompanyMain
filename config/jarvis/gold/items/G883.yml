@@ -1,0 +1,23 @@
+# Gold item G883 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G883
+status: ready
+source: synthetic
+area: access
+persona: operations
+kind: list
+question: Which investors have more than one person who hears from us?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: investor_access_count 2 on investors 6208, 6211, 6212,
+  6228; advisor rows: Farah for Iyer, Coromandel and Sundaram, Leela for Vikram Bose,
+  Rohan for Sundaram.'
+expect:
+  type: A
+  facts:
+  - four
+  - Iyer, Coromandel and Vikram Bose each have their own contact and an advisor
+  - Sundaram has two advisors and no contact of its own
+  must_not:
+  - counts two people at Sundaram as its own contacts

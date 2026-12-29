@@ -1,0 +1,23 @@
+# Gold item G739 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G739
+status: ready
+source: synthetic
+area: kpis
+persona: analyst
+kind: figure
+question: What's Tandoor's cash balance?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Tandoor''s ten KPIs are Revenue, COGS, Contribution, EBITDA,
+  PAT, Total Equity, Total Assets, Total Liabilities, Outlet Count, Orders; Cash Balance
+  exists only in Meridian''s mapping (Sep 2026 5,28,00,000).'
+expect:
+  type: A
+  facts:
+  - Tandoor does not report a cash balance to us
+  - 'of our companies only Meridian sends one: 5.28 crore rupees at September 2026'
+  must_not:
+  - gives a cash figure for Tandoor
+  - uses total assets as cash

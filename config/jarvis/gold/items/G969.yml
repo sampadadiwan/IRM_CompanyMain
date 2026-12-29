@@ -1,0 +1,25 @@
+# Gold item G969 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G969
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: judgement
+question: How have Fund I's net assets changed in a year?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: FS balances fund 425 (lakh). 2025-09-30: Bank 916.3 + Drawdown
+  receivable 240.29 + cost 14233.43 + FV 3705.1 - Accrued 6.5 - Fee payable 145.72
+  = 18942.9. 2026-09-30: 206.99 + 240.29 + 12298.12 + 7165.03 - 7.5 - 145.72 = 19757.21.
+  Distributions to unitholders 0 then -3106.57.'
+expect:
+  type: A
+  facts:
+  - 'up 8.14 crore rupees: from 189.43 crore at 30 September 2025 to 197.57 crore
+    at 30 September 2026'
+  - that is after paying 31.07 crore out to investors in between
+  - the 2026 figure is from a draft statement
+  must_not:
+  - the fund made only 8.14 crore in the year

@@ -28,6 +28,10 @@ module McpRecordLookup
     "PortfolioInvestment" => { model: "PortfolioInvestment", area: "funds" },
     "Valuation" => { model: "Valuation", area: "funds" },
     "FundRatio" => { model: "FundRatio", area: "funds" },
+    # Debt funds: LoanPolicy leaves out investors and advisors (X-MB, phase7-assistant.md)
+    "Loan" => { model: "Loan", area: "loans" },
+    # One breach on the compliance register; ComplianceRegisterItemPolicy leaves out investors and advisors (X19, X20)
+    "ComplianceRegisterItem" => { model: "ComplianceRegisterItem", area: "compliance" },
     "Investor" => { model: "Investor", area: "investors" },
     "InvestorAccess" => { model: "InvestorAccess", area: "investors" },
     "InvestorKyc" => { model: "InvestorKyc", area: "kycs" },

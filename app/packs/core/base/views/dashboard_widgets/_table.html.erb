@@ -1,0 +1,24 @@
+<%# in_tab: the tab names the dashboard and the heading names the layout, so those two columns are left out %>
+<div class="table-responsive mb-4">
+  <table class="table table-bordered dataTable" data-widgets-table>
+    <thead>
+      <tr>
+        <% unless in_tab %>
+          <th><%= sort_link @q, :dashboard_name %></th>
+          <th><%= sort_link @q, :name %></th>
+        <% end %>
+        <th><%= sort_link @q, :owner_type, "Owner" %></th>
+        <th><%= sort_link @q, :widget_name %></th>
+        <th><%= sort_link @q, :tags %></th>
+        <th><%= sort_link @q, :size %></th>
+        <th><%= sort_link @q, :position %></th>
+        <th>Metadata</th>
+        <th><%= sort_link @q, :enabled %></th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <%= render partial: "dashboard_widgets/dashboard_widget", collection: widgets, as: :dashboard_widget, locals: { in_tab: } %>
+    </tbody>
+  </table>
+</div>

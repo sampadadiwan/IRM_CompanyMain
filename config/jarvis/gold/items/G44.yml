@@ -1,0 +1,15 @@
+# Gold item G44 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G44
+status: draft
+source: faq
+question: How do I add a new investor to a fund?
+scenario: demo_base
+notes: 'Answer taken on 27 December 2026 from investor_onboarding_user_guide and capital_commitments_user_guide.
+  Retired 27 December 2026: about Demo Capital, the firm the scenario task builds,
+  not a standing demo firm.'
+expect:
+  type: B
+  facts:
+  - Funds, Onboard Stakeholder
+  - 'for an investor who already exists: New Commitment on the fund''s Commitments
+    tab'

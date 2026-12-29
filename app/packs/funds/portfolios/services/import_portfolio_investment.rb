@@ -37,6 +37,9 @@ class ImportPortfolioInvestment < ImportUtil
       raise "Investment Instrument is not valid #{investment_instrument.errors.full_messages.join(',')}"
     end
 
+    # As on the form: only Record draw and Record receipt on the loan may buy or sell a loan's holding (X20 — debt-fund-management)
+    raise(quantity.to_d.negative? ? LoanMadeRows::SALE_REFUSED : LoanMadeRows::PURCHASE_REFUSED) if !proforma && loan_instrument_ids(fund).include?(investment_instrument.id)
+
     portfolio_investment = PortfolioInvestment.find_or_initialize_by(
       portfolio_company_name:, investment_date:, ex_expenses_base_amount_cents:, quantity:, investment_instrument:, fund:, entity_id: fund.entity_id, ref_id:
     )
@@ -68,6 +71,12 @@ class ImportPortfolioInvestment < ImportUtil
     else
       raise "A portfolio investment in #{portfolio_company.investor_name} on #{user_data['Investment Date']} already exists"
     end
+  end
+
+  # Asked once per fund, not once per row
+  def loan_instrument_ids(fund)
+    @loan_instrument_ids ||= {}
+    @loan_instrument_ids[fund.id] ||= Loan.where(fund_id: fund.id).pluck(:investment_instrument_id).to_set
   end
 
   def folio_ids(fund, user_data)

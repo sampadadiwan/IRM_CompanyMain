@@ -37,6 +37,20 @@ module AssistantDocumentAccess
     (exact + partial).uniq.find { |document| document_visible?(document) }
   end
 
+  # @return [String] "20 or more" when no more names than that were checked
+  def matches_in_words(documents) = documents.size >= NAME_CANDIDATES ? "At least #{NAME_CANDIDATES}" : documents.size.to_s
+
+  # Every document a name fits, of those the user may open: the ones with exactly this name, or else those with it in their name. Files kept on an
+  # assistant are instructions written for an AI, and are never offered by name
+  # @return [Array<Document>] at most NAME_CANDIDATES
+  def visible_documents_named(scope, name)
+    return [] if name.blank?
+
+    scope = scope.where("documents.owner_type IS NULL OR documents.owner_type <> 'SupportAgent'").order(created_at: :desc, id: :desc).limit(NAME_CANDIDATES)
+    exact = visible_documents(scope.where(name: name))
+    exact.presence || visible_documents(scope.where("documents.name LIKE ?", "%#{ActiveRecord::Base.sanitize_sql_like(name)}%"))
+  end
+
   # H1 — a bounded list (already limited by the caller), without the documents the user may not open
   def visible_documents(documents)
     documents.to_a.select { |document| document_visible?(document) }

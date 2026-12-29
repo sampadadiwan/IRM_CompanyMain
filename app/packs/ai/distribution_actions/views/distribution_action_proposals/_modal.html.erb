@@ -1,0 +1,49 @@
+<%#
+  Confirm one change to a capital distribution with a passkey. Same layout as agent_outbox_approvals/_modal.
+  Locals: proposal, effects, problem (why it can't be confirmed now, or nil), passkey (the person has one)
+%>
+<% label = distribution_action_label(proposal) %>
+<div class="modal fade" id="distribution_action_modal" tabindex="-1" aria-labelledby="distribution_action_label" aria-hidden="true"
+     data-controller="distribution-action" data-distribution-action-options-url-value="<%= options_distribution_action_proposal_path(proposal) %>"
+     data-distribution-action-confirm-url-value="<%= confirm_distribution_action_proposal_path(proposal) %>">
+  <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="distribution_action_label"><i class="ti ti-circle-check me-1"></i><%= label %>: <%= distribution_action_subject(proposal) %></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body" id="distribution_action_body">
+        <% unless problem %>
+          <div class="action-summary__intro">
+            <div class="fw-bold text-dark">Immediate Actions</div>
+            <div class="text-muted">The following will happen when you confirm. Nothing happens until you do. Fund: <%= proposal.fund.name %>.</div>
+          </div>
+          <div class="action-summary__list" id="distribution_action_effects"><%= render "distribution_action_proposals/effects", effects: %></div>
+        <% end %>
+        <div id="distribution_action_message" data-distribution-action-target="message" aria-live="polite">
+          <%= render "distribution_action_proposals/refusal", sentence: problem if problem %>
+        </div>
+      </div>
+
+      <div class="modal-footer" id="distribution_action_footer">
+        <% if problem %>
+          <%= render "distribution_action_proposals/done_footer" %>
+        <% else %>
+          <% unless passkey %>
+            <span class="small me-auto" id="distribution_action_no_passkey">
+              <span class="text-danger"><%= DistributionActionProposal.words(ApprovalConfirmation::NOT_FOUND_METHOD) %></span><br>
+              <%= link_to passkeys_path, target: "_blank", rel: "noopener", class: "fw-semibold" do %><i class="ti ti-fingerprint"></i> Add a passkey<% end %>
+              <span class="text-muted">(about 30 seconds), then open this card again.</span>
+            </span>
+          <% end %>
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-outline-success" id="distribution_action_passkey" data-distribution-action-target="button"
+                  data-action="click->distribution-action#confirm" <%= "disabled" unless passkey %>>
+            <i class="ti ti-fingerprint"></i> <%= label %> with passkey
+          </button>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

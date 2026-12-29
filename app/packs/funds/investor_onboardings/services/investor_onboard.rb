@@ -20,7 +20,8 @@
 # itself still succeeded.
 class InvestorOnboard
   # warnings: things that did not happen although the onboarding succeeded (e.g. a document not generated)
-  Result = Struct.new(:success, :investor, :investor_access, :investor_kyc, :capital_commitment, :investor_advisor, :warnings, keyword_init: true) do
+  # notes: what the uploader should know about an import row that did all it was asked (a stakeholder was reused)
+  Result = Struct.new(:success, :investor, :investor_access, :investor_kyc, :capital_commitment, :investor_advisor, :warnings, :notes, keyword_init: true) do
     def success?
       success
     end
@@ -40,10 +41,14 @@ class InvestorOnboard
     @user = onboarding.current_user
     @entity = onboarding.entity
     @warnings = []
+    @notes = []
   end
 
   def call
     return result(false) unless onboarding.valid?
+    # An outside advisor is asked again here, not only at the door: a caller that skipped the door still
+    # cannot create anything without Onboard on the fund (X3, X6)
+    return result(false) unless delegated_authority_held?
 
     created = false
     # requires_new: a savepoint, so the rollback still undoes everything when the caller is
@@ -74,6 +79,9 @@ class InvestorOnboard
   end
 
   def create_investor
+    @investor = onboarding.reused_stakeholder
+    return reuse_investor if @investor
+
     @investor = Investor.new(entity:, investor_name: onboarding.investor_name, primary_email: onboarding.primary_email,
                              category: onboarding.category, tag_list: onboarding.tag_list, **import_attrs,
                              imported: import_upload.present?)
@@ -82,10 +90,36 @@ class InvestorOnboard
     save_record(@investor, "Stakeholder")
   end
 
+  # A sheet row for a stakeholder the company already has: its name, category and tags are left as they are, and it is
+  # not stamped with the upload, so Delete Imported Data on this upload does not remove it. Always noted on the row, so
+  # the uploader sees which rows did not create a stakeholder.
+  def reuse_investor
+    return denied("add to the stakeholder #{@investor.investor_name}") unless allowed?(@investor, :update?)
+
+    @notes << "Added to the existing stakeholder #{@investor.investor_name}: a new KYC#{' and commitment' if onboarding.add_commitment}"
+    true
+  end
+
+  # The reused stakeholder's user of that email: kept as is, apart from topics the row gives (as for an advisor)
+  def reuse_user(access)
+    @investor_access = access
+    return denied("add users to this stakeholder") unless allowed?(access, :update?)
+
+    @notes << "#{access.email} is already a user of the stakeholder but is not approved, and was left so" unless access.approved
+    return true if onboarding.notification_topics.blank?
+
+    access.tag_list = InvestorAccess.parse_notification_topics(onboarding.notification_topics)
+    save_record(access, "User")
+  end
+
   def create_user
     return true unless onboarding.add_user
 
-    @investor_access = InvestorAccess.new(investor: @investor, entity_id: @investor.entity_id, email: onboarding.primary_email,
+    # Only a reused stakeholder can have one already
+    existing = @investor.investor_accesses.find_by(email: onboarding.access_email)
+    return reuse_user(existing) if existing
+
+    @investor_access = InvestorAccess.new(investor: @investor, entity_id: @investor.entity_id, email: onboarding.access_email,
                                           first_name: onboarding.first_name, last_name: onboarding.last_name,
                                           phone: onboarding.phone.presence, approved: true, email_enabled: true, granted_by: user.id,
                                           # Canonical spelling ("kyc" -> "KYC"); known topics only (InvestorOnboarding validates)
@@ -115,7 +149,7 @@ class InvestorOnboard
     # COMMIT, see #call), as it does when a fund user types a PAN on the KYC screen.
     @investor_kyc = InvestorKyc.new(entity:, investor: @investor, kyc_type: onboarding.kyc_type, form_type_id:,
                                     full_name: onboarding.investor_name, esign_emails: onboarding.esign_emails,
-                                    PAN: onboarding.pan, **import_attrs)
+                                    PAN: onboarding.pan, import_ref_id: onboarding.import_ref_id, **import_attrs)
     @investor_kyc.bank_change_actor = user
     @investor_kyc.bank_change_source = "screen"
     return denied("create KYCs") unless allowed?(@investor_kyc, :create?)
@@ -148,19 +182,34 @@ class InvestorOnboard
 
     fund = onboarding.fund
     # Same check as InvestorAdvisorsController#create_for_investor (company admin, investor and fund ours)
-    allowed = InvestorAdvisorPolicy.new(user, { investor_advisor: InvestorAdvisor.new, investor: @investor, fund: }).create_for_investor?
+    # An outside advisor is added by the Onboard check (delegated_allowed?), not by the company-admin rule
+    allowed = delegated? || InvestorAdvisorPolicy.new(user, { investor_advisor: InvestorAdvisor.new, investor: @investor, fund: }).create_for_investor?
     return denied("add investor advisors") unless allowed
 
-    @investor_advisor = InvestorAdvisor.build_for_folio(investor: @investor, fund:, email: onboarding.advisor_email, acting_user: user)
-    @investor_advisor.import_upload_id = import_upload&.id
+    return add_several_advisors(fund) if onboarding.several_advisors?
+
     # A firm picked from the company's own goes by id; "Other" passes only a name, which
-    # AddFolioInvestorAdvisor matches among the company's firms or creates as a new one
+    # AddFolioInvestorAdvisor matches among the platform's advisory firms or creates as a new one
     firm = onboarding.advisor_firm
-    params = { investor_advisor: { advisor_entity_id: firm&.id, advisor_entity_name: firm ? firm.name : onboarding.advisor_entity_name,
-                                   first_name: onboarding.advisor_first_name, last_name: onboarding.advisor_last_name } }
-    result = AddFolioInvestorAdvisor.call(investor_advisor: @investor_advisor, investor: @investor, fund:, params:)
+    add_folio_advisor(fund, onboarding.advisor_email, "Investor advisor",
+                      advisor_entity_id: firm&.id, advisor_entity_name: firm ? firm.name : onboarding.advisor_entity_name,
+                      first_name: onboarding.advisor_first_name, last_name: onboarding.advisor_last_name)
+  end
+
+  # Import only. All of them have logins (InvestorOnboarding#several_advisors_are_advisors), so no user or firm is
+  # created: with no name or firm passed, one could not be even if a login vanished in between.
+  # map, then all?: every advisor is tried so every failure is reported; a single one still undoes the whole row.
+  def add_several_advisors(fund)
+    onboarding.several_advisor_emails.map { |email| add_folio_advisor(fund, email, "Investor advisor #{email}") }.all?
+  end
+
+  # label: how an error names this advisor. firm_and_name: only used by AddFolioInvestorAdvisor for a new login
+  def add_folio_advisor(fund, email, label, **firm_and_name)
+    @investor_advisor = InvestorAdvisor.build_for_folio(investor: @investor, fund:, email:, acting_user: user)
+    @investor_advisor.import_upload_id = import_upload&.id
+    result = AddFolioInvestorAdvisor.call(investor_advisor: @investor_advisor, investor: @investor, fund:, params: { investor_advisor: firm_and_name })
     @investor_advisor = result[:investor_advisor] || @investor_advisor
-    run_operation(result, @investor_advisor, "Investor advisor") && apply_advisor_notification_topics(result[:investor_access])
+    run_operation(result, @investor_advisor, label) && apply_advisor_notification_topics(result[:investor_access])
   end
 
   # The advisor's Notification Topics go on the access AddFolioInvestorAdvisor gave them to this stakeholder:
@@ -218,7 +267,32 @@ class InvestorOnboard
   end
 
   def allowed?(record, query)
+    return delegated_allowed?(record, query) if delegated?
+
     Pundit.policy!(user, record).public_send(query)
+  end
+
+  # An outside advisor (OnboardingAuthority), not fund staff. The staff policies (company admin, employee with
+  # fund update) cannot be met by an advisor and are not loosened for them: the Onboard check, made on the fund
+  # in #delegated_authority_held?, stands in for them, and only for the records this engine creates in the fund's
+  # own company. Generating documents is staff work, so it stays refused. D6 — design.md#d6--delegated-mode-in-the-engine
+  def delegated_allowed?(record, query)
+    return false if query == :generate_documentation?
+
+    record.respond_to?(:entity_id) && record.entity_id == entity.id
+  end
+
+  def delegated?
+    onboarding.delegated?
+  end
+
+  # Staff: nothing to ask. Outside advisor: Onboard on the fund being onboarded into, read live
+  def delegated_authority_held?
+    return true unless delegated?
+    return true if OnboardingAuthority.allowed?(user, onboarding.fund)
+
+    denied("onboard into this fund")
+    false
   end
 
   def denied(action)
@@ -247,6 +321,6 @@ class InvestorOnboard
 
   def result(success)
     Result.new(success:, investor: @investor, investor_access: @investor_access, investor_kyc: @investor_kyc,
-               capital_commitment: @capital_commitment, investor_advisor: @investor_advisor, warnings: @warnings)
+               capital_commitment: @capital_commitment, investor_advisor: @investor_advisor, warnings: @warnings, notes: @notes)
   end
 end

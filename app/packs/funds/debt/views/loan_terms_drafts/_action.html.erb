@@ -1,0 +1,7 @@
+<%# One button that posts to a step of the draft. Every form carries the round this page shows, so an older page is refused (E41).
+    Locals: draft, step, fields (hash), id, css, size ("" for a button in the page header or a popup); the block is the button's content %>
+<%= form_with url: polymorphic_path([step, draft]), method: :post, class: "d-inline-block", data: { turbo_frame: "_top" } do %>
+  <%= hidden_field_tag "loan_terms_draft[round_no]", draft.current_round_no, id: nil %>
+  <% local_assigns.fetch(:fields, {}).each do |key, value| %><%= hidden_field_tag "loan_terms_draft[#{key}]", value, id: nil %><% end %>
+  <%= button_tag type: "submit", class: "btn #{local_assigns.fetch(:size, "btn-sm")} #{css}", id: do %><%= yield %><% end %>
+<% end %>

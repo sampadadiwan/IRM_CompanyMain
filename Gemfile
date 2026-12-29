@@ -67,7 +67,9 @@ gem "sidekiq"
 gem "sidekiq-cron"
 
 gem 'devise'
-gem 'devise-api', github: 'nejdetkadir/devise-api', branch: 'main'
+# Pinned: main after this commit is unreleased 1.0 work. It needs new devise_api_tokens columns (kind,
+# refresh_token_expires_in) and stores tokens hashed, so moving on needs its upgrade migrations first.
+gem 'devise-api', github: 'nejdetkadir/devise-api', ref: 'b1082fd6725749ccbf389cb6e1e724617f0de8d9'
 gem 'devise-two-factor', '~> 6.4'
 gem 'rqrcode', '~> 2.0'
 gem 'hashie'
@@ -92,6 +94,8 @@ gem "aws-sdk-ssm", require: false
 gem "aws-sdk-budgets", require: false
 gem "aws-sdk-s3", require: false
 gem "aws-sdk-sns"
+# Email from a recovery region (lib/ses_api_delivery.rb), and the ses:bounce_stats rake task
+gem "aws-sdk-sesv2", require: false
 # Cost-audit rake task (lib/tasks/aws_cost_audit.rake) — all share aws-sdk-core
 gem "aws-sdk-costexplorer", require: false
 gem "aws-sdk-cloudwatch", require: false
@@ -241,11 +245,6 @@ end
 group :development do
   gem 'packs-rails'
   # gem 'stimpack'
-  # SES suppression list + configuration-set inspection for the ses:bounce_stats
-  # rake task (lib/tasks/ses_bounce_stats.rake). Diagnostic only — the app sends
-  # via the SES SMTP interface and never calls the SES API, so this is not needed
-  # in production. (That task's time series comes from aws-sdk-cloudwatch, above.)
-  gem "aws-sdk-sesv2", require: false
   # Use console on exceptions pages [https://github.com/rails/web-console]
   gem 'annotate'
   gem "letter_opener", group: :development
@@ -313,7 +312,7 @@ gem "ruby-openai", git: "https://github.com/alexrudall/ruby-openai.git"
 gem 'sendgrid-ruby'
 gem 'wikipedia-client'
 
-gem "ferrum_pdf", "~> 0.3.0"
+gem "ferrum_pdf", "~> 3.2"
 gem 'ostruct'
 
 # The only change in this gem is that models.json has the new gemini 2.5 flash model
@@ -333,3 +332,4 @@ gem 'ruby_llm', '~> 2.2.3'
 gem 'wicked_pdf'
 gem 'wkhtmltopdf-binary'
 gem 'email_reply_parser'
+gem "webauthn", "~> 3.4"

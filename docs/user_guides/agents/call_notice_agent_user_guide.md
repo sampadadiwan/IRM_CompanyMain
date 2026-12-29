@@ -2,7 +2,7 @@
 
 The Call Notice Agent checks that a capital call is actually ready before its notices go out to investors. It works on one capital call at a time and walks through a fixed checklist — KYC, document generation, document approval, and notification setup. Think of it as the capital-call counterpart to the Distribution Readiness Agent. It's built for fund operations teams preparing to send a call.
 
-> **Where to find it:** Company menu (house icon, top right) → [**Agents**](/support_agents) → **Call Notice** card. Run the check from the capital call itself: Sidebar → [**Funds → Funds**](/funds) → open the fund → **Calls** tab → open the call → **Actions → Run Call Notice Check** → **Run Agent**. Needs the *Call Notice Agent* support-agent flag on your entity (set by your CapHive administrator); the menu item is shown to users with the Capital Calls *update* permission, but running the check and managing the agent need the **Company Admin** role.
+> **Where to find it:** Company menu (house icon, top right) → [**Agents**](/support_agents) → **Call Notice** card. Run the check from the capital call itself: Sidebar → [**Funds → Funds**](/funds) → open the fund → **Cash Flows ▾ → Calls** → open the call → **Actions → Run Call Notice Check** → **Run Agent**. Needs the *Call Notice Agent* support-agent flag on your entity (set by your CapHive administrator); the menu item is shown to users with the Capital Calls *update* permission, but running the check and managing the agent need the **Company Admin** role.
 
 ## Table of Contents
 
@@ -27,7 +27,7 @@ This agent is always run against **one specific capital call** — the one you'r
 2. **Checks investor KYC** — for every investor on the call, confirms their KYC record exists and has been verified. If any investor is missing KYC or isn't verified yet, **the checklist stops here** — none of the later checks run.
 3. **Checks that call documents have been generated** — first confirms the fund has at least one Call Notice template uploaded; if not, the checklist stops immediately with a fund-level blocker. Otherwise, for each investor (except those whose commitment is explicitly set to skip document generation), it confirms the actual call notice documents have been generated. Missing documents stop the checklist here.
 4. **Checks that call documents have been approved** — for each investor still in scope, confirms all of their generated call notice documents have been approved. Unapproved documents stop the checklist here.
-5. **Checks notification setup** — confirms an active email notification is configured for this capital call. A missing or disabled notification stops the checklist here.
+5. **Checks notification setup** — confirms an active email notification is configured for this capital call, either on the call itself or as the fund's default. A missing or disabled notification stops the checklist here.
 6. **Confirms ready to send** — a final confirmation step that only runs if every prior check passed. It doesn't change any data — it just confirms the call has cleared every gate.
 7. **Saves the report** — records whether the call passed every check or got stopped partway through.
 
@@ -51,7 +51,7 @@ This agent is always run against **one specific capital call** — the one you'r
 
 ### Setup checklist and warnings
 
-Although the checklist itself has no settings, the agent still depends on fund-level setup. The agent's **General** tab (Company menu (house icon, top right) → **Agents** → **Call Notice**) shows a yellow warning banner listing **every fund that has no Call Notice template uploaded** — upload one under Fund → Documents before preparing a call for that fund. This matters especially for batch or scheduled runs, which do not walk through the step-by-step checks the way a run from the capital call's own page does, so a missing template would otherwise only surface at the moment you try to send.
+Although the checklist itself has no settings, the agent still depends on fund-level setup. The agent's **General** tab (Company menu (house icon, top right) → **Agents** → **Call Notice**) shows a yellow warning banner listing **every fund that has no Call Notice template uploaded** — upload one under Fund → Documents before preparing a call for that fund. A fund without one is blocked at the documents step on every run.
 
 ---
 
@@ -67,22 +67,22 @@ If the flag isn't enabled for your entity, **Run Call Notice Check** shows a loc
 
 ## 4. Accessing and Running the Agent
 
-The agent page has the standard **Run Now** button, but a batch run like that does not actually evaluate any checks (see the FAQ) — this agent is tied to a specific capital call and runs as part of preparing that call to be sent.
+Run it from the capital call you are about to send. **Run Now** and the **Schedule** tab on the agent's page check every fund's latest open call in one go.
 
 1. Navigate to the **Capital Call** record you intend to send.
 2. Open **Actions → Run Call Notice Check**.
 3. A confirmation modal describes the checklist; click **Run Agent**. The check is queued in the background for that one call.
 4. While it runs, a live step panel (KYC, Docs Generated, Docs Approved, Notification, Ready to Send, Save Report) is streamed to the page. It lands inside the call's **Reconciliation** tab, so it is only visible when that tab exists (the Remittance Reconciliation Agent is enabled) and you open it; the call page does not keep a readiness panel once you reload.
 
-This agent only ever checks **one capital call at a time** — there's no working way to run it against every call in a fund at once.
+**Run Now and scheduled runs:** The checks run in full, but only on each fund's latest capital call, and only while its due date is today or later. Older calls and calls past their due date are left out. Each checked call gets its own report, and **Execution History** shows how many need attention.
 
 ---
 
 ## 5. Where to Find the Output
 
 - **Capital Call page** — the live step panel while the run streams (see [Accessing and Running the Agent](#4-accessing-and-running-the-agent)); it is not kept after you reload the page.
-- **Execution History tab** on the agent's page — every past check across every capital call, with trigger, status, duration and processed/failed counts. It records that the call was processed, not whether the result was Ready or Blocked.
-- **In-app toast** — when the run finishes, you get a notification that the call was processed, or naming the error.
+- **Execution History tab** on the agent's page — every past check across every capital call, with trigger, status, duration and processed/failed counts. A blocked call is counted under **need attention**.
+- **In-app toast** — when the run finishes, you get a notification that the agent finished for the call, that the call needs attention, or naming the error.
 
 There's no email for this agent — it's purely a readiness gate shown in the app. It doesn't send anything to investors or your team on its own.
 
@@ -122,7 +122,7 @@ Each failed check records the specific investors or records affected, along with
 Click the house icon at the top right (tooltip "Company menu") to open the Company menu, then [**Agents**](/support_agents). The agent is the **Call Notice** card in the **Ops** group; click **View Details** to open its page with **General**, **Schedule** and **Execution History** tabs.
 
 **How do I run the check for a specific capital call?**
-Sidebar → [**Funds → Funds**](/funds) → open the fund → **Calls** tab → open the call → **Actions → Run Call Notice Check**. A confirmation modal describes the checklist; click **Run Agent**. The check is queued in the background for that one call. See [Accessing and Running the Agent](#4-accessing-and-running-the-agent).
+Sidebar → [**Funds → Funds**](/funds) → open the fund → **Cash Flows ▾ → Calls** → open the call → **Actions → Run Call Notice Check**. A confirmation modal describes the checklist; click **Run Agent**. The check is queued in the background for that one call. See [Accessing and Running the Agent](#4-accessing-and-running-the-agent).
 
 **How do I enable the agent for my entity?**
 Two steps. First a CapHive administrator ticks **Call Notice Agent** in the entity's Support Agents flags in the Admin panel (this is not something a Company Admin can do from the app). Then a Company Admin opens Company menu → **Agents** and clicks **Setup All Agents → Run Setup**, which creates the **Call Notice** card. Until the flag is set, the card shows **Disabled**, **Run Now** is greyed out and the capital call's **Run Call Notice Check** item shows a lock icon.
@@ -140,10 +140,10 @@ Any employee whose role has the Capital Calls *update* permission sees **Actions
 No. This agent has no settings at all — the checklist steps are fixed and always run in the same order for every capital call. See [Inputs](#2-inputs).
 
 **Does "Run Now" on the agent's page or a schedule check my capital calls?**
-Not usefully. **Run Now** and the **Schedule** tab run the agent against every capital call in the entity as a batch, and the checks only execute when a step-tracked report exists, which batch and scheduled runs do not create. Such runs appear in **Execution History** as "processed" but do not evaluate KYC, documents or notifications. Always run it from the capital call's **Actions** menu.
+Yes, but not all of them. The checks run in full, but only on each fund's latest capital call, and only while its due date is today or later. Older calls and calls past their due date are left out. **Execution History** shows how many calls were processed and how many need attention. To check an older call, run it from that call's **Actions** menu.
 
 **Where do I see the result of a check?**
-While a run is in progress the step panel is streamed live into the call's **Reconciliation** tab (only present when the Remittance Reconciliation Agent is enabled); clicking a step circle shows the affected investors and reason. Afterwards, Company menu → **Agents → Call Notice → Execution History** shows only trigger, status, duration and processed/failed counts. See [Where to Find the Output](#5-where-to-find-the-output).
+While a run is in progress the step panel is streamed live into the call's **Reconciliation** tab (only present when the Remittance Reconciliation Agent is enabled); clicking a step circle shows the affected investors and reason. Afterwards, Company menu → **Agents → Call Notice → Execution History** shows trigger, status, duration and how many calls were processed, need attention or failed. See [Where to Find the Output](#5-where-to-find-the-output).
 
 **Why should I run this before sending call notices?**
 **Send Notification** on a capital call is not blocked by the agent, so without a check you can email investors whose KYC is unverified, attach nothing because notices were never generated or approved, or find the send fails for lack of a notification template. One click checks every remittance on the call against all four gates in seconds instead of opening each investor, document and tab by hand.
@@ -155,16 +155,19 @@ It gives you a single ready/blocked answer per capital call with a named list of
 Fund operations teams preparing a capital call, right before **Actions → Send Notification**. If you skip it nothing stops you from sending, but any missing KYC, unapproved notice or missing template surfaces only as investor complaints or a failed send afterwards. See [What This Agent Does](#1-what-this-agent-does).
 
 **What happens when I click Run Agent in the modal?**
-CapHive creates (or overwrites) one report for that capital call, writes an **Execution History** row marked Manual with your name, and queues a background job. The job runs the seven steps in order, saving each result to the report. Nothing on the call, its remittances, KYCs or documents is changed, and no investor or colleague is emailed. When it finishes you get an in-app toast saying the call was processed or naming the error.
+CapHive creates (or overwrites) one report for that capital call, writes an **Execution History** row marked Manual with your name, and queues a background job. The job runs the seven steps in order, saving each result to the report. Nothing on the call, its remittances, KYCs or documents is changed, and no investor or colleague is emailed. When it finishes you get an in-app alert that it finished, that the call needs attention, or naming the error.
 
 **What happens when a check fails?**
-The failed step records the affected investors and reasons, the report is finalised as **Blocked** with the step number it stopped at, and every later step stays "pending" because it never ran. Execution History still counts the call as processed. Fix the blocker (verify KYC, **Generate Docs**, approve the notices under **View Generated Documents**, or add the notification on the call's **Notification** tab) and run it again. See [Where It Can Fail](#7-where-it-can-fail).
+The failed step records the affected investors and reasons, the report is finalised as **Blocked** with the step number it stopped at, and every later step stays "pending" because it never ran. Execution History counts the call as **need attention**. Fix the blocker (verify KYC, **Generate Documents**, approve the notices under **View Generated Documents**, or add the notification on the call's **Notification** tab) and run it again. See [Where It Can Fail](#7-where-it-can-fail).
+
+**My notice template works without a verified KYC. Does the check still block?**
+Yes. The KYC step always wants every investor on the call to have a verified KYC, even when the call notice template has **Generate only when KYC is verified** unticked. The check is only advice: you can still generate, approve and send the notices yourself.
 
 **What happens when every check passes?**
 The report is finalised as **Ready** (status Completed). That is a confirmation only: the agent does not send notices, approve anything or change the call. You still send the notices yourself with **Actions → Send Notification** on the capital call.
 
 **Can I cancel a running check, and can I undo a run?**
-While it is running, the progress panel shows a **Cancel** button; cancelling marks the report as cancelled with who cancelled and when, and it stays in Execution History. There is nothing to undo after a run because it changes no data; each new run on the same call simply overwrites that call's report (Execution History keeps a log row per run).
+While it is running, the progress panel shows a **Cancel** button; cancelling stops the run and marks the report as cancelled with who cancelled and when; Execution History shows "Cancelled by user". There is nothing to undo after a run because it changes no data; each new run on the same call simply overwrites that call's report (Execution History keeps a log row per run).
 
 **Who gets notified when the check runs?**
 For a manual run from the capital call, only you: an in-app toast on completion (or naming the error). Investors are never contacted. For a scheduled run, the users chosen under **Schedule → Notification Recipients** are emailed on success, failure or partial success according to the ticked boxes.
@@ -185,7 +188,7 @@ Yes, conceptually — the Call Notice template check looks at the fund's documen
 It lists every fund in your entity that has no *Call Template* document uploaded. Any capital call in such a fund will be blocked at the Docs Generated step, so upload a Call Template under the fund's **Documents** tab before preparing calls for that fund. The banner disappears once each fund has one.
 
 **Execution History shows a failed count for my call. Is that the same as Blocked?**
-No. **Blocked** means a checklist gate failed and the call still counts as processed. A failed count, with an error in the expanded row, means the run itself crashed, usually because the call's data is broken, for example a call not linked to a fund. Treat that as a data problem, not a checklist item.
+No. **Blocked** means a checklist gate failed; the call counts as processed and **need attention**. A failed count, with an error in the expanded row, means the run itself crashed, usually because the call's data is broken, for example a call not linked to a fund. Treat that as a data problem, not a checklist item.
 
 **A "Ready" result came back for a call with no investors. Is it really ready?**
 No. With zero remittances the KYC, documents-generated and documents-approved steps pass trivially because there is nothing to evaluate; only the notification check can still block. Add the investors (remittances) to the call first, then run the check again before trusting a Ready result.

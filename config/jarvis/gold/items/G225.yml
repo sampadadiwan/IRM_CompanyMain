@@ -1,0 +1,15 @@
+# Gold item G225 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G225
+status: ready
+source: synthetic
+area: loans
+persona: fund_manager
+kind: figure
+question: What is our loss rate on loans?
+firm: Banyan Ridge Capital
+rationale: The record of the fund
+notes: "Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital Credit Fund I (Demo Capital 1 has no loans). Many answers move with the date."
+expect:
+  type: A
+  facts:
+  - 2.3% on 30 September 2026

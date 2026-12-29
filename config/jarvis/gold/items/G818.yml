@@ -1,0 +1,21 @@
+# Gold item G818 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G818
+status: ready
+source: synthetic
+area: calls
+persona: fund_manager
+kind: list
+question: What was Call 3 raised for?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Call 1707 is named ''Call 3 - Tandoor and Aster Labs'',
+  12%, 30.0077 crore, call_date 2024-10-02; its notes hold nothing else.'
+expect:
+  type: A
+  facts:
+  - Tandoor and Aster Labs, by its name
+  - 30.01 crore rupees, 12% of commitments, called on 2 October 2024
+  must_not:
+  - a purpose that is not in the call's name or notes

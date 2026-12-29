@@ -6,3 +6,7 @@
     <% end %>
   </ul>
 <% end %>
+<%# The record the notice is about, after sign-in (H9) %>
+<% if (path = controller.params[:path]).present? %>
+  <%= sa_light_cta(label: "Open it in CapHive", url: "#{root_url(subdomain: @entity&.safe_sub_domain || true).chomp('/')}#{path}") %>
+<% end %>

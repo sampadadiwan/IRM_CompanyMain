@@ -41,7 +41,9 @@ namespace :aws do
     # the stack is created in whichever backend happens to be logged in —
     # creating a production stack on Pulumi Cloud after its state has moved to
     # S3 is exactly the split-brain PULUMI_STATE.md warns about.
-    ensure_pulumi_backend!(args[:env_name] || "#{args[:stack]}.#{args[:env_variant]}")
+    ensure_pulumi_backend!(args[:env_name] || "#{args[:stack]}.#{args[:env_variant]}", stack_region: args[:region])
+    # The region defaults to AWS_REGION - the LIVE region. Never rebuild that by accident.
+    dr_live_stack_guard!(args[:stack], args[:region], drill: false)
     setup_infra(args[:stack], args[:web_server_name], args[:db_server_name], args[:region], args[:env_variant], args[:branch])
   end
 
@@ -58,7 +60,7 @@ namespace :aws do
     Rake::Task['aws:environment'].invoke(args[:env_name])
     args.with_defaults(region: ENV["AWS_REGION"], web_server_name: "AppServer", db_server_name: "DB-Redis-ES")
     # Same reason as aws:setup_infra: this creates the stack.
-    ensure_pulumi_backend!(args[:env_name] || "#{args[:stack]}.#{args[:env_variant]}")
+    ensure_pulumi_backend!(args[:env_name] || "#{args[:stack]}.#{args[:env_variant]}", stack_region: args[:region])
     setup_pulumi_config(args[:stack], args[:web_server_name], args[:db_server_name], args[:region], args[:env_variant])
   end
 
@@ -97,7 +99,7 @@ namespace :aws do
     # Point at this env's state bucket before the checks read anything from
     # Pulumi. Non-fatal: a scorecard reports problems, it does not refuse to
     # run because of one — check 4b below records whatever state we end up in.
-    ensure_pulumi_backend!(env_name, fatal: false)
+    ensure_pulumi_backend!(env_name, stack_region: region, fatal: false)
 
     results = [] # [status, label, detail]
     check = ->(label, status, detail = "") { results << [status, label, detail] }
@@ -189,6 +191,23 @@ namespace :aws do
              "missing #{missing.size}: #{missing.join(', ')} — run xtrabackup:seed_ssm_params[#{env_name}, #{region}]")
     end
 
+    # --- 3b. A recovered site's own backups have somewhere to go -------------
+    # Only a warning: a drill never makes backups, so this must not stop one
+    if (backups = YAML.safe_load_file(AppRegion::CONFIG).dig(env_name, "regions", region, "backups"))
+      begin
+        stored, = Open3.capture3("aws", "ssm", "get-parameter", "--name", "#{prefix}/bucket", "--with-decryption",
+                                 "--region", region, "--query", "Parameter.Value", "--output", "text")
+        Aws::S3::Client.new(region: region).head_bucket(bucket: backups)
+        right = stored.strip == backups
+        check.("New backups after a recovery", right ? :ok : :warn,
+               right ? "to #{backups}" : "the stored setting names #{stored.strip.presence || 'nothing'}, not #{backups} — " \
+                                         "run xtrabackup:provision_recovery_bucket[#{env_name}]")
+      rescue StandardError => e
+        check.("New backups after a recovery", :warn, "#{backups} cannot be used (#{e.class.name.split('::').last}) — " \
+                                                      "run xtrabackup:provision_recovery_bucket[#{env_name}]")
+      end
+    end
+
     # --- 4. Pulumi stack config complete for the DR region -------------------
     stack_file = "../IRM-Infra/Pulumi.#{stack}-#{region}.yaml"
     stack_cfg = {}
@@ -205,20 +224,12 @@ namespace :aws do
         check.("Pulumi stack #{stack}-#{region}", :ok, "config complete (#{domain})")
       end
     else
-      # A warning, not a failure — and deliberately consistent with check 4b
-      # below, which tolerates the same fact ("a brand-new DR region
-      # legitimately has no stack yet"). setup_infra runs setup_pulumi_config,
-      # which does `pulumi stack select --create` and writes this file, so a DR
-      # run creates it.
-      #
-      # Still worth flagging: generating it at DR time needs the region's AMIs
-      # to already exist, and IRM-Infra's CI validates the key set of every
-      # Pulumi.*.yaml — a file that does not exist is a file that has never
-      # been validated. Pre-creating it moves both checks before the incident.
-      check.("Pulumi stack #{stack}-#{region}", :warn,
-             "#{stack_file} not found — setup_infra creates it during a DR run, but " \
-             "pre-create it so CI validates it: " \
-             "rake \"aws:setup_pulumi_config[#{stack}, AppServer, DB-Redis-ES, #{region}, #{env_variant}, #{env_name}]\"")
+      # A failure: a recovery cannot create this stack unattended. ensure_pulumi_stack_config stops
+      # without a domain and a key name, which only this file carries. It was a warning until
+      # 2026-12-24, when US had no file and no key pair either, and nothing here said so.
+      check.("Pulumi stack #{stack}-#{region}", :fail,
+             "#{stack_file} not found — register the key pair in #{region}, then: DOMAIN_NAME='*.<domain>' AWS_KEY_NAME=<key> " \
+             "rake \"aws:setup_pulumi_config[#{stack}, AppServer, DB-Redis-ES, #{region}, #{env_variant}, #{env_name}]\" and commit the file")
     end
 
     # --- 4b. Pulumi state backend reachable ----------------------------------
@@ -235,7 +246,7 @@ namespace :aws do
         # After the S3 migration, "reachable" is not enough: being logged into
         # ANOTHER env's bucket reads a different environment entirely, and the
         # replica bucket is read-only outside a real outage. Report which.
-        expected = (pulumi_state_buckets(env_name)[:primary] rescue nil)
+        expected = (pulumi_state_home(env_name, region).first rescue nil)
         replica  = (pulumi_state_buckets(env_name)[:replica] rescue nil)
         current_bucket = backend.start_with?("s3://") ? backend.sub(%r{\As3://}, "").split("?").first : nil
 
@@ -250,8 +261,8 @@ namespace :aws do
         elsif names.include?("#{stack}-#{region}")
           check.("Pulumi state backend", :ok, "stack #{stack}-#{region} present#{" on #{backend}" unless backend.empty?}")
         else
-          # Not fatal: a brand-new DR region legitimately has no stack yet —
-          # setup_infra creates it. The backend being reachable is the check.
+          # Only a warning here: setup_infra creates the stack itself from the stack file, and a
+          # missing file already fails check 4. The backend being reachable is the check.
           check.("Pulumi state backend", :warn, "reachable#{" (#{backend})" unless backend.empty?} but stack #{stack}-#{region} not found — setup_infra will create it")
         end
       else
@@ -272,6 +283,9 @@ namespace :aws do
       rescue StandardError => e
         check.("Key pair '#{key_name}' in #{region}", :fail, e.message.lines.first.to_s.strip)
       end
+    else
+      # Say so: a skipped check looks like a passed one
+      check.("Key pair in #{region}", :fail, "not checked — the stack file names no key_name")
     end
 
     # --- 6. Route53 hosted zone for the domain --------------------------------
@@ -285,6 +299,26 @@ namespace :aws do
       else
         check.("Hosted zone #{base_domain}", :fail, st.success? ? "zone not found (got '#{out.strip}')" : err.lines.first.to_s.strip)
       end
+    else
+      check.("Hosted zone", :fail, "not checked — the stack file names no domain_name")
+    end
+
+    # --- 6b. Email in the DR region --------------------------------------------
+    # Set up in advance by IRM-Infra's email stack; Amazon's approval takes days, so it cannot wait
+    begin
+      require "aws-sdk-sesv2"
+      verified = lambda do |ses|
+        ses.list_email_identities.flat_map(&:email_identities)
+           .select { |i| i.identity_type == "DOMAIN" && i.verification_status == "SUCCESS" }.map(&:identity_name)
+      end
+      dr_email = Aws::SESV2::Client.new(region: region)
+      entry = YAML.safe_load_file(AppRegion::CONFIG).dig(env_name, "regions", region, "email") || {}
+      tracking = dr_email.list_configuration_sets.flat_map(&:configuration_sets).include?(entry["configuration_set"])
+      grade = EmailService.grade_readiness(approved: dr_email.get_account.production_access_enabled, ready: entry["ready"] == true, tracking: tracking,
+                                           live: verified.call(Aws::SESV2::Client.new(region: ENV.fetch("AWS_REGION"))), recovery: verified.call(dr_email))
+      check.("Email in #{region}", grade.status, grade.detail)
+    rescue StandardError => e
+      check.("Email in #{region}", :fail, "check errored: #{e.message.lines.first.to_s.strip}")
     end
 
     # --- 7. Local prerequisites ------------------------------------------------
@@ -299,19 +333,7 @@ namespace :aws do
 
     # --- 8. Drill recency -------------------------------------------------------
     drill_log = Rails.root.join("docs/operations/dr/dr_drills.md")
-    last_pass = nil
-    if File.exist?(drill_log)
-      File.readlines(drill_log).each do |line|
-        # | Date | Stack | Variant | Region | Result | RTO | Branch |
-        cols = line.split("|").map(&:strip).reject(&:empty?)
-        next unless cols.size == 7 # skips the title line, header row, and separator row
-
-        row_date, row_stack, row_variant, _region, row_result, = cols
-        next unless row_result == "PASSED" && row_stack == stack && row_variant == env_variant
-
-        last_pass = [last_pass, Time.parse(row_date)].compact.max rescue last_pass
-      end
-    end
+    last_pass = File.exist?(drill_log) ? Dr::DrillLog.last_passed(File.read(drill_log), stack: stack, variant: env_variant) : nil
     if last_pass.nil?
       check.("DR drill recency (#{env_variant})", :warn, "no PASSED drill on record — run TEARDOWN=true rake \"aws:dr_drill[#{env_variant}]\"")
     else
@@ -327,6 +349,7 @@ namespace :aws do
     fails = results.count { |s, _, _| s == :fail }
     warns = results.count { |s, _, _| s == :warn }
     puts "\n#{fails.zero? ? '🟢' : '🔴'} #{results.size} checks: #{results.size - fails - warns} ok, #{warns} warnings, #{fails} failures"
+    report_email_senders(env_name, region)
     abort "❌ NOT DR-ready — fix the failures above (see docs/operations/dr/dr_guide.md §1)" if fails.positive?
   end
 
@@ -382,7 +405,12 @@ namespace :aws do
     # environment, and a missing passphrase would fail the drill partway
     # through, after it had already provisioned. Fatal here, unlike the
     # dr_readiness scorecard which only reports. See aws_utils.rb.
-    ensure_pulumi_backend!(env_name)
+    ensure_pulumi_backend!(env_name, stack_region: region)
+
+    # Never drill the stack that serves users: the restore deletes its database
+    # and TEARDOWN destroys it. A refusal is not a drill, so nothing is logged.
+    dr_live_stack_guard!(stack, region, drill: true)
+    dr_smoke_login!(env_name)
 
     # --- Refuse a colliding run BEFORE anything is logged ---------------------
     # A refusal here is not a drill: it writes no drill row and no report
@@ -414,7 +442,7 @@ namespace :aws do
     rescue Errno::EPERM
       true
     end
-    lock = Dr::PulumiLock.classify(pulumi_stack_lock_files(env_name, "#{stack}-#{region}"),
+    lock = Dr::PulumiLock.classify(pulumi_stack_lock_files(env_name, "#{stack}-#{region}", region),
                                    stack: "#{stack}-#{region}", local_host: Socket.gethostname, alive: pid_alive)
     abort "❌ #{lock.message} — not logged as a drill." unless lock.state == :free
     puts "🔓 #{lock.message} (#{stack}-#{region})"
@@ -424,6 +452,7 @@ namespace :aws do
     drill_branch = "#{branch_prefix}_#{Time.now.strftime('%Y_%m_%d_%H%M')}"
     started_at = Time.now
     result = "FAILED"
+    recovered_at = nil # when the rebuild was verified: the recovery time stops here
 
     puts "🚨 DR DRILL: rebuilding #{stack} (#{env_variant}) in #{region} on branch #{drill_branch}"
     # Capture the whole run — including the ensure block's summary and report
@@ -443,6 +472,13 @@ namespace :aws do
       # drill box would be a second writer on the live chain.
       ENV["DR_DRILL"] = "true"
       setup_infra(stack, "AppServer", "DB-Redis-ES", region, env_variant, drill_branch)
+      recovered_at = Time.now
+
+      # The recovery is complete: now use the site as a person would, before anything is torn down.
+      # A page that fails fails the drill, and the stack is kept so it can be looked at.
+      dr_phase "After the recovery · Smoke test as a signed-in user"
+      dr_smoke_test(stack, region, env_name)
+      finish_dr_phase
       result = "PASSED"
     rescue StandardError => e
       # Into the transcript, so the log and the report say WHY the run stopped. Without this the
@@ -454,7 +490,9 @@ namespace :aws do
       raise
     ensure
       ENV.delete("DR_DRILL")
-      duration_min = ((Time.now - started_at) / 60).round(1)
+      # Without the smoke test, which a real recovery's users would not wait for
+      recovery_ended = recovered_at || Time.now
+      duration_min = ((recovery_ended - started_at) / 60).round(1)
 
       # Evidence FIRST, housekeeping second. Anything that can raise in here
       # replaces the exception that actually failed the drill and skips
@@ -483,7 +521,7 @@ namespace :aws do
 
       # Evidence report for every outcome, pass or fail
       write_dr_report(stack: stack, region: region, env_variant: env_variant,
-                      branch: drill_branch, result: result, started_at: started_at, drill: true)
+                      branch: drill_branch, result: result, started_at: started_at, drill: true, finished: recovery_ended)
 
       puts "\n#{result == 'PASSED' ? '✅' : '❌'} DR DRILL #{result} — measured rebuild time: #{duration_min} minutes (logged to docs/operations/dr/dr_drills.md)"
       puts "   NOTE: that figure excludes detection, disaster declaration, and DNS cutover/TTL —"
@@ -546,6 +584,7 @@ namespace :aws do
             # pulumi prints "- 46 deleted" in its summary
             out = run_cmd("pulumi destroy --stack #{stack}-#{region} --yes --color=always", "../IRM-Infra").to_s
             destroyed = Dr::DrillTeardown.destroyed_count(out)
+            report_dr_leftovers(region)
           rescue StandardError => e
             destroyed = :failed
             destroy_error = e
@@ -567,20 +606,81 @@ namespace :aws do
       rescue StandardError => e
         puts "⚠️  Could not record the teardown in dr_drills.md: #{e.message}"
       end
+      # Last, so it is not buried in the drill's output
+      report_email_senders(env_name, region)
       raise destroy_error if destroy_error
     end
     end
   end
 
+  # The drill's last step, on its own: for a drill stack that was kept, or a real recovery before
+  # aws:dns_cutover. Signs in as the demo user and opens the main pages. Read-only (smoke/README.md).
+  #   rake "aws:dr_smoke[in, ap-south-2, staging.in, staging]"
+  # UPLOAD=true also saves one small document there, which must land in that region's bucket.
+  desc "Smoke test a rebuilt DR stack as a signed-in user, before any DNS change"
+  task :dr_smoke, [:env_variant, :region, :env_name, :stack] do |_t, args|
+    args.with_defaults(env_variant: "in", stack: "staging")
+    env_name = args[:env_name] || "#{args[:stack]}.#{args[:env_variant]}"
+    Rake::Task["aws:environment"].reenable
+    Rake::Task["aws:environment"].invoke(env_name)
+    region = args[:region] || ENV["AWS_BACKUP_REGION"] || raise("Pass a region or set AWS_BACKUP_REGION")
+    ensure_pulumi_backend!(env_name, stack_region: region)
+    dr_smoke_login!(env_name)
+    dr_smoke_test(args[:stack], region, env_name, upload: ENV["UPLOAD"] == "true")
+  end
+
+  # Shows which backup a recovery would restore right now, and why. Lists two buckets; changes nothing.
+  #   rake "aws:dr_backup_source[production.in]"                     # what a real recovery would use
+  #   SOURCE=recovery rake "aws:dr_backup_source[production.in]"     # as if the primary region were lost
+  desc "Show which database backup a recovery would restore, and from which region (read-only)"
+  task :dr_backup_source, [:env_name] do |_t, args|
+    env_name = args[:env_name] || raise("Pass the environment, for example production.in")
+    Rake::Task["aws:environment"].reenable
+    Rake::Task["aws:environment"].invoke(env_name)
+    mode = Dr::BackupSource.mode(stack: env_name.split(".").first, drill: false)
+    choice = Dr::BackupSource.choose(Dr::BackupSource.sites(mode), Dr::BackupSource::S3Reader.new)
+    choice.notes.each { |note| puts "   ↪ #{note}" }
+    puts "🗄️ Backup chosen (#{mode}): #{choice.summary}"
+  end
+
+  # Destroys a drill stack that aws:dr_drill left up: a FAILED drill (always kept for diagnosis),
+  # one run without TEARDOWN=true, or one whose destroy failed. Loads the keys, state backend and
+  # passphrase that a hand-run `pulumi destroy` needs. Refuses a stack that is serving users.
+  #   rake "aws:dr_drill_teardown[in, ap-south-2, staging.in, staging]"             # dry run
+  #   EXECUTE=1 rake "aws:dr_drill_teardown[in, ap-south-2, staging.in, staging]"
+  # production also needs CONFIRM_PRODUCTION=true
+  desc "Destroy a DR drill stack left up after a drill (dry run; EXECUTE=1 destroys)"
+  task :dr_drill_teardown, [:env_variant, :region, :env_name, :stack] do |_t, args|
+    args.with_defaults(env_variant: "in", stack: "staging")
+    stack = args[:stack]
+    execute = ENV["EXECUTE"] == "1"
+    env_name = args[:env_name] || "#{stack}.#{args[:env_variant]}"
+    abort "❌ Tearing down a production drill needs CONFIRM_PRODUCTION=true" if execute && stack == "production" && ENV["CONFIRM_PRODUCTION"] != "true"
+
+    Rake::Task["aws:environment"].reenable
+    Rake::Task["aws:environment"].invoke(env_name)
+    region = args[:region] || ENV["AWS_BACKUP_REGION"] || raise("Pass a region or set AWS_BACKUP_REGION")
+    ensure_pulumi_backend!(env_name, stack_region: region)
+    # Same refusal as the drill itself: never the live stack, no override
+    dr_live_stack_guard!(stack, region, drill: true)
+
+    out = run_cmd("pulumi destroy --stack #{stack}-#{region} #{execute ? '--yes' : '--preview-only'} --color=always", "../IRM-Infra")
+    next puts("\nℹ️  Dry run — nothing destroyed. Re-run with EXECUTE=1.") unless execute
+
+    puts "🧹 #{stack}-#{region}: #{Dr::DrillTeardown.destroyed_count(out) || '?'} resources destroyed"
+    report_dr_leftovers(region)
+  end
+
   # MANUAL-ONLY by design: DNS cutover is the moment a rebuilt region becomes
   # live — it must be an explicit human decision, so this task is never called
   # by aws:setup_infra or aws:dr_drill (drills have no DNS name to flip).
-  # It shows the current record and asks for confirmation before the UPSERT.
+  # It moves EVERY record on the load balancer the app uses now (app, www, *, the bare domain), in one
+  # change, after showing them and asking; the way back is saved first (Dr::DnsSwitch).
   # Prerequisite: a `pulumi up` on the target stack (output.json must carry
   # the ALB endpoint).
-  # ex: rake "aws:dns_cutover[production, ap-south-2, in]"           # -> app.caphive.com
-  #     rake "aws:dns_cutover[production, ap-south-2, in, custom.caphive.com]"
-  desc "MANUAL: point the app DNS record at a stack's ALB (Route53 alias, asks confirmation)"
+  # ex: rake "aws:dns_cutover[production, ap-south-2, in]"           # -> the whole site
+  #     rake "aws:dns_cutover[production, ap-south-2, in, custom.caphive.com]"   # -> that name only
+  desc "MANUAL: point the site's DNS records at a stack's load balancer (asks confirmation)"
   task :dns_cutover, [:stack, :region, :env_variant, :record_name] do |t, args|
     require 'yaml'
     require 'json'
@@ -602,55 +702,17 @@ namespace :aws do
     record_name = args[:record_name] || "#{stack == 'production' ? 'app' : 'dev'}.#{base_domain}"
 
     # ALB endpoint straight from the stack's own outputs (never a stale file)
+    # Run days or minutes after the recovery, maybe from another terminal: load this env's keys and
+    # records here rather than trust whatever the shell was last logged in to
+    env_name = "#{stack}.#{args[:env_variant]}"
+    Rake::Task['aws:environment'].reenable
+    Rake::Task['aws:environment'].invoke(env_name)
+    ensure_pulumi_backend!(env_name, stack_region: region)
     pulumi_output = pulumi_stack_output("#{stack}-#{region}")
     alb = pulumi_output["alb"] or
       raise "Stack #{stack}-#{region} has no 'alb' output — run pulumi up on it first (needs the updated outputs.py)"
 
-    # Hosted zone for the base domain
-    zone_id, err, status = Open3.capture3(
-      "aws", "route53", "list-hosted-zones-by-name",
-      "--dns-name", base_domain, "--max-items", "1",
-      "--query", "HostedZones[0].Id", "--output", "text"
-    )
-    zone_id = zone_id.strip.sub("/hostedzone/", "")
-    raise "Could not find hosted zone for #{base_domain}: #{err}" if !status.success? || zone_id.empty? || zone_id == "None"
-
-    # Show where the record points today, so the operator sees the change
-    current, _err, _status = Open3.capture3(
-      "aws", "route53", "list-resource-record-sets",
-      "--hosted-zone-id", zone_id,
-      "--query", "ResourceRecordSets[?Name=='#{record_name}.']",
-      "--output", "json"
-    )
-    puts "🔎 Current record for #{record_name}:"
-    puts current.strip.empty? ? "  (none)" : current
-    puts "\n➡️  Will UPSERT alias: #{record_name} -> #{alb['dns_name']} (ALB zone #{alb['zone_id']})"
-    puts "Type 'yes' to proceed with the DNS cutover, anything else aborts:"
-    raise "Aborted by operator." unless STDIN.gets.to_s.strip.downcase == "yes"
-
-    change_batch = {
-      "Comment" => "DR/landing-zone cutover to #{stack}-#{region} via rake aws:dns_cutover",
-      "Changes" => [{
-        "Action" => "UPSERT",
-        "ResourceRecordSet" => {
-          "Name" => record_name,
-          "Type" => "A",
-          "AliasTarget" => {
-            "DNSName" => alb["dns_name"],
-            "HostedZoneId" => alb["zone_id"],
-            "EvaluateTargetHealth" => false
-          }
-        }
-      }]
-    }
-    _out, err, status = Open3.capture3(
-      "aws", "route53", "change-resource-record-sets",
-      "--hosted-zone-id", zone_id,
-      "--change-batch", change_batch.to_json
-    )
-    raise "DNS cutover failed: #{err}" unless status.success?
-
-    puts "✅ #{record_name} now aliases the #{stack}-#{region} ALB. Propagation is TTL-bound; verify with: dig #{record_name}"
+    dr_switch_dns("#{stack}-#{region}", base_domain, record_name, alb, only_this_name: args[:record_name].present?)
   end
 
   # Pre-cutover EDGE check: hits the recovered stack's ALB directly (no DNS
@@ -672,7 +734,7 @@ namespace :aws do
     # (the load balancer's address); a recovery has loaded both already
     if args[:env_name]
       Rake::Task['aws:environment'].invoke(args[:env_name])
-      load_pulumi_passphrase!(args[:env_name], region)
+      ensure_pulumi_backend!(args[:env_name], stack_region: region)
     end
 
     # The same checks a recovery ends with (aws_utils #dr_edge_checks): certificate valid for the
@@ -1039,73 +1101,7 @@ namespace :aws do
     # ADDITIVE, though — appended to existing configs that lack it, with every
     # existing rule resent verbatim (put_bucket_lifecycle_configuration always
     # replaces the whole config, so appending requires resending them).
-
-    # Strips nil members from an SDK rule struct converted via to_h so it can
-    # be resent in a put request. Empty hashes are kept — `filter: {}` is
-    # meaningful ("whole bucket") and required on a rule.
-    def lifecycle_rule_to_request_h(value)
-      case value
-      when Hash  then value.transform_values { |v| lifecycle_rule_to_request_h(v) }.reject { |_, v| v.nil? }
-      when Array then value.map { |v| lifecycle_rule_to_request_h(v) }
-      else value
-      end
-    end
-
-    def ensure_lifecycle!(client:, bucket:, days:)
-      # Versioned buckets: when expiration (or any delete) removes an object,
-      # S3 leaves a zero-byte delete marker on top; noncurrent_version_expiration
-      # then purges the real bytes, and the markers linger FOREVER — thousands
-      # of "ghost" 0 GB snapshot prefixes cluttering every restore listing.
-      # expired_object_delete_marker removes markers whose versions are all
-      # gone. It cannot share an expiration block with `days`, hence its own rule.
-      marker_rule = {
-        id: "irm-expired-delete-marker-cleanup",
-        status: "Enabled",
-        filter: {}, # whole bucket
-        expiration: { expired_object_delete_marker: true }
-      }
-
-      begin
-        existing = client.get_bucket_lifecycle_configuration(bucket: bucket).rules
-        if existing.any? { |r| r.expiration&.expired_object_delete_marker }
-          puts "✅ Lifecycle already configured on '#{bucket}' (incl. delete-marker cleanup) — leaving as-is."
-        else
-          client.put_bucket_lifecycle_configuration(
-            bucket: bucket,
-            lifecycle_configuration: {
-              rules: existing.map { |r| lifecycle_rule_to_request_h(r.to_h) } + [marker_rule]
-            }
-          )
-          puts "🧹 Appended expired-delete-marker cleanup rule to '#{bucket}' (#{existing.size} existing rule(s) preserved verbatim)."
-        end
-        return
-      rescue Aws::S3::Errors::NoSuchLifecycleConfiguration
-        # No lifecycle yet — apply the retention + marker-cleanup rules below
-      end
-
-      client.put_bucket_lifecycle_configuration(
-        bucket: bucket,
-        lifecycle_configuration: {
-          rules: [{
-            id: "irm-backup-retention-#{days}d",
-            status: "Enabled",
-            filter: {}, # whole bucket
-            # Current backups expire after the retention window. A nightly full
-            # means ~#{days} restore points are always available.
-            expiration: { days: days },
-            # The buckets are versioned (required for replication), so expired/
-            # deleted objects linger as noncurrent versions and keep costing
-            # money — purge those 30 days after they become noncurrent.
-            noncurrent_version_expiration: { noncurrent_days: 30 },
-            # xbcloud uploads via multipart; failed uploads leave invisible,
-            # billed parts behind — abort them after a week.
-            abort_incomplete_multipart_upload: { days_after_initiation: 7 }
-          }, marker_rule]
-        }
-      )
-      puts "🗓️  Lifecycle applied to '#{bucket}': expire after #{days}d, purge noncurrent versions after 30d, clean expired delete markers."
-    end
-
+    # (ensure_lifecycle! is in aws_utils.rb)
     retention_days = ENV.fetch("DB_BACKUP_RETENTION_DAYS", "180").to_i
     ensure_lifecycle!(client: s3[:db_backup_xtra], bucket: db_backup_xtra_bucket, days: retention_days)
     ensure_lifecycle!(client: s3[:replica_db_backup_xtra], bucket: replica_db_backup_xtra_bucket, days: retention_days)

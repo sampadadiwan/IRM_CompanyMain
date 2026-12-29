@@ -1,0 +1,25 @@
+# Gold item G1010 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G1010
+status: ready
+source: synthetic
+area: ops
+persona: operations
+kind: list
+question: Which of our tasks repeat by themselves?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: task_recurrence_rules 12 (entity 2061): payload owner SideLetterObligation
+  421, assigned_to 515, rrule FREQ=QUARTERLY;BYMONTHDAY=15. side_letter_obligations
+  421: next_due_date 2027-01-15, reminder_days_before 7. No task row has another recurrence
+  rule.'
+expect:
+  type: A
+  facts:
+  - 'one: the quarterly portfolio report to Bharat Pension Trust, from its side letter,
+    within 45 days of each quarter end'
+  - it is next due on 15 January 2027, assigned to Kabir Shah, with a reminder seven
+    days before
+  must_not:
+  - the regulator's quarterly report task, which does not repeat

@@ -1,5 +1,7 @@
 # The Slack connector: sign-in (OAuth v2, scope incoming-webhook — Slack's consent page has the channel
 # picker), revoke, test messages and event messages (with the investor-details opt-in, D14).
+# Real connections sign in and are checked with the firm's own Slack app (SlackApp, slack-firm-owned-app
+# D5, D10): there is no Slack app shared between firms, and the region holds no Slack keys.
 # The same code serves real and simulated connections; only the HTTP connection differs
 # (integration-simulated-systems D1/D2). openspec/changes/integration-connections — card ⑥, D11.
 class SlackProvider < IntegrationProvider
@@ -15,12 +17,17 @@ class SlackProvider < IntegrationProvider
   def supported_events = IntegrationEvents.keys
   def owner_types = ["Entity"]
   def authorize_host = "slack.com"
-  TEST_MESSAGE = "CapHive is connected to this channel.".freeze
+  # slack-firm-owned-app D5 — Slack refuses the firm's Client ID or Client Secret
+  KEY_ERRORS = %w[invalid_client_id bad_client_secret invalid_client].freeze
+  NO_APP_MESSAGE = "Set up your Slack app first: Integrations › Slack › Set up.".freeze
+  KEYS_REFUSED_MESSAGE = "Slack didn't accept your app's Client ID or Client Secret. Check them on Your Slack app, then click Connect again.".freeze
 
   # The simulated workspace's seed channel (slack/simulator/seed.yml)
   def simulated_default_choice = { "channel" => "#simulated", "channel_id" => "CSIM00001" }
   def simulated_connection_name = "Slack · #simulated (simulated)"
   def test_message? = true
+  # slack-firm-owned-app — each firm connects through its own Slack app (SlackApp), never one shared by CapHive
+  def firm_app? = true
   def investor_details_opt_in? = true
   def fund_filter? = true
 
@@ -52,23 +59,37 @@ class SlackProvider < IntegrationProvider
     end
   end
 
-  def configured?
-    client_id.present? && client_secret.present?
+  # slack-firm-owned-app — no region setup: each firm brings its own app (Connect needs it, sign_in_extra)
+  def configured? = true
+
+  # X5 — the firm's own app's Client ID, carried in the signed state; refused until the app's keys are saved
+  def sign_in_extra(_params, _connection, entity: nil)
+    app = entity && SlackApp.ready_for(entity.id)
+    raise IntegrationProvider::Rejected.new("no slack app", plain: NO_APP_MESSAGE) unless app
+
+    { "client_id" => app.client_id }
   end
 
-  def authorize_url(state:)
-    query = URI.encode_www_form(client_id:, scope: SCOPES.join(","), redirect_uri:, state:)
+  def authorize_url_for(state:, extra: {})
+    query = URI.encode_www_form(client_id: extra["client_id"], scope: SCOPES.join(","), redirect_uri:, state:)
     "https://slack.com/oauth/v2/authorize?#{query}"
   end
 
   # H2 — Happy path: the grant names the channel; X1 — Error case: Slack rejects the code (Refused).
   # simulated: the same exchange, sent to the Slack mock (integration-simulated-systems H1).
+  # slack-firm-owned-app X6, X7 — a real sign-in uses the firm's own app's keys; Slack refusing them, or a
+  # workspace other than the one the app is fixed to, creates nothing (WrongAccount: the existing refusal)
   def exchange_code(code:, simulated: false, entity_id: nil, redirect_uri: self.redirect_uri)
-    http = simulated ? http_for_simulated_signin(entity_id) : real_http
-    json = client(http, simulated:).oauth_access(code:, redirect_uri:)
+    json = if simulated
+             simulated_client(http_for_simulated_signin(entity_id)).oauth_access(code:, redirect_uri:)
+           else
+             firm_oauth_access(entity_id, code, redirect_uri)
+           end
     hook = json["incoming_webhook"] || {}
     team = json["team"] || {}
     raise IntegrationProvider::Rejected, "Slack did not return a channel" unless SlackClient.webhook_url?(hook["url"])
+
+    check_workspace!(entity_id, team) unless simulated
 
     channel = hook["channel"].to_s
     settings = { "granted_scopes" => json["scope"].to_s.split(","), "channel" => channel,
@@ -84,10 +105,31 @@ class SlackProvider < IntegrationProvider
     )
   end
 
-  # H2 (simulated-systems), H17 (connections) — the fixed test message, through the connection's own
-  # webhook; real or mocked by http_for
+  # H2 (simulated-systems), H17 (connections) — the test message, through the connection's own webhook;
+  # real or mocked by http_for. slack-firm-owned-app D7 — also the welcome posted on every connect.
   def test_message(connection)
-    client(http_for(connection)).post_webhook(connection.credentials_hash["webhook_url"], { text: TEST_MESSAGE })
+    client(http_for(connection)).post_webhook(connection.credentials_hash["webhook_url"], { text: welcome_text(connection) })
+  end
+
+  def welcome_on_connect? = true
+
+  # D6 — the first real connect fixes the firm's app to its workspace (a later other one is refused in exchange_code)
+  def connected(connection, simulated: false)
+    return if simulated
+
+    SlackApp.ready_for(connection.entity_id)&.fix_workspace!(connection.settings_hash["team_id"], connection.external_account_name)
+  end
+
+  # Saving from Slack starts switched off on every connection, so until it is on the message says how to switch it on
+  def welcome_text(connection)
+    "CapHive is connected to this channel. Alerts for #{connection.entity.name} will appear here.\n#{welcome_capture_line(connection)}"
+  end
+
+  def welcome_capture_line(connection)
+    return "To check saving to CapHive works, type /caphive help" if connection.capture_enabled?
+
+    "To save Slack messages to CapHive, a company admin first switches it on in CapHive: " \
+      "Settings › Integrations › #{connection.name} › Capture. Then type /caphive help"
   end
 
   # H14–H16 — one message per event; H18 — the payment sentence with names when the connection opted
@@ -108,13 +150,15 @@ class SlackProvider < IntegrationProvider
 
   # X1, X2, X16 — Slack's v0 signature over the raw body, within 5 minutes. Returns true when it was
   # signed by the simulated app (then only simulated connections can be reached — the finder checks).
-  def verify_inbound!(request)
+  # slack-firm-owned-app ④ D3, D4 — at a firm's address (slack_app) only that firm's own Signing Secret
+  # is accepted, and the outcome is the firm's Saving check; without an address only the simulated app's.
+  def verify_inbound!(request, slack_app: nil)
     timestamp = request.headers["X-Slack-Request-Timestamp"].to_s
     signature = request.headers["X-Slack-Signature"].to_s
     raise InboundInvalid, "stale" unless timestamp.match?(/\A\d+\z/) && (Time.current.to_i - timestamp.to_i).abs <= SIGNATURE_WINDOW
 
     base = "v0:#{timestamp}:#{request.raw_post}"
-    return false if signing_secret.present? && signed?(signing_secret, base, signature)
+    return verify_firm_app!(slack_app, base, signature) if slack_app
     return true if signed?(SlackMockCaller::SIGNING_SECRET, base, signature)
 
     raise InboundInvalid, "signature"
@@ -160,6 +204,18 @@ class SlackProvider < IntegrationProvider
     true
   end
 
+  # The form's "Save as" changed: the same form with that kind's fields. A newer change wins: Slack refuses an
+  # update made from an older copy of the form (hash_conflict), and that is not an error.
+  def switch_form(connection, inbound)
+    view = SlackCaptureViews.switched(inbound.raw["view"], inbound.kind)
+    client(http_for(connection)).views_update(bot_token(connection), inbound.raw["view_id"], inbound.raw["view_hash"], view)
+    true
+  rescue IntegrationProvider::Rejected => e
+    raise unless e.message == "hash_conflict"
+
+    false
+  end
+
   # An ephemeral reply to a shortcut (Slack shows nothing from the HTTP answer to a message_action)
   def respond(connection, inbound, text)
     url = inbound.raw["response_url"]
@@ -192,8 +248,37 @@ class SlackProvider < IntegrationProvider
     ActiveSupport::SecurityUtils.secure_compare(expected, signature)
   end
 
-  def signing_secret
-    test_value(:signing_secret) || Rails.application.credentials.dig(:integrations, :slack, :signing_secret)
+  # X8, X9 — only the firm's own secret; a failure is stamped on its Saving check (throttled)
+  def verify_firm_app!(slack_app, base, signature)
+    if slack_app.signing_secret.present? && signed?(slack_app.signing_secret, base, signature)
+      slack_app.record_check!(:verified)
+      return false
+    end
+
+    slack_app.record_check!(:failed)
+    raise InboundInvalid, "signature"
+  end
+
+  # X6 — Slack's own error code for keys it doesn't accept, in the admin's words
+  def firm_oauth_access(entity_id, code, redirect_uri)
+    app = SlackApp.ready_for(entity_id)
+    raise IntegrationProvider::SignInRefused.new("no slack app", plain: NO_APP_MESSAGE) unless app
+
+    SlackClient.new(client_id: app.client_id, client_secret: app.client_secret, http: real_http).oauth_access(code:, redirect_uri:)
+  rescue IntegrationProvider::Rejected => e
+    raise unless KEY_ERRORS.include?(e.message)
+
+    raise IntegrationProvider::SignInRefused.new(e.message, plain: KEYS_REFUSED_MESSAGE)
+  end
+
+  # X7 (D6) — the app's workspace is fixed by its first connect (the controller fixes it after create)
+  def check_workspace!(entity_id, team)
+    app = SlackApp.ready_for(entity_id)
+    return unless app&.workspace_mismatch?(team["id"])
+
+    raise IntegrationConnection::WrongAccount.new("other workspace",
+                                                  plain: "This Slack app is set up for the #{app.team_name} workspace. " \
+                                                         "Connect from that workspace, or remove the app and set up a new one.")
   end
 
   # Only the investor's name and the collected amount, read at delivery time; nil falls back to the
@@ -206,29 +291,12 @@ class SlackProvider < IntegrationProvider
                     amount_cents: remittance.collected_amount_cents.to_s }
   end
 
+  # Calls made with a connection's own token or webhook (no app keys needed)
+  def client(http) = SlackClient.new(http:)
+
   # Simulated sign-in authenticates with the simulated app's client credentials, as a real Slack app
   # would with its own (the mock checks them)
-  def client(http, simulated: false)
-    if simulated
-      SlackClient.new(client_id: SlackMockApi::CLIENT_ID, client_secret: SlackMockApi::CLIENT_SECRET, http:)
-    else
-      SlackClient.new(client_id:, client_secret:, http:)
-    end
-  end
-
-  # Cucumber sets these (features/support/integrations/slack_stubs.rb); nil in every other environment,
-  # where the region's credentials are the only source.
-  cattr_accessor :test_credentials
-
-  def client_id
-    test_value(:client_id) || Rails.application.credentials.dig(:integrations, :slack, :client_id)
-  end
-
-  def client_secret
-    test_value(:client_secret) || Rails.application.credentials.dig(:integrations, :slack, :client_secret)
-  end
-
-  def test_value(key)
-    Rails.env.test? ? test_credentials&.dig(key) : nil
+  def simulated_client(http)
+    SlackClient.new(client_id: SlackMockApi::CLIENT_ID, client_secret: SlackMockApi::CLIENT_SECRET, http:)
   end
 end

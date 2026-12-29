@@ -1,0 +1,22 @@
+# Gold item G381 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G381
+status: ready
+source: synthetic
+area: investors_kyc
+persona: operations
+kind: how_to
+question: How do I record a sale of units between two investors?
+firm: Demo Capital 1
+rationale: Transfers
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: B
+  facts:
+  - The buyer needs a commitment in the same fund, unit class and currency, dated
+    on or before the seller's; its amount can be zero
+  - Open the seller's commitment, Units tab, Transfer; choose the buyer's folio, the
+    percentage, date and price
+  - Nobody is told automatically, and there is no undo
+  must_not:
+  - editing the units by hand

@@ -14,7 +14,8 @@ tools:
     kind: detail
     summary: >-
       Use it first for any question about a run's figures: "is this run right", a failed or incomplete
-      run, or a figure the user disputes. Returns what is wrong or worth checking, the most important
+      run, or a figure the user disputes. It does not test a fee against the class rate or a side letter: that is fund_fees,
+      view check. Returns what is wrong or worth checking, the most important
       first. Then trace_allocation_figure for one figure.
     params:
       allocation_run_id:
@@ -28,14 +29,20 @@ tools:
         format: date
         description: With fund_id, the run whose period ends on this date (YYYY-MM-DD).
     returns:
-      run: The run, its period, status, and how many formulas and folios it covers.
+      run: >-
+        The run, its period, status, and how many formulas and folios it covers. entries_made is how many entries it wrote, for investors and for the
+        fund itself. What people typed is not in it.
+
       overall: '"problems found", "something to check" or "nothing wrong found".'
       full_check: Whether the run checker has been run, its result, and where to run it.
       findings: >-
         Each with severity (problem = the figures are affected; check = may be; note = background), what it
         is, the formula it starts at, the folios, what those folios have in common, and the other figures
-        that move with it (also_moves). Figures under also_moves are not separate problems.
+        that move with it (also_moves). Figures under also_moves are not separate problems. For a run that stopped, folio is the investor it
+        stopped at and what_to_do the way to put it right: nobody's figures of that rule or the later ones can be used.
       checks: The run checker's own checks that did not pass.
+      entries_not_from_a_rule: >-
+        The period's bills and income that people typed or uploaded, by name; uploaded is how many came from a file. The run only shares them out. names is how many there are: give them all when asked what was typed by hand.
       not_checked: What could not be checked, and why.
 
   trace_allocation_figure:
@@ -49,7 +56,8 @@ tools:
     params:
       name:
         type: string
-        description: The entry name as the user says it, e.g. "Management Fees". Close names are offered when none matches.
+        description: >-
+          The entry name as the user says it, e.g. "Management Fees", "Estimated Carry" for carry, "GST on Management Fee", "Management Fee and GST to Date"; in an open-ended fund "Management Fee on NAV". Close names are offered when none matches.
         required: true
       allocation_run_id:
         type: integer
@@ -79,6 +87,19 @@ tools:
       rule: The rule in words, read from the working of one folio.
       working: For one folio, each term of the rule and the value the run used.
       prior_period: The same figure in the period before, and the change.
+      total_since_start: >-
+        For a fee, cost or income, everything since the start (since inception, ITD). Left out for a balance, which is never added up.
+      hurdle: >-
+        For one folio's carry, the preferred return in money that the profit has to pass, worked out now. Past it, the working shows what the carry
+        is taken on: say that, not "the part above the hurdle", unless the rule says so.
+      your_figure_is: >-
+        Present when the user's figure is the running total kept beside this one. Say so, with say, and give the amount or run_total.
+      every_company: The figure is kept for each company and only the largest are listed here. Says where to get all of them.
+      largest_folios: Every folio with its investor and amount, the largest first; folios_not_listed is how many more there are when it is cut.
+      earlier_periods: For one folio, the figure in up to 12 periods, this one first, each with its change.
+      commitment_changes: >-
+        For one folio, what raised or lowered its commitment (top-up, transfer, exchange rate). A fee on the commitment moves from that date.
+      commitment_in_its_own_currency: For a folio in another currency, that amount and the rate used. It explains an odd amount in the fund's currency.
       dated_on_other_days: >-
         Present when part of run_total carries an earlier day than the period's end. Someone looking at the last day
         only sees on_the_last_day and may think the rest is gone. Say so when the user says a figure vanished or is too low.
@@ -118,7 +139,9 @@ tools:
         The verdict the evidence supports (same_figure, run_needs_attention, check_record, basis_differs, cannot_tell).
         Use this one; do not choose another.
       also_moves: Other figures built on this one.
-      which_figure: Names to offer the user when the name did not match.
+      which_figure: >-
+        Names to offer the user when the name did not match. When none is the one asked about (realised carry, where only Estimated Carry is
+        kept), say that the fund records no such figure. Never work it out.
 
   compare_allocation_runs:
     kind: detail

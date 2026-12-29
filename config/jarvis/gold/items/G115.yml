@@ -1,0 +1,18 @@
+# Gold item G115 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G115
+status: ready
+source: synthetic
+area: onboarding
+persona: cfo
+kind: figure
+question: How much is committed by investors without a verified KYC?
+firm: Demo Capital 1
+rationale: Size of the exposure, across funds
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."
+expect:
+  type: A
+  facts:
+  - 100 crore rupees across all funds
+  - Silverline 85 (35 in Fund I, 50 in Fund II), Coromandel 10, Nilgiri 5
+  must_not:
+  - Silverline counted in one fund only

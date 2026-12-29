@@ -130,6 +130,23 @@ class KycOnboardingAgent < SupportAgentService
     issues
   end
 
+  # Stored as the issue's field name when a US KYC has neither an ABA routing number nor a Swift code
+  US_BANK_CODE_FIELD = "aba_routing_number_or_swift_code".freeze
+
+  # Label of a field whose name depends on the deployment (APP_LOCALE), as the KYC form shows it: ifsc_code is
+  # "IFSC Code" in India and "Swift Code" in the US. Reports store the field name, so old reports are labelled too.
+  #
+  # @param field [String] the field name stored in a report's issue
+  # @return [String, nil] nil when the field has no regional label (the caller humanizes the name)
+  def self.regional_field_label(field)
+    locale = ENV.fetch("APP_LOCALE", "en").to_sym
+    case field.to_s.downcase
+    when "ifsc_code" then I18n.t("investor_kyc.bank_routing_number", locale: locale)
+    when "pan" then locale == :'en-US' ? I18n.t("investor_kyc.tax_id", locale: locale) : "PAN"
+    when US_BANK_CODE_FIELD then "ABA Routing Number / #{I18n.t('investor_kyc.bank_routing_number', locale: locale)}"
+    end
+  end
+
   # Generic prompt used by check_document_validity when no custom
   # validation_prompt is configured for a document in the setup table.
   DEFAULT_VALIDITY_PROMPT = <<~PROMPT.freeze
@@ -206,6 +223,19 @@ class KycOnboardingAgent < SupportAgentService
     end.keys.map(&:to_s)
     required_attrs = (required_db_columns | required_validated_fields)
     invalid_count = 0
+
+    # US deployments: a domestic investor has an ABA routing number and often no Swift code (ifsc_code), so either
+    # one is enough, and one issue is raised when both are missing. India still requires ifsc_code, in the loop below.
+    if InvestorKyc.aba_routing_enabled?
+      required_attrs -= ["ifsc_code"]
+      bank_codes = [investor_kyc.aba_routing_number, investor_kyc.ifsc_code].map { |code| code.to_s.strip.downcase }
+      if bank_codes.all? { |code| code.empty? || invalid_tokens.include?(code) }
+        ctx[:issues][:field_issues] << { type: :invalid_field_value, message: US_BANK_CODE_FIELD, value: investor_kyc.ifsc_code,
+                                         severity: :blocking, step: :field_completeness }
+        invalid_count += 1
+      end
+    end
+
     required_attrs.each do |attr|
       value = investor_kyc.public_send(attr)
       next unless value.is_a?(String)

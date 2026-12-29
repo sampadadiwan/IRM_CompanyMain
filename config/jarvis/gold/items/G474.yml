@@ -1,0 +1,20 @@
+# Gold item G474 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G474
+status: ready
+source: synthetic
+area: fees
+persona: fund_manager
+kind: figure
+question: What have we charged Bharat in management fees since the start?
+firm: Demo Capital 1
+rationale: 'What an investor will ask: fees since the start'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 4.10 crore rupees, or 4.84 crore with GST
+  - Fund I 3.89 crore and Fund II 94.4 lakh, both with GST
+  must_not:
+  - Fund I only
+  - running totals added together

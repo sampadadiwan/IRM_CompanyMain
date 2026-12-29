@@ -5,13 +5,19 @@
 #   because a grant made then outlives the support access (ApiTokenPolicy M6 rule).
 # - The Integrations page itself also opens for firms that only use market data, showing only the
 #   built-in data feeds section (D15).
-# Worked examples X3–X7, E11, E41.
+# - A connection can belong to a person (granola-notes-sync D4). That person manages it without being a company admin,
+#   and only they may put a new key in it; company admins see it and can sync, pause and disconnect it. Everyone else
+#   never finds it.
+# Worked examples X3–X7, E11, E41; granola-notes-sync H1, X13, X14.
 class IntegrationConnectionPolicy < ApplicationPolicy
   class Scope < BaseScope
     def resolve
-      return scope.none unless IntegrationConnectionPolicy.admin_with_integrations?(user)
+      return scope.none unless IntegrationConnectionPolicy.integrations_on?(user)
 
-      scope.where(entity_id: user.entity_id)
+      firm = scope.where(entity_id: user.entity_id)
+      return firm if IntegrationConnectionPolicy.admin?(user)
+
+      user.curr_role_investor? ? scope.none : firm.where(owner_type: "User", owner_id: user.id)
     end
   end
 
@@ -50,23 +56,30 @@ class IntegrationConnectionPolicy < ApplicationPolicy
   end
 
   def show?
-    connections? && own_record?
+    own_record? && (connections? || (own_connection? && self.class.integrations_on?(user)))
   end
 
+  # Everything that changes a connection's set-up (events, matches, mappings, …): company admins only. Those screens list
+  # the whole firm's records, so having a connection of one's own never opens them (granola-notes-sync X14)
   def update?
+    connections? && own_record? && !record.disconnected?
+  end
+
+  # What a person may do with their own connection as well: pause, resume, disconnect, sync now
+  def manage?
     show? && !record.disconnected?
   end
 
   def pause?
-    update?
+    manage?
   end
 
   def resume?
-    update?
+    manage?
   end
 
   def destroy?
-    update?
+    manage?
   end
 
   # A test message needs a connection that can receive messages and is healthy enough to try
@@ -78,7 +91,7 @@ class IntegrationConnectionPolicy < ApplicationPolicy
   # salesforce-connector E3 — fetch now, for connectors that read from another system
   def sync_now?
     # integration-entitlements — nothing is fetched for a connector switched off for the firm
-    update? && record.deliverable? && record.provider_enabled? && record.connector.pull?
+    manage? && record.deliverable? && record.provider_enabled? && record.connector.pull?
   end
 
   # salesforce-connector ②⑦ — Matches and Review tabs (view); changes need update? (X8)
@@ -217,8 +230,17 @@ class IntegrationConnectionPolicy < ApplicationPolicy
     connections? && user.support_user_id.blank?
   end
 
+  # X13 — a person's key is replaced by that person only
   def reconnect?
-    connect? && own_record? && record.reconnectable?
+    allowed = record.owner_type == "User" ? own_connection? && connect_personal? : connect?
+    allowed && own_record? && record.reconnectable?
+  end
+
+  # granola-notes-sync H1 — connect an account of one's own: someone working at the firm (not an investor, nor an
+  # advisor visiting it), Integrations on, never while CapHive support is signed in as them
+  def connect_personal?
+    self.class.integrations_on?(user).present? && user.active && !user.curr_role_investor? && !user.investor_advisor? &&
+      user.support_user_id.blank?
   end
 
   # integration-webhook-out H1, X4, X5 — add a webhook endpoint (a form, not a sign-in): it creates a
@@ -233,6 +255,10 @@ class IntegrationConnectionPolicy < ApplicationPolicy
   end
 
   private
+
+  def own_connection?
+    record.is_a?(IntegrationConnection) && record.owner_type == "User" && record.owner_id == user.id && !user.curr_role_investor?
+  end
 
   def own_record?
     record.is_a?(IntegrationConnection) && record.entity_id == user.entity_id

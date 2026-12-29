@@ -5,9 +5,11 @@
 <% can_simulate = provider.simulatable? && !provider.coming_soon? && IntegrationSimulatorPolicy.new(current_user, current_user.entity).simulate? %>
 <% belongs = if provider.owner_types.include?("Fund") then provider.fund_belongs_text
              elsif provider.owner_types.include?("Investor") then "Each portfolio company (from its page)"
+             elsif provider.owner_types.include?("User") then "Your firm, or one person (from My profile)" # granola-notes-sync D4
              else "Your firm"
              end %>
 <% connects = if provider.connect_by_form? then "A form: a name and an address"
+              elsif provider.connect_by_key? then "An API key from #{provider.label}" # granola-notes-sync
               elsif provider.link_sign_in? then "Signing in to your bank in #{provider.vendor_name}'s window" # plaid-bank-feed D2
               elsif provider.owner_types.include?("Investor") then "A connect link to the founder, or signing in to #{provider.label} yourself"
               else "Signing in to #{provider.label}"
@@ -89,6 +91,10 @@
             <%= link_to new_integration_webhook_path(provider: provider.key), class: "btn btn-outline-primary", id: "integration_system_connect" do %>
               <i class="ti ti-plus"></i> <%= provider.form_text[:button] %>
             <% end %>
+          <% elsif provider.connect_by_key? && firm_policy.connect? %>
+            <%= link_to new_granola_connection_path, class: "btn btn-outline-primary", id: "integration_system_connect" do %>
+              <i class="ti ti-plug"></i> Connect
+            <% end %>
           <% elsif provider.owner_types.include?("Entity") && IntegrationProviders.connectable?(provider) && !provider.respond_to?(:connect_prompt) && firm_policy.connect? %>
             <%= button_to integration_connect_path(provider.key), class: "btn btn-outline-primary", id: "integration_system_connect",
                   form: { data: { turbo: false } } do %>
@@ -105,7 +111,7 @@
                 <i class="ti ti-flask"></i> Try a simulated connection
               <% end %>
             <% else %>
-              <%= button_to integration_connect_path(provider.key, simulated: 1), class: "btn btn-outline-secondary",
+              <%= button_to integration_simulate_path(provider), class: "btn btn-outline-secondary",
                     id: "integration_system_simulate", form: { data: { turbo: false } } do %>
                 <i class="ti ti-flask"></i> Try a simulated connection
               <% end %>

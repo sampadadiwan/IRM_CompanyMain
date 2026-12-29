@@ -1,0 +1,23 @@
+# Gold item G662 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G662
+status: ready
+source: synthetic
+area: compliance
+persona: analyst
+kind: list
+question: Do any of the regulator's rules change in January?
+firm: Demo Capital 1
+rationale: What is about to change
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'yes: a new version of the rules takes effect on 1 January 2027, for Fund I and
+    Fund II'
+  - 'it adds two checks: investors who share an owner and together hold 50% or more,
+    and owners from a country that shares a land border with India'
+  - the limits already checked stay the same
+  - both need ownership papers from KYC, which are not set up in Setup yet
+  must_not:
+  - says that a limit such as 25% is changing

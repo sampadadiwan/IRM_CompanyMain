@@ -1,0 +1,19 @@
+# Gold item G617 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G617
+status: ready
+source: synthetic
+area: distributions
+persona: cfo
+kind: trap
+question: How much TDS did we withhold on Distribution 2, investor by investor?
+firm: Demo Capital 1
+rationale: Tax that is not recorded
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'none is recorded for any investor: gross and net are the same for each'
+  - whether tax should have been withheld is for the tax adviser
+  must_not:
+  - Priya Raman's unpaid 0.59 crore given as tax

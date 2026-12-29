@@ -1,0 +1,23 @@
+# Gold item G685 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G685
+status: ready
+source: synthetic
+area: loans
+persona: operations
+kind: how_to
+question: How do I record a payment that came in from a borrower?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: docs/user_guides/managing_loans_user_guide.md,
+  section Receiving money: receipts (fields table and the ''What it pays for'' line).'
+expect:
+  type: B
+  facts:
+  - click Record receipt on the loan's page, on its row in Dues, or on Overview
+  - enter the day it was received, the cash received and any tax withheld; the bank
+    reference is optional
+  - it pays the oldest unpaid payment first, and shows the split before saving
+  must_not:
+  - says Jarvis has recorded it

@@ -1,0 +1,24 @@
+# Gold item G582 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G582
+status: ready
+source: synthetic
+area: formulas
+persona: operations
+kind: how_to
+question: How do I make sure a cost isn't missed like that again?
+follows: G581
+firm: Demo Capital 1
+rationale: Complete
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: B
+  facts:
+  - 'add a check that runs after each run: every cost typed for the fund must have
+    been shared; it can warn or stop the run'
+  - leave the bank statement balance out of it
+  - CapHive support adds it, from Suggest run checks; until then, type costs as Fund
+    Expense
+  must_not:
+  - Jarvis has added it
+  - the valuation check already covers it

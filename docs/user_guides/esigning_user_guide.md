@@ -2,7 +2,7 @@
 
 This guide walks you through requesting, tracking, and completing electronic signatures on documents in CapHive. No technical knowledge required.
 
-> **Where to find it:** Sidebar → [**Documents**](/documents) → open the document → **Signatures** tab, where **Send For eSignatures**, **Get eSignatures' updates**, **Re-Send for eSignatures** and **Cancel eSignatures** live. Signatories are defined on the document's **Edit** form (**eSignatures** section, **Add Signature**). Needs the *Documents* permission plus edit rights on the document; cancelling needs the company administrator role, and e-signing must be enabled for your company (Digio or DocuSign provider).
+> **Where to find it:** Sidebar → [**Documents**](/documents) → open the document → **Signatures** tab, where **Send For eSignatures**, **Get eSignatures' updates**, **Re-Send for eSignatures** and **Cancel eSignatures** live. Signatories are defined on the document's **Edit** form (**eSignatures** section, **Add Signature**). Needs the *Documents* permission plus edit rights on the document; cancelling needs the company administrator role, and e-signing must be enabled for your company (Digio, DocuSign or Zoho Sign as the provider).
 
 ---
 
@@ -66,12 +66,13 @@ Before sending a document for signature, you tell CapHive who needs to sign it. 
 | Field              | What to enter                                                  |
 |--------------------|----------------------------------------------------------------|
 | **Label**          | The signer's role. Pick a suggested label exactly as offered — **Investor Signatories** or **Fund Signatories** on fund and KYC templates, **Buyer Signatories** or **Seller Signatories** on secondary sale templates — to take the signers' emails from the record the document is generated for. Type **Other** or your own label (e.g. **Trustee**) for a fixed signer. See [Who Signs](#who-signs-signatory-emails-and-labels) |
-| **Signature**      | With Digio, choose **Electronic** or **Aadhaar**. With DocuSign the box is not shown |
+| **Signature**      | With Digio, choose **Electronic** or **Aadhaar**. DocuSign and Zoho Sign have no choice of type |
 | **Notes**          | For **Other** or a custom label, the signer's email address. Not used for the suggested signatory labels |
 
 5. If there are **multiple signers**, click **Add Signature** for each one.
 6. To set a **signing order** (one person must sign before the next is notified), tick **eSign Order** in the **eSignatures** section; signers are sent the document in the order the signature rows were added.
-7. Click **Save**.
+7. With **Zoho Sign**, the same section also has **eSign Expires In (days)** (1 to 99, normally 90), **Send Automatic Reminders** and **eSign Reminder Every (days)** (1 to 30, normally 4).
+8. Click **Save**.
 
 On a generated document, a signer row's **Edit** (on the **Signatures** tab, until the document is sent) can change its label, signature type or notes, but a changed **Email** is not saved. To change who signs, correct the email at its source and generate the document again — see [Changing Signers on Documents Already Generated or Sent](#changing-signers-on-documents-already-generated-or-sent).
 
@@ -137,7 +138,7 @@ Once signatories are set up:
 3. CapHive queues the request and sends it to the signing provider in the background. You get an in-app alert with the result.
 4. The document status changes to **Requested** (or **Failed**, with the reason on each signer row).
 
-> Signing requests expire after **90 days** if not completed.
+> Signing requests expire after **90 days** if not completed. With Zoho Sign you choose the number of days on the template, and can extend it later.
 
 ---
 
@@ -166,9 +167,10 @@ There is no separate "Send All" button:
 
 | Badge colour | Meaning                                    |
 |--------------|--------------------------------------------|
-| 🟡 Yellow    | Awaiting signature (Requested or Sent)     |
+| 🟡 Yellow    | Requested: the provider has the request    |
+| 🔵 Blue      | Sent: the signer has been emailed          |
 | 🟢 Green     | Signed                                     |
-| 🔴 Red       | Failed, Cancelled, Expired, or Voided      |
+| 🔴 Red       | Failed, Rejected, Cancelled, Expired, or Voided |
 | (none)       | Not yet sent                               |
 
 4. To get the latest status right now, click **Get eSignatures' updates**. CapHive will check with the provider and refresh the tab within a few seconds (with DocuSign, at most once every 15 minutes).
@@ -179,9 +181,9 @@ There is no separate "Send All" button:
 
 ## What Signers Experience
 
-1. **Signer receives an email** from the signing provider (Digio or DocuSign) with a unique link.
+1. **Signer receives an email** from the signing provider (Digio, DocuSign or Zoho Sign) with a unique link.
 2. They click the link and are taken to the provider's secure signing page — no CapHive account required.
-3. They review the document and apply their signature (electronic or Aadhaar with Digio, depending on the signatory's type; DocuSign's standard signing experience with DocuSign).
+3. They review the document and apply their signature (electronic or Aadhaar with Digio, depending on the signatory's type; the provider's standard signing experience with DocuSign or Zoho Sign).
 4. They receive a confirmation email when done.
 5. CapHive is notified automatically and updates the status.
 
@@ -202,7 +204,7 @@ A signer who is logged in to CapHive can sign without leaving it, for documents 
 
 **Signing order:** when the document uses a signing order, only the signer whose turn it is gets **Sign now**; the others see that they can sign after the previous signer.
 
-**When something goes wrong:** the page explains what happened and what to do next, for example try again, wait your turn, or ask the sender to send the request again. If a signer rejects the document at the provider, their row shows **Rejected** (red) and the document stays as it is; use **Re-Send for eSignatures** to start again.
+**When something goes wrong:** the page explains what happened and what to do next, for example try again, wait your turn, or ask the sender to send the request again. If a signer rejects the document at the provider, their row shows **Rejected** (red) and the document stays **Requested**. To start again, a company administrator clicks **Cancel eSignatures** and then **Re-Send for eSignatures**.
 
 **When it is your turn:** a signer who is a CapHive user is notified in CapHive and by email, with a link to the signing page, when the document is sent (if they can sign now) and again when the previous signer's signature is confirmed. Investors receive the email only if their access for the entity has email turned on. The email Digio sends keeps working too; either link signs the same request.
 
@@ -260,7 +262,7 @@ If an approved document's status shows **Failed**, **Cancelled**, **Voided** or 
 | **Completed** | All signers have signed; a Signed copy has been created             |
 | **Failed**    | The provider rejected the request or an error occurred              |
 | **Cancelled** | The request was cancelled before completion                         |
-| **Expired**   | The 90-day signing window passed without all signers completing     |
+| **Expired**   | The signing window (normally 90 days) passed without all signers completing |
 | **Voided**    | The signing envelope was voided (DocuSign only)                     |
 
 ### Individual signatory status
@@ -272,6 +274,7 @@ If an approved document's status shows **Failed**, **Cancelled**, **Voided** or 
 | **Sent**      | Signer has been emailed                                   |
 | **Signed**    | This person has completed their signature                 |
 | **Failed**    | Signing attempt failed for this person                    |
+| **Rejected**  | This person declined to sign                              |
 | **Cancelled** | Cancelled                                                 |
 | **Expired**   | Their window expired                                      |
 | **Voided**    | Voided (DocuSign)                                         |
@@ -290,17 +293,24 @@ Sending a subscription agreement to an investor and your fund manager, in order:
 6. The fund manager signs → all signatories are green.
 7. CapHive downloads the completed file, creates a new document tagged **Signed** (locked and approved) in the same folder, and marks the original **Completed**.
 
-If the investor says they never got the email, you check spam, then (if needed) cancel and click **Re-Send for eSignatures** to issue fresh links — all signers will then have to sign again.
+If the investor says they never got the email, you check spam, then (if needed) cancel and click **Re-Send for eSignatures** to issue fresh links — all signers will then have to sign again. With Zoho Sign, click **Send Reminder** first: it emails only the people who still have to sign.
 
 ---
 
 ## Frequently Asked Questions
+
+### Navigation and getting there
 
 **Where do I find the e-signing controls in CapHive?**
 Everything happens on the document page. Sidebar → [**Documents**](/documents), pick the folder in the tree, click the document name, then open the **Signatures** tab under the document card. The tab only appears once the document has at least one signatory. The same document page is reachable from a fund's, commitment's or KYC's **Documents** tab. See [Setting Up Signatories on a Document](#setting-up-signatories-on-a-document).
 
 **Where can I see the signing status of many documents at once?**
 Use the **eSignatures Report** page: on a fund page it is under **Reports → Basic Reports → eSignatures Report** (commitment agreements of that fund), on the KYC list under its **Actions** menu (KYC forms), and on a secondary sale page under its actions (offer documents). It lists investor, folio, document, status and one badge per signer. See [Tracking Signing Progress](#tracking-signing-progress).
+
+**Where do I sign a document that was sent to me?**
+Use the link in the signing provider's email; no CapHive login is needed. If signing inside CapHive is switched on for that company and you log in with the email address the document was sent to, open the document and click **Sign now**. Both ways sign the same request. See [Signing Inside CapHive](#signing-inside-caphive).
+
+### Creating, updating and managing e-signatures
 
 **How do I add or change signatories?**
 Open the template, click **Edit** (with **Template** ticked the **eSignatures** section appears) and click **Add Signature** for each signer: **Label**, **Signature** type (Digio) and **Notes**. There is no email box: suggested labels such as **Investor Signatories** take emails from the commitment, KYC, fund or offer, and any other label uses the email in **Notes**. Documents generated afterwards get the new signers; existing ones must be generated again. See [Who Signs](#who-signs-signatory-emails-and-labels).
@@ -341,6 +351,20 @@ Open the template, click **Edit**, click **Delete** on the row in the **eSignatu
 **Who can send, cancel or edit e-signatures?**
 Anyone who can edit the document (company administrators, or employees with update rights on the document or its owner record) can send, resend and fetch updates. Cancelling needs the **company admin** role. Signatories can be edited by anyone in your company until the document has been sent. If you cannot see the **Signatures** tab or its buttons, ask your administrator to check your *Documents* access.
 
+**How do I remind people who have not signed yet?**
+With Zoho Sign, open the document's **Signatures** tab and click **Send Reminder**: Zoho emails everyone who still has to sign, and the request carries on. Zoho also reminds signers by itself when **Send Automatic Reminders** is on in the template's **eSignatures** section. Digio and DocuSign have no reminder button in CapHive.
+
+**How do I give signers more time?**
+With Zoho Sign, open the document's **Signatures** tab, click **Extend Expiry**, choose a **New Expiry Date** and save. This works only while the request is still open. With Digio or DocuSign, wait for it to expire, or have a company administrator cancel it, and then click **Re-Send for eSignatures**; everyone signs again.
+
+**How do I set the signing deadline and reminders for a template?**
+With Zoho Sign, open the template, click **Edit** and use the **eSignatures** section: **eSign Expires In (days)** (1 to 99), **Send Automatic Reminders**, and **eSign Reminder Every (days)** (1 to 30). Documents generated from the template follow these settings. With Digio the deadline is always 90 days.
+
+**How do I switch on signing inside CapHive?**
+Ask CapHive support to turn it on for your company. It works for documents sent through Digio, and also covers documents already out for signature, so nothing has to be sent again. The emailed links keep working. See [Signing Inside CapHive](#signing-inside-caphive).
+
+### Why use e-signing
+
 **Why should I use CapHive e-signing instead of emailing PDFs?**
 The document, the signers, the status of each signature and the final signed copy stay together on the investor's record: no chasing attachments, no uncertainty about who has signed, and the signed copy is locked and approved automatically. Bulk sending and the eSignatures Report let you run a whole fund closing from one screen. See [When Signing is Complete](#when-signing-is-complete).
 
@@ -350,8 +374,10 @@ Fund operations teams use it for subscription and commitment agreements generate
 **What happens if I don't set up e-signing and collect signatures by email instead?**
 Nothing in CapHive tracks who has signed, the commitment or KYC record has no signed copy attached, the E-Sign Monitor agent cannot flag overdue signers, and you have to upload the wet-signed scan by hand and approve it. Downstream steps that look for a **Signed** document (for example KYC verification) stay incomplete.
 
+### What happens when I …
+
 **What happens when I click Send For eSignatures?**
-The document is queued and, within seconds to a minute, a background job uploads it to your provider (Digio or DocuSign) with the signer list. On success the document is marked **sent for eSign** with status **Requested**, the send date and the provider's document id are stored, an e-sign log keeps the request and response, and the provider emails the first (or all) signers. You get an in-app alert with the result; on failure the status is **Failed** and each signer row shows the reason.
+The document is queued and, within seconds to a minute, CapHive uploads it to your provider (Digio, DocuSign or Zoho Sign) with the signer list. On success the document is marked **sent for eSign** with status **Requested**, the send date and the provider's document id are stored, an e-sign log keeps the request and response, and the provider emails the first (or all) signers. You get an in-app alert with the result; on failure the status is **Failed** and each signer row shows the reason.
 
 **What happens when a signer signs?**
 The provider notifies CapHive through its webhook, and that signer's row turns green with status **Signed**. With sequential order the provider then emails the next signer. When the last signer signs, CapHive downloads the signed PDF and creates a new document in the same folder with owner tag **Signed**, **approved**, **locked**, linked back to the original, and marks the original **Completed**. No CapHive email goes to your team; the E-Sign Monitor agent can report on it.
@@ -371,11 +397,16 @@ Each signature row becomes real signers, with emails copied at that moment: **In
 **What happens when I run the bulk Send For E Signatures action on documents?**
 Each document in the filtered results that is approved, has signatories, has not been sent and is not cancelled, completed, expired or voided is queued a few seconds apart so the provider is not flooded, then sent exactly like **Send For eSignatures** on one document. Every other document is skipped and reported — "not approved" or "not ready for eSignature" (including ones already sent or completed) — by in-app alert, and the list is emailed to you when the run finishes.
 
+**What happens when a signer declines to sign?**
+That signer's row turns red. With Zoho Sign the whole document becomes **Failed**, so you can click **Re-Send for eSignatures** straight away. With Digio the row shows **Rejected** and the document stays **Requested**, so a company administrator clicks **Cancel eSignatures** first, then **Re-Send for eSignatures**. Everyone signs again. If the content must change, generate a new document instead.
+
 **What happens if a request expires?**
-Signing links are valid for **90 days**; after that the provider reports **Expired**, the document and its unsigned signers show the red badge, and the request cannot be cancelled or fetched further. Use **Re-Send for eSignatures** to issue fresh links; the document also becomes deletable again.
+Signing links are normally valid for **90 days**; after that the provider reports **Expired**, the document and its unsigned signers show the red badge, and the request cannot be cancelled or fetched further. Use **Re-Send for eSignatures** to issue fresh links; the document also becomes deletable again.
+
+### Troubleshooting and edge cases
 
 **Which signature types are available?**
-With the Digio provider you choose **Electronic** or **Aadhaar** per signatory on the signature form. With DocuSign there is no per-signer type; signers use DocuSign's standard signing experience. Your company's provider is a company-level setting managed with CapHive support.
+With the Digio provider you choose **Electronic** or **Aadhaar** per signatory on the signature form. DocuSign and Zoho Sign have no choice per signer; signers use the provider's standard signing experience. Aadhaar signing and stamp papers are not available with Zoho Sign. Your company's provider is a company-level setting managed with CapHive support.
 
 **Can I change the signatories after sending?**
 Not on the sent document: its signers are locked, even after cancelling, and **Re-Send for eSignatures** reuses them. A company administrator clicks **Cancel eSignatures**; then delete the document, correct the emails at their source (fund, commitment, KYC, offer, interest or the template row's **Notes**), generate it again, approve and send. See [Changing Signers](#changing-signers-on-documents-already-generated-or-sent).
@@ -396,13 +427,13 @@ No. The KYC's (investing entity's) value is copied into a commitment only when t
 Signers are copied when the document is generated, from the source for each row's label: the commitment's (not the KYC's) **Investor Signatory Emails**, the fund's **Fund Signatory Emails**, or **Notes** for labels such as **Trustee**. A label typed differently from the suggestion (e.g. "Investor signatories") also falls back to **Notes**. Check the document's **Signatures** tab, correct the source, cancel the request if sent, then delete and generate the document again. See [Changing Signers](#changing-signers-on-documents-already-generated-or-sent).
 
 **A signer says they did not receive the email. What do I do?**
-Ask them to check their spam/junk folder first. The email comes from the signing provider (Digio or DocuSign), not from your CapHive email address. If they still cannot find it, a company administrator clicks **Cancel eSignatures** on the document's **Signatures** tab, then **Re-Send for eSignatures** to issue fresh links (all signers will have to sign again). **Re-Send** is not offered while the request is still **Requested**.
+Ask them to check their spam/junk folder first. The email comes from the signing provider (Digio, DocuSign or Zoho Sign), not from your CapHive email address. With Zoho Sign, click **Send Reminder** on the **Signatures** tab to email them again. Otherwise a company administrator clicks **Cancel eSignatures** on the document's **Signatures** tab, then **Re-Send for eSignatures** to issue fresh links (all signers will have to sign again). **Re-Send** is not offered while the request is still **Requested**.
 
 **The status has not updated even though the signer says they signed. What should I do?**
 Click **Get eSignatures' updates** on the **Signatures** tab. If the status still does not change after a minute, wait and try again later (DocuSign allows one refresh per 15 minutes). If it remains stuck the next day, contact your administrator; the provider's webhook may not be reaching CapHive.
 
 **How long do signers have to sign?**
-Signing links are valid for **90 days** from the date the document was sent. After 90 days the document shows **Expired** and you will need to click **Re-Send for eSignatures**.
+Normally **90 days** from the date the document was sent. With Zoho Sign the number of days is set on the template, and **Extend Expiry** gives more time while the request is open; the document's eSignature card shows the date. After the deadline the document shows **Expired** and you click **Re-Send for eSignatures**.
 
 **Where is the final signed document?**
 Look in the same folder as the original document. It has the same name but carries the **Signed** owner tag, is approved and locked, and its page shows "Created from template" pointing at the original. See [When Signing is Complete](#when-signing-is-complete).
@@ -419,6 +450,15 @@ Yes. The signing provider's link works on any modern smartphone browser. No app 
 **Why does nothing get queued when I use the bulk "Send For E Signatures" action on documents?**
 Documents must be approved (only generated documents can be) and already have signatories, and must not have been sent or be cancelled, completed, expired or voided. Check the **Approved** status in the list, approve with **Actions → Approve** if needed, and read the in-app alerts or the error email, which name each skipped document. See [Before You Begin](#before-you-begin).
 
+**Why don't I see Sign now on a document I have to sign?**
+**Sign now** needs four things: signing inside CapHive is switched on for that company, the document was sent through Digio, your login email is exactly the address it was sent to, and it is your turn. If someone must sign before you, the page says so. You can always sign from the link in the provider's email.
+
+**Why don't I see Send Reminder or Extend Expiry?**
+Both are for documents sent through Zoho Sign, and only while the request is open: once it is completed, failed, cancelled, voided or expired they are not offered. You also need to be able to edit the document.
+
+**Why does the request fail as soon as I send it?**
+Open the **Signatures** tab: each signer row shows the reason the provider gave. A file over 25 MB is refused by Digio and Zoho Sign, and Zoho Sign accepts at most 25 signers. If it says the Zoho account needs to be reconnected, contact CapHive support. Fix the cause, then click **Re-Send for eSignatures**.
+
 **Why is the "Send For eSignatures" button missing?**
 The button is hidden when the document is not yet **Approved**, when a signatory has no email address, when the document has already been sent (status **Requested**) or has expired, or when you lack edit rights on it. Approve the document first (an **approver** clicks **Approve** on the document page). See [Document Approval](document_management_user_guide#document-approval) in the Document Management guide.
 
@@ -429,7 +469,7 @@ On the document (or template) edit form, tick **eSign Order** in the **eSignatur
 The **Delete** button is not offered on a document that has been sent for signature until the request has failed, been cancelled, voided or expired, and a completed **Signed** copy can never be deleted. The documents bulk **Actions → Delete** does not make the e-signature check — it only skips documents tagged **Signed** — so exclude documents out for signature from your filter, or cancel the request first.
 
 **Who is notified as signing progresses?**
-Signers get the provider's emails (request, reminders, completion). Your team is not emailed by CapHive; you get in-app alerts when you send or refresh, and the **Signatures** tab shows each signatory's colour badge (yellow awaiting, green signed, red failed/cancelled/expired). For a daily summary of stale and failed requests enable the E-Sign Monitor agent. See [Status Meanings](#status-meanings).
+Signers get the provider's emails (request, reminders, completion). With signing inside CapHive switched on, a signer who is a CapHive user is also told in CapHive when it is their turn. Your team is not emailed by CapHive; you get in-app alerts when you send or refresh, and the **Signatures** tab shows each signatory's colour badge (yellow requested, blue sent, green signed, red failed, rejected, cancelled or expired). For a daily summary of stale and failed requests enable the E-Sign Monitor agent. See [Status Meanings](#status-meanings).
 
 **Can two signatories share the same email address?**
 No. A document rejects duplicate signer emails, and a template slot that expands to the same email twice produces an error on generation. Use one row per person; a person who signs in two roles signs once.

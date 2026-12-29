@@ -50,6 +50,9 @@ class Approval < ApplicationRecord
 
   validates :title, :due_date, :response_status, presence: true
 
+  # Not yet approved to go out and still open: what an approver can still act on (ApprovalPolicy#approve?)
+  scope :awaiting_approval, -> { where(approved: [false, nil], locked: [false, nil], due_date: Time.zone.today..) }
+
   def initialize(*)
     super
     self.due_date ||= Time.zone.today + 7.days
@@ -161,6 +164,8 @@ class Approval < ApplicationRecord
   def setup_owner_access_rights
     if owner.present?
       owner.access_rights.each do |ar|
+        next if ar.onboard_only?
+
         new_ar = ar.dup
         new_ar.entity_id = entity_id
         new_ar.owner = self

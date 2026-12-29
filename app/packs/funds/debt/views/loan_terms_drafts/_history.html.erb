@@ -1,0 +1,15 @@
+<%# Every step, undone ones too (H46) %>
+<div class="card shadow-sm border-0 mb-4"><div class="card-body">
+  <h5 class="mb-3">History</h5>
+  <div class="table-responsive"><table class="table table-bordered align-middle mb-0" id="rounds">
+    <thead><tr><th>Step</th><th>What</th><th>Who</th><th>Result</th></tr></thead>
+    <tbody>
+      <% draft.rounds.sort_by { |r| -r.round_no }.each do |round| %>
+        <tr><td><%= round.round_no %></td>
+          <td><%= LoanTermsRound::KINDS[round.kind] %><% if round.figure %>: <%= loan_money(round.figure["cents"], loan.currency) %><% elsif round.input.present? %>: <%= truncate(round.input, length: 120) %><% end %></td>
+          <td><%= round.user.full_name %>, <%= l(round.created_at) %></td>
+          <td><%= round.abandoned? ? LoanTermsRound::STATUSES["failed"] : LoanTermsRound::STATUSES[round.status] %></td></tr>
+      <% end %>
+    </tbody>
+  </table></div>
+</div></div>

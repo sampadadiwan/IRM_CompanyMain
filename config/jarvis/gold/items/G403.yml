@@ -1,0 +1,19 @@
+# Gold item G403 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G403
+status: ready
+source: synthetic
+area: records
+persona: fund_manager
+kind: list
+question: Which investors have raised SkillSprout with us?
+firm: Demo Capital 1
+rationale: Talking to one investor
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - Bharat Pension Trust, on 15 December 2026
+  - it wants more detail on the write-off
+  must_not:
+  - nobody has raised it

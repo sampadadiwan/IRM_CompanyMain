@@ -87,7 +87,11 @@
           <%# Chat-only agent types (LP / Portfolio Assistant, Customer Support) have no service class to
               run, so Run Now would raise; they get no Run Now button at all %>
           <% runnable = support_agent.agent_type.safe_constantize.present? %>
-          <% if runnable && support_agent.entity_flag_enabled? %>
+          <%# An agent that works from its own page (e.g. Loan Setup) says where that is instead %>
+          <% run_note = support_agent.run_now_note %>
+          <% if run_note %>
+            <span id="run_now_note"><i class="ti ti-info-circle text-primary"></i> <%= run_note %></span>
+          <% elsif runnable && support_agent.entity_flag_enabled? %>
             <%= button_to "Run Now", run_with_steps_support_agent_path(support_agent),
                 method: :post,
                 params: { target_type: "Entity", target_id: support_agent.entity_id },

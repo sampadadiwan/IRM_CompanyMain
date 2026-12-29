@@ -18,7 +18,8 @@ class IntegrationOauthController < ApplicationController
   # connection, integration-simulated-systems D4)
   def start
     provider = IntegrationProviders.fetch(params[:provider])
-    connection = params[:connection_id].present? ? policy_scope(IntegrationConnection).find(params[:connection_id]) : nil
+    # Only a connection of this system can be signed in to it again
+    connection = params[:connection_id].present? ? policy_scope(IntegrationConnection).where(provider: provider.key).find(params[:connection_id]) : nil
     @owner = owner_for(provider, connection)
     return start_simulated(provider, connection) if params[:simulated] == "1" || connection&.simulated?
     return refuse_support_session if support_session?
@@ -65,7 +66,7 @@ class IntegrationOauthController < ApplicationController
 
   # The connector's checked sign-in input, or nil with @sign_in_refusal set to its plain words
   def sign_in_extra(provider, connection)
-    provider.sign_in_extra(params, connection)
+    provider.sign_in_extra(params, connection, entity: current_user.entity)
   rescue IntegrationProvider::Rejected => e
     @sign_in_refusal = e.plain || e.message
     nil
@@ -104,15 +105,31 @@ class IntegrationOauthController < ApplicationController
       else
         entity = current_user.entity # H2, H3, E10 — each sign-in makes a new connection
         IntegrationConnection.create_from_grant!(entity:, owner: entity, provider:, grant:, user: current_user)
-      end
+      end.tap { |made| after_connect(provider, made, simulated) }
     end
-    redirect_to integration_connection_path(connection), notice: "#{provider.label} connected to #{connected_to(connection)}"
+    redirect_to integration_connection_path(connection), notice: connected_notice(provider, connection)
   rescue IntegrationConnection::WrongAccount => e # crm-connectors-hubspot-dynamics X16 — the grant is not stored
-    redirect_to integration_connection_path(connection), alert: e.plain
+    redirect_to(connection ? integration_connection_path(connection) : integration_connections_path, alert: e.plain)
   rescue IntegrationProvider::Error => e
-    # X1 — Error case: the other system rejected the sign-in code
+    # X1 — Error case: the other system rejected the sign-in code; slack-firm-owned-app X5, X6 — or the connector's own words
     Rails.logger.warn("[integrations] sign-in exchange failed provider=#{provider.key} error=#{e.class}")
-    redirect_to integration_connections_path, alert: "#{provider.label} didn't accept the sign-in. Please click Connect again."
+    plain = e.plain if e.is_a?(IntegrationProvider::SignInRefused)
+    redirect_to integration_connections_path, alert: plain || "#{provider.label} didn't accept the sign-in. Please click Connect again."
+  end
+
+  # slack-firm-owned-app D6, D7 — the connector's own follow-up (Slack: the first real connect fixes the firm's
+  # workspace), then the welcome where the connector posts one (a refused welcome is recorded like a refused
+  # test message and never undoes the connection). Simulated sign-ins are unchanged: no welcome.
+  def after_connect(provider, connection, simulated)
+    provider.connected(connection, simulated:)
+    @welcome = IntegrationConnectionTestMessage.call(connection, user: current_user) if provider.welcome_on_connect? && !simulated
+  end
+
+  def connected_notice(provider, connection)
+    notice = "#{provider.label} connected to #{connected_to(connection)}"
+    return notice unless @welcome
+
+    @welcome.sent ? "#{notice}. A welcome message was posted there." : "#{notice}. The welcome message wasn't posted: #{@welcome.message}"
   end
 
   # xero-connector D4 — the sign-in lists organisations: one connects; several wait for a choice;

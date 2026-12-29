@@ -1,0 +1,20 @@
+# Gold item G386 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G386
+status: ready
+source: synthetic
+area: investors_kyc
+persona: operations
+kind: list
+question: Who is in Class B of Fund I, and what fees do they pay?
+firm: Demo Capital 1
+rationale: Unit classes
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - Only our own sponsor, Banyan Ridge Sponsor LLP, with 5.00 crore rupees
+  - No management fee and no carry
+  - The eleven in Class A are on 2% and 20%
+  must_not:
+  - Vridhi, whose lower fee comes from a side letter

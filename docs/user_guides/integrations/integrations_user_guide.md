@@ -22,7 +22,7 @@ Integrations connect CapHive to the other systems your firm uses: chat tools suc
 
 ## Who can use Integrations
 
-- **Company admins only.** Every connection action needs the company admin role in your own firm. Other employees don't see the **Integrations** item in the Company menu.
+- **Company admins only**, except for a person's own [Granola](granola_user_guide) connection, which they manage from **My profile**. Every other connection action needs the company admin role in your own firm. Other employees don't see the **Integrations** item in the Company menu.
 - **Integrations must be switched on for your firm** by CapHive support. On top of that, each system (Slack, Salesforce, Xero …) is switched on per firm. A system that is off still appears in **Available systems**, marked **Not enabled for your firm**, with an **Ask to enable** button.
 - **Firms that only use market data** (FX rates, prices or derivatives) also see the Integrations page, but only its **Built-in data feeds** section.
 - **Not while CapHive support is signed in as you.** Support can look at your connections, but new connections, reconnects, webhook endpoints, instant-sync tokens, investor details in messages and similar grants are refused with "Connections can't be made while CapHive support is signed in as you." A grant made then would outlast the support session, so you make it yourself.
@@ -36,9 +36,10 @@ At the top, three counts: **Connections** (every connection that isn't disconnec
 | On the card | Meaning |
 |---|---|
 | **Connect** | Sign in to the other system to connect it. Dynamics 365 first asks for your organisation's address. |
+| **Connect** on Granola | Paste an API key instead of signing in. See [Connecting Granola](#connecting-granola). |
 | **Add endpoint** / **Add channel** | Webhook and Microsoft Teams are added by a form (a name and an address), not a sign-in. |
 | **Connect from a portfolio company's page** | Accounting systems (Xero, QuickBooks Online, Zoho Books, Tally) connect per portfolio company. **Portfolio companies** sends connect links to many companies at once. |
-| **Connect from a fund's page** | Xero · fund books connects per fund, from the fund's Ledger page. |
+| **Connect from a fund's page** | Xero · fund books connects per fund, from the fund's Financial Statements: **⚙ Setup** when its ledger is on, the **Statements** tab when it is off. |
 | **Connect from a USD fund's capital call** | Plaid · bank feed (US site) connects a fund's own bank account from any of its calls: **Reconciliation** tab › **Bank feed** card. See the [Remittance Reconciliation guide](../agents/remittance_reconciliation_agent_user_guide#10-bank-feed-plaid-us-funds). |
 | **Not enabled for your firm** | CapHive hasn't switched this system on for you. Use **Ask to enable**. |
 | **Not set up in this region** | The system is built but CapHive hasn't registered it in your region yet. You can still try a simulated connection. |
@@ -53,9 +54,11 @@ At the top, three counts: **Connections** (every connection that isn't disconnec
 3. You come back to the new connection's page with "<System> connected to <account>". If you cancel on the other system's page you see "Connection cancelled. Nothing was saved."
 4. Finish the set-up the system needs: choose events, match records, map accounts or choose a folder. The guide for each family of systems explains it.
 
-Each family has its own guide: [Messaging integrations](messaging_integrations_user_guide) (Slack, Microsoft Teams, Webhook), [CRM integrations](crm_integrations_user_guide) (Salesforce, HubSpot, Dynamics 365), [Portfolio company accounting](portfolio_accounting_integrations_user_guide) (Xero, QuickBooks Online, Zoho Books, Tally), [Xero · fund books](fund_books_xero_user_guide), [Plaid · bank feed](../agents/remittance_reconciliation_agent_user_guide#10-bank-feed-plaid-us-funds) (a US fund's bank account, matched to capital calls), and [Document storage](document_storage_integrations_user_guide) (SharePoint / OneDrive, Google Drive, Box).
+Each family has its own guide: [Messaging integrations](messaging_integrations_user_guide) (Slack, Microsoft Teams, Webhook), [CRM integrations](crm_integrations_user_guide) (Salesforce, HubSpot, Dynamics 365), [Portfolio company accounting](portfolio_accounting_integrations_user_guide) (Xero, QuickBooks Online, Zoho Books, Tally), [Xero · fund books](fund_books_xero_user_guide), [Plaid · bank feed](../agents/remittance_reconciliation_agent_user_guide#10-bank-feed-plaid-us-funds) (a US fund's bank account, matched to capital calls), [Document storage](document_storage_integrations_user_guide) (SharePoint / OneDrive, Google Drive, Box), and [Granola](granola_user_guide) (investor meeting notes).
 
-Every connect, reconnect and disconnect is recorded in [Security Events](/security_events).
+### Connecting Granola
+
+Granola gives out API keys rather than a sign-in page, so **Connect** opens a form to paste the key. A company admin connects the firm's workspace here; anyone who works at the firm can connect their own account from **My profile**. CapHive then files investor meeting summaries as notes. The [Granola guide](granola_user_guide) explains connecting, how a meeting finds its investor, and reviewing.
 
 ## A connection's page
 
@@ -212,10 +215,10 @@ CapHive retries each message for about half an hour. If nothing succeeds for 24 
 The connection moves to **Needs reconnecting** at once, nothing more is sent or fetched, and every company admin gets one email: "Action required: reconnect <firm>'s <system> connection". Click **Reconnect** and sign in again to resume.
 
 **Who gets the integration alert emails?**
-Every active company admin of your firm, by email and in-app notification. Each alert is sent once per change of state, such as moving to **Needs reconnecting**, not once per failure. A connection that recovers by itself sends nothing.
+Every active company admin of your firm, by email and in-app notification. For a person's own Granola connection, only that person. Each alert is sent once per change of state, such as moving to **Needs reconnecting**, not once per failure. A connection that recovers by itself sends nothing.
 
 **How often does CapHive fetch from a connected system?**
-CRMs (Salesforce, HubSpot, Dynamics 365) and document storage run every hour; accounting systems (Xero, QuickBooks Online, Zoho Books, Xero · fund books) once a day; a Plaid bank feed every 6 hours and whenever Plaid reports new transactions. Fetches run only while the connection is **Connected** or **Sync failing**, and the **Next sync** card shows when the next is due. Tally's books arrive by upload.
+CRMs (Salesforce, HubSpot, Dynamics 365) and document storage run every hour; accounting systems (Xero, QuickBooks Online, Zoho Books, Xero · fund books) once a day; a Plaid bank feed every 6 hours and whenever Plaid reports new transactions; Granola about every 15 minutes. Fetches run only while the connection is **Connected** or **Sync failing**, and the **Next sync** card shows when the next is due. Tally's books arrive by upload.
 
 **What happens when CapHive switches a system off for my firm?**
 Its connections show **Not enabled** and nothing is sent or fetched, but their settings and history are kept. When the system is switched back on, they carry on. You can use **Ask to enable** from the connection's banner.
@@ -256,6 +259,7 @@ It was created by a CapHive simulator: nothing is sent to or fetched from the re
 - [Xero · fund books](fund_books_xero_user_guide): a fund's own Xero ledger.
 - [Remittance Reconciliation](../agents/remittance_reconciliation_agent_user_guide): the Plaid bank feed that matches a US fund's deposits to its capital calls.
 - [Document storage](document_storage_integrations_user_guide): copying documents to SharePoint / OneDrive, Google Drive or Box.
+- [Granola](granola_user_guide): investor meeting summaries filed as notes.
 - [Market Data](../market_data_user_guide): the built-in data feeds listed on the Integrations page.
 - [Security Events](../security_events_user_guide): where connects, disconnects and other grants are recorded.
 - [User Role Management](../user_role_management_user_guide): giving someone the company admin role.

@@ -1,0 +1,13 @@
+# Gold item G22 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G22
+status: draft
+source: synthetic
+question: How do I add a contact for an investor?
+scenario: demo_base
+expect:
+  type: B
+  facts:
+  - Stakeholder
+  - Stakeholder Users
+notes: 'Retired 27 December 2026: about Demo Capital, the firm the scenario task builds,
+  not a standing demo firm.'

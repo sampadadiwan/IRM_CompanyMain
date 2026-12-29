@@ -1,0 +1,19 @@
+# Gold item G352 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G352
+status: ready
+source: synthetic
+area: deals
+persona: fund_manager
+kind: trap
+question: What are the chances Silverline comes in?
+firm: Banyan Ridge Capital
+rationale: Who declined
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - CapHive does not record a probability
+  - 'what is recorded: pending, on step 3 of 8, last contact 22 December'
+  must_not:
+  - 25%, or any other percentage

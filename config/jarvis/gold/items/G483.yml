@@ -1,0 +1,18 @@
+# Gold item G483 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G483
+status: ready
+source: synthetic
+area: fees
+persona: operations
+kind: how_to
+question: How do I collect the management fee in a capital call?
+firm: Demo Capital 1
+rationale: 'Fees inside a call: setting it up'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: B
+  facts:
+  - add a fee on the call with its name, start date and end date
+  - it adds up the charges of that name in those dates for each investor
+  - Fees Part Of Capital goes inside the call amount; Other Fees goes on top

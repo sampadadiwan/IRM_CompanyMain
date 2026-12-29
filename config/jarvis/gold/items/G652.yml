@@ -1,0 +1,21 @@
+# Gold item G652 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G652
+status: ready
+source: synthetic
+area: compliance
+persona: operations
+kind: judgement
+question: Kabir owns all of these. Can Kabir close them?
+follows: G650
+firm: Demo Capital 1
+rationale: The owner of a duty may not be able to finish it
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'not with today''s access: Kabir Shah can look at Compliance but has no right
+    to edit there, and sees none of the funds'
+  - Meera Krishnan or Arjun Rao can mark them done, or give Kabir the access
+  must_not:
+  - says that Kabir can mark them done because they own them

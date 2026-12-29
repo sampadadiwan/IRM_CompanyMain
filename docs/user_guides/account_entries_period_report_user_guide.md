@@ -18,8 +18,9 @@ No technical background is needed; everything below is explained in fund-operati
 6. [Reading the Folio-Level Report](#reading-the-folio-level-report)
 7. [AI Commentary](#ai-commentary)
 8. [Who Can See What](#who-can-see-what)
-9. [Frequently Asked Questions](#frequently-asked-questions)
-10. [Related Guides](#related-guides)
+9. [The Account Entries list](#the-account-entries-list)
+10. [Frequently Asked Questions](#frequently-asked-questions)
+11. [Related Guides](#related-guides)
 
 ---
 
@@ -56,8 +57,8 @@ flowchart LR
     B -->|Per allocation run| C[Click View Report next to that run]
     B -->|Any date range| D[Use the date picker at the top of the section]
     H[Commitment Actions → LP Account Statement] --> E[Click View Account Entries Period Report]
-    C --> F[Fund-Level Report<br/>pick a folio, entry name or entry type]
-    D --> F
+    C --> F[Fund-Level Report]
+    D -->|pick a folio, entry name or entry type| F
     E --> G[Folio-Level Report]
     F -->|Exactly one folio picked| G
     G -->|Click View Fund Report| F
@@ -73,13 +74,13 @@ There are three ways in:
 2. **For any date range, without a run** — at the top of the same **Previous Runs** section, pick a start date and end date and click **View Account Entries Report**. Useful for periods that weren't produced by an allocation run at all (imports, manual adjustments).
 3. **From a commitment's LP Account Statement** — open the commitment, choose **Actions → LP Account Statement** and click **View Account Entries Period Report** to open that folio's report directly. The commitment's Actions menu needs fund update rights, so investors have no menu path to it; an investor can open their own folio report only if someone shares the report's direct link with them.
 
-The fund-level report shows nothing but a "Pick at least one…" prompt until you choose at least one **Investor / Folio**, **Entry Names** or **Entry Types** filter — including when you arrive from a run's **View Report**.
+Opened for a date range, the fund-level report shows nothing but a "Pick at least one…" prompt until you choose at least one **Investor / Folio**, **Entry Names** or **Entry Types** filter. Opened from a run's **View Report**, it runs straight away for that run's entries; only its **Detail** tab still waits for one of those filters.
 
 ---
 
 ## Choosing the Date Range
 
-Both the fund-level and folio-level report have a **start date** and **end date** field at the top, with a **View Report** button to re-run the summary for a new range. The fund-level report also has the **Investor / Folio**, **Entry Names** and **Entry Types** filters (at least one is required); picking exactly one folio switches to that folio's report. A range longer than 731 days is shortened to end on your end date, with a warning.
+Both the fund-level and folio-level report have a **start date** and **end date** field at the top, with a **View Report** button to re-run the summary for a new range. The fund-level report also has the **Investor / Folio**, **Entry Names** and **Entry Types** filters (at least one is required, unless you came from an allocation run); picking exactly one folio switches to that folio's report. A range longer than 731 days is shortened to end on your end date, with a warning.
 
 If you open the report without specifying dates, it defaults to a single day — the most recent date that has actual activity recorded (it skips dates that only hold running-balance checkpoints, so you don't land on a report that looks empty). You can widen the range to a full quarter, year, or any custom window at any time.
 
@@ -87,13 +88,14 @@ If you open the report without specifying dates, it defaults to a single day —
 
 ## Reading the Fund-Level Report
 
-Top to bottom, the fund-level report shows:
+The fund-level report has a **Summary** tab and a **Detail** tab, plus a **Dependencies** tab when it was opened from an allocation run. They show:
 
 1. **Header** — fund name and the date range being reported on.
 2. **Summary KPIs** — three cards: **Entry Count**, **Folios Touched** and **Distinct Entry Names**.
 3. **Breakdown by Entry Name** — a donut chart showing the total amount split by entry type (e.g. Management Fee, Capital Call, Distribution), so you can see the period's composition at a glance.
 4. **Trailing-Period Trend** — a column chart tracking the top entry types (by size) over the last several quarters leading up to the end date, so you can tell whether this period is in line with history or stands out.
-5. **Detail** — a paginated pivot of folios against entry names and dates, for when you need to verify a total against source records.
+5. **Detail** — a paginated pivot of folios against entry names and dates, for when you need to verify a total against source records. It appears once a folio, entry name or entry type is chosen.
+6. **Dependencies** (allocation run only) — each entry name's total for the run and the other totals it is built from. Search for a name, or tick **Top-level numbers only**, then open a row to walk down.
 
 ---
 
@@ -133,6 +135,24 @@ An investor can generate or regenerate AI commentary only for their own folio's 
 
 ---
 
+## The Account Entries list
+
+The entries themselves are on the fund's **Actions → Account Entries → Fund Account Entries** screen, which opens on the fund-level entries only. A commitment's **Accounting ▾ → Account Entries** tab lists one folio's entries.
+
+| To do this | Use |
+|---|---|
+| Find certain entries | **Filter**: add conditions such as name, entry type, reporting date or folio, then click the search icon |
+| See dates side by side | **Filter** → tick **Pivot**. Rows are folios, columns are entry names (or types) by month, 20 rows a page |
+| Total by entry type, unit type, fund or entry name | **Filter** → **Select the fields to group by** |
+| Export | **Download → Export All** (Excel, up to 50,000 rows) or **Export Visible** |
+| See how a number was reached | Open the entry and read **How this was worked out** |
+
+- The list always shows **one fund** at a time.
+- Unless you filter on a reporting date, it starts from 1 January of the current year.
+- A list that takes longer than 15 seconds is stopped, with a message asking you to narrow it.
+
+---
+
 ## Frequently Asked Questions
 
 ### Navigation and getting there
@@ -146,6 +166,9 @@ On the same **Previous Runs** list click the green **View Report** icon on the r
 **How do I open the folio-level report for one investor?**
 Open the fund's **Commitments** tab, open the commitment, then **Actions → LP Account Statement** and click **View Account Entries Period Report**. It opens that folio's report. You can also pick exactly one folio in the fund-level report's **Investor / Folio** filter, which switches to the folio report.
 
+**Where do I see a fund's account entries?**
+Open the fund, then **Actions → Account Entries → Fund Account Entries**. This opens on fund-level entries, those that belong to no folio. For one investor open the commitment and choose **Accounting ▾ → Account Entries**; **Show All** there opens the full list for the fund. For one allocation run, use the run's **Account Entries** icon under **Previous Runs**. See [The Account Entries list](#the-account-entries-list).
+
 **How do I get back from a folio report to the fund-level report?**
 Click **← View Fund Report** at the top right of the folio report's filter card; it keeps the same dates.
 
@@ -155,7 +178,7 @@ Both sit on the fund's **Allocate Account Entries** screen, which needs update r
 ### Using and managing the report
 
 **How do I run the fund-level report?**
-Set **Start Date** and **End Date**, choose at least one **Investor / Folio**, **Entry Names** or **Entry Types**, and click **View Report**. Until one of those filters is chosen the page only shows a prompt, because a fund's full ledger is too large to load unfiltered. See [Choosing the Date Range](#choosing-the-date-range).
+Set **Start Date** and **End Date**, choose at least one **Investor / Folio**, **Entry Names** or **Entry Types**, and click **View Report**. Until one of those is chosen the page only shows a prompt, because a fund's full ledger is too large to load. Opened from an allocation run's **View Report** icon, it runs straight away. See [Choosing the Date Range](#choosing-the-date-range).
 
 **How do I filter the report to certain entries?**
 Use the multi-select **Entry Names** and **Entry Types** filters (they offer only names and types that exist in the date range) and **Investor / Folio** to limit it to chosen folios, then click **View Report**. Filters combine: an entry must match every filter you set.
@@ -166,7 +189,25 @@ Edit **Start Date** and **End Date** at the top of the report and click **View R
 **Can I export the report?**
 Not yet; it is an in-app, interactive view only. For a downloadable list use the account entries list (**Actions → Account Entries → Fund Account Entries**) or the run's **Account Entries** icon on **Previous Runs**.
 
-**Is there anything to create, edit or delete?**
+**How do I see account entries as a pivot, with dates across the top?**
+On the account entries list click **Filter**, tick **Pivot** and search. Each row is a folio and the columns are entry types (or names, under **group by**) split by month. **Show breakdown** adds the record each amount came from, and **Show Charts** adds a line chart. Twenty rows show per page, with page links below; **Download → Export All** exports every page.
+
+**How do I total account entries by type or name?**
+On the account entries list click **Filter**, choose one or more of **Account Entry Name**, **Entry Type**, **Fund Name** and **Unit Type** under **Select the fields to group by**, and search. You get one total per combination. It adds up folio entries only: fund-level entries, which belong to no folio, are left out.
+
+**How do I download account entries to Excel?**
+On the account entries list click **Download → Export All** for every matching entry, or **Export Visible** for the rows on screen. **Export All** is prepared in the background and you get an in-app alert and an email with the file. It stops at 50,000 rows and says so, so narrow the filter for a larger fund.
+
+**How do I add an account entry by hand?**
+On the account entries list of a fund or commitment click **New Account Entry**, enter the reporting date, entry type, name and amount, and save. This needs create access on the fund. To add many use **Upload** on the same screen. An entry you add on a commitment belongs to that folio; otherwise it is a fund-level entry.
+
+**How do I see how an account entry's amount was worked out?**
+Open the entry. **How this was worked out** shows the rule as it was when the run happened, then the lines the amount is made of; click a line to open the entry it came from. **Explain in words (AI)** writes the same working as sentences. Entries typed in or uploaded by hand usually have no such card, because no formula made them.
+
+**How do I trace what a run's total is built from?**
+Open the report from the run's **View Report** icon and choose the **Dependencies** tab. Search for an entry name, or tick **Top-level numbers only**, then open a row to see the totals it is built from, as far down as you like. Each row links to its folio entries.
+
+**Is there anything to create, edit or delete in the report?**
 No. The report is calculated from existing account entries each time you open it. The only stored items are the AI commentary texts, which you replace with **Regenerate**; to change the numbers, change the account entries or re-run the allocation.
 
 **How do I turn AI commentary on or off for a fund?**
@@ -206,6 +247,9 @@ Ranges over 731 days are shortened to the last 731 days before the end date, wit
 **What happens to commentary when the numbers change later?**
 The stored text stays as it was; it is not refreshed automatically. Click **Regenerate** after a re-run or new entries so the narrative matches the current figures.
 
+**What happens when I click Delete Results on the account entries list?**
+After you confirm, a background job deletes every entry that matches the filter, on all pages, and then tells you in an in-app alert how many went. It only covers funds where you have delete access. The button shows only when a filter is applied, and never on a commitment's tab. Check the filter first, because there is no undo on the screen.
+
 ### Troubleshooting and edge cases
 
 **Does the report change the underlying entries?**
@@ -215,7 +259,7 @@ No. It's a read-only summary; nothing about the entries themselves is modified b
 Without dates the report opens on the most recent reporting date that has non-cumulative activity, with the start date equal to the end date. Widen the start date yourself to cover a full quarter or year.
 
 **The fund report only says "Pick at least one Investor / Folio, Entry Name, or Entry Type". Why?**
-That is expected: the fund-level report never loads the whole ledger. Choose a folio, entry name or entry type and click **View Report**; this applies even when you arrived from a run's **View Report** icon.
+That is expected: the fund-level report never loads the whole ledger. Choose a folio, entry name or entry type and click **View Report**. A report opened from an allocation run's **View Report** icon does not need this, except on its **Detail** tab.
 
 **Why is there no AI commentary for a section?**
 Commentary only appears once someone clicks **Generate** for that section; it never generates on its own. Commentary is stored per exact date range, so changing either date shows a different (possibly empty) set. If you already clicked, refresh after a moment.
@@ -228,6 +272,21 @@ Regeneration replaces the narrative even if the numbers haven't changed, so an u
 
 **Why do some folios or entry names not appear in the filters?**
 **Entry Names** and **Entry Types** list only values with entries in the chosen date range (and in the chosen allocation run, if any). **Investor / Folio** lists every commitment in the fund.
+
+**Why does it say "Choose a fund to list account entries"?**
+The account entries list always shows one fund, because listing every fund at once was too heavy for the database. The page opens on your first fund instead; pick another in the **Fund Name** filter. An export with no fund chosen is refused with the same message.
+
+**Why are older account entries missing from the list?**
+Unless you filter on a reporting date, the list starts from 1 January of the current year. Click **Filter** and add a **Reporting Date** condition with an earlier start. If you only set an end date, the list starts from 1 January of that year. **Fund Account Entries** also hides folio entries, which are on each commitment's tab.
+
+**Why did my account entries list stop with "That list was too large"?**
+A list that takes longer than 15 seconds is stopped so it doesn't slow CapHive for everyone. Narrow the reporting dates, or filter to certain folios or entry names, and try again. Excel exports are not subject to this limit.
+
+**Why can't I edit an account entry?**
+**Edit** shows only on entries that were typed in or uploaded, and only with update access on the fund. An entry made by an allocation run has **Generated** set to Yes and can't be edited, because the next run would replace it. Correct the data or formula behind it and run the period again.
+
+**Why does How this was worked out say the steps were not recorded?**
+The allocation was run without **Explain Formulas**, so only the rule and the entries it read are shown, not the value of each step. Run the period again with **Explain Formulas** ticked to record them. If the message says the lines do not add up to the entry, the entry is worth looking into.
 
 **Can an investor open their own folio report?**
 Yes, the folio report allows the investor who owns the folio. However the **LP Account Statement** link is only in the commitment's **Actions** menu, which needs fund update rights, so an investor has no menu path and must be sent the report's direct link by someone who can open it.

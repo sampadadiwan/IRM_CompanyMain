@@ -268,6 +268,9 @@ No. CapHive verifies the code you type against a shared secret; it never sees yo
 **My codes are always rejected. What should I check first?**
 Your phone's clock: set date and time to automatic, or use **Time correction for codes** in Google Authenticator, then try a fresh code. See [Troubleshooting](#troubleshooting).
 
+**My account was locked after wrong codes. How do I get back in?**
+Ten wrong codes within an hour lock the account. Use the unlock link in the email you were sent, or wait 5 minutes, then sign in with a fresh code. Check your phone's clock first, because a clock that is off makes every code wrong.
+
 **I have two CapHive entries in my app. Which one do I use?**
 If both were added from the same QR code they give the same codes, so either works. If one is left over from before a reset or from switching 2FA off and on, only the newest works; delete the old one.
 

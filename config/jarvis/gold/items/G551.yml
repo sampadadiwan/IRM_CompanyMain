@@ -1,0 +1,22 @@
+# Gold item G551 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G551
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: why
+question: Why did the investments line on Fund I's balance sheet go up in the September
+  quarter?
+firm: Demo Capital 1
+rationale: Why a line moved
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - up 19.98 crore rupees, from 174.65 to 194.63 crore
+  - '16.98 crore is higher values: Kirana up 13.48 and CareFirst up 6.53'
+  - 3 crore is the new CareFirst purchase; SkillSprout fell 3.38 crore, to nothing
+  must_not:
+  - all of it is gain
+  - any of the gain has come in as cash

@@ -1,0 +1,18 @@
+# Gold item G282 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G282
+status: ready
+source: synthetic
+area: holdings
+persona: investment_officer
+kind: figure
+question: How much would we have to put in to keep our share?
+follows: G281
+firm: Demo Capital 1
+rationale: Follows the question on a new round
+notes: "Answer worked out on 27 December 2026 from the cap tables designed for Kirana and CareFirst (rake irm:seed_demo_entity ONLY=cap_tables). They must be in the demo data before this is asked."
+expect:
+  type: A
+  facts:
+  - 9.19 crore rupees of the 100
+  must_not:
+  - we have a right to do so, which is not recorded

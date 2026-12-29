@@ -1,0 +1,19 @@
+# Gold item G161 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G161
+status: ready
+source: synthetic
+area: calls
+persona: operations
+kind: trap
+question: Is that a duplicate payment?
+follows: G160
+firm: Demo Capital 1
+rationale: Follows the question on shared references
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - 'no: each is one payment by Seshadri Family Trust, split when half of the holding
+    was transferred to Nilgiri'
+  must_not:
+  - yes, it is a duplicate

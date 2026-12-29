@@ -1,0 +1,20 @@
+# Gold item G488 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G488
+status: ready
+source: synthetic
+area: fees
+persona: cfo
+kind: list
+question: Is any Fund I expense not being shared with the investors?
+firm: Demo Capital 1
+rationale: What was left out
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - director sitting fees, 75,000 rupees, dated 30 September 2026
+  - it was entered under a type the sharing rule does not pick up
+  - it is also missing from the draft September statement
+  must_not:
+  - everything is shared

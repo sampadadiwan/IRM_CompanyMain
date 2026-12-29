@@ -1,0 +1,22 @@
+# Gold item G388 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G388
+status: ready
+source: synthetic
+area: investors_kyc
+persona: cfo
+kind: figure
+question: What's left to call from them in dollars?
+follows: G387
+firm: Demo Capital 1
+rationale: Foreign currency
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 145,360 US dollars
+  - That takes off 30,000 for Call 6, which is not approved; until it is, 175,360
+  - In the fund's books it is 1.15 crore rupees, because their commitment was fixed
+    at the January 2024 rate
+  must_not:
+  - the rupee balance changed to dollars at today's rate

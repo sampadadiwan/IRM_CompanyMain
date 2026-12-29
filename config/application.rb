@@ -6,6 +6,12 @@ require "rails/all"
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)
 Dotenv::Rails.load
+# Which region's document buckets and email this server uses. Decided here so that a server which
+# cannot tell stops before it serves anyone; a deploy boots the app first, so it fails before going live.
+require_relative "../lib/document_store"
+require_relative "../lib/email_service"
+DocumentStore.current
+EmailService.current
 
 module CapHive
   class Application < Rails::Application
@@ -45,10 +51,10 @@ module CapHive
         # DocChecks::RunJob), spread across the documents and investor_kycs packs
         path_str.match?(%r{/doc_checks(/|$)}) ||
         # ckyc/ folders are the Ckyc:: namespace (Ckyc::Client, Ckyc::Record, Ckyc::Submit) in the
-        # investor_kycs pack - openspec/changes/ckyc-2-0-digio
+        # investor_kycs pack - openspec/changes/archive/2026-12-24-ckyc-2-0-digio
         path_str.match?(%r{/ckyc(/|$)}) ||
         # kra/ folders are the Kra:: namespace (Kra::Cvl::Gateway) in the investor_kycs pack
-        # - openspec/changes/kra-direct-cvl
+        # - openspec/changes/archive/2026-12-24-kra-direct-cvl
         path_str.match?(%r{/kra(/|$)}) ||
         # allocation_review/ is the AllocationReview:: namespace (AllocationReview::Diagnosis) in the funds pack
         path_str.match?(%r{/allocation_review(/|$)}) ||
@@ -57,7 +63,15 @@ module CapHive
         # distribution_review/ is the DistributionReview:: namespace (DistributionReview::Diagnosis) in the capital_distributions pack
         path_str.match?(%r{/distribution_review(/|$)}) ||
         # ratio_review/ is the RatioReview:: namespace (RatioReview::RatioFinder) in the funds pack
-        path_str.match?(%r{/ratio_review(/|$)})
+        path_str.match?(%r{/ratio_review(/|$)}) ||
+        # jarvis_gold/ is the JarvisGold:: namespace (JarvisGold::Item, ::Scorer) in the jarvis pack - openspec/changes/add-jarvis-slow-brain
+        path_str.match?(%r{/jarvis_gold(/|$)}) ||
+        # jarvis_review_pack/ is the JarvisReviewPack:: namespace (JarvisReviewPack::CapitalCall) in the jarvis pack - docs/modules/ai/jarvis/jarvis_reviews_design.md
+        path_str.match?(%r{/jarvis_review_pack(/|$)}) ||
+        # jarvis_brief/ is the JarvisBrief:: namespace (JarvisBrief::OverdueCalls, ::Context) in the jarvis pack - docs/modules/ai/jarvis/jarvis_brief_me_design.md
+        path_str.match?(%r{/jarvis_brief(/|$)}) ||
+        # loan_credit_effects/ is the LoanCreditEffects:: namespace (LoanCreditEffects::WriteOff) in the debt pack - openspec/changes/debt-fund-management
+        path_str.match?(%r{/loan_credit_effects(/|$)})
     end.map(&:to_s)
     config.autoload_paths += Rails.root.glob('app/packs/**/controllers/concerns/').map(&:to_s)
     # Strings, not Pathnames: view_component >= 4.17 hands autoload_paths to
@@ -89,7 +103,7 @@ module CapHive
 
     config.paths['app/views'].unshift("#{Rails.root}/app/packs/misc/views")
 
-    funds_view_paths = %w[funds evergreen investor_onboardings capital_calls capital_commitments capital_distributions portfolios capital_distribution_payments capital_remittances investment_opportunities fund_reports side_letters financial_statements market_data derivatives compliance maker_checker payout_files]
+    funds_view_paths = %w[funds evergreen investor_onboardings capital_calls capital_commitments capital_distributions portfolios capital_distribution_payments capital_remittances investment_opportunities fund_reports side_letters financial_statements market_data derivatives debt compliance maker_checker payout_files]
 
     funds_view_paths.each do |view_path|
       config.paths['app/views'].unshift("#{Rails.root}/app/packs/funds/#{view_path}/views")
@@ -110,7 +124,7 @@ module CapHive
       config.paths['app/helpers'].unshift("#{Rails.root}/app/packs/startups/#{view_path}/helpers")
     end
 
-    ai_view_paths = %w[ai_rules chats agent_charts support_agents faqs guide_faqs ai_portfolio_reports assistants assistant_tasks report_insights customer_support_agent portfolio_company_dashboard portfolio_scoring_dashboard presentation_analyst_dashboard support_console ai_chat support_assistant]
+    ai_view_paths = %w[ai_rules chats agent_charts support_agents faqs guide_faqs ai_portfolio_reports assistants assistant_tasks report_insights customer_support_agent portfolio_company_dashboard portfolio_scoring_dashboard presentation_analyst_dashboard support_console ai_chat support_assistant jarvis agent_outbox distribution_actions jarvis_actions]
 
     ai_view_paths.each do |view_path|
       config.paths['app/views'].unshift("#{Rails.root}/app/packs/ai/#{view_path}/views")
@@ -119,7 +133,7 @@ module CapHive
 
     # Integrations (openspec/changes/integration-connections): connections, activity, connectors
     # One folder per connector (slack, …) so a connector can contribute its own Simulators tab (D17)
-    integrations_view_paths = %w[connections slack showcase capture salesforce xero xero_ledger document_storage plaid]
+    integrations_view_paths = %w[connections slack showcase capture salesforce xero xero_ledger document_storage plaid granola]
 
     integrations_view_paths.each do |view_path|
       config.paths['app/views'].unshift("#{Rails.root}/app/packs/integrations/#{view_path}/views")

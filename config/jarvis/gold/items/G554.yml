@@ -1,0 +1,20 @@
+# Gold item G554 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G554
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: trap
+question: So Fund I made 23 crore last quarter?
+firm: Demo Capital 1
+rationale: Quarter or year to date
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'no: 23.42 crore rupees is the year to date, April to September 2026'
+  - the quarter itself made 15.57 crore; April to June made 7.85 crore
+  must_not:
+  - 'yes'
+  - 23.42 and 15.57 crore added together

@@ -1,0 +1,23 @@
+# Gold item G506 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G506
+status: ready
+source: synthetic
+area: deals
+persona: operations
+kind: list
+question: What do we still have to do for Ganga on Monsoon?
+firm: Banyan Ridge Capital
+rationale: One investor on a deal
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'two tasks, both late and both Kabir Shah''s: send the NDA, due 7 December, and
+    chase it, due 12 December'
+  - the note of 3 December says the NDA was sent, so the first may only need ticking
+    off
+  - the NDA and Management Meeting steps are late too
+  must_not:
+  - the NDA was never sent
+  - Ganga has signed the NDA

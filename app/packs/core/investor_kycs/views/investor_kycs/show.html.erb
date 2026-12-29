@@ -16,6 +16,14 @@
 <%= render "/investor_kycs/kyc_onboarding_agent", investor_kyc: @investor_kyc if show_onboarding_agent %>
 
 <div class="container-fluid p-3">
+  <%# The investor asked for this KYC to be unlocked: first thing on the page, as the email's link lands here %>
+  <% if (update_request = KycUpdateRequest.pending(@investor_kyc)) %>
+    <div data-controller="workflow-gate"
+         data-workflow-gate-labels-value="<%= (@workflow_gated_button_labels || []).to_json %>"
+         data-workflow-gate-reason-value="<%= @workflow_gate_status_label.present? ? "Blocked — workflow is #{@workflow_gate_status_label}" : '' %>">
+      <%= render "investor_kycs/update_request_alert", investor_kyc: @investor_kyc, update_request:, investor_facing: %>
+    </div>
+  <% end %>
   <%# Verify on Save — the document check's status bar, Send To Fund and its popups, at the top of the page.
       verification-watch reloads the bar when a run ends (a content-free ping over this stream) or while it runs
       (poll), and opens the popup on the page that saved. docs/kyc_doc_extractor/extract_before_form_verify_on_save.md %>
@@ -46,18 +54,11 @@
        data-workflow-gate-reason-value="<%= @workflow_gate_status_label.present? ? "Blocked — workflow is #{@workflow_gate_status_label}" : '' %>">
 
     <% if policy(@investor_kyc).send_notification? %>
-      <%= button_to send_notification_investor_kyc_path(
-                      @investor_kyc,
-                      message: "Investor #{@investor_kyc.investor} has requested updates/changes for KYC: #{@investor_kyc.full_name}"),
-                  id: "investor_kyc_send_notification_btn", method: :put, class: "btn btn-outline-secondary", form_class: "deleteButton",
-                  data: {
-                    action: "click->confirm#popup",
-                    method: :patch,
-                    msg: "This will generate a notification to #{@investor_kyc.entity.name}, requesting for changes to be made to the KYC #{@investor_kyc.full_name}. Proceed?",
-                    workflow_gate_label: "Updates Required"
-                  } do %>
+      <button type="button" id="investor_kyc_send_notification_btn" class="btn btn-outline-secondary" data-workflow-gate-label="Updates Required"
+              data-bs-toggle="modal" data-bs-target="#askForUpdatesModal_<%= @investor_kyc.id %>">
         <i class="ti ti-message-2"></i>Updates Required
-      <% end %>
+      </button>
+      <%= render "investor_kycs/ask_for_updates_modal", investor_kyc: @investor_kyc %>
     <% end %>
 
   <div data-controller="mobile-actions">
@@ -96,7 +97,7 @@
                    only_approver: verify_policy.bank_change_only_approver? %>
       <% else %>
         <%= button_to toggle_verified_investor_kyc_path(@investor_kyc), id: "investor_kyc_toggle_verified_btn", method: :put, class: label_class, form_class: "deleteButton",
-            data: { workflow_gate_label: label } do %>
+            data: { workflow_gate_label: label }.merge(@investor_kyc.verified ? unverify_confirm_data : {}) do %>
           <i class="<%= label_icon %>"></i><%= label %>
         <% end %>
       <% end %>
@@ -112,7 +113,8 @@
       </span>
     <% end %>
 
-    <% if policy(@investor_kyc).request_updates? %>
+    <%# Once the KYC is submitted, Re-open KYC below does the same and more %>
+    <% if policy(@investor_kyc).request_updates? && !kyc_locked %>
       <button type="button" class="btn btn-outline-warning" data-workflow-gate-label="Request Updates"
               data-bs-toggle="modal" data-bs-target="#requestUpdatesModal">
         <i class="ti ti-refresh"></i> Request Updates
@@ -121,8 +123,8 @@
       <%= render "investor_kycs/request_updates_modal", investor_kyc: @investor_kyc %>
     <% end %>
 
-    <%# Verify on Save: a sent KYC is re-opened here (the form's confirm tick no longer does it) — silently %>
-    <% if verification_gate.extractor_active? && policy(@investor_kyc).reopen? %>
+    <%# A submitted or verified KYC goes back to the investor here, with or without an email %>
+    <% if policy(@investor_kyc).reopen? %>
       <button type="button" id="investor_kyc_reopen_btn" class="btn btn-outline-warning" data-workflow-gate-label="Re-open KYC"
               data-bs-toggle="modal" data-bs-target="#reopenKycModal">
         <i class="ti ti-lock-open"></i> Re-open KYC

@@ -14,7 +14,12 @@
         <% da_ids = deal_investor.deal_activities.pluck(:id) %>
         <% sql = "#{deal_investor.documents.includes(:folder).to_sql}
                   UNION #{Document.includes(:folder).where(owner_id: da_ids, owner_type: "DealActivity").to_sql}" %>
-        <%= render "/documents/index", owner: deal_investor, entity: deal_investor.entity, documents: Document.find_by_sql(sql) %>
+        <%# Its own frame: a document added from Quick add redraws just this list (custom/refresh_open_lists.js) %>
+        <%= turbo_frame_tag "record_documents_frame", target: "_top" do %>
+          <div data-controller="datatable">
+            <%= render "/documents/index", owner: deal_investor, entity: deal_investor.entity, documents: Document.find_by_sql(sql) %>
+          </div>
+        <% end %>
       </div>
     </div>
     <div id="activities-tab" class="tab-pane fade">

@@ -4,7 +4,9 @@ class UsersController < ApplicationController
   # Shared 2FA mode dispatch, also used by Users::SessionsController for password login.
   include TwoFactorDispatch
 
-  before_action :authenticate_user!, except: %w[magic_link no_password_login welcome cross_site_login redirect_to_subdomain]
+  before_action :authenticate_user!, except: %w[magic_link no_password_login welcome cross_site_login redirect_to_subdomain accept_terms]
+  # The terms popup also shows on pages opened from an emailed link (KYC, KPI report), with nobody signed in
+  before_action :authenticate_terms_user, only: %i[accept_terms]
   # skip_before_action :verify_authenticity_token, only: %i[magic_link]
 
   skip_before_action :verify_authenticity_token, :authenticate_user!, only: %i[signature_progress whatsapp_webhook]
@@ -513,11 +515,16 @@ class UsersController < ApplicationController
   def accept_terms
     current_user.accept_terms = true
     current_user.accepted_terms_on = Time.zone.now
-    current_user.save
+    saved = current_user.save
+    # An older user can fail a newer validation: say so instead of showing the banner again without a reason
+    return refuse_terms("Could not save your acceptance: #{current_user.errors.full_messages.to_sentence}") unless saved
 
-    # puts current_user.to_json
-
-    redirect_to root_path
+    respond_to do |format|
+      # Only the banner goes, so whatever is typed in the page's form is kept (the popup closes itself)
+      format.turbo_stream { render turbo_stream: turbo_stream.remove("accept_terms_prompt") }
+      # Without Turbo: back to the page the popup was on
+      format.html { redirect_back_or_to(root_path, allow_other_host: false) }
+    end
   end
 
   # POST /users/set_persona (L7-H). Was a GET, so any link or <img> could flip a signed-in user's
@@ -555,6 +562,30 @@ class UsersController < ApplicationController
   # Policy checks use live DB queries; manual cache invalidation is not needed.
 
   private
+
+  # Who is accepting the terms: the person the emailed link was sent to, or else the signed-in user. The link is
+  # verified as on its own page (signature, expiry, active user, still entitled) and opens nothing but this action.
+  def authenticate_terms_user
+    return authenticate_user! if params[:signed_id].blank?
+
+    # Not the controller's find_by_signed_id_for_user: that also switches an advisor's persona and extends the
+    # upload window, which only opening the page should do
+    _record, @signed_id_user = ApplicationRecord.find_by_signed_id_for_user(params[:signed_id]) # rubocop:disable Rails/DynamicFindBy
+    # From here on this request runs as the link's person
+    return set_current_user if @signed_id_user
+
+    # Expired, tampered or revoked: nothing is saved, and the page (with its typed values) stays
+    refuse_terms("This link has expired or is invalid. Please contact your fund manager to request a new invitation link.")
+  end
+
+  # Shows why the terms were not accepted, without leaving the page. In the layout's #alert slot: #page_alerts
+  # (WithTurboFlash) is only on the page when it already shows a message.
+  def refuse_terms(message)
+    respond_to do |format|
+      format.turbo_stream { render turbo_stream: turbo_stream.update("alert", partial: "layouts/alerts", formats: [:html], locals: { alert: message }) }
+      format.html { redirect_to root_path, alert: message }
+    end
+  end
 
   # Builds a hand-off URL. Everything in it is either a SiteRegistry lookup or a value we just
   # minted - nothing is interpolated from request input - which is what keeps

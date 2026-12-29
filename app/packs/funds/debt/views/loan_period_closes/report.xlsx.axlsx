@@ -1,0 +1,29 @@
+wb = xlsx_package.workbook
+# Amounts in full units, as numbers, so the file can be added up
+units = ->(cents) { cents && (cents.to_d / 100) }
+amounts = ->(row) { %i[expected due received income receivable outstanding].map { |key| units.call(row.public_send(key)) } }
+heads = ["Due By First Terms", "Due", "Received Of That", "Income", "Interest Receivable", "Principal Owed"]
+scope = "#{@fund.name}, #{l(@report.from)} to #{l(@report.to)}, in #{@fund.currency}"
+bold = nil
+
+wb.add_worksheet(name: "By loan") do |sheet|
+  bold = sheet.styles.add_style(b: true)
+  sheet.add_row [scope], escape_formulas: true
+  sheet.add_row ["Borrower", "Loan", *heads], style: bold
+  @report.loans.each { |row| sheet.add_row [row.loan.borrower_name, row.loan.name, *amounts.call(row)], escape_formulas: true }
+  sheet.add_row ["Total", nil, *amounts.call(@report.total)], style: bold
+end
+
+wb.add_worksheet(name: "By period") do |sheet|
+  sheet.add_row [scope], escape_formulas: true
+  sheet.add_row [LoanReport::BY.fetch(@report.by), *heads], style: bold
+  @report.periods.each { |row| sheet.add_row [row.label, *amounts.call(row)], escape_formulas: true }
+  # Movements add up; the two balances are those at the end
+  sheet.add_row ["Total", *amounts.call(@report.total)], style: bold
+end
+
+wb.add_worksheet(name: "Exceptions") do |sheet|
+  sheet.add_row [scope], escape_formulas: true
+  sheet.add_row %w[Borrower Loan What Amount], style: bold
+  @report.exceptions.each { |row| sheet.add_row [row.loan.borrower_name, row.loan.name, row.what, units.call(row.amount)], escape_formulas: true }
+end

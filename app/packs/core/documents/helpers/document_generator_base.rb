@@ -151,6 +151,29 @@ module DocumentGeneratorBase
     ActiveRecord::Base.while_preventing_writes do
       template.render_to_file(file_path, context)
     end
+    release_merged_document(template, file_path)
+  end
+
+  # A merged document this big (uncompressed XML) is worth a garbage collection before the next step
+  LARGE_DOCUMENT_BYTES = 2.megabytes
+
+  # The template keeps the merged document in memory after writing it to file_path. The formatting step then
+  # loads its own copy, so a large agreement was held twice. Nothing reads it after the merge: drop it, and
+  # collect it now when it is large (small ones are left to the normal GC).
+  def release_merged_document(template, file_path)
+    template.instance_variable_set(:@document, nil)
+    # The biggest XML part, whatever it is called: Word does not always name the body word/document.xml
+    largest = Zip::File.open(file_path) { |zip| zip.select { |e| e.name.end_with?(".xml") }.map(&:size).max }
+    GC.start if largest.to_i > LARGE_DOCUMENT_BYTES
+  end
+
+  # The fund's own reporting entries are the same for every document of a run, and finding them in a large
+  # ledger takes seconds. They are kept for the job (UnitOfWorkCache; a statement run inside another job
+  # shares it) and re-read after this long, so an edit made during a long run is picked up.
+  FUND_REPORTING_ENTRIES_TTL = 10.minutes.to_i
+
+  def fund_reporting_entries(fund_id, end_date, &)
+    UnitOfWorkCache.memo(:fund_reporting_entries, self.class.name, fund_id, end_date.to_s, ttl: FUND_REPORTING_ENTRIES_TTL, &)
   end
 
   def create_working_dir(model)

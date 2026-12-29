@@ -1,0 +1,23 @@
+# Gold item G723 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G723
+status: ready
+source: synthetic
+area: kpis
+persona: analyst
+kind: judgement
+question: When did Aster turn profitable?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Aster EBITDA: Jun 2025 -22,213, Sep 2025 +9,061, positive
+  since; PAT: Dec 2025 -6,780, Mar 2026 +18,855, positive since. Mapping denomination
+  is millions, no currency.'
+expect:
+  type: A
+  facts:
+  - EBITDA turned positive in the September 2025 quarter
+  - net profit followed in the March 2026 quarter
+  - its figures are in millions with no currency recorded
+  must_not:
+  - states the figures in rupees or crore

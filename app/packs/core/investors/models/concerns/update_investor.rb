@@ -17,6 +17,9 @@ module UpdateInvestor
     def self.merge(old_investor, new_investor, allow_cross_entity: false)
       raise "Cannot merge investors from different entities" if !allow_cross_entity && old_investor.entity_id != new_investor.entity_id
 
+      # The holding would move but the loan wouldn't (X20 — debt-fund-management). Before anything is changed
+      raise LoanMadeRows::MergeRefused, LoanMadeRows.merge_refused(old_investor) if LoanMadeRows.used_by_loan?(old_investor)
+
       # Fund related stuff
       old_investor.investor_kycs.update_all(investor_name: new_investor.investor_name, investor_id: new_investor.id)
       old_investor.capital_commitments.update_all(investor_name: new_investor.investor_name, investor_id: new_investor.id)

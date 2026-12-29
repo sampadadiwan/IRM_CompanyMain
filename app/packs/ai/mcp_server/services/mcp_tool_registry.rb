@@ -24,23 +24,49 @@ module McpToolRegistry
     GetPortfolioCompanyDetailsTool
     GetPortfolioCompanySnapshotTool
     ListPortfolioInvestmentsTool
+    ListPortfolioHoldingsTool
+    ComparePortfolioHoldingsTool
+    CheckFundLimitsTool
+    ListFundScenariosTool
+    ListExchangeRatesTool
+    ListPortfolioCashflowsTool
+    ListStockConversionsTool
     ListPortfolioKpisTool
+    ComparePortfolioKpisTool
+    CompareKpiAgainstKpiTool
+    ListKpiReportsTool
+    CompanySubmissionsTool
+    CheckPapersAgainstKpisTool
+    PromisesAndResultsTool
+    ExplainMarginChangeTool
+    PrepareBoardMeetingTool
+    CompaniesNeedingAttentionTool
+    CompareValueWithTradingTool
+    ValueByKpiResultTool
+    BoardRequestsTool
     ListValuationsTool
     GetCapTableTool
     GetInvestmentsInCapTableTool
     ListDocumentsTool
     GetDocumentTool
     GetCommitmentDetailsTool
+    ExplainCommitmentBalanceTool
     ListFundUnitsTool
     ListAccountEntriesTool
     ListInvestorsTool
     ListInvestorKycsTool
+    InvestorsWithoutLoginTool
+    InvestorPeopleTool
+    AdvisorOnboardingTool
+    InvestorPositionsTool
     ListNotificationsTool
     ListEmailBouncesTool
     ListAllocationRunsTool
     ListFundFormulasTool
+    CheckFundFormulasTool
     ExplainFundFormulaTool
     ExplainAccountEntryTool
+    RecomputeAccountEntryTool
     DiagnoseAllocationRunTool
     TraceAllocationFigureTool
     CompareAllocationRunsTool
@@ -50,6 +76,7 @@ module McpToolRegistry
     GetWorkflowStatusTool
     ListImportUploadsTool
     ListRecordHistoryTool
+    ListDeletedDocumentsTool
     ListDealsTool
     ListDealPipelineTool
     ListDealStepsTool
@@ -59,6 +86,8 @@ module McpToolRegistry
     ExplainNoticeTemplateTool
     ExplainNoticeStatusTool
     ListRecordDocumentsTool
+    FindDocumentsTool
+    AboutRecordTool
     ListFundNavsTool
     ListDealingOrdersTool
     ListDealingDaysTool
@@ -66,8 +95,10 @@ module McpToolRegistry
     ListSideLettersTool
     ListSideLetterObligationsTool
     ListFeeRatesTool
+    FundFeesTool
     ListCallFeesTool
     ExplainRemittanceFeesTool
+    FundLedgerTool
     ListLedgerJournalsTool
     ListFinancialStatementsTool
     GetStatementChecksTool
@@ -79,6 +110,14 @@ module McpToolRegistry
     PreviewCapitalCallTool
     PreviewCapitalDistributionTool
     DiagnoseCapitalDistributionTool
+    ListDistributionWorkTool
+    PlanCapitalDistributionActionsTool
+    ListDistributionPaymentGapsTool
+    ListCallAndDistributionWorkTool
+    CheckCallPaymentsTool
+    FundCashPlanTool
+    CheckBeforePayingTool
+    WhoApprovedTool
     ExplainDistributionPaymentTool
     WhyNoDistributionPaymentTool
     WhyNoUnitsRedeemedTool
@@ -87,6 +126,31 @@ module McpToolRegistry
     ExplainRatioChangeTool
     CompareFolioWithFundTool
     WhyNoFundRatioTool
+    FundPerformanceTool
+    FindInCompanyDocumentsTool
+    ListLoansTool
+    GetLoanTool
+    ListLoanPaymentsTool
+    ExplainLoanPaymentTool
+    ListLoanReceiptsTool
+    GetLoanIncomeTool
+    ListLoanAttentionTool
+    GetLoanPeriodCloseTool
+    GetFundBorrowingTool
+    WhyNoLoanActionTool
+    LoanBookTool
+    LoanPaymentRecordTool
+    LoanCovenantsAndDecisionsTool
+    LoanCashPlanTool
+    ListComplianceItemsTool
+    GetComplianceItemTool
+    ListComplianceLimitsTool
+    ListComplianceDutiesTool
+    ListComplianceRequestsTool
+    ListComplianceRulesTool
+    CheckCompanyRoomTool
+    CompareComplianceResultsTool
+    GetComplianceSetupTool
   ].freeze
 
   module_function

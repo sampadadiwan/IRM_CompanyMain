@@ -8,6 +8,8 @@
   fund_id ||= params[:fund_id].presence || aggregate_portfolio_investment&.fund_id
   fund ||= Fund.find_by(id: fund_id) if fund_id.present?
   import_upload_id ||= nil
+  investment_loan = LoanMadeRows.loan_for(aggregate_portfolio_investment) if aggregate_portfolio_investment && current_user
+  investment_loan = nil unless investment_loan && policy(investment_loan).show?
 %>
 
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
@@ -24,7 +26,8 @@
                     "portfolio_investment[aggregate_portfolio_investment_id]": aggregate_portfolio_investment&.id,
                     "portfolio_investment[investment_instrument_id]": aggregate_portfolio_investment&.investment_instrument_id,
                     "portfolio_investment[portfolio_company_id]": aggregate_portfolio_investment&.portfolio_company_id),
-                  class: "btn btn-outline-primary d-inline-flex align-items-center" do %>
+                  class: "btn btn-outline-primary d-inline-flex align-items-center",
+                  **(investment_loan ? { data: { bs_toggle: "tooltip" }, title: "This is a loan. Record money lent or repaid on the loan's page: it adds the purchase or sale here. Only what-if (proforma) entries can be added by hand" } : {}) do %>
         <i class="ti ti-plus"></i> New Investment
       <% end %>
 

@@ -1,0 +1,21 @@
+# Gold item G774 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G774
+status: ready
+source: synthetic
+area: holdings
+persona: investment_officer
+kind: figure
+question: What are the shares from CareFirst's bridge note worth now?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: PI 3189: 113,567 CareFirst shares from the conversion of
+  3 Sep 2026, cost 3.00 crore (264.16 a share), fmv 4.5568 crore at 401.24.'
+expect:
+  type: A
+  facts:
+  - '4.56 crore rupees against the 3.00 crore put in: 113,567 shares at 401.24 rupees'
+  - they converted at 264.16 a share
+  must_not:
+  - values the note itself, which no longer exists

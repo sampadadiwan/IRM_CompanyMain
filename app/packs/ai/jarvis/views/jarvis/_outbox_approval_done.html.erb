@@ -1,0 +1,12 @@
+<%# The Approve card after the person confirmed (replaced by id from the confirm response); text is the server's own outcome sentence %>
+<div class="jv-outbox-card" id="jarvis_outbox_approval_<%= approval.id %>" data-jarvis-outbox="done">
+  <div class="action-summary__list mb-0">
+    <div class="action-summary__item action-summary__item--green">
+      <span class="action-summary__icon"><i class="ti ti-circle-check"></i></span>
+      <div>
+        <div class="action-summary__title"><%= sentence %></div>
+        <div class="action-summary__desc">Confirmed by you. The Outbox shows each reminder's status.</div>
+      </div>
+    </div>
+  </div>
+</div>

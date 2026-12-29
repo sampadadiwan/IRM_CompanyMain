@@ -298,6 +298,7 @@
 // custom fields button's own padding above, so it came out ~24px wider than the toggle next to it. The
 // breadcrumb's round variant (btn-primary) is left alone. `.card` raises specificity over the theme's .btn rules
 .card .card-header .show_details_link,
+.card .card-header .sidepanel-close-btn, // the deal side panel's close button
 .card .card-header .form-type-fields-btn.btn-outline-primary {
   display: inline-flex;
   align-items: center;

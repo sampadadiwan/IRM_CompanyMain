@@ -150,8 +150,11 @@ class ImportCapitalCommitment < ImportUtil
     last_cc = import_upload.reload.imported_data.last
     last_cc&.compute_percentage
     # Create remittances if required
-    import_upload.imported_data.each do |capital_commitment|
-      CapitalCommitmentRemittanceJob.perform_now(capital_commitment.id) if capital_commitment.fund.capital_calls.any?
+    # Whether each fund has calls, asked once per fund instead of once per commitment (the loop creates no calls)
+    fund_has_calls = Hash.new { |known, fund| known[fund] = fund.capital_calls.any? }
+    # :fund and :investor are what the lines below and grant_access_to_fund read off every commitment
+    import_upload.imported_data.includes(:fund, :investor).find_each do |capital_commitment|
+      CapitalCommitmentRemittanceJob.perform_now(capital_commitment.id) if fund_has_calls[capital_commitment.fund]
       # Grant access rights to the fund
       capital_commitment.grant_access_to_fund
     end

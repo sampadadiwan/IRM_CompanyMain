@@ -41,7 +41,11 @@ class Note < ApplicationRecord
     end
   end
 
-  after_save :update_investor
+  # Set by an agent that writes notes on its own (KpiReportAnalystAgent): nobody spoke to the company, so its
+  # last interaction date stays as it is. Not persisted.
+  attr_accessor :written_by_agent
+
+  after_save :update_investor, unless: :written_by_agent
 
   # A DealInvestor's last_interaction_date is "the latest date a user actually put
   # on a note", so only `on` counts and it never moves backwards — an undated note

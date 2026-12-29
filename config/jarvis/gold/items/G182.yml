@@ -1,0 +1,17 @@
+# Gold item G182 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G182
+status: ready
+source: synthetic
+area: ops
+persona: operations
+kind: list
+question: What's on my desk today?
+firm: Demo Capital 1
+rationale: Calls and distributions in one list
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - Call 6 is waiting for approval
+  - 5.03 crore rupees is overdue and 0.80 is waiting to be verified
+  - Distribution 3 is dated 31 December 2026 and has no payments

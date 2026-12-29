@@ -34,6 +34,8 @@ class SupportAgentPolicy < ApplicationPolicy
     # pass belongs_to_entity?. It is driven only from /support_console under SupportConsolePolicy;
     # the generic chat routes (and everything else gated on show?) must not reach it.
     return false if record.agent_type == SupportConsoleAgent::AGENT_TYPE
+    # X-GD — loans are the firm's own staff's business: not an advisor's who is switched into it
+    return false if loan_agent? && LoanPolicy.outsider?(user)
 
     belongs_to_entity?(user, record) || lp_assistant_access?
   end
@@ -77,8 +79,12 @@ class SupportAgentPolicy < ApplicationPolicy
   end
 
   def run?
+    return loan_run? if loan_agent?
+
     # The agent itself: own firm, company admin
     return false unless update?
+    # An agent that works from its own page has nothing to run here (debt-fund-management, LoanSetupAgent)
+    return false if record.run_now_note
 
     # N8-1 — the record the request names (SupportAgent#run_target, set by support_agents#run /
     # #run_with_steps) must be in one of the user's firms. No target: the agent runs over its own
@@ -102,6 +108,9 @@ class SupportAgentPolicy < ApplicationPolicy
   end
 
   def cancel?
+    # Whoever may use what the run finds may stop it (support_agents#cancel names the report's record)
+    return record.run_target.present? && LoanPolicy.new(user, loan_of(record.run_target)).record? if loan_agent?
+
     run?
   end
 
@@ -129,6 +138,21 @@ class SupportAgentPolicy < ApplicationPolicy
     show?
   end
 
+  # Whether the Support Assistant is switched on for this user in this firm. Also asked by the page helper before it
+  # looks for the agent, so a firm without it costs no query.
+  #
+  # @return [Boolean]
+  def self.support_assistant_on?(user, entity)
+    return false if entity.nil?
+    # H41, X7 — CapHive support, on its own login or using "Login as", has it whatever the firm's switches say
+    return true if user.support?
+    # X1 — CapHive's switch for this firm (Admin › Entities › Permissions)
+    return false unless entity.permissions.enable_support_assistant?
+
+    # X3, X4, X5 — the AI integration switches and role list, shared with /mcp (E1: company admin allowed)
+    McpGovernance.allowed?(user: user, entity: entity)
+  end
+
   # The Support Assistant (the upgraded Customer Support chat): every switch must be on. Checked when
   # the dashboard draws the window, on each question, again when its job starts, and on WhatsApp.
   # Refusals are silent — the window simply isn't offered (no half-on mode).
@@ -139,24 +163,33 @@ class SupportAgentPolicy < ApplicationPolicy
     return false unless record.agent_type == "CustomerSupportAgent" && record.enabled && record.chat_enabled?
     # X8 — the agent's firm is the user's own firm (no group-company reach-through for a chat)
     return false unless record.entity_id == user.entity_id
-    # X7 — support using "Login as" never gets it: the window would open the client's own conversations, use
-    # up their daily questions and save support's questions as theirs. H41 — support's own login in the firm
-    # is let through: its conversations and its count are its own, and the lookups run as that login
-    return false if user.support_user_id.present?
-    # X64 — the GP team's assistant only: an investor persona or an RM is scoped to other firms' funds
-    # (FundBasePolicy for_investor / for_rm), so it is refused here as the window already hides it
-    # (SupportAssistantWindowHelper) — a direct post, the job and WhatsApp included
+    # X64 — the GP team's assistant only: no investor persona, no RM. "Login as" is allowed (X7): support's
+    # conversations are its own (AgentChatSession.owned_by). Not AiSelfGpUser, which still refuses it for Jarvis
+    # and the outbox.
     return false if user.curr_role_investor? || user.has_cached_role?(:rm)
 
-    entity = record.entity
-    # X1 — CapHive's switch for this firm (Admin › Entities › Permissions)
-    return false unless entity.permissions.enable_support_assistant?
-
-    # X3, X4, X5 — the AI integration switches and role list, shared with /mcp (E1: company admin allowed)
-    McpGovernance.allowed?(user: user, entity: entity)
+    self.class.support_assistant_on?(user, record.entity)
   end
 
   private
+
+  def loan_agent? = LoanAgentService::TYPES.include?(record.agent_type)
+
+  # Loan agents (phase9-agents.md X-GC). Receipts and Covenants need a file or a document, so they start only from their
+  # own pages. The review can be run by a company admin, for one fund or for all of them.
+  def loan_run?
+    return false unless record.agent_type == "LoanReviewAgent" && update? && !LoanPolicy.outsider?(user)
+    return false unless record.enabled && record.entity_flag_enabled? && record.entity.permissions.enable_debt_funds?
+
+    target = record.run_target
+    return true if target.nil?
+    return target.id == record.entity_id if target.is_a?(Entity)
+
+    target.is_a?(Fund) && target.entity_id == record.entity_id && LoanPolicy.new(user, loan_of(target)).record?
+  end
+
+  # The loan, or a blank one of the fund, which answers for the fund's loans
+  def loan_of(target) = target.is_a?(Loan) ? target : Loan.new(fund: target, entity_id: target.entity_id)
 
   # @return [Boolean] true when record is an enabled LpAssistantAgent and
   #   the current user has an approved InvestorAccess to its entity.

@@ -1,0 +1,17 @@
+# Granola's record rules for a simulated workspace (openspec/changes/granola-notes-sync). A meeting edited in the console
+# is a changed meeting on the next sync; a deleted one is no longer found.
+record_types:
+  Note:
+    label: Meetings
+    id_format: granola_id
+    display: [Title, MeetingAt, OwnerEmail, Attendees]
+    fields:
+      Title: { type: string, required: true, max_length: 255 }
+      OwnerName: { type: string, max_length: 255 }
+      OwnerEmail: { type: string, required: true, max_length: 255, help: "The person whose Granola took the notes" }
+      MeetingAt: { type: datetime, help: "The calendar event's start; blank for a meeting not in the calendar" }
+      CreatedAt: { type: datetime, help: "When Granola created the note (now when blank)" }
+      UpdatedAt: { type: datetime, help: "When the note last changed (the last edit here when blank)" }
+      Attendees: { type: text, max_length: 2000, help: "Email addresses, separated by commas" }
+      Summary: { type: text, required: true, max_length: 10000, help: "Granola's summary, in markdown" }
+      PrivateNotes: { type: text, max_length: 4000, help: "The owner's own notes; only the owner's personal key reads them" }

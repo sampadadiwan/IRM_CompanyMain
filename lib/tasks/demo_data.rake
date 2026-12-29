@@ -1009,4 +1009,57 @@ namespace :irm do
     end # Chewy.strategy(:bypass)
   end
 
+  # One complete, believable fund manager: two closed-ended funds, a debt fund and an open-ended one, investors and KYCs, a portfolio with
+  # KPIs, every module on, Jarvis and the Support Assistant ready. Use this for demos and testing; the generate* tasks above
+  # only fill tables with unrelated random rows. Ratios, FMV, fees and cash come from the app's own runs, never from the script.
+  # Logic: lib/tasks/support/demo_entity.rb. What it builds and why: docs/engineering/demo_entity.md
+  #
+  #   bin/rails irm:seed_demo_entity                               # print the options, run nothing
+  #   bin/rails irm:seed_demo_entity EXECUTE=0                     # dry run: print the plan
+  #   bin/rails irm:seed_demo_entity EXECUTE=1
+  #   bin/rails irm:seed_demo_entity CURR=USD EXECUTE=1            # main currency: INR (default), USD, SGD, AED or THB
+  #   bin/rails irm:seed_demo_entity ENTITY_NAME="Acme Capital" GEMINI_API_KEY=... OPEN_FUND=0 DEBT_FUND=0 PASSKEY_SUDO=1 EXECUTE=1
+  #   bin/rails irm:seed_demo_entity ONLY=debt_fund ENTITY_ID=2108 [FUND_NAME="…"] EXECUTE=1   # only the debt fund, in a firm already there
+  #   bin/rails irm:seed_demo_entity ONLY=advisors ENTITY_ID=2061 EXECUTE=1                    # only the investor advisors, in a demo firm already there
+  #   bin/rails irm:seed_demo_entity ONLY=cap_tables ENTITY_ID=2061 EXECUTE=1                  # only the cap tables of Kirana and CareFirst, in a demo firm already there
+  desc "Create one complete demo fund manager (funds, KPIs, edge cases, Jarvis and AI on); without options it prints how to run it"
+  task seed_demo_entity: :environment do
+    require_relative "support/demo_entity"
+    require_relative "support/demo_entity/help"
+    if DemoEntity::Help.needed?
+      puts DemoEntity::Help::TEXT
+      next
+    end
+
+    # Never reload code mid-run: inline jobs pass through the reloader (see evergreen_demo_fund.rake)
+    Rails.application.reloader.check = -> { false }
+
+    # A typing mistake here must not build a whole firm instead
+    raise "ONLY must be debt_fund, advisors or cap_tables" if ENV["ONLY"].present? && %w[debt_fund advisors cap_tables].exclude?(ENV.fetch("ONLY"))
+    raise "ENTITY_ID goes with ONLY" if ENV["ENTITY_ID"].present? != ENV["ONLY"].present?
+
+    Chewy.strategy(:atomic) do
+      if ENV["ONLY"] == "advisors"
+        DemoEntity::AdvisorDesk.new(entity: Entity.find(ENV.fetch("ENTITY_ID")), execute: ENV["EXECUTE"] == "1").run
+        next
+      end
+
+      if ENV["ONLY"] == "cap_tables"
+        DemoEntity::CapTables.new(entity: Entity.find(ENV.fetch("ENTITY_ID")), execute: ENV["EXECUTE"] == "1").run
+        next
+      end
+
+      if ENV["ONLY"].present?
+        DemoEntity::DebtFundOnly.new(entity: Entity.find(ENV["ENTITY_ID"]), fund_name: ENV.fetch("FUND_NAME", nil), execute: ENV["EXECUTE"] == "1").run
+        next
+      end
+
+      DemoEntity.new(name: ENV["ENTITY_NAME"].presence || DemoEntity::DEFAULT_NAME, execute: ENV["EXECUTE"] == "1",
+                     # Not CURRENCY: that is the app's own setting, the list of currencies it offers
+                     currency: ENV["CURR"].presence || "INR",
+                     # Another story with the same names (support/demo_entity/setups): simple, complex or messy
+                     setup: ENV["SETUP"].presence,
+                     gemini_key: ENV["GEMINI_API_KEY"], open_fund: ENV["OPEN_FUND"] != "0", debt_fund: ENV["DEBT_FUND"] != "0", passkey_sudo: ENV["PASSKEY_SUDO"] == "1").run
+    end
+  end
 end

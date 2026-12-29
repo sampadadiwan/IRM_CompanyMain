@@ -1,0 +1,12 @@
+<%# The limit in use, its warning level and the changes still to come. Locals: row %>
+<% covenant, currency = row.covenant, row.loan.currency %>
+<% if covenant.kind == "figure" %>
+  <% level = loan_covenant_level(row) %>
+  <%= loan_covenant_limit(covenant, level.limit, currency) %>
+  <% if level.warning %><div class="text-muted"><%= loan_covenant_warning(covenant, level.warning, currency) %></div><% end %>
+  <% LoanCovenantLimit.steps(covenant).select { |s| s[:from] > (row.latest&.test_on || Time.zone.today) }.each do |step| %>
+    <div class="text-muted"><%= loan_covenant_figure(covenant, step[:limit], currency) %> from <%= l(step[:from]) %></div>
+  <% end %>
+<% else %>
+  <%= LoanCovenantEditor::FREQUENCIES[covenant.frequency] %>
+<% end %>

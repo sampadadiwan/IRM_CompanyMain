@@ -327,6 +327,9 @@ class InvestorsController < ApplicationController
       authorize(old_investor, :update?)
       authorize(new_investor, :update?)
 
+      # Said now rather than by the job later (X20 — debt-fund-management)
+      return redirect_to(merge_investors_path(entity_id: params[:entity_id]), alert: LoanMadeRows.merge_refused(old_investor)) if LoanMadeRows.used_by_loan?(old_investor)
+
       InvestorMergeJob.perform_later(old_investor.id, new_investor.id, current_user.id)
       job_started_flash("Stakeholder merge")
       redirect_to investor_url(new_investor)

@@ -1,0 +1,20 @@
+# Gold item G523 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G523
+status: ready
+source: synthetic
+area: account_entries
+persona: operations
+kind: trap
+question: Fund I's September quarter was run twice. Did any figure change?
+firm: Demo Capital 1
+rationale: Runs
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'no: the accounts were run once, by Meera Krishnan on 21 December 2026'
+  - the second run that day only wrote the lines for the financial statements
+  must_not:
+  - yes, the second run replaced the first
+  - the figures are locked

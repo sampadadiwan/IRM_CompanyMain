@@ -1,6 +1,6 @@
 @core
-Feature: Quick Capture - add a task, a note or an event to the record on screen with one key — lists on screen refresh after a Quick add
-  Press T, N or E (or use the breadcrumb "+" Quick menu, or Ctrl+K) on any page: a small popup
+Feature: Quick Capture - add a task, a note or an event to the record on screen with one shortcut — lists on screen refresh after a Quick add
+  Press Alt+T, Alt+N or Alt+E (or use the breadcrumb "+" Quick menu, or Ctrl+K) on any page: a small popup
   opens, already linked to the page's record; type it, Ctrl+Enter, and you are still on the same page.
   Worked examples: openspec/changes/quick-capture-notes-tasks-events/design.md#worked-examples
 
@@ -16,7 +16,7 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
   Scenario: H26 The tasks list on screen refreshes after a Quick add
     When I open the tasks list
     Then the "Incomplete" task card should show 0
-    When I press the key "t"
+    When I press the key "Alt+t"
     And I type the quick task "Book the LPAC venue"
     And I press "Ctrl+Enter" in the popup
     Then the popup should close and the page should say "Task added"
@@ -26,7 +26,7 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
   # H27 — Happy path: a Quick add on the notes list shows in that list without leaving the page
   Scenario: H27 The notes list on screen refreshes after a Quick add
     When I open the notes list
-    And I press the key "n"
+    And I press the key "Alt+n"
     And I type the quick note "Kotak asked for the Q3 NAV pack"
     And I press "Ctrl+Enter" in the popup
     Then the popup should close and the page should say "Note added"
@@ -35,7 +35,7 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
   # H28 — Happy path: a Quick add on a fund page with its Calendar tab open shows on that calendar
   Scenario: H28 The fund's calendar on screen refreshes after a Quick add
     When I open the fund's Calendar tab
-    And I press the key "e"
+    And I press the key "Alt+e"
     And I fill the quick event "LPAC call" in 0 days at "09:00"
     And I press "Ctrl+Enter" in the popup
     Then the popup should close and the page should say "Event added to Alpha AIF I"
@@ -46,7 +46,7 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
   Scenario: H29 The investor's Tasks tab on screen refreshes after a Quick add
     Given my firm has the investor "Kotak LP" with a note "Met at the AGM"
     When I open the Tasks tab of the investor
-    And I press the key "t"
+    And I press the key "Alt+t"
     And I type the quick task "Send Kotak the side letter"
     And I press "Ctrl+Enter" in the popup
     Then the popup should close and the page should say "Task added to Kotak LP"
@@ -59,7 +59,7 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
     Given my firm has the investor "Kotak LP" with a note "Met at the AGM"
     And the investor has the contact "Rahul Mehta"
     When I open the contact page of "Rahul Mehta"
-    And I press the key "n"
+    And I press the key "Alt+n"
     Then the quick capture popup should open with the chip "Kotak LP"
     And the popup should say it is with "Rahul Mehta"
     When I type the quick note "Rahul wants the Q3 NAV pack"
@@ -74,7 +74,7 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
     And the investor has the contact "Rahul Mehta"
     When I open the contact page of "Rahul Mehta"
     And I open the contact's Tasks tab
-    And I press the key "t"
+    And I press the key "Alt+t"
     And I type the quick task "Call Rahul about the side letter"
     And I press "Ctrl+Enter" in the popup
     Then the popup should close and the page should say "Task added to Kotak LP"

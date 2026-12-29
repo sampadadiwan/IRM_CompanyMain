@@ -1,0 +1,21 @@
+# Gold item G432 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G432
+status: ready
+source: synthetic
+area: fund_performance
+persona: fund_manager
+kind: list
+question: Show Fund I's IRR at every quarter end
+firm: Demo Capital 1
+rationale: How it moved over time
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 11 quarter ends, March 2024 to September 2026
+  - 94.64, 17.41, 18.57, 10.42, 11.51, 11.51, 12.68, 11.69, 14.44, 14.97, 17.11%
+  - the first figure covers about two months, so it means little
+  must_not:
+  - a December 2026 figure
+  - 24.39% as the last figure (that is before fees)

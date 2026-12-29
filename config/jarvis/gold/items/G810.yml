@@ -1,0 +1,21 @@
+# Gold item G810 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G810
+status: ready
+source: synthetic
+area: calls
+persona: operations
+kind: judgement
+question: Did anyone pay Call 5 after the due date?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: capital_remittance_payments of call 1710: ten rows, all
+  dated 2026-12-11, due date 2026-12-16; remittances 33637 and 33640 have no payment.'
+expect:
+  type: A
+  facts:
+  - 'no: all ten payments came on 11 December 2026, five days before it was due'
+  - Vridhi and Malhotra have not paid at all
+  must_not:
+  - Iyer's payment called late because it is not verified

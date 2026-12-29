@@ -138,6 +138,9 @@ class ComplianceMeasureQuery
   # Soft-deleted rows are excluded by the models' default scopes (E124).
   def base_scope(source)
     src = ComplianceDataCatalog.source(source)
+    # Loans and the fund's borrowing bring their own rows, already as of the date (LoanComplianceRows)
+    return src.rows.call(@ctx.fund, @ctx.as_of) if src.rows
+
     model = ComplianceDataCatalog.model(source)
     scope = if source == "investor_kycs"
               model.where(entity_id: @ctx.fund.entity_id, investor_id: CapitalCommitment.where(fund_id: @ctx.fund.id).select(:investor_id))
@@ -191,7 +194,10 @@ class ComplianceMeasureQuery
   end
 
   def group_labels(source, group, keys)
-    return keys.index_with(&:to_s) unless ComplianceDataCatalog.source(source).label_for[group] == :investor
+    names = ComplianceDataCatalog.source(source).label_for[group]
+    # A draw or a facility names itself
+    return names.call(keys) if names.respond_to?(:call)
+    return keys.index_with(&:to_s) unless names == :investor
 
     Investor.where(id: keys).pluck(:id, :investor_name).to_h
   end

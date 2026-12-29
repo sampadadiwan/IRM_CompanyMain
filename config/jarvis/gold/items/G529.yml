@@ -1,0 +1,21 @@
+# Gold item G529 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G529
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: figure
+question: Does the bank statement agree with that?
+follows: G528
+firm: Demo Capital 1
+rationale: Bank
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'no: the statement has 12,500 rupees less than our books at 30 September 2026'
+  - 2,06,86,008 rupees against 2,06,98,508
+  must_not:
+  - yes, it agrees
+  - 1.80 lakh out

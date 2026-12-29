@@ -1,0 +1,24 @@
+# Gold item G1006 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G1006
+status: ready
+source: synthetic
+area: formulas
+persona: operations
+kind: judgement
+question: Does the credit fund have its own rule for sharing out loan interest?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: fund_formulas fund 438 seq 30 ''Fund Income''
+  (AllocateAccountEntry-EntryType, Income): fund_account_entry.amount_cents * capital_commitment.percentage
+  / 100; no rule names loans. account_entries 2026-09-30: fund row 181.82 lakh, Bharat
+  72.73 lakh (40%).'
+expect:
+  type: A
+  facts:
+  - 'no: loan interest is booked as a fund income entry, Interest and Fees on Loans,
+    and the general fund income rule shares it by each investor''s share of commitments'
+  - for July to September 2026 that was 1.82 crore rupees, 40% of it to Bharat
+  must_not:
+  - interest is shared by money paid in or by days

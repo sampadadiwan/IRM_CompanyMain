@@ -154,7 +154,7 @@ Click **Generate Final Report** on the report page to open the collated view, ad
 On [**AI Portfolio Reports**](/ai_portfolio_reports) click **Delete** on the report's row and confirm. **Delete** is available whatever the report's status.
 
 **What permissions do I need?**
-The folder route needs permission to view the portfolio company's folder, and **Create AI Portfolio Report** there also needs the Portfolio Company Agent flag on your entity. If you cannot reach the report pages, ask your company admin.
+You must be a user of the firm that owns the portfolio company: nobody else can open, edit or delete its reports. The folder route also needs permission to view the company's folder, and **Create AI Portfolio Report** there needs the Portfolio Company Agent flag on your entity. If you cannot reach the report pages, ask your company admin.
 
 ### Why use AI Portfolio Reports
 
@@ -173,7 +173,7 @@ The report is still created, but the **Investment Fit Evaluation** section shows
 ### What happens when I...
 
 **What happens when I click Create Report or Create AI Portfolio Report?**
-The report is saved as **Draft** with all standard sections, you are taken to its section editor with the notice "Report created! AI is generating content for all sections (this may take a minute)...", and a background job drafts each empty section from the documents. No one is notified and nothing is emailed; refresh the page to see sections fill in.
+The report is saved as **Draft** with all standard sections, you are taken to its section editor with the notice "Report created. AI is generating content for all sections - this may take a minute.", and a background job drafts each empty section from the documents. No one is notified and nothing is emailed; refresh the page to see sections fill in.
 
 **What happens when I click Regenerate with AI?**
 The instruction and the current section text are sent to the AI, which rewrites the section while remembering your last 10 refinement rounds for that section. The new text replaces that version of the section and the section is marked not reviewed, so you must save or tick it again to keep it in the final report.

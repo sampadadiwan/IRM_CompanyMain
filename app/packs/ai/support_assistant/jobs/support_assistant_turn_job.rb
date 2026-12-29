@@ -63,7 +63,8 @@ class SupportAssistantTurnJob < ApplicationJob
       target: ApplicationController.helpers.agent_chat_frame_id(agent),
       partial: "support_agents/chat_window",
       locals: { support_agent: agent, chattable: chattable, session: session.reload,
-                sessions: AgentChatSession.where(chattable: chattable, support_agent: agent, analyst_id: session.analyst_id),
+                sessions: AgentChatSession.where(chattable: chattable, support_agent: agent, analyst_id: session.analyst_id,
+                                                 support_user_id: session.support_user_id),
                 composer_value:, page_ref: SupportAssistantPageRef.from_h(asked), include_page: asked.to_h.fetch("included", true) }
     )
   end
@@ -130,6 +131,8 @@ class SupportAssistantTurnJob < ApplicationJob
   # X10 — the same rule the window and the question obeyed, asked again now.
   def allowed?
     user = @session.analyst
+    # "Login as" lives in the web session, not on the user: the conversation remembers it
+    user.support_user_id = @session.support_user_id if user
     user.present? && SupportAgentPolicy.new(user, @session.support_agent).support_assistant?
   end
 

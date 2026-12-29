@@ -1,0 +1,24 @@
+# Gold item G708 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G708
+status: ready
+source: synthetic
+area: deals
+persona: operations
+kind: figure
+question: How many Monsoon tasks are open, and whose are they?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: tasks owned by DealInvestor 426 to 430 with
+  status todo: ids 862, 863, 868, 869, 872, 873, 886, 887, all assigned_to 575 (Kabir
+  Shah); due 2 and 7 Jan, 29 Dec and 3 Jan, 7 and 12 Dec, 31 Dec and 5 Jan.'
+expect:
+  type: A
+  facts:
+  - 'eight open tasks, all with Kabir Shah: two each for Bharat, Silverline, Ganga
+    and Iyer'
+  - 'two are late, both Ganga''s: due 7 and 12 December 2026'
+  - the next one due is Silverline's, on 29 December
+  must_not:
+  - counts tasks of the closed Meridian deal

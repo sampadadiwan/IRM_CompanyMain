@@ -1,0 +1,13 @@
+<%# Reverse a draw or a repayment, with a reason. Locals: url, what, summary, note, button, reason, errors %>
+<%= form_with url:, method: :post, id: "fund_reversal_form", data: { controller: "modal-form", turbo_frame: "_top", action: "turbo:submit-end->modal-form#close" } do %>
+  <div class="modal-body">
+    <%= render "fund_facilities/errors", errors: %>
+    <p class="fw-semibold"><%= what %></p>
+    <div class="mb-3"><%= summary %></div>
+    <div class="alert alert-info"><i class="ti ti-info-circle"></i> <%= note %></div>
+    <%= label_tag :reversal_reason, "Reason", class: "form-label" %>
+    <%= text_area_tag :reversal_reason, reason, rows: 2, minlength: FundBorrowingRecorder::MIN_REASON, maxlength: 500, required: true, class: "form-control", placeholder: "e.g. Recorded twice" %>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+    <%= button_tag type: "submit", class: "btn btn-outline-danger", id: "confirm_reversal" do %><i class="ti ti-arrow-back-up"></i> <%= button %><% end %></div>
+<% end %>

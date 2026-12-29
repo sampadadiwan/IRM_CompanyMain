@@ -1,0 +1,20 @@
+# Gold item G502 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G502
+status: ready
+source: synthetic
+area: deals
+persona: investment_officer
+kind: list
+question: What did Iyer last tell us about Monsoon?
+firm: Banyan Ridge Capital
+rationale: One investor on a deal
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - '25 December, noted by Kabir Shah: their committee approved, and lawyers are marking
+    up the shareholders'' agreement'
+  must_not:
+  - Iyer has signed
+  - something Iyer said about one of our funds

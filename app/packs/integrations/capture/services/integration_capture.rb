@@ -25,6 +25,7 @@ module IntegrationCapture
     case inbound.action
     when :search then CaptureReply.of(:options, options: IntegrationOwnerPicker.search(connection, user, inbound.query))
     when :prepare then prepare(provider, connection, user, inbound)
+    when :switch_kind then switch_kind(provider, connection, inbound)
     when :save then save(provider, connection, user, inbound)
     else CaptureReply.of(:usage, message: provider.usage_text)
     end
@@ -56,6 +57,12 @@ module IntegrationCapture
     defaults[:already] = already_saved(connection, user, inbound)
     defaults[:owner] = defaults[:already][:owner] if defaults[:already]
     provider.open_form(connection, inbound, defaults)
+    CaptureReply.of(:form_opened)
+  end
+
+  # The form's "Save as" changed: show that kind's fields. A kind this connection doesn't save is ignored.
+  def switch_kind(provider, connection, inbound)
+    provider.switch_form(connection, inbound) if connection.capture_kinds.include?(inbound.kind)
     CaptureReply.of(:form_opened)
   end
 

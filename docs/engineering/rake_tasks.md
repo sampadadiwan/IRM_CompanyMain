@@ -90,7 +90,7 @@ in `config/initializers/sidekiq.rb`.
 
 | Task | Description | Flags | Depends on |
 |---|---|---|---|
-| `partitions:ensure_account_entries` | Ensures next calendar year's MySQL partition exists on the (very large) `account_entries` table, and emails a PASSED/FAILED/SKIPPED status via `EntityMailer` on every outcome. Intended to run on a schedule well ahead of year-end so the partition is never missing when rows for the new year start arriving. | ⚠️ Sends real email (`.deliver_now`) on every run — not just failures. ⚠️ Touches a very-large-table DDL | — |
+| `partitions:ensure_account_entries` | Ensures next calendar year's MySQL partition exists on the (very large) `account_entries` table by splitting `pmax` (`REORGANIZE PARTITION`, which keeps its rows and also creates any years missed after the latest partition; writes to the table wait while rows in `pmax` are copied), and emails a PASSED/FAILED/SKIPPED status via `EntityMailer` on every outcome. Intended to run on a schedule well ahead of year-end so the partition is never missing when rows for the new year start arriving. | ⚠️ Sends real email (`.deliver_now`) on every run — not just failures. ⚠️ Touches a very-large-table DDL | — |
 
 ---
 
@@ -367,6 +367,7 @@ entities.
 | `irm:generateFakeFunds` | Generates fake funds. | ⚠️ Dev/demo-only |
 | `irm:generateAll` | Runs `generateFakeEntities` → `Investors` → `Documents` → `Notes` → `Sales` → `Offers` → `Funds` → `Portfolios` in sequence. | ⚠️ Dev/demo-only, large combined write | depends on the seven tasks it chains |
 | `irm:seed_demo_deals[entity_id]` | Seeds two fully-populated demo deals for `DealManagementAgent` testing. | ⚠️ Dev/demo-only |
+| `irm:seed_demo_entity` | **Use this for demos.** `ONLY=debt_fund ENTITY_ID=…` adds only the debt fund to a firm already there. One complete fund manager: funds (a debt fund with loans too), investors, KYCs, portfolio with KPIs and cap tables, ledger and statements, compliance, custom notifications, planted real-world issues, Jarvis and all AI agents on. FMV, fees and ratios come from the app's own runs. See [demo_entity.md](demo_entity.md). | Without options it prints how to run it. `EXECUTE=0` dry run, `EXECUTE=1` builds; `ENTITY_NAME`, `CURR` (INR, USD, SGD, AED, THB), `GEMINI_API_KEY`, `OPEN_FUND=0`, `DEBT_FUND=0`, `PASSKEY_SUDO=1`; refuses production |
 
 ### `lib/tasks/deal_demo_activity.rake` — namespace `deal`
 

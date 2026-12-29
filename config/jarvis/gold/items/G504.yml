@@ -1,0 +1,21 @@
+# Gold item G504 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G504
+status: ready
+source: synthetic
+area: deals
+persona: operations
+kind: list
+question: Which Monsoon papers do we have on file for Iyer?
+firm: Banyan Ridge Capital
+rationale: One investor on a deal
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'four: signed NDA, term sheet, diligence questions and answers, and investment
+    committee approval'
+  - no signed shareholders' or share purchase agreement is on file
+  must_not:
+  - the deal's own papers counted as Iyer's
+  - the other investors' papers

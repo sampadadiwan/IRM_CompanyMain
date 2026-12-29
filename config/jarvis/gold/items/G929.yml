@@ -1,0 +1,22 @@
+# Gold item G929 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G929
+status: ready
+source: synthetic
+area: fund_performance
+persona: analyst
+kind: list
+question: Who has the weakest return in Fund I, and is anyone losing money?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: fund_ratios 425 owner CapitalCommitment at 2026-09-30:
+  lowest XIRR 16.1 and TVPI 1.3842 (Vikram Bose); next Seshadri and Nilgiri 16.16
+  / 1.3862; all TVPI above 1.'
+expect:
+  type: A
+  facts:
+  - Vikram Bose, at 16.1% and 1.38 times, at 30 September 2026
+  - 'nobody is below what they paid in: every investor is at 1.38 times or better'
+  must_not:
+  - a Fund II figure given for Fund I

@@ -93,6 +93,12 @@ class FundPolicy < FundBasePolicy
       )
   end
 
+  # Emails filed on this fund, and its address: the firm's own staff who can see it (smart-email-filing, D6).
+  # Never an investor in the fund, who passes show? too.
+  def file_mail?
+    belongs_to_entity?(user, record) && !user.curr_role_investor? && show?
+  end
+
   # rubocop:disable Style/RedundantCondition
   def dashboard?
     if permissioned_employee?

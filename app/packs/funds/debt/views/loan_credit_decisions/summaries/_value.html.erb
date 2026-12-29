@@ -1,0 +1,42 @@
+<%# What a new value changes, before it is sent and again for the approver (H56). Locals: loan, decision %>
+<div id="loan_value_summary">
+  <% if decision.amount_cents.nil? %>
+    <div class="alert alert-info">Enter the new value to see what changes in each fund.</div>
+  <% else %>
+    <%
+      # Once approved it is history: the figures of today would no longer be its before and after
+      open = decision.status.in?([nil, "suggested", "requested"])
+      units = LoanHoldingSale.held(loan)
+      price = LoanHoldingPrice.new(loan)
+      before = decision.before_cents || price.value_cents(units)
+      owed = decision.principal_cents || LoanPositionRefresher.principal_on(loan, decision.effective_on || Time.zone.today)
+      pct = decision.recovery_pct || LoanCreditEffects::Value.recovery_pct(decision.amount_cents, owed)
+    %>
+    <div class="table-responsive"><table class="table table-bordered align-middle" id="value_before_after">
+      <thead><tr><th></th><th class="text-end">Before</th><th class="text-end">After</th></tr></thead>
+      <tbody>
+        <tr><td>Value of the loan</td><td class="text-end"><%= loan_money(before, loan.currency) %></td><td class="text-end"><strong><%= loan_money(decision.amount_cents, loan.currency) %></strong></td></tr>
+        <tr><td>Principal owed</td><td class="text-end"><%= loan_money(owed, loan.currency) %></td><td class="text-end"><%= loan_money(owed, loan.currency) %></td></tr>
+        <tr><td>Expected recovery<%= loan_tip("The value as a share of the principal owed. CapHive works it out") %></td>
+          <td class="text-end"><%= (share = LoanCreditEffects::Value.recovery_pct(before, owed)) ? loan_pct(share) : "–" %></td><td class="text-end"><%= pct ? loan_pct(pct) : "–" %></td></tr>
+      </tbody>
+    </table></div>
+    <% if open && units.positive? %>
+      <% holders = LoanHolders.new(loan, user: current_user) %>
+      <% new_price = price.per_unit(decision.amount_cents, units) %>
+      <h6>Funds whose value changes<%= loan_tip("One price is kept for the whole firm, so every fund that holds this loan is revalued") %></h6>
+      <div class="table-responsive"><table class="table table-bordered align-middle" id="loan_holders">
+        <thead><tr><th>Fund</th><th class="text-end">Units</th><th class="text-end">Value now</th><th class="text-end">New value</th></tr></thead>
+        <tbody><% holders.visible.each do |holder| %>
+          <% after = holders.value_at(holder, new_price) %>
+          <tr><td><%= holder.fund.name %></td><td class="text-end"><%= loan_units(holder.units, loan.currency) %></td><td class="text-end"><%= loan_money(holder.value_cents, holder.fund.currency) %></td>
+            <td class="text-end"><%= after ? loan_money(after, holder.fund.currency) : "No exchange rate" %></td></tr>
+        <% end %></tbody>
+      </table></div>
+      <% if holders.hidden_count.positive? %><p class="text-muted" id="hidden_holders">And <%= pluralize(holders.hidden_count, "other fund") %> you can’t open.</p><% end %>
+    <% end %>
+    <% if open %><%= loan_value_summary(loan, decision, pct) %><% end %>
+  <% end %>
+  <% if decision.persisted? && decision.reason.present? %><p class="mt-3 mb-0" id="value_reason"><strong>Reason:</strong> <%= decision.reason %></p><% end %>
+  <% unless decision.persisted? %><h6 class="mt-3">Is this the right action?</h6><%= loan_value_guide %><% end %>
+</div>

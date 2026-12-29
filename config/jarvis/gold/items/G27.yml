@@ -1,0 +1,14 @@
+# Gold item G27 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G27
+status: draft
+source: synthetic
+question: How can I see which investors haven't signed?
+scenario: demo_base
+expect:
+  type: B
+  facts:
+  - 'on the fund: Reports, Basic Reports, eSignatures Report'
+  - it shows the status of each document and each signer
+notes: 'Answer taken on 27 December 2026 from esigning_user_guide. Retired 27 December
+  2026: about Demo Capital, the firm the scenario task builds, not a standing demo
+  firm.'

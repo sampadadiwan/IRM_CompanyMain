@@ -1,0 +1,21 @@
+# Gold item G706 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G706
+status: ready
+source: synthetic
+area: deals
+persona: fund_manager
+kind: figure
+question: How much does Monsoon hang on Bharat?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: New-share amounts of the four not declined:
+  Bharat 15, Silverline 10, Ganga 6, Iyer 5 = 36.00 crore; 15/36 = 41.7%.'
+expect:
+  type: A
+  facts:
+  - Bharat is 15.00 of the 36.00 crore of interest in new shares, about 42%
+  - without Bharat the other three come to 21.00 crore against a target of 40.00
+  must_not:
+  - counts Vridhi's 8.00 crore

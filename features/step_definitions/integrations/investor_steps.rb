@@ -11,6 +11,11 @@ Given('the entity_setting has {string}') do |args|
   @entity.entity_setting.save!
 end
 
+# A full address from before smart email filing; new values are only a name, so the check is skipped as for a saved one
+Given('the entity_setting has an old mailbox {string}') do |address|
+  @entity.entity_setting.update_columns(mailbox: address)
+end
+
 Given('there is an incoming email sent for this investor {string}') do |args|
   @incoming_email = FactoryBot.build(:incoming_email)
   key_values(@incoming_email, args)

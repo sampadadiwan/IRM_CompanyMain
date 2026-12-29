@@ -25,9 +25,18 @@ The agent has two stages:
 2. **Reads documents and fills in fields.** Based on which KYC form type the investor is using, the agent looks up the extraction rules configured for that form. Rules are grouped by document — so even if several form fields come from the same document, the agent only makes **one AI request per uploaded document**, asking it to pull out everything it needs in one go. For each configured field:
    - If the document the rule expects hasn't been uploaded yet, that field is marked **skipped** ("Document not uploaded").
    - If overwrite mode is set to **Blank Only** (the default) and the field already has something typed in, it's marked **skipped** ("Field already has a value") — the investor's own typed entry is never overwritten by mistake. One exception: if the value was read from a document that failed validation and nobody has changed it since, it is read again, so replacing the wrong document corrects it.
-   - Otherwise, the document is sent to AI with a combined extraction prompt; on success, each field's value is written onto the KYC record and marked **extracted**. If the AI's reply leaves a field out, or answers with something that means it couldn't read it (blank, "N/A", "Not visible", "null", "-"), nothing is written and the field is marked **not found**.
+   - Otherwise, the document is read by AI with a combined extraction prompt; on success, each field's value is written onto the KYC record and marked **extracted**. If the AI's reply leaves a field out, or answers with something that means it couldn't read it (blank, "N/A", "Not visible", "null", "-"), nothing is written and the field is marked **not found**.
    - If the AI's response can't be read, or anything else goes wrong, every field tied to that document is marked **error**.
 3. All extracted values are saved together in a single save at the end. This save deliberately skips the form's normal validation rules, so a partially-filled KYC can still be saved mid-wizard without erroring out on the fields the investor hasn't reached yet.
+
+### The two moments it checks documents
+
+| When | What it does | Does it fill fields? |
+|---|---|---|
+| Before the form is shown (upload screen) | Reads the documents, fills the fields, and marks a file that is not what its label says | Yes |
+| On **Submit KYC**, or when your team saves | Compares the form with the documents again: right document, matching values, not too old | No |
+
+The results are on the KYC's **Extraction Report** tab. See [Submit KYC, then Send To Fund](../investor_kyc_user_guide#with-the-ai-document-check-submit-kyc-then-send-to-fund).
 
 From the document-first wizard the agent runs in the background while the investor sees a "Reading your documents…" screen, and what they see afterward is simply their form fields already filled in. **Run Now** on the agent page runs it as a batch over every KYC in the entity, with a batch progress panel and a row in Execution History.
 
@@ -38,9 +47,12 @@ This agent has no standard configuration checklist on its Edit page the way most
 | Setting | Type | Default | What it controls |
 |---|---|---|---|
 | Overwrite Mode | Dropdown (in the dedicated config panel) | Blank Only | **Blank Only — only fill fields that are currently empty** never overwrites data the investor already typed in. **Always — overwrite existing field values** replaces the field's value every time extraction runs, regardless of what's already there. A field the AI could not read (blank, "N/A", "Not visible"…) is never written, even in **Always** mode, so a correct value is not wiped out by an empty answer. |
-| Extraction Rules | A set of rules per KYC form type | Empty until seeded automatically | For each KYC form type (Individual / Non-Individual), an ordered list of rules. Each rule has a **Document Label** (the uploaded document to read), an **Extraction Prompt** (the instruction sent to the AI) and a **Target Field** (the KYC field the result is written into). |
+| Extraction Rules | A set of rules per KYC form type | Empty until seeded automatically | For each KYC form type (Individual / Non-Individual), an ordered list of rules. Each rule has a document (the uploaded document to read), an **Extraction Prompt** (the instruction sent to the AI) and a **Target Field** (the KYC field the result is written into, picked from a list of **KYC Fields** and **Custom Fields**). |
+| Validate Documents | Tick box for the whole agent | As set | Checks that each uploaded document is what its label says before reading its fields. |
+| Cross-Verify | Tick box on a rule | Off | Reads the same value from a second document you pick, and flags a mismatch with the KYC, for example the PAN on the form against the CML. |
+| Doc Age Limit | Tick box on a rule, with months | Off | Flags the document as a **Stale Doc** when it is older than the months you enter. |
 
-Extraction Rules aren't something you type into a single text box — they're managed through an editable rule table in the agent's dedicated configuration panel, with one card per KYC form type, a **+ Add Rule** button and a red **x** to remove a row. They're also seeded automatically the first time **Setup All Agents** is run for your entity, using your entity's actual Individual/Non-Individual KYC form types. The default starter rules are:
+Extraction Rules aren't something you type into a single text box — they're managed in the agent's dedicated configuration panel, with one card per KYC form type. Click a document on the left of the card to see its rules on the right; **+ Add Rule** adds one and the red **x** removes one. They're also seeded automatically the first time **Setup All Agents** is run for your entity, using your entity's actual Individual/Non-Individual KYC form types. The default starter rules are:
 
 - Extract the 10-character PAN from the Tax ID upload into the `PAN` field
 - Extract the full permanent address from the "Upload Address Proof" document into the `address` field
@@ -57,7 +69,7 @@ Other things the agent reads (not configuration, just data):
 
 ### Setup checklist and warnings
 
-This agent produces no report of its own, so a broken setup used to be completely invisible — an investor's form simply stayed empty. The agent's **General** tab now shows a yellow warning banner when:
+A broken setup is easy to miss, because the investor's form simply stays empty. The agent's **General** tab now shows a yellow warning banner when:
 
 - **No extraction rules are configured at all** — the agent would run and extract nothing. Re-run **Setup All Agents** to seed the starter rules, or add rules in the configuration panel.
 - **Rules are tied to a KYC form type that no longer exists** — this happens when form types were rebuilt after the rules were seeded. Those rules silently apply to nothing; re-run **Setup All Agents** or re-create the rules against the current form types.
@@ -74,7 +86,7 @@ Also double-check that each rule's document name exactly matches the upload labe
 
 The normal way this agent runs is automatically from the **document-first wizard**: when an investor or staff member uploads the identity and address documents and clicks **Continue to Fill Form →**, the documents are saved and the extraction job is queued to run in the background. The user is shown a "Reading your documents…" screen that automatically moves them on to the (now pre-filled) form once extraction finishes. This works against a single KYC record.
 
-There is **no "Extract from Documents" button** on the KYC form, even though the **Enable Document-First KYC Wizard** help text on the company profile mentions one.
+**To read one KYC's documents again,** your team opens the KYC and chooses **KYC Actions → Re-extract from Documents**, then confirms. It runs in the background and follows the **Overwrite Mode**. It is not offered on a verified KYC. (The company profile's help text calls it an "Extract from Documents" button.)
 
 The agent page also has the standard **Run Now** button and **Schedule** tab. Both run extraction on **every KYC in your entity** as a batch — one AI request per uploaded document on every KYC — and are logged in Execution History. In **Always** mode this overwrites values investors have corrected, so use them with care.
 
@@ -82,15 +94,27 @@ If the agent record is missing or its **Enabled** box is unticked, the wizard st
 
 ## 5. Where to Find the Output
 
-This agent doesn't appear in a dedicated report tab the way most agents do — there's no persisted, browsable report of field-by-field results. Its results show up on the KYC itself:
+The field-by-field results are on the KYC's **Extraction Report** tab, seen by your team and by the KYC's own investor:
 
-- From the **document-first wizard**, there's no per-field summary beyond landing on the pre-filled form with "Fields pre-filled from your documents" — the investor simply sees their fields already populated (or not, if extraction failed or was skipped).
-- From **Run Now** or a scheduled run, **Execution History** logs the batch run, but not per-field results.
-- Detailed, field-by-field outcomes are only visible in **server logs**, which your CapHive technical contact can pull if you need to dig into exactly what happened with a specific document.
+| Part of the tab | What it lists |
+|---|---|
+| **Invalid Docs** | Files that are not the document their label says |
+| **Mismatches** / **Partial Matches** | Values on the KYC that differ, or partly differ, from the second document, side by side |
+| **Stale** | Documents older than the **Doc Age Limit** |
+| **Verified** | Values that match |
+| **Extracted** | Values read from a document into the KYC |
+| **Sent to the fund** | Each time the KYC was sent, by whom, and with which open issues |
+
+Only the latest result is kept for each field. Other places:
+
+- From the **document-first wizard**, the investor lands on the pre-filled form with "Fields pre-filled from your documents" — the investor simply sees their fields already populated (or not, if extraction failed or was skipped).
+- From **Run Now** or a scheduled run, **Execution History** logs the batch run; open a KYC's **Extraction Report** tab for its fields.
 
 ## 6. Understanding the Report
 
-There's no "Ready" / "Blocked" status for this agent — it doesn't gate any other process. Each field the agent attempted ends up in one of four states:
+There's no "Ready" / "Blocked" status for this agent — it doesn't gate any other process. The checks give each document or value a badge: **Verified**, **Partial Match**, **Mismatch**, **Stale Doc**, **Fresh Doc**, **Invalid Doc** or **Extracted**. When the second document can't be read, the report says it could not check, not that there is a mismatch.
+
+Each field the agent tried to fill ends up in one of four states:
 
 - **Extracted** — the value was successfully read from the document and written into the field.
 - **Skipped** — either the source document wasn't uploaded, or (in **Blank Only** mode) the field already had a value.
@@ -105,8 +129,8 @@ There's no "Ready" / "Blocked" status for this agent — it doesn't gate any oth
 - **The AI's response can't be parsed.** This is caught and recorded as an error for every field tied to that document, but the record is still saved for any other fields that succeeded — one bad document doesn't take down the whole extraction.
 - **Any other AI or network problem.** Caught, recorded as an error per field, and logged. The agent moves on to the next document rather than stopping the whole run, so one problematic document doesn't block extraction from the others.
 - **"Always" mode used on a record the investor has already partly filled in.** Every matching rule re-extracts and replaces the existing value — including anything the investor manually corrected after a previous extraction. (A field the AI could not read is left alone, so an empty answer never wipes a value.) This is intentional for deliberate re-extraction, but it can quietly wipe out manual corrections if toggled on without realizing the consequence.
-- **A misconfigured target field.** If a rule's target field name doesn't match a real field on the KYC record, the value is still saved, but tucked away in a spot the form doesn't display. A typo in the target field name (for example, "full_anme" instead of "full_name") won't raise an error — it'll just look like the field never got filled, because nothing on the form is reading that misspelled key.
-- **No AI key configured, but the agent is turned on.** The extraction request will simply fail. This isn't treated as a special case — it's recorded in the server log as the same generic "error" outcome as any other failure, and the user just lands on an unfilled form with no indication that the actual cause is a missing AI key.
+- **The wrong target field.** The **Target Field** is picked from a list, so it can't be mistyped, but a rule pointing at the wrong field fills that field. Check each rule after you copy or change it.
+- **No AI key configured, but the agent is turned on.** The extraction request will simply fail. This isn't treated as a special case — it's recorded as the same generic "error" outcome as any other failure, and the user just lands on an unfilled form with no indication that the actual cause is a missing AI key.
 - **Running the wizard and Run Now at the same time.** Both ultimately try to fill in the same record. If someone clicks **Run Now** on the agent page while a document-first wizard extraction is still running in the background for the same KYC, both will try to save the record — whichever finishes last wins, with no conflict warning.
 - **Running against a KYC with no documents uploaded at all.** Every rule resolves to "skipped" and the record is never even saved (since there's nothing new to save), so the investor proceeds to a completely blank form. This is expected — not a malfunction — for a KYC with no documents yet.
 
@@ -126,10 +150,10 @@ Staff see it when creating a KYC: Sidebar → [**Funds → KYCs**](/investor_kyc
 Company menu (house icon, top right) → **Company Profile** → **Edit**, tick **Enable Document-First KYC Wizard** and save. The wizard only appears when the *KYC Doc Extractor Agent* flag is also enabled for your entity by CapHive support.
 
 **Where do I edit the extraction rules?**
-Open the agent and click **Edit**, then scroll to **KYC Document Extractor Configuration**. There is an **Overwrite Mode** dropdown and one card per KYC form type with **Document Label**, **Extraction Prompt** and **Target Field** columns. See [Inputs](#2-inputs).
+Open the agent and click **Edit**, then scroll to **KYC Document Extractor Configuration**. There is an **Overwrite Mode** dropdown, a **Validate Documents** tick box and one card per KYC form type. Click a document in the card to see its rules. See [Inputs](#2-inputs).
 
 **Is there an "Extract from Documents" button on the KYC form?**
-No. The current KYC form has no such button, even though the company profile help text mentions one. Extraction runs from the document-first wizard; to re-run it for one KYC you would have to remove its documents and go through the wizard again.
+It is called **Re-extract from Documents** and is in the **KYC Actions** menu on the KYC's page, not on the form. It is for your team, on a KYC that is not verified, when the KYC Doc Extractor is enabled. Confirm the popup and the documents are read again in the background.
 
 **Who can configure it?**
 Only users with the **Company Admin** role can edit the agent and its rules. Anyone who can create or fill in a KYC, including investors using their KYC link, triggers extraction through the wizard.
@@ -140,13 +164,22 @@ Only users with the **Company Admin** role can edit the agent and its rules. Any
 A company admin clicks **Setup All Agents** → **Run Setup** on Company menu → **Agents**. It creates the agent in Blank Only mode and, the first time only, seeds starter rules for your Individual and Non-Individual KYC form types.
 
 **How do I add a new extraction rule, e.g. to pull a date of birth from a passport?**
-On the agent's **Edit** page, find the card for the KYC form type and click **+ Add Rule**. Enter the exact **Document Label** of the upload, an **Extraction Prompt** such as "Extract the date of birth. Reply with just the value", and the **Target Field** name, then save.
+On the agent's **Edit** page, find the card for the KYC form type, click the document (here the passport) on the left and click **+ Add Rule**. Write an **Extraction Prompt** such as "Extract the date of birth. Reply with just the value", pick the **Target Field** from the list, then save.
 
 **How do I change or remove a rule?**
-Edit the row's text in the form type's card, or click the red **x** at the end of the row to remove it, then save the agent. Changes apply to the next extraction only; fields already filled stay as they are.
+Click the rule's document in the form type's card and edit the rule on the right, or click the red **x** to remove it, then save the agent. Changes apply to the next extraction only; fields already filled stay as they are.
+
+**How do I compare a value on the KYC with a second document?**
+On the rule, tick **Cross-Verify**, choose the second document and write what to read from it, for example "Extract the PAN number from this document". On **Submit KYC** the value on the form is compared with that document, and a difference shows as a **Mismatch** or **Partial Match**.
+
+**How do I flag documents that are too old, such as an old bank statement?**
+On a rule for that document tick **Doc Age Limit** and enter the number of months. When the KYC is submitted, an older document is marked **Stale Doc** in the **Extraction Report** tab. It is a warning: the investor can still send the KYC after confirming.
+
+**How do I read one KYC's documents again?**
+Open the KYC and choose **KYC Actions → Re-extract from Documents**, then confirm. In **Blank Only** mode only empty fields are filled; in **Always** mode existing values are replaced, including corrections. A changed account number or IFSC counts as a bank change and turns **Bank Verified** off.
 
 **What should the Document Label and Target Field contain?**
-**Document Label** must match the upload's name on the KYC exactly, including capitals: for example "Upload PAN / Tax ID" in India, "Upload Tax ID" in the US, or "Upload Address Proof". **Target Field** is a KYC column such as `address`, or the name of a custom KYC field; a misspelt name saves the value where the form never shows it.
+The document must be the one the investor uploads under that exact name, for example "Upload PAN / Tax ID" in India, "Upload Tax ID" in the US, or "Upload Address Proof". **Target Field** is picked from a list of your **KYC Fields** and the form's **Custom Fields**, so choose the field the answer should fill.
 
 **How do I choose between Blank Only and Always?**
 Pick **Overwrite Mode** on the **Edit** page. **Blank Only** (the default) never touches a value somebody typed; **Always** replaces it on every extraction, including manual corrections.
@@ -169,7 +202,7 @@ Investors abandon long KYC forms and mistype PAN numbers and addresses. With the
 It reads scanned identity and address documents with AI and writes the values straight into the KYC fields you choose, per KYC form type, before the investor sees the form. Without it the investor types every field in by hand.
 
 **How is this different from Document Checks?**
-The KYC Doc Extractor fills the investor's form while they upload documents, and keeps no record. Document Checks runs when your team clicks **Check documents**, can also compare and answer questions, and stores every result for a person to settle. See [Document Checks and the KYC Doc Extractor](../document_checks_user_guide#document-checks-and-the-kyc-doc-extractor).
+The KYC Doc Extractor fills the investor's form while they upload documents and checks it again when they submit; its results are on the **Extraction Report** tab. Document Checks runs when your team clicks **Check documents**, can also answer yes-no questions, and keeps each result for a person to settle. See [Document Checks and the KYC Doc Extractor](../document_checks_user_guide#document-checks-and-the-kyc-doc-extractor).
 
 **Who typically uses it?**
 Investor onboarding and compliance teams running LP onboarding at scale; investors experience it as the upload-first KYC screen. A company admin maintains the rules.
@@ -182,11 +215,14 @@ Investors fill in the KYC form manually as usual; nothing else changes. If the f
 **What happens when an investor clicks Continue to Fill Form?**
 The documents are saved on the KYC, an extraction job is queued and the investor sees a "Reading your documents…" screen. When the job finishes they land on the KYC form with "Fields pre-filled from your documents" and review before submitting. Nobody is notified and nothing is submitted or verified.
 
+**What happens when an investor clicks Submit KYC?**
+The form is saved and the documents are checked against it: right document, matching values, not too old. No field is changed. The result shows in a bar on the KYC page, and the KYC reaches your team only when the investor clicks **Send To Fund** there. If there are issues they can fix them, or send anyway after typing `confirm`.
+
 **What happens during extraction?**
 For each document label in the rules, one AI request reads the uploaded file and returns every target field for it. Values are written onto the KYC and saved once at the end without form validation; missing documents and already-filled fields in Blank Only mode are skipped.
 
 **What happens if extraction fails?**
-Fields for that document are recorded as errors in the server log, other documents still extract, and the investor still lands on the form to fill the fields in by hand. No on-screen error is shown in the wizard.
+Fields for that document stay empty, other documents still extract, and the investor still lands on the form to fill the fields in by hand. No on-screen error is shown in the wizard.
 
 **What happens when I click Fill Form Manually?**
 The wizard is skipped and the normal KYC form opens with no extraction. On an existing KYC the wizard does not come back once any document has been uploaded.
@@ -221,10 +257,13 @@ Either the AI could not read a value (recorded as **not found** and nothing is w
 Starter rules are only seeded once, when the agent has no rules at all. Add rules for the new form type's card on the **Edit** page.
 
 **Does this agent ever block KYC submission?**
-No. It has no Ready or Blocked status and only pre-fills fields for review. Verification is still done by your team, optionally checked by the [KYC Onboarding Agent](kyc_onboarding_agent_user_guide).
+It never blocks sending because of a mismatch or an old document: the investor confirms the listed issues and sends anyway, and your team sees them on the KYC. An investor is held back only by required details that are missing. Verification is still done by your team, optionally checked by the [KYC Onboarding Agent](kyc_onboarding_agent_user_guide).
 
 **Where can I see field-by-field results?**
-Only in the server logs, which CapHive support can check for a specific KYC. The wizard shows no per-field summary.
+Open the KYC and click the **Extraction Report** tab. It shows invalid documents, mismatches with both values side by side, partial matches, stale documents, verified values and what was extracted from where. Your team and the KYC's own investor can see it. It appears once documents have been read or the KYC was sent, and keeps only the latest result.
+
+**Why does the KYC Extraction Report say a value could not be checked?**
+The second document was missing or the AI could not read the value from it, so there was nothing to compare. It does not mean the value is wrong. Ask for a clearer copy, improve the **Cross-Verify** prompt, or check it by eye.
 
 ---
 

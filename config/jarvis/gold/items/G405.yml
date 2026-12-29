@@ -1,0 +1,22 @@
+# Gold item G405 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G405
+status: ready
+source: synthetic
+area: records
+persona: operations
+kind: list
+question: What do we still owe Bharat?
+firm: Demo Capital 1
+rationale: Talking to one investor
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - the annual ESG statement, due 9 December 2026 and late
+  - more detail on the SkillSprout write-off, asked for on 15 December
+  - the quarterly portfolio report, next due 15 January 2027
+  - 'a standing promise with no date: any better fee term given to a smaller investor'
+  must_not:
+  - Vridhi's fee reduction
+  - nothing is outstanding

@@ -1,0 +1,5 @@
+<%# The covenant popup, empty until a link opens it (as loan_receipts/_modal). Each panel renders it once.
+    Open it with LoanCovenantsHelper#loan_covenant_link; it shows itself once the form has loaded %>
+<div class="modal fade" id="loan_covenant_modal" tabindex="-1" aria-hidden="true" data-controller="loan-popup" data-action="turbo:frame-load->loan-popup#open">
+  <div class="modal-dialog modal-lg"><div class="modal-content"><%= turbo_frame_tag "loan_covenant_frame" %></div></div>
+</div>

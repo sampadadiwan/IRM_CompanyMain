@@ -1,0 +1,20 @@
+# Gold item G477 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G477
+status: ready
+source: synthetic
+area: fees
+persona: operations
+kind: why
+question: Why did Priya Raman's management fee go up in early 2025?
+firm: Demo Capital 1
+rationale: 'Why it changed: a bigger commitment'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - the commitment was raised from 5 crore to 7 crore on 30 January 2025
+  - the fee went from 2.5 lakh to 3.5 lakh a quarter; the rate stayed 2%
+  - January to March 2025 was charged in full on 7 crore
+  must_not:
+  - the rate went up

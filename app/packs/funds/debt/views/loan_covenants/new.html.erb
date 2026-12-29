@@ -1,0 +1,6 @@
+<%# The popup's body, in the frame of loan_covenants/_modal %>
+<%= turbo_frame_tag "loan_covenant_frame" do %>
+  <div class="modal-header"><h5 class="modal-title mb-0">Add a covenant: <%= @loan.borrower_name %></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <%= render "loan_agent_reports/source", proposal: @proposal if @proposal %>
+  <%= render "loan_covenants/form", loan: @loan, covenant: @covenant, sent: @sent, errors: [] %>
+<% end %>

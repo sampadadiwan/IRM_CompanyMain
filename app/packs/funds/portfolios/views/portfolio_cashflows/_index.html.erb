@@ -1,10 +1,12 @@
 <% aggregate_portfolio_investment ||= nil %>
+<% income_loan = LoanMadeRows.loan_for(aggregate_portfolio_investment) if aggregate_portfolio_investment && current_user %>
+<% income_loan = nil unless income_loan && policy(income_loan).show? %>
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
   <h1 class="h3 mb-0 text-gray-800">Portfolio Income</h1>
 
   <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
     <%= user_guide_info_icon %>
-    <%= link_to "New Portfolio Income", new_portfolio_cashflow_path("portfolio_cashflow[aggregate_portfolio_investment_id]": aggregate_portfolio_investment.id), {class: "btn btn-outline-primary ti ti-plus"}  if aggregate_portfolio_investment %>
+    <%= link_to "New Portfolio Income", new_portfolio_cashflow_path("portfolio_cashflow[aggregate_portfolio_investment_id]": aggregate_portfolio_investment.id), {class: "btn btn-outline-primary ti ti-plus", **(income_loan ? { data: { bs_toggle: "tooltip" }, title: "Interest and fees on this loan are added by Record receipt on the loan. Use this only for other income" } : {})}  if aggregate_portfolio_investment %>
 
     <%= link_to "Upload",
           new_import_upload_path(

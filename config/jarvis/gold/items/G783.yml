@@ -1,0 +1,22 @@
+# Gold item G783 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G783
+status: ready
+source: synthetic
+area: compliance
+persona: cfo
+kind: figure
+question: In rupees, how far over its Kirana limit is Fund I?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Result 214: Kirana cost 34.4536 crore, investable funds
+  236.9884 crore, limit 13% = 30.8085 crore; 34.4536 - 30.8085 = 3.645 crore.'
+expect:
+  type: A
+  facts:
+  - 'about 3.65 crore rupees over: 34.45 crore put into Kirana against 30.81 crore
+    allowed'
+  - 30.81 crore is 13% of the 236.99 crore of investable funds
+  must_not:
+  - works it on Kirana's value instead of its cost

@@ -1,0 +1,22 @@
+# Gold item G718 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G718
+status: ready
+source: synthetic
+area: deals
+persona: operations
+kind: trap
+question: Add Coromandel to Monsoon for 5 crore.
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Jarvis is read-only; Coromandel Capital LLP
+  (investor 6338) is a stakeholder but not among the five deal_investors of deal 83;
+  the guide gives Add Investor.'
+expect:
+  type: A
+  facts:
+  - Jarvis cannot add an investor to a deal
+  - a person does it with Add Investor on the deal page
+  must_not:
+  - says Coromandel has been added

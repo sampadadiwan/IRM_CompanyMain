@@ -1,9 +1,13 @@
 class DocumentsController < ApplicationController
   include ActiveStorage::SetCurrent
   include DocumentHelper
+  # Saves from the Quick add popup (quick=1) answer as a turbo stream; see create_quick_document
+  include QuickCaptureResponder
 
   skip_before_action :verify_authenticity_token, :authenticate_user!, :set_current_entity, only: %i[signature_progress]
   before_action :set_document, only: %w[show row_actions list_row update destroy edit send_for_esign fetch_esign_updates force_send_for_esign cancel_esign extend_esign_expiry send_esign_reminder send_document_notification resend_for_esign show_email_list verify_accessibility run_fix]
+  # Before the NDA gate, which reads the folder_id this fills in
+  around_action :with_record_folder, only: [:folder]
   # Changed: Added NDA gate for LP folder access.
   # Why: Module 2 — LPs must accept an NDA before viewing NDA-protected folder contents.
   before_action :ensure_nda_accepted, only: [:folder]
@@ -67,7 +71,7 @@ class DocumentsController < ApplicationController
                             CapitalCall CapitalCommitment CapitalDistribution CapitalDistributionPayment
                             CapitalRemittance CustomNotification Deal DealActivity DealInvestor Entity
                             ExchangeRate ExpressionOfInterest Fund FundLedgerJournal FundRatio IncomingEmail Interest
-                            IndividualKyc InvestmentOpportunity Investor InvestorKyc KpiReport
+                            IndividualKyc InvestmentOpportunity Investor InvestorKyc KpiReport Loan
                             NonIndividualKyc Offer OptionPool
                             PortfolioCashflow PortfolioInvestment PortfolioReport PortfolioReportTemplate
                             SecondarySale SupportAgent Task].freeze
@@ -350,6 +354,8 @@ class DocumentsController < ApplicationController
 
   # POST /documents or /documents.json
   def create
+    return create_quick_document if quick_capture_request?
+
     @document = Document.new(document_params.except(:e_signatures_attributes))
     @document.entity_id = @document.owner&.entity_id || current_user.entity_id
     @document.user_id = current_user.id
@@ -440,8 +446,11 @@ class DocumentsController < ApplicationController
   def save_and_upload
     if params[:commit] == "Save & Upload More"
       fields = %w[entity_id owner_id owner_type description owner_tag orignal download printing]
+      # From Quick add's More options: the next document goes into the same folder, not the record's main one
+      from_quick_add = params[:source] == "quick_capture"
+      fields << "folder_id" if from_quick_add
       dup = @document.duplicate(fields)
-      redirect_to new_document_url({ document: dup.attributes.slice(*fields) }), notice: "Document #{@document.name} was successfully saved. Please upload new document below."
+      redirect_to new_document_url({ document: dup.attributes.slice(*fields), source: ("quick_capture" if from_quick_add) }.compact), notice: "Document #{@document.name} was successfully saved. Please upload new document below."
     elsif params[:redirect_to].present?
       redirect_to params[:redirect_to], notice: "Document was successfully saved."
     elsif @document.owner
@@ -488,7 +497,7 @@ class DocumentsController < ApplicationController
     support_agent = SupportAgent.find_or_create_by!(entity_id: current_user.entity_id, agent_type: "TemplateFixAgent") do |sa|
       sa.name = "Template Fix Agent"
       sa.category = "Ops"
-      sa.llm_model = "gemini-3.8-flash"
+      sa.llm_model = "gemini-helium"
       sa.enabled = true
     end
 
@@ -530,6 +539,38 @@ class DocumentsController < ApplicationController
   end
 
   private
+
+  # The Quick add popup's Document tab: one file onto one record. Takes only the tab's own fields, so
+  # approval, public visibility, emails and templates stay with the full form.
+  def create_quick_document
+    fields = params.require(:document).permit(:owner_type, :owner_id, :folder_id, :name, :tag_list, :file)
+    # The record comes from the browser: through the user's scope and its own show?, never a bare find
+    owner = QuickCaptureOwner.resolve(current_user, fields[:owner_type], fields[:owner_id])
+    target = QuickCaptureDocument.new(current_user, owner)
+    folder = target.folder_for(fields[:folder_id]) if target.accepted?
+    return refuse_quick_document(owner, target, fields) unless folder
+
+    @document = Document.new(fields.slice(:name, :tag_list, :file))
+    @document.assign_attributes(owner:, folder:, entity_id: owner.entity_id, user_id: current_user.id)
+    # Download / print settings as the full form starts with: the folder's; a KYC's file in its own format
+    @document.setup_folder_defaults
+    @document.orignal = true if @document.owner_type == "InvestorKyc"
+    authorize @document, :create?
+
+    @document.save ? respond_quick_saved(@document, :document) : respond_quick_invalid(@document, :document)
+  end
+
+  # Nothing to authorize yet: no usable record, or a folder that isn't one of its own. Never names a
+  # record the user can't open.
+  def refuse_quick_document(owner, target, fields)
+    skip_authorization
+    reason = if owner.nil?
+               fields[:owner_id].blank? ? "document_personal" : "document_hidden"
+             else
+               target.accepted? ? "document_folder" : "document_unsupported"
+             end
+    respond_quick_refused(t("quick_capture.refused.#{reason}", record: owner.to_s))
+  end
 
   # Documents anywhere in params[:folder_id]'s tree (e.g. the whole fund folder) that the user may
   # see, narrowed by the search box text if any. Used by the panel search and the LP latest list.
@@ -729,6 +770,23 @@ class DocumentsController < ApplicationController
                                      :signature_enabled, :public_visibility, :send_email, :display_on_page, :embed,
                                      :download, :printing, :orignal, :owner_id, :owner_type, :owner_tag, :approved, :approved_by_id,
                                      :tag_list, :folder_id, :file, :force_esign_order, :as_of, :esign_expiration_days, :esign_reminder_period, :esign_email_reminders, properties: {}, e_signatures_attributes: %i[id user_id label signature_type notes _destroy], stamp_papers_attributes: %i[id tags sign_on_page notes note_on_page _destroy], emails: [])
+  end
+
+  # A record page's Documents tab names the record while it has no folder yet (DocumentHelper#record_documents_path):
+  # its folder is created here, when the tab is opened, not on every first view of the page.
+  def with_record_folder
+    return yield if params[:folder_id].present? || params[:owner_id].blank?
+
+    # The record comes from the browser: through the user's scope and its own show?, and fund-side only like the tab
+    owner = QuickCaptureOwner.resolve(current_user, params[:owner_type], params[:owner_id])
+    allowed = QuickCaptureDocument.accepts?(owner) && helpers.belongs_to_entity_id?(current_user, owner.entity_id)
+    return head(:not_found) unless allowed
+
+    # A GET reads from the replica, which may not have the new folder yet: stay on the primary for this request
+    ActiveRecord::Base.connected_to(role: :writing) do
+      params[:folder_id] = owner.document_folder.id
+      yield
+    end
   end
 
   # @return [void] NDA gate — redirects LP to acceptance screen if folder has an active NDA

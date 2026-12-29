@@ -119,7 +119,7 @@ end
 When('I send the updates required notification') do
   expect(page).to have_content("Updates Required", wait: 5)
   click_on("Updates Required")
-  click_on("Proceed")
+  within("#askForUpdatesModal_#{@investor_kyc.id}") { click_on("Send Request") }
   expect(page).to have_content("Notification sent successfully", wait: 5)
 end
 
@@ -128,11 +128,10 @@ Then('the updates required notification should be sent') do
   current_email = nil
   emails_sent_to(notification_receiver.email).each do |email|
     puts "#{email.subject} #{email.to} #{email.cc} #{email.bcc}"
-    # notify_updates_requested is shared by both directions; match on the method name in the subject family
-    current_email = email if email.subject.downcase.include?("action required") || email.subject.downcase.include?("update requested for kyc")
+    # InvestorKycMailer#notify_kyc_change_requested
+    current_email = email if email.subject.include?("has asked to update their KYC")
   end
   puts "No email found for #{notification_receiver.email}" if current_email.nil?
-  # This flow is investor→fund: the button passes a hardcoded message as params[:message]
-  # which becomes @message in the template (overriding the default text).
+  # investor→fund: InvestorKyc#updates_requested_notification says who asks, then adds their message
   expect(current_email.body).to include "has requested updates"
 end

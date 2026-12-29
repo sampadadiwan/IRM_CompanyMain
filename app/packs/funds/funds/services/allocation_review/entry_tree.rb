@@ -33,7 +33,8 @@ module AllocationReview
       return nil if nodes.empty?
 
       words = additive? || nodes.one? ? sum_words(nodes) : product_words(nodes)
-      nodes.size > MAX_TERMS ? "#{words} …" : words
+      words = "#{words} …" if nodes.size > MAX_TERMS
+      [words, RuleCondition.new(@explanation.formula).words].compact.join(", ")
     end
 
     private
@@ -73,7 +74,15 @@ module AllocationReview
       return sum_words(node.children) if node.kind == :sum && node.children.any?
       return product_words(node.children) if node.kind == :product && node.children.any?
 
-      RunFacts.words(node.label)
+      "#{RunFacts.words(node.label)}#{earlier_words(node)}"
+    end
+
+    # A total up to another day than the period's end says so: without it, what was spent this period read as
+    # "Expense since inception − Expense since inception"
+    def earlier_words(node)
+      return unless node.helper && node.expression.to_s.include?("#{node.helper}(")
+
+      { eve: " (up to the day before the period)", first: " (up to the period's first day)", earlier: " (up to an earlier day)" }[FormulaRuleText.new(node.expression).reads.first&.day]
     end
 
     # ── Terms and their values ───────────────────────────────────────────────

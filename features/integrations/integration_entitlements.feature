@@ -14,6 +14,7 @@ Feature: Each integration switched on per firm
   @integration_stubs @rack_test
   Scenario: H1 Off but listed
     Given "teams" is switched off for my firm
+    And my firm has saved Slack app details
     When I open the Integrations page
     Then the "teams" card says "Not enabled for your firm" with Ask to enable and no connect button
     And the "slack" card has a connect button

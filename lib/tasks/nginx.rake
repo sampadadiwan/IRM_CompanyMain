@@ -21,6 +21,14 @@ namespace :nginx do
       exit
     end
 
+    # Where irm-rs serves instead of nginx (its marker file), maintenance is a file it looks for on each request
+    if File.exist?("/home/ubuntu/irm-rs/nginx_off")
+      flag = "/home/ubuntu/irm-rs/maintenance"
+      nginx_profile == 'maintenance' ? FileUtils.touch(flag) : FileUtils.rm_f(flag)
+      puts "irm-rs is serving: maintenance is now #{nginx_profile == 'maintenance' ? 'on' : 'off'}."
+      next
+    end
+
     # Define the paths
     available_file = File.join(sites_available_dir, nginx_profile)
     enabled_link = File.join(sites_enabled_dir, "IRM_#{Rails.env}")  # assuming "IRM_#{Rails.env}" is the desired link name

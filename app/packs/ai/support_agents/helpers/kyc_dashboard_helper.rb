@@ -154,6 +154,15 @@ module KycDashboardHelper
       "documents" => doc_count }
   end
 
+  # The deployment's label for a standard KYC field named in a report issue, nil for any other issue.
+  # Only the KYC agent raises invalid_field_value, so the shared report views can call this for every agent.
+  #
+  # @param issue [Hash]
+  # @return [String, nil]
+  def kyc_regional_label(issue)
+    KycOnboardingAgent.regional_field_label(issue["message"]) if issue["type"] == "invalid_field_value"
+  end
+
   # Controls visibility of the "Mark Verified" action icon. Only shown for
   # KYCs with a successful agent result that are not already verified.
   #
@@ -215,7 +224,9 @@ module KycDashboardHelper
       { item: issue["message"], detail: "—", status: status }
     else
       val = issue["value"].presence || "(empty)"
-      { item: issue["message"].to_s.humanize, detail: val, status: status }
+      # Regional label first (ifsc_code is "Swift Code" in the US), else the field name in words
+      label = kyc_regional_label(issue) || issue["message"].to_s.humanize
+      { item: label, detail: val, status: status }
     end
   end
 

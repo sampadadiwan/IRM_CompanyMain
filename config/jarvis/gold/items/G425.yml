@@ -1,0 +1,22 @@
+# Gold item G425 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G425
+status: ready
+source: synthetic
+area: records
+persona: operations
+kind: how_to
+question: How do I get back a document I deleted?
+firm: Demo Capital 1
+rationale: How to
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: B
+  facts:
+  - open the deleted documents list, find it and use Restore
+  - access rights come back with it
+  - you need the same permission as for deleting
+  - there is no menu link to the list, so give the link
+  must_not:
+  - it cannot be restored
+  - Jarvis has restored it

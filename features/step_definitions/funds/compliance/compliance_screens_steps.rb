@@ -83,7 +83,7 @@ end
 When('I request an explanation of the {string} item as a Turbo stream') do |check|
   item = cmp_item(check)
   cmp_stream_submit :post, compliance_requests_path, { compliance_request: { kind: "explanation", target_type: "ComplianceRegisterItem", target_id: item.id,
-                                                                             reason: "Exit of Acme agreed for Q4", payload: { text: "Temporary" } } }
+                                                                             reason: "Exit of Acme agreed for Q4", payload: { review_on: (Time.zone.today + 90).iso8601 } } }
 end
 
 When('I approve the explanation of the {string} item as a Turbo stream') do |check|

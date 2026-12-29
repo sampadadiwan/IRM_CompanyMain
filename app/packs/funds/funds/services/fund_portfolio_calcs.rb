@@ -101,8 +101,13 @@ class FundPortfolioCalcs < FundRatioCalcs
   end
 
   def net_current_assets_cents
-    @net_current_assets_cents ||= value_entry("Net Current Assets")&.amount_cents || 0
+    # Loan interest is a receivable of the fund, in no entry of its own. 0 without a closed loan period, so a fund without
+    # loans has the entry alone, as before
+    @net_current_assets_cents ||= (value_entry("Net Current Assets")&.amount_cents || 0) + loan_interest_cents
   end
+
+  # H69: interest receivable on the fund's loans, from its last closed period
+  def loan_interest_cents = @loan_interest_cents ||= LoanInterestInValue.cents(@fund, @end_date)
 
   def estimated_carry_cents
     @estimated_carry_cents ||= value_entry("Estimated Carry")&.amount_cents || 0
@@ -271,7 +276,10 @@ class FundPortfolioCalcs < FundRatioCalcs
       pi = sc.from_portfolio_investment
       amount = convert_amount(@fund, quantity * pi.cost_cents, pi.investment_date, use_tracking_currency)
       cf << XirrTransaction.new(amount, date: pi.investment_date, notes: "StockConversion #{pi.portfolio_company_name} #{quantity}")
-      quantity.positive? ? total_bought += amount : total_sold += amount
+      # The converted cost left this holding: it now sits in the to-holding, which is counted as a
+      # buy (same company) or in the other company's MOIC (merger). from_quantity is always
+      # positive, so the old `total_bought += amount` counted that cost twice and halved the MOIC.
+      total_bought -= amount
     end
 
     portfolio_investments.select { |pi| pi.quantity.negative? }.each do |sell|
@@ -426,7 +434,9 @@ class FundPortfolioCalcs < FundRatioCalcs
 
   def fmv_on_date(aggregate_portfolio_investment = nil, scenarios: nil)
     total_fmv_on_end_date_cents = 0
-    apis = aggregate_portfolio_investment ? [aggregate_portfolio_investment] : @fund.aggregate_portfolio_investments.includes(:fund)
+    # Each holding's valuation is looked up by its instrument and company (AggregatePortfolioInvestment#accepted_valuation_on): loaded
+    # with the holdings, not two queries per holding (a Jarvis fund review of fund 366 ran 86 of them computing XIRR, Dec 19, 2026)
+    apis = aggregate_portfolio_investment ? [aggregate_portfolio_investment] : @fund.aggregate_portfolio_investments.includes(:fund, :investment_instrument, :portfolio_company)
     apis.each do |api|
       fmv_on_end_date_cents = holding_fmv_cents(api)
       fmv_on_end_date_cents = (fmv_on_end_date_cents * (1 + (scenarios[api.id.to_s]["percentage_change"].to_f / 100))).round(4) if api && scenarios && scenarios[api.id.to_s].present? && scenarios[api.id.to_s]["percentage_change"].present?

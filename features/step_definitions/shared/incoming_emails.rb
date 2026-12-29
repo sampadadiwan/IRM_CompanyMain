@@ -5,7 +5,8 @@
 # SENDGRID_INBOUND_ENFORCE=1. token: nil posts without one; basic_password: sends a Basic auth
 # password instead (the other URL form SendGrid supports); headers: false omits the raw headers.
 def post_to_sendgrid(to:, from:, subject:, body:, message_id: nil, attachments: {},
-                     token: SendgridInboundTestToken::TOKEN, basic_password: nil, headers: true)
+                     token: SendgridInboundTestToken::TOKEN, basic_password: nil, headers: true,
+                     cc: nil, envelope: nil, dkim_domain: nil, extra_headers: "", html: true)
   stub_sendgrid_inbound_tokens
   # Attachments from senders the firm does not know go to the support user (H2-6)
   ensure_sendgrid_fallback_author if attachments.any?
@@ -22,12 +23,18 @@ def post_to_sendgrid(to:, from:, subject:, body:, message_id: nil, attachments: 
     "headers"     => headers_string,
     "attachments" => attachments.size.to_s
   }
+  payload["headers"] += extra_headers
+  payload["cc"] = cc if cc
+  # html: false is a plain-text email, which SendGrid posts without an html part
+  payload.delete("html") unless html
+  # Where the mail server really delivered it, the only place a BCC'd address appears
+  payload["envelope"] = envelope.to_json if envelope
   payload.delete("headers") unless headers
   # SendGrid's own sender checks, sent with every Inbound Parse post. Deal ingest accepts a sender only when SPF or
   # DKIM passes (M19, OWASP review 2026-11), so a post without them is not what SendGrid sends for genuine mail.
   if headers
     payload["SPF"] = "pass"
-    payload["dkim"] = "{@#{from.to_s.split('@').last} : pass}"
+    payload["dkim"] = "{@#{dkim_domain || from.to_s[/@([^\s>]+)/, 1]} : pass}"
   end
 
   attachments.each do |key, file|
@@ -47,7 +54,7 @@ end
 Given('there is an incoming email addressed to this investor from {string} with subject {string}') do |from, subject|
   @last_message_id = nil
   @last_session = post_to_sendgrid(
-    to:      @investor.incoming_email_address,
+    to:      RecordEmailAddress.for(@investor).full_address,
     from:    from,
     subject: subject,
     body:    "Test email body"
@@ -59,7 +66,7 @@ Given('there is an incoming email addressed to this investor from {string} with 
   file_path = Rails.public_path.join("sample_uploads", filename)
   attachments = { "attachment1" => Rack::Test::UploadedFile.new(file_path, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") }
   @last_session = post_to_sendgrid(
-    to:          @investor.incoming_email_address,
+    to:          RecordEmailAddress.for(@investor).full_address,
     from:        from,
     subject:     subject,
     body:        "Test email body",
@@ -70,7 +77,7 @@ end
 
 Given('there is an incoming email addressed to this investor from {string} with subject {string} and message id {string}') do |from, subject, message_id|
   @last_message_id = message_id
-  @last_sendgrid_payload = { to: @investor.incoming_email_address, from: from, subject: subject, body: "Test body", message_id: message_id }
+  @last_sendgrid_payload = { to: RecordEmailAddress.for(@investor).full_address, from: from, subject: subject, body: "Test body", message_id: message_id }
   @last_session = post_to_sendgrid(**@last_sendgrid_payload)
   expect(@last_session.last_response.status).to eq(200)
 end
@@ -107,7 +114,7 @@ When('we receive an incoming email {string} for the commitments from sendgrid') 
   @incoming_email_data = FactoryBot.build(:incoming_email, from: "investor@example.com")
   key_values(@incoming_email_data, args.map { |k, v| "#{k}=#{v}" }.join(';'))
 
-  to_address = "capital_commitment.#{@commitment.id}@dev.caphive.app"
+  to_address = RecordEmailAddress.for(@commitment).full_address
   attachments = {}
 
   if attachment_file.present?
@@ -115,6 +122,8 @@ When('we receive an incoming email {string} for the commitments from sendgrid') 
     attachments["attachment1"] = Rack::Test::UploadedFile.new(file_path, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
   end
 
+  # A record's own address files by itself only where the webhook is verified (smart-email-filing)
+  allow(EmailFiling).to receive(:enabled?).and_return(true)
   @last_session = post_to_sendgrid(
     to:          to_address,
     from:        @incoming_email_data.from,

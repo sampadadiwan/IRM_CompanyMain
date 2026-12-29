@@ -1,0 +1,8 @@
+<%# The side panel's close button, for a card title's header slot. Only in the deal page's side panel
+    (frame deal_investor_frame): the same cards also show outside it, where there is nothing to close.
+    Styled like the card's own expand arrow (ToggleCard); order-last puts it to the right of it. %>
+<% if turbo_tag == "deal_investor_frame" %>
+  <button type="button" class="btn btn-outline-primary sidepanel-close-btn order-last ms-2" data-bs-dismiss="offcanvas" aria-label="Close" title="Close">
+    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+  </button>
+<% end %>

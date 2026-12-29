@@ -1,0 +1,22 @@
+# Gold item G577 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G577
+status: ready
+source: synthetic
+area: formulas
+persona: operations
+kind: figure
+question: Did every portfolio company reach every Fund I investor last quarter?
+firm: Demo Capital 1
+rationale: Complete
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'yes: nine holdings for each of 12 investors, 108 entries, adding up to 194.63
+    crore rupees, the value of the holdings at 30 September 2026'
+  - 'three come out at nil: SwiftRoute, sold; SkillSprout, valued at nil; and CareFirst''s
+    bridge note, converted'
+  must_not:
+  - SwiftRoute or SkillSprout was missed
+  - 'nine companies: it is eight, and CareFirst has two holdings'

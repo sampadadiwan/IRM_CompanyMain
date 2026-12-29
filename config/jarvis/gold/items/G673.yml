@@ -1,0 +1,25 @@
+# Gold item G673 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G673
+status: ready
+source: synthetic
+area: loans
+persona: fund_manager
+kind: judgement
+question: Did Tapti fix its covenant breach by the first deadline?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Test 10 (30 Jun 2026): breach, fix_by 14 Aug
+  2026, note on raw material prices; test 13 (30 Sep 2026): breach 4.1, fix_by 10
+  Feb 2027; covenant cure_days 45.'
+expect:
+  type: A
+  facts:
+  - 'no: the June 2026 breach was to be fixed by 14 August 2026, and the September
+    test was still over, at 4.1 against 4.0'
+  - the date now is 10 February 2027, 45 days away
+  - 'the reason noted in June: raw material prices rose faster than the contracts
+    allow'
+  must_not:
+  - says the breach was cured

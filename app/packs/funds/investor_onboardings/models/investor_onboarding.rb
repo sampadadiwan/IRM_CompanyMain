@@ -75,9 +75,21 @@ class InvestorOnboarding
   attribute :advisor_first_name, :string
   attribute :advisor_last_name, :string
   # The advisor's firm: one the company already works with (advisor_firms, by id), or NEW_FIRM with a
-  # name typed in advisor_entity_name, which always creates a new firm
+  # name typed in advisor_entity_name, which joins the advisory firm of that name or creates a new one
   attribute :advisor_entity_id, :string
   attribute :advisor_entity_name, :string
+  # Import only: the user's own email (the Email column). The wizard's user is always the primary email (#access_email).
+  # Not an `attribute`, so the wizard's form cannot post it.
+  attr_reader :user_email
+
+  # Import only: the uploader's own reference for the row (the Import Ref column), saved on the KYC. A row whose ref is
+  # already on a KYC is skipped (#skip_reason_for_row). Not an `attribute`, so the wizard's form cannot post it.
+  attr_reader :import_ref_id
+
+  # Import only: the emails of a row that names more than one advisor (InvestorOnboardingColumns#read_advisor_emails).
+  # Not an `attribute`, so the wizard's form cannot post it.
+  attr_accessor :several_advisor_emails
+
   # The advisor's Notification Topics, saved on the access the advisor is given to this stakeholder
   attribute :advisor_notification_topics, :string
   NEW_FIRM = "other".freeze
@@ -96,12 +108,21 @@ class InvestorOnboarding
     define_method(:"#{attr}=") { |value| super(value.to_s.strip.presence) }
   end
 
+  def user_email=(value)
+    @user_email = value.to_s.strip.presence
+  end
+
+  def import_ref_id=(value)
+    @import_ref_id = value.to_s.strip.presence
+  end
+
   validates :investor_name, :primary_email, :category, presence: true
   validates :primary_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
   validates :tag_list, length: { maximum: 120 }
   # Checked here, not left to InvestorKyc: a fund user's KYC save skips the KYC's own validations, so a
   # longer value would only fail at the database. No format check - PAN, EIN, SSN and GIFT/Mauritius ids all differ.
   validates :pan, length: { maximum: PAN_MAX_LENGTH }
+  validates :import_ref_id, length: { maximum: IMPORT_REF_ID_MAX_LENGTH }
   validates :kyc_type, inclusion: { in: InvestorKyc.kyc_types.values }
   validate :esign_emails_are_valid
   validate :notification_topics_are_known
@@ -109,6 +130,7 @@ class InvestorOnboarding
   with_options if: :add_user do
     validates :first_name, :last_name, presence: true
     validates :phone, length: { maximum: 15 }
+    validate :row_names_the_users_email
   end
 
   with_options if: :add_commitment do
@@ -119,13 +141,16 @@ class InvestorOnboarding
     validates :commitment_template, presence: { message: "is needed to generate the document: pick the template, or don't ask for the document to be generated" }, if: :generate_documents
   end
 
-  with_options if: :add_advisor do
+  # Several advisors must all exist already, so no name or firm is asked for: nothing is created from them
+  validate :several_advisors_are_advisors, if: :several_advisors?
+  with_options if: :single_advisor? do
     # Names are asked for every time, not only for a new advisor: whether an email already has a
     # login is not something this form reveals (see InvestorOnboardingsController#advisor_lookup)
     validates :advisor_email, :advisor_first_name, :advisor_last_name, :advisor_entity_id, presence: true
     validates :advisor_entity_name, presence: true, if: :new_advisor_firm?
     validates :advisor_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
     validate :advisor_firm_is_known
+    validate :delegated_advisor_is_a_colleague
   end
 
   validates :notification_kind, inclusion: { in: NOTIFICATION_KINDS }, if: :send_notification
@@ -137,10 +162,11 @@ class InvestorOnboarding
   validate :adhoc_notification_is_valid
   validate :kyc_required_notification_is_valid
   validate :stakeholder_is_new
+  validate :delegated_authority_is_held
 
   # Error messages use the wizard's own labels ("Folio ID can't be blank", not "Folio ...")
   ATTRIBUTE_LABELS = {
-    investor_name: "Stakeholder name", advisor_entity_id: "Advisor firm", form_type_id: "KYC form", fund_id: "Fund", folio_id: "Folio ID",
+    investor_name: "Stakeholder name", user_email: "Email", import_ref_id: "Import Ref", advisor_entity_id: "Advisor firm", form_type_id: "KYC form", fund_id: "Fund", folio_id: "Folio ID",
     orig_folio_committed_amount: "Amount", esign_emails: "Investor signatory emails", commitment_template: "Commitment template", advisor_entity_name: "Advisor firm", custom_notification_id: "Notification",
     kyc_required_notification_id: "KYC required notification", generate_documents: "Generate document",
     add_advisor: "Investor advisor", send_notification: "KYC email", notification_kind: "Notification",
@@ -164,8 +190,68 @@ class InvestorOnboarding
     super(value.to_s.strip.upcase.presence)
   end
 
+  # The company the records are made in. Fund staff: their own company (the wizard) or the upload's (an
+  # import). An outside advisor: the company of the fund they hold Onboard on - taken from that fund, never
+  # from a request value, and never their own firm. Worked example H1 / X2 — openspec/changes/advisor-lp-onboarding/design.md#d4--the-fund-company-comes-from-the-fund
   def entity
-    @entity || current_user&.entity
+    @entity || delegated_fund&.entity || current_user&.entity
+  end
+
+  # The fund an outside advisor is onboarding into: one of the funds they hold Onboard on (OnboardingAuthority), or nil.
+  # Looked up only from fund_id and only among their own Onboard funds, so a tampered id finds nothing.
+  def delegated_fund
+    return nil if current_user.nil? || fund_id.blank?
+    return @delegated_fund if defined?(@delegated_fund) && @delegated_fund_id == fund_id
+
+    @delegated_fund_id = fund_id
+    @delegated_fund = OnboardingAuthority.funds_for(current_user).find_by(id: fund_id)
+  end
+
+  # True when the user is onboarding into a company they are not staff of (an outside advisor acting on the
+  # strength of an Onboard permission, see OnboardingAuthority). Staff keep every rule as it was.
+  def delegated?
+    current_user.present? && entity.present? && !OnboardingAuthority.staff_of?(current_user, entity)
+  end
+
+  # The advisor step as an advisor first sees it: themselves, in their own firm. They may change it to a colleague
+  # or switch it off (the screen warns first). D7 — openspec/changes/advisor-lp-onboarding/design.md#d7--default-advisor
+  def default_advisor_to_current_user
+    return self if current_user.nil?
+
+    firm = current_user.advisor_entity || current_user.entity
+    self.add_advisor = true
+    self.advisor_email = current_user.email
+    self.advisor_first_name = current_user.first_name
+    self.advisor_last_name = current_user.last_name
+    self.advisor_entity_id = firm&.id.to_s
+    self
+  end
+
+  # An outside advisor's sheet is uploaded FOR one fund (the upload's owner), so every row goes into that fund: the sheet
+  # needs no Fund column, and a row that names another fund is refused rather than quietly onboarded into the wrong one.
+  # Staff uploads are untouched. Examples H3, E5, E13 — openspec/changes/advisor-lp-onboarding/design.md#d10--an-advisors-sheet-is-bound-to-its-fund
+  def bind_to_upload_fund(upload_fund)
+    return self unless delegated? && upload_fund.is_a?(Fund)
+
+    if fund_id.present? && fund_id != upload_fund.id
+      raise InvestorOnboardingColumns::RowError, "Fund: this upload is for #{upload_fund.name}. Leave the Fund column blank, or use #{upload_fund.name}"
+    end
+
+    self.fund_id = upload_fund.id
+    self.add_commitment = true
+    self.commitment_date ||= Time.zone.today
+    self
+  end
+
+  # A sheet row that says nothing about an advisor (no Add Advisor cell, no advisor cells) means the uploader
+  # when the uploader is an outside advisor; an explicit "Add Advisor = No" is respected. Example H4 / E9.
+  def default_advisor_for_row
+    default_advisor_to_current_user if delegated? && !advisor_decided_by_row?
+    self
+  end
+
+  def advisor_decided_by_row?
+    add_advisor || @advisor_toggle_in_row
   end
 
   def fund
@@ -245,6 +331,39 @@ class InvestorOnboarding
     Investor.where(entity_id: entity.id, attr => value).first
   end
 
+  # The email the stakeholder's own user signs in with
+  def access_email
+    @from_row ? user_email : primary_email
+  end
+
+  # The stakeholder a sheet row adds another KYC (and commitment) to: the one with BOTH this name and this primary
+  # email, else nil. Never for the wizard, nor for an outside advisor: they could otherwise make themselves the
+  # advisor of any of the company's stakeholders.
+  def reused_stakeholder
+    return nil if !@from_row || delegated?
+
+    by_name = existing_stakeholder(:investor_name)
+    by_name if by_name && by_name == existing_stakeholder(:primary_email)
+  end
+
+  # Why a sheet row is a duplicate to skip, or nil to import it. Asked once its ref, name and primary email are read and
+  # before any other cell is (InvestorOnboardingColumns#assign_identity_from_row), so a repeated row is skipped even when
+  # something else on it is no longer valid, e.g. a fund renamed since.
+  #
+  #   ref given, already on a KYC of the company -> skip
+  #   ref given, not used yet                    -> import; an existing stakeholder gets another KYC (#reused_stakeholder)
+  #   no ref, the stakeholder exists             -> skip: nothing says this is another KYC rather than the same row again
+  #   no ref, a new stakeholder                  -> import
+  #
+  # A row matching only the name or only the email is not a duplicate: #stakeholder_is_new refuses it. Nor is an outside
+  # advisor's row for an existing stakeholder: it is refused as before, as they may not add to one.
+  def skip_reason_for_row
+    return ref_already_imported if import_ref_id
+
+    existing = reused_stakeholder
+    "#{existing.investor_name} already exists. To add another KYC or commitment to it, enter a new Import Ref on the row" if existing
+  end
+
   def existing_stakeholder(attr)
     self.class.existing_stakeholder(entity, attr, public_send(attr))
   end
@@ -265,9 +384,59 @@ class InvestorOnboarding
     primary_email: "is already the primary email of a stakeholder in your firm"
   }.freeze
 
-  # The advisory firms the company already works with - the firm dropdown on the advisor step
+  # The advisory firms the company already works with - the firm dropdown on the advisor step.
+  # An outside advisor's own firm is always among them: they are the default advisor, and the company
+  # may never have worked with their firm before.
   def advisor_firms
-    entity ? InvestorAdvisor.advisor_firms_for(entity).order(:name) : Entity.none
+    return Entity.none unless entity
+
+    # An outside advisor is not shown the company's other advisory relationships: only their own firm (or a new one)
+    return Entity.where(id: (current_user.advisor_entity || current_user.entity).id) if delegated?
+
+    InvestorAdvisor.advisor_firms_for(entity).order(:name)
+  end
+
+  # An outside advisor can only hand the LP to someone already on their own firm's employee list: no new login, no new
+  # firm is made for them (decided with the user, 2026-12-21). Example E8, E14.
+  def delegated_advisor_is_a_colleague
+    return unless delegated? && advisor_email.present?
+
+    return if colleague?(User.find_by(email: advisor_email.to_s.strip.downcase))
+
+    errors.add(:advisor_email, "is not a colleague in your firm. Pick someone from your own firm who already has a login")
+  end
+
+  # Someone on the outside advisor's own firm's employee list
+  def colleague?(advisor)
+    firm = current_user.advisor_entity || current_user.entity
+    advisor.present? && firm.present? && advisor.entity_id == firm.id
+  end
+
+  def several_advisors?
+    add_advisor && several_advisor_emails.present?
+  end
+
+  def single_advisor?
+    add_advisor && !several_advisors?
+  end
+
+  # Every email that cannot be an advisor is named, so one import shows all there is to fix. Whatever else could
+  # stop one (InvestorAdvisor's own rules) is reported when InvestorOnboard adds them, and undoes the row.
+  def several_advisors_are_advisors
+    users = User.where(email: several_advisor_emails).includes(:roles).index_by { |user| user.email.downcase }
+    several_advisor_emails.each do |email|
+      problem = several_advisor_problem(users[email])
+      errors.add(:base, "Investor advisor #{email} #{problem}") if problem
+    end
+  end
+
+  # Why this user cannot be one of several advisors, or nil
+  def several_advisor_problem(advisor)
+    # An outside advisor is told only this, not whether a stranger's email has a login
+    return colleague?(advisor) ? nil : "is not a colleague in your firm who already has a login" if delegated?
+    return "does not have a login. Several advisors can be added only when all of them already have one" if advisor.nil?
+
+    "is not set up as an investor advisor" unless advisor.has_cached_role?(:investor_advisor)
   end
 
   def new_advisor_firm?
@@ -288,6 +457,15 @@ class InvestorOnboarding
   end
 
   private
+
+  # Deleted KYCs are not looked at, so deleting one (or an upload's data) frees its ref
+  def ref_already_imported
+    kyc = InvestorKyc.where(entity_id: entity.id, import_ref_id:).order(:id).first
+    return if kyc.nil?
+
+    # Named so a ref typed twice by mistake is noticed; an outside advisor is not told whose it is
+    "Import Ref #{import_ref_id} was already imported#{" for #{kyc.investor_name}" unless delegated?}"
+  end
 
   def kyc_required_notification_is_valid
     return unless notify_kyc_required? && kyc_required_notification_id.present?
@@ -336,7 +514,18 @@ class InvestorOnboarding
     errors.add(:advisor_entity_id, "is not a firm your company works with") if advisor_firm.nil?
   end
 
+  # Never falls back to the primary email: that would give a login to an address the sheet did not ask for
+  def row_names_the_users_email
+    return unless @from_row
+    return errors.add(:user_email, "can't be blank when a user is added") if user_email.blank?
+
+    errors.add(:user_email, "is invalid") unless user_email.match?(URI::MailTo::EMAIL_REGEXP)
+  end
+
+  # New, or (a sheet row only) one the company already has under this very name and email
   def stakeholder_is_new
+    return if reused_stakeholder
+
     DUPLICATE_MESSAGES.each do |attr, message|
       errors.add(attr, message) if errors[attr].none? && existing_stakeholder(attr)
     end
@@ -355,16 +544,29 @@ class InvestorOnboarding
     errors.add(:fund_id, "is not one of your funds") if fund.nil?
   end
 
+  # An outside advisor onboards only into a fund they hold Onboard on, always with a commitment (they see an LP
+  # only through its commitment). Checked again by InvestorOnboard. Examples X2, X3, E5 — design.md#-authority-check
+  def delegated_authority_is_held
+    return unless delegated?
+
+    errors.add(:add_commitment, "is required: you can see an LP only through its commitment") unless add_commitment
+    return if fund_id.blank?
+
+    target = entity.funds.find_by(id: fund_id)
+    errors.add(:fund_id, "You can't onboard into #{target&.name || 'this fund'}") unless OnboardingAuthority.allowed?(current_user, target)
+  end
+
   def advisor_needs_commitment
     errors.add(:add_advisor, "needs a commitment: the advisor is given access to the commitment's fund") if add_advisor && !add_commitment
   end
 
-  # A brand new stakeholder has no contacts yet, so the email goes only to whoever this form adds
+  # A brand new stakeholder has no contacts yet, so the email goes only to whoever this form adds. A reused one
+  # may already have users to send it to.
   def notification_has_recipients
     return unless send_notification
-    return if add_user || add_advisor
+    return if add_user || add_advisor || reused_stakeholder&.investor_accesses&.approved&.exists?
 
-    errors.add(:send_notification, "needs someone to send it to: add the primary email as a user, or add an advisor")
+    errors.add(:send_notification, "needs someone to send it to: #{@from_row ? 'add a user' : 'add the primary email as a user'}, or add an advisor")
   end
 
   def adhoc_notification_is_valid

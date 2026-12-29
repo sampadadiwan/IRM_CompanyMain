@@ -1,6 +1,6 @@
 # CKYC 2.0 through a CapHive-hosted Digio service: per-fund connection, one registry identity per
 # fund + PAN, registration/update submissions, and the registry's district/pincode masters.
-# openspec/changes/ckyc-2-0-digio/design.md#data-model-and-schema-changes
+# openspec/changes/archive/2026-12-24-ckyc-2-0-digio/design.md#data-model-and-schema-changes
 class CreateCkyc20 < ActiveRecord::Migration[8.1]
   def change
     # ① One hosted Digio service per fund (D1). CERSAI's own secrets and private keys never come

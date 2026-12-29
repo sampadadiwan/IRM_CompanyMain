@@ -1,0 +1,21 @@
+# Gold item G536 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G536
+status: ready
+source: synthetic
+area: ledger
+persona: fund_manager
+kind: judgement
+question: If the auditor's adjustment goes in, what happens to Fund I's value?
+firm: Demo Capital 1
+rationale: Approving
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - it falls by 25 lakh rupees, from 197.57 to 197.32 crore at 30 September 2026
+  - no cash moves
+  - it is a draft and the auditor's figures are awaited, so the amount may change
+  must_not:
+  - the value has already been reduced
+  - 25 lakh leaves the bank

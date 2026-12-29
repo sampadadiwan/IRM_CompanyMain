@@ -1,0 +1,25 @@
+# Gold item G948 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G948
+status: ready
+source: synthetic
+area: fees
+persona: cfo
+kind: list
+question: Who got the equalisation interest from Fund I's second close?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: account_entries fund 425, name ''Equalisation Interest
+  (Second Close)'', 2024-06-20: fund row 20.0 lakh; 12 investor rows: Bharat 4.8002,
+  Vridhi 4.0002, Ganga 2.8001, Silverline 2.8001, Iyer 1.6001, Malhotra 1.2001, Coromandel
+  0.8, others 0.4 each.'
+expect:
+  type: A
+  facts:
+  - the 20 lakh rupees booked in June 2024 was shared across all twelve folios by
+    commitment
+  - Bharat got 4.80 lakh and Vridhi 4.00 lakh
+  - Silverline, the late joiner, was itself given 2.80 lakh of it
+  must_not:
+  - only the first-close investors received it

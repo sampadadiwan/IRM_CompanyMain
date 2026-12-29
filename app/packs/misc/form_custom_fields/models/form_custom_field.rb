@@ -327,9 +327,24 @@ class FormCustomField < ApplicationRecord
     errors.add(:base, "Only text fields on a KYC form can be payout fields") unless payout_markable?
   end
 
-  validate :read_only_and_required, if: -> { read_only && required }
-  def read_only_and_required
-    errors.add(:read_only, "Read only fields cannot be required")
+  # A hidden field is never seen, so the browser's required check would block the form on a field nobody can fill
+  validate :hidden_and_required, if: -> { hidden && required }
+  def hidden_and_required
+    errors.add(:hidden, "Hidden fields cannot be required")
+  end
+
+  # Set while a form is drawn for an investor (form_types/_custom_form_fields): an Internal field is not shown to
+  # them (hidden_from_viewer); a Read only one is shown but locked (locked_for_viewer). The fund's team edits both.
+  attr_accessor :hidden_from_viewer, :locked_for_viewer
+
+  # Text-like inputs take `readonly` (still posted); choice inputs (select, radio, check box) ignore `readonly`, so the
+  # partials disable them and post the stored value in a hidden input instead (see form_custom_fields/_locked_value).
+  def readonly_attrs
+    locked_for_viewer ? { readonly: true } : {}
+  end
+
+  def disabled_attrs
+    locked_for_viewer ? { disabled: true } : {}
   end
 
   validate :condition_on_custom_field, if: -> { condition_on.present? }
@@ -375,6 +390,9 @@ class FormCustomField < ApplicationRecord
   end
 
   def renderer
+    # kyc-registry-status-filters: a KYC's CKYC / KRA status shows as a badge
+    return "/form_custom_fields/display/registry_status" if RegistryStatusBadgeComponent::STATUS_KEYS.key?(name) && form_type&.name.to_s.end_with?("Kyc")
+
     RENDERERS[field_type.to_sym]
   end
 
@@ -415,9 +433,10 @@ class FormCustomField < ApplicationRecord
     end
   end
 
-  def form_class(current_user = nil)
+  def form_class(_current_user = nil)
     css_class = "fcf"
-    css_class += read_only && current_user&.curr_role == "investor" ? " hidden_form_field" : ""
+    # Hidden: the input is still rendered (so its value is posted with the form), just never shown.
+    css_class += " hidden_form_field" if hidden || hidden_from_viewer
     if condition_on.present?
       css_class += " conditional #{form_type.name.underscore}_properties_#{condition_on} #{form_type.name.underscore}_#{condition_on}"
       css_class += " #{condition_state}"

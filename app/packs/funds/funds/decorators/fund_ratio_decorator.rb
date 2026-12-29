@@ -20,6 +20,8 @@ class FundRatioDecorator < ApplicationDecorator
     parts += [" ", h.tag.small("same as #{base_currency}", class: "text-muted")] if FundRatio.unconverted_in(object.name, base_currency, object.fund) && base_currency
     # An IRR with no number: say why, in the grey small line of the headline cards (FundRatio::NOT_DEFINED_NOTE)
     parts += [h.tag.small(FundRatio::NOT_DEFINED_NOTE, class: "d-block text-muted")] if FundRatio.not_defined?(object.value, object.display_value, object.name)
+    # E53: a loan ratio without a number says what is missing
+    parts += [h.tag.small(object.notes, class: "d-block text-muted")] if object.value.nil? && object.notes.present? && DebtRatioDefinitions.loan_ratio?(object)
     h.safe_join(parts)
   end
 

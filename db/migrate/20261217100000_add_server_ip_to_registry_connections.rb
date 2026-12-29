@@ -1,6 +1,6 @@
 # Each fund's CKYC and direct KRA requests leave through the fund's own server, recorded here. Until now every
 # fund used the one server named by CKYC_EGRESS_PROXY, so existing connections are given that one: without the fill
-# their lookups would stop at this deploy (openspec/changes/ckyc-server-per-client, design D4).
+# their lookups would stop at this deploy (openspec/changes/archive/2026-12-24-ckyc-server-per-client, design D4).
 class AddServerIpToRegistryConnections < ActiveRecord::Migration[8.1]
   TABLES = %i[ckyc_connections kra_connections].freeze
 

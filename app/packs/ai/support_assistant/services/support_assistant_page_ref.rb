@@ -57,7 +57,8 @@ class SupportAssistantPageRef
 
   # The record's own name, as its page shows it
   def self.record_label(record)
-    name = record.try(:name).presence || record.try(:title).presence || record.try(:folio_id).presence || record.to_s
+    # An investor's contact is named by the person: InvestorAccess#to_s is the email address, and the label goes to the model
+    name = (record.full_name if record.is_a?(InvestorAccess)).presence || record.try(:name).presence || record.try(:title).presence || record.try(:folio_id).presence || record.to_s
     name.to_s.squish.truncate(LABEL_MAX)
   end
 

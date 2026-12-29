@@ -1,0 +1,21 @@
+# Gold item G873 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G873
+status: ready
+source: synthetic
+area: onboarding
+persona: operations
+kind: judgement
+question: Has anyone's AML result been overridden by hand?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: aml_manual_override is false on all 18 KYCs; 2668 is potential_match
+  with no override reason.'
+expect:
+  type: A
+  facts:
+  - 'no: no KYC has a manual override'
+  - Coromandel's possible match still stands
+  must_not:
+  - says Coromandel's match was cleared by hand

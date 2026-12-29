@@ -9,14 +9,14 @@
 class SupportAssistantModelChoice
   # The picker's first choice when the firm is set up for it: the model the exams found best (fast, and as
   # accurate as the bigger Gemini models on allocation questions)
-  DEFAULT_MODEL = "gemini-3.8-flash"
+  DEFAULT_MODEL = "gemini-helium"
 
   # @param agent [SupportAgent] the firm's Support Assistant
   def initialize(agent)
     @agent = agent
   end
 
-  # The picker's options: [["Google Gemini", [["Gemini 3.8 Flash", "gemini-3.8-flash"], …]], …]
+  # The picker's options: [["Google Gemini", [["Gemini Helium", "gemini-helium"], …]], …]
   #
   # @return [Array<Array>]
   def options
@@ -30,7 +30,7 @@ class SupportAssistantModelChoice
     requested if requested.present? && labels.key?(requested)
   end
 
-  # The picker's selection: the model this conversation's last question used, else Gemini 3.8 Flash when the firm
+  # The picker's selection: the model this conversation's last question used, else Gemini Helium when the firm
   # is set up for it, else the agent's own
   #
   # @param session [AgentChatSession, nil]
@@ -41,14 +41,14 @@ class SupportAssistantModelChoice
   end
 
   # @param model [String] a model id
-  # @return [String] its name in the picker ("Gemini 3.8 Flash"), else the id itself
+  # @return [String] its name in the picker ("Gemini Helium"), else the id itself
   def label(model)
     labels[model.to_s] || model.to_s
   end
 
   private
 
-  # { "gemini-3.8-flash" => "Gemini 3.8 Flash", … } over the firm's providers
+  # { "gemini-helium" => "Gemini Helium", … } over the firm's providers
   def labels
     @labels ||= options.flat_map { |_provider, models| models.map { |name, id| [id, name] } }.to_h
   end

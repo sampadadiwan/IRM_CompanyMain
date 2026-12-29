@@ -1,5 +1,5 @@
 # Admin › KRA connections: CapHive super users add a fund's own login at CVL KRA and test it
-# (openspec/changes/kra-direct-cvl, ①).
+# (openspec/changes/archive/2026-12-24-kra-direct-cvl, ①).
 module Admin
   class KraConnectionsController < Admin::ApplicationController
     before_action :require_super_user

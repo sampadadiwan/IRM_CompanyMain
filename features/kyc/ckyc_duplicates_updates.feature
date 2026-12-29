@@ -7,7 +7,7 @@
 #   the possible duplicates before the registry's deadline. A registered person's record is updated from
 #   the most recently verified of their KYCs. The service is faked over HTTP by CkycFake; the status
 #   poll and the daily deadline sweep are run by the steps.
-#   openspec/changes/ckyc-2-0-digio/business-rules.md › 6. Possible duplicates and updates
+#   openspec/changes/archive/2026-12-24-ckyc-2-0-digio/business-rules.md › 6. Possible duplicates and updates
 #
 #   Background:
 #     Given Acme Capital has a Live, Connected CKYC connection and Meera is signed in

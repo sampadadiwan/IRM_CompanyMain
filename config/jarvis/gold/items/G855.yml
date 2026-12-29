@@ -1,0 +1,21 @@
+# Gold item G855 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G855
+status: ready
+source: synthetic
+area: investors_kyc
+persona: cfo
+kind: figure
+question: How much of everything committed to us has been paid in?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Verified collected on approved calls: 167.0283 + 16.0 +
+  21.25; committed 251.9884 + 200 + 21.5. Iyer''s unverified 0.80 is on top.'
+expect:
+  type: A
+  facts:
+  - 204.28 of 473.49 crore rupees, about 43%, verified money
+  - Fund I 167.03, Fund II 16.00 and the open-ended fund 21.25
+  must_not:
+  - called money given as paid in

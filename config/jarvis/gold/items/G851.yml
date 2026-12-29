@@ -1,0 +1,23 @@
+# Gold item G851 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G851
+status: ready
+source: synthetic
+area: investors_kyc
+persona: fund_manager
+kind: list
+question: Which investors are new to us this year?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Commitment dates in fund 427: 23 June (four), 26 July,
+  24 August 2026; fund 426''s four investors all hold a 2024 commitment in fund 425.'
+expect:
+  type: A
+  facts:
+  - six, all in the open-ended fund
+  - Kapoor, Mehta, Sundaram and Rao in June 2026, Anita Desai in July and Vardhan
+    in August
+  - Fund II's four investors were already in Fund I
+  must_not:
+  - Fund II's investors named as new

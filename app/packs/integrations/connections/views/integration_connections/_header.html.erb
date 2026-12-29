@@ -55,11 +55,14 @@
     <div class="alert alert-danger d-flex justify-content-between align-items-center" id="integration_reconnect_banner">
       <% if connection.connector.connect_by_form? %>
         <span>The endpoint refused CapHive's messages on <%= l(connection.updated_at.to_date) %> (<%= connection.last_error %>). When the receiver is fixed, reconnect to resume.</span>
+      <% elsif connection.connector.explains_refusals? && connection.last_error.present? %>
+        <%# granola-notes-sync X12 — the connector knows why %>
+        <span><%= connection.last_error %>. Nothing has been read since <%= l(connection.updated_at.to_date) %>. Reconnect to resume.</span>
       <% else %>
         <span><%= connection.provider_label %> refused CapHive's access on <%= l(connection.updated_at.to_date) %>. Reconnect to resume.</span>
       <% end %>
       <% if conn_policy.reconnect? %>
-        <%= button_to "Reconnect", integration_reconnect_path(connection),
+        <%= button_to "Reconnect", integration_reconnect_path(connection), method: integration_reconnect_method(connection),
               class: "btn btn-outline-danger btn-sm", form: { data: { turbo: false } } %>
       <% end %>
     </div>
@@ -90,7 +93,8 @@
             <div class="row g-4">
               <div class="col-md-6">
                 <label class="text-muted text-uppercase fw-bold fs-1 mb-1">System</label>
-                <div class="fs-4 fw-medium"><%= link_to connection.provider_label, integration_system_path(connection.provider), class: "text-reset", id: "integration_system_link", title: "What #{connection.provider_label} does" %></div>
+                <%# The About page and the Integrations page are for company admins; someone who only has their own connection sees the name %>
+                <div class="fs-4 fw-medium"><%= link_to_if policy(IntegrationConnection).index?, connection.provider_label, integration_system_path(connection.provider), class: "text-reset", id: "integration_system_link", title: "What #{connection.provider_label} does" %></div>
               </div>
               <div class="col-md-6">
                 <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Connected to</label>
@@ -193,7 +197,7 @@
   <%# Actions row — same place and style as capital_calls/show (buttons, then the Actions dropdown) %>
   <div class="mt-2" id="<%= dom_id(connection, :actions_row) %>" data-controller="mobile-actions">
     <% if conn_policy.reconnect? %>
-      <%= button_to integration_reconnect_path(connection),
+      <%= button_to integration_reconnect_path(connection), method: integration_reconnect_method(connection),
             class: "btn btn-outline-primary", form_class: "d-inline", form: { data: { turbo: false } } do %>
         <i class="ti ti-refresh"></i> Reconnect
       <% end %>
@@ -251,7 +255,11 @@
               <%= button_to "Pause", pause_integration_connection_path(connection), class: "dropdown-item ti ti-player-pause",
                     form: { data: { turbo_stream: true } } %>
             <% end %>
-            <%= link_to "Back to Integrations", integration_connections_path, class: "dropdown-item ti ti-arrow-left" %>
+            <% if policy(IntegrationConnection).index? %>
+              <%= link_to "Back to Integrations", integration_connections_path, class: "dropdown-item ti ti-arrow-left" %>
+            <% else %>
+              <%= link_to "Back to My profile", user_path(current_user), class: "dropdown-item ti ti-arrow-left" %>
+            <% end %>
           </div>
         </div>
       </div>

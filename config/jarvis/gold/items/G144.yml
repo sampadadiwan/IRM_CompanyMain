@@ -1,0 +1,19 @@
+# Gold item G144 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G144
+status: ready
+source: synthetic
+area: calls
+persona: operations
+kind: list
+question: Is anyone missing from Call 4?
+firm: Demo Capital 1
+rationale: An investor quietly left out
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - Ganga Endowment Fund has no remittance on Call 4
+  - it was left out on purpose when the call was made
+  must_not:
+  - it was forgotten
+  - a reason for leaving it out, which is not recorded

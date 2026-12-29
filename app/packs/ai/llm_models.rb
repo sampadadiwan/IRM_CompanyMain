@@ -21,6 +21,10 @@ module LlmModels
       key_field: :anthropic_api_key,
       label: "Anthropic",
       models: [
+        # Claude 5.5 (add-jarvis-slow-brain): a Claude model is used for deep answers only when a firm pins one
+        ["Claude Opus 5.5",   "claude-opus-5-5"],
+        ["Claude Sonnet 5.5", "claude-sonnet-5-5"],
+        ["Claude Haiku 5.5",  "claude-haiku-5-5"],
         ["Claude Opus 4.7",   "claude-opus-4-7"],
         ["Claude Sonnet 4.6", "claude-sonnet-4-6"],
         ["Claude Haiku 4.5",  "claude-haiku-4-5-20251001"]
@@ -35,7 +39,8 @@ module LlmModels
         ["Gemini 4 Carbon",   "gemini-4-carbon"],
         ["Gemini 4 Neon",     "gemini-4-neon"],
         ["Gemini 4 Hydrogen", "gemini-4-hydrogen"],
-        # The default for new agents (SupportAgent#llm_model)
+        # The default for new agents (SupportAgent#llm_model) and for Jarvis; like Neon it needs the registry refresh
+        ["Gemini Helium",     "gemini-helium"],
         ["Gemini 3.8 Flash",  "gemini-3.8-flash"],
         ["Gemini 3.7 Flash",  "gemini-3.7-flash"],
         ["Gemini 3 Flash",    "gemini-3-flash-preview"]

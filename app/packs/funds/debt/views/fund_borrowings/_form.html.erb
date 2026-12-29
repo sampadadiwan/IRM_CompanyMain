@@ -1,0 +1,23 @@
+<%# Record a draw; redrawn in place when refused, with what is available by then. The token makes a double click one draw.
+    Locals: facility, borrowing, errors %>
+<% drawn = facility.drawn_cents %>
+<%= form_with url: fund_facility_fund_borrowings_path(facility), scope: :fund_borrowing, method: :post, id: "fund_borrowing_form",
+              data: { controller: "tooltip modal-form", turbo_frame: "_top", action: "turbo:submit-end->modal-form#close" } do |f| %>
+  <%= hidden_field_tag "fund_borrowing[client_token]", borrowing.client_token, id: nil %>
+  <div class="modal-body">
+    <%= render "fund_facilities/errors", errors: %>
+    <div class="mb-3" id="draw_room"><%= loan_money(facility.limit_cents, facility.currency) %> limit, <%= loan_money(drawn, facility.currency) %> drawn, <strong><%= loan_money([facility.limit_cents - drawn, 0].max, facility.currency) %> available</strong></div>
+    <div class="row g-3 mb-3">
+      <div class="col-md-4"><%= f.label :drawn_on, "Drawn on", class: "form-label" %><%= loan_tip("The day the money reached the fund") %>
+        <%= f.date_field :drawn_on, value: borrowing.drawn_on, class: "form-control" %></div>
+      <div class="col-md-4"><%= f.label :amount, "Amount (#{facility.currency})", class: "form-label" %>
+        <%= f.number_field :amount, value: fund_borrowing_major(borrowing.amount_cents), step: "0.01", min: "0.01", required: true, class: "form-control" %></div>
+      <div class="col-md-4"><%= f.label :due_on, "Repay by (optional)", class: "form-label" %><%= loan_tip("The day the lender wants this draw back. Without it there is no reminder") %>
+        <%= f.date_field :due_on, value: borrowing.due_on, class: "form-control" %></div>
+    </div>
+    <%= fund_draw_summary %>
+    <%= fund_borrowing_guide %>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+    <%= button_tag type: "submit", class: "btn btn-outline-primary", id: "save_fund_draw" do %><i class="ti ti-check"></i> Save draw<% end %></div>
+<% end %>

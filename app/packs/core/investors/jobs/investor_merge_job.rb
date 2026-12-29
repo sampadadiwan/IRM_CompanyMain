@@ -16,6 +16,9 @@ class InvestorMergeJob < ApplicationJob
         level = :warning
       end
       UserAlert.new(user_id:, message:, level:).broadcast if user_id.present?
+    rescue LoanMadeRows::MergeRefused => e
+      # A loan was added after the merge was asked for: nothing was changed
+      UserAlert.new(user_id:, message: e.message, level: :danger).broadcast if user_id.present?
     end
   end
 end

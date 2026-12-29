@@ -23,13 +23,14 @@ CapHive organises files in a folder tree with automatic access inheritance, docu
 13. [Sharing a Document Externally](#sharing-a-document-externally)
 14. [Document Access Rights](#document-access-rights)
 15. [Who Viewed a Document](#who-viewed-a-document)
-16. [AI checks of KYC documents](#ai-checks-of-kyc-documents)
-17. [Download and Print Controls](#download-and-print-controls)
-18. [Private Folders](#private-folders)
-19. [Bulk Actions on Documents](#bulk-actions-on-documents)
-20. [E-Signing](#e-signing)
-21. [Worked Example](#worked-example)
-22. [Frequently Asked Questions](#frequently-asked-questions)
+16. [The Document Viewer](#the-document-viewer)
+17. [AI checks of KYC documents](#ai-checks-of-kyc-documents)
+18. [Download and Print Controls](#download-and-print-controls)
+19. [Private Folders](#private-folders)
+20. [Bulk Actions on Documents](#bulk-actions-on-documents)
+21. [E-Signing](#e-signing)
+22. [Worked Example](#worked-example)
+23. [Frequently Asked Questions](#frequently-asked-questions)
 
 ---
 
@@ -77,8 +78,8 @@ Folders form a tree. Each folder has a **full path** built from its parents (the
 
 | Type | Description |
 |------|-------------|
-| **System** | Created automatically by the platform (the root, entity, fund, and investor folders). Have no **Upload / Edit** button. |
-| **Regular** | Folders you create. Their download and printing settings can be changed via **Upload / Edit**, but the name and parent folder are locked once saved, so they cannot be renamed or moved. |
+| **System** | Created automatically by the platform (the root, entity, fund, and investor folders). Have no **Edit** button. |
+| **Regular** | Folders you create. Their download and printing settings can be changed via **Edit** on the folder page, but the name and parent folder are locked once saved, so they cannot be renamed or moved. |
 
 ---
 
@@ -100,7 +101,7 @@ flowchart TD
 
 ## Creating a Folder
 
-Go to Sidebar → **Documents**, click the parent folder in the tree, then **Actions → New Folder**. Provide a **Name** (it cannot be changed later); the **Parent Folder** is pre-filled with the folder you selected. You can also click **Create Sub Folder** on a folder's page. The full path is built automatically and must be unique.
+Go to Sidebar → **Documents**, click the parent folder in the tree, then **Actions → New Folder**. Provide a **Name** (it cannot be changed later); the **Parent Folder** is pre-filled with the folder you selected. You can also click **New Sub Folder** on a folder's page. The full path is built automatically and must be unique.
 
 ---
 
@@ -186,7 +187,7 @@ This lets you find, say, the March 2025 investor statement at a glance.
 
 ## Generated Documents and Templates
 
-A **generated document** is created by merging data into a **template**, a Word file tagged with a **Document For** value such as **Commitment Template** or **Call Template**. Templates power commitment agreements, capital-call notices, distribution notices, investor statements, KYC documents and secondary-sale agreements. A generated document's page shows **Created from template** with a link back to its template. How to add templates, write merge fields and generate documents is covered in the [Document Templates guide](document_templates_user_guide).
+A **generated document** is created by merging data into a **template**, a Word file tagged with a **Document For** value such as **Commitment Template** or **Call Template**. Templates power commitment agreements, capital-call notices, distribution notices, investor statements, KYC documents and secondary-sale agreements. A generated document's page shows **Created From Template** with a link back to its template. How to add templates, write merge fields and generate documents is covered in the [Document Templates guide](document_templates_user_guide).
 
 If a template has a problem that only shows up once documents are generated from it — clause numbers that duplicate or skip, unexpected blank space on a page, a section that shows for every investor when it shouldn't — company administrators can open the template and click **Fix Me** to describe the problem and get back a corrected draft to review. See the [Template Fix Agent guide](agents/template_fix_agent_user_guide) for details.
 
@@ -223,7 +224,26 @@ Access rights decide who sees a document in the portal, and are usually **inheri
 
 ## Who Viewed a Document
 
-Each document records **who viewed it and when** — useful for audit and for confirming an investor received an important communication. Open a document and view its **Viewed By** list.
+Open a document and choose the **Viewed By** tab. It has one row per person who opened the document, and only your firm's staff see it.
+
+| Column | What it shows |
+|---|---|
+| **Reader** and **Firm** | The signed-in user, or the email address a view-only link was sent to |
+| **Kind** | **Staff** (your firm), **LP** (anyone outside your firm) or **Emailed link** |
+| **Opens** | How many times they opened the document |
+| **Pages read** | Pages they spent time on, out of the pages in the document |
+| **Time spent** | Time on all pages added together, in minutes and seconds. Click **Pages** on the row for the time on each page |
+| **Last read** | The last time a page was on their screen |
+
+Reading time counts only while the reader's browser tab is in front. Readers outside your firm see a line above the document saying their reading activity is visible to your firm.
+
+---
+
+## The Document Viewer
+
+- **Named watermark.** Every page carries the reader's name, email and the time, on screen and in the downloaded or printed copy, so a leaked copy shows whose it was.
+- **Resume where you stopped.** If you left part-way, a bar offers **Resume at that page** or **Start from page 1**. The page is remembered in the same browser only.
+- **Review comments.** Your firm's staff can highlight text and add notes in the viewer, and reply in the **Comments** panel. Each one is saved as soon as it is made. Investors, advisors and people with an emailed link never see them, and they are left out of downloads and prints.
 
 ---
 
@@ -243,13 +263,13 @@ Three settings control how a document can be accessed:
 | **Printing** | Users can print. | Printing disabled. |
 | **Original file** | Users get the original file. | Only a protected/watermarked version. |
 
-You can set these at the **folder** level (folder page → **Upload / Edit**): saving queues a job that overwrites the three switches on every document in the folder and all its sub-folders, replacing any per-document exceptions.
+You can set these at the **folder** level (folder page → **Edit**): saving queues a job that overwrites the three switches on every document in the folder and all its sub-folders, replacing any per-document exceptions.
 
 ---
 
 ## Private Folders
 
-A **private** folder is restricted to users with an explicit access right — it won't appear in the folder tree for anyone else, including employees whose rights come only from the owner record. There is no **Private** checkbox on the folder form: private folders are set up by the platform or CapHive support, and sub-folders created inside a private folder are private too. The folder page shows **Private: Yes**.
+A **private** folder is restricted to users with an explicit access right — it won't appear in the folder tree for anyone else, including employees whose rights come only from the owner record. There is no **Private** checkbox on the folder form: private folders are set up by the platform or CapHive support, and sub-folders created inside a private folder are private too. The folder page shows a **Private** badge under its name.
 
 ---
 
@@ -280,7 +300,7 @@ Documents can be sent for electronic signature. Once sent, the signing provider 
 Setting up a controlled data room for a fund:
 
 1. The fund's folder, and a **regular** "Data Room" folder inside it, are created automatically with the fund.
-2. Open the Data Room folder's page, click **Upload / Edit** and set **Allow Download** off so investors can view but not download — the setting is pushed to every document inside, and new uploads pre-fill from it.
+2. Open the Data Room folder's page, click **Edit** and set **Allow Download** off so investors can view but not download — the setting is pushed to every document inside, and new uploads pre-fill from it.
 3. Grant **access** to the fund's investors on the fund's **Access** tab; the fund's Data Room folder has no Access Rights tab of its own and mirrors those grants with cascade on, so documents inside are covered.
 4. Upload the PPM and quarterly reports, tagging each with `data-room` and setting the **As Of Date** to the report period.
 5. For a prospective investor without an account, a company administrator uses the **Shares** tab on the teaser document (data rooms must be enabled) to send a secure view link.
@@ -289,6 +309,8 @@ Setting up a controlled data room for a fund:
 ---
 
 ## Frequently Asked Questions
+
+### Navigation and getting there
 
 **Where do I find Documents in CapHive?**
 Sidebar → [**Documents**](/documents). The left card shows the **Folders** tree and the right card lists the documents in the selected folder. The menu item only appears when the *Documents* permission (`enable_documents`) is on for your login; if you cannot see it, ask your company administrator. See [How Documents Are Organised](#how-documents-are-organised).
@@ -303,10 +325,15 @@ Documents have no separate **Bulk Actions** button; the bulk items appear inside
 For a fund: Sidebar → [**Funds → Funds**](/funds), open the fund, then click the **Documents** tab (the fund card's **Actions** menu on the [**Funds**](/funds) list also has a **Documents** link). For a stakeholder (investor): Sidebar → [**Stakeholders → View Stakeholders**](/investors), open the stakeholder, then **Misc → Documents**, which opens that stakeholder's folder in the document tree. Other records (commitments, capital calls, deals, KYCs) have their own **Documents** tab on their page.
 
 **How do I open a folder's own page?**
-Open any document in the folder and click the **View Folder** badge next to the folder path. The folder page shows its path, owner, type and **Private** flag, with **View Docs**, **Upload / Edit** (regular folders only), **Create Sub Folder** and **All Docs** buttons. The plain [folder list](/folders) has no sidebar item, so use this link to reach it.
+Open any document in the folder and click **View Folder** in the details card, or click the folder's name in the path above the documents list. The folder page has **Edit** (regular folders only), **New Sub Folder** and **Download Folder** (company admins) buttons, **Open in documents** to see it in the folder tree, a **New documents start with** card showing the default switches, and its documents. The plain [folder list](/folders) has no sidebar item, so use this link to reach it.
+
+**How do I see which fund, investor or record a document belongs to?**
+Open the document. Its details card names the record it belongs to and its folder; **View Folder** opens the folder and **View Docs** lists the record's other documents. In a list, the heading above the documents is the folder's path, and each part of it is a link.
+
+### Creating, updating and managing documents
 
 **How do I create a folder?**
-Sidebar → [**Documents**](/documents), click the parent folder in the tree, then [**Actions → New Folder**](/folders/new). Give it a **Name**; the **Parent Folder** is pre-filled. You can also open any folder page and click **Create Sub Folder**, or open the [folder list](/folders) (no sidebar item) and click **New Folder**. Any employee of the company with the Documents permission can create folders. See [Creating a Folder](#creating-a-folder).
+Sidebar → [**Documents**](/documents), click the parent folder in the tree, then [**Actions → New Folder**](/folders/new). Give it a **Name**; the **Parent Folder** is pre-filled. You can also open any folder page and click **New Sub Folder**, or open the [folder list](/folders) (no sidebar item) and click **New Folder**. Any employee of the company with the Documents permission can create folders. See [Creating a Folder](#creating-a-folder).
 
 **How do I upload a document?**
 Sidebar → **Documents**, select the target folder, then [**Actions → New Document**](/documents/new). Fill in **Name**, choose the **Upload File**, and optionally **Tags**, **As Of Date**, **Send Email** and the **Allow Download / Printing / Original Format Download** switches. To upload a Word template for document generation use the fund's **Actions → Fund Setup → New Template** instead, which shows **Document For**. Uploading from a record's **Documents** tab (fund, commitment, deal…) pre-fills the owner and folder. See [Uploading a Document](#uploading-a-document).
@@ -315,7 +342,10 @@ Sidebar → **Documents**, select the target folder, then [**Actions → New Doc
 Open the fund and choose **Actions → Fund Setup → New Template** (or **Actions → New Template** on a secondary sale), upload the Word file and set **Document For** to what it generates, for example **Commitment Template** for a commitment or contribution agreement or **Call Template** for a capital call notice. Templates are hidden from investors. See [Document Templates](document_templates_user_guide).
 
 **How do I upload many documents at once?**
-Select a regular (non-system) folder in the tree and choose **Actions → Bulk Upload**. This opens the import-upload form (import type **Documents**) where you attach a spreadsheet listing the files; a **DOCS_SAMPLE** template is linked from that page. **Bulk Upload** is hidden on system folders (root, entity, investor folders) because it needs update rights on the folder. You can also attach several files on a folder's **Upload / Edit** page under **Folder Documents**.
+Select a regular (non-system) folder in the tree and choose **Actions → Bulk Upload**. This opens the import-upload form (import type **Documents**) where you attach a spreadsheet listing the files; a **DOCS_SAMPLE** template is linked from that page. **Bulk Upload** is hidden on system folders (root, entity, investor folders) because it needs update rights on the folder. You can also attach several files on a folder's **Edit** page under **Folder Documents**.
+
+**How do I add a document without leaving the page I am on?**
+On a fund, stakeholder, commitment, KYC, deal or other record that holds documents, press **Alt+D**, or click **+** at the top right and choose **Add document**. Choose the file, check the name and click **Add document**. It is saved on that record. See [Quick Add](quick_capture_user_guide).
 
 **How do I edit a document's name, tags, dates or download settings?**
 Open the document and click **Edit**. You need update rights on the document or its owner record; locked documents (e.g. ones already sent for signature) cannot be edited. Replacing the **Upload File** swaps the stored file; the document keeps its id, access rights and history.
@@ -342,7 +372,7 @@ The menu lists one **Send <subject>** item per enabled document email template (
 Select the folder, choose **Actions → Filter Documents**, run a filter, check the results carefully, then choose **Actions → Delete** and confirm. Every matching document on every page and in sub-folders is deleted except those tagged **Signed**. Deleted documents can be restored one at a time from the [deleted documents](/documents/show_deleted) list.
 
 **Can I delete a folder?**
-Not from the UI: the folder policy never allows delete, so no **Delete** button appears on a folder page, and folders are not removable from the tree. Empty a folder by deleting or moving its documents, or ask CapHive support to remove it. Deleting a business record (fund, stakeholder, deal) does remove its folder and everything in it with it. See [The Folder Tree](#the-folder-tree).
+No. No **Delete** button appears on a folder page, and folders cannot be removed from the tree. Empty a folder by deleting its documents, or ask CapHive support to remove it. Deleting a business record (fund, stakeholder, deal) does remove its folder and everything in it with it. See [The Folder Tree](#the-folder-tree).
 
 **How do I restore a document I deleted by mistake?**
 Deletes are soft deletes. Open the [deleted documents](/documents/show_deleted) list (there is no menu link to it), find the document and use **Restore**, which brings back the document with its access rights. Restoring needs the same permission as deleting. There is no restore for the file replaced during an **Edit**; re-upload it.
@@ -350,8 +380,16 @@ Deletes are soft deletes. Open the [deleted documents](/documents/show_deleted) 
 **How do I export the document list?**
 On the Documents page click the **Index** button (top right of the Documents card) to download the full list as an Excel file. To get the files themselves, select a folder and choose **Actions → Download Folder** (company administrators only) or, after a filter, **Actions → Download ZIP**. CapHive builds a zip in the background and emails you a link (see the "What happens when I download a folder" question below).
 
+**How do I leave review comments or notes on a document?**
+Open the document. In the viewer, use the **Highlight** or **Note** tool at the top, or select text, and type your comment; colleagues reply in the **Comments** panel. Comments save by themselves. Only your firm's staff see them, and only the person who wrote a comment can change or delete it. The uploader and earlier commenters get an in-app alert. See [The Document Viewer](#the-document-viewer).
+
+**How do I see how long an investor spent reading a document?**
+Open the document → **Viewed By** tab. Each reader's row shows **Opens**, **Pages read**, **Time spent** and **Last read**; click **Pages** for the time on each page. A dash means they opened the document but have no reading time in the viewer. See [Who Viewed a Document](#who-viewed-a-document).
+
 **Who can manage documents and how do I get access?**
 Company administrators can create, edit and delete any document of the company. Other employees need the *Documents* permission (`enable_documents`) on their login plus an access right on the record (folder, fund, commitment, deal…) that owns the document; an employee with update rights on a record can attach documents to it. Ask your company administrator to grant the access right. See [Document Access Rights](#document-access-rights).
+
+### Why use CapHive for documents
 
 **Why should I manage documents in CapHive instead of a shared drive?**
 Because access follows your business data: each stakeholder, commitment, call and deal gets its own folder automatically, investors only see what they are entitled to on the portal, every view is logged, download and printing can be switched off, and generated notices, statements and agreements land in the right folder without anyone filing them. See [Access Inheritance](#access-inheritance).
@@ -364,6 +402,11 @@ Fund operations and investor-relations teams upload and file documents, company 
 
 **What happens if I don't set up folder access rights?**
 Documents stay visible only to your company's administrators and to users with rights on the owning record. Stakeholders will not see fund or commitment documents on the portal until an access right exists on the folder (or document). Set it once on the folder and everything inside inherits it. See [Access Inheritance](#access-inheritance).
+
+**Why does the document show my name and email across the page?**
+It is a watermark with the reader's name, email and the time. It is also put on downloaded and printed copies, so a copy that leaves the firm shows who it came from. A file downloaded in its original format (**Allow Original Format Download** on) has no watermark.
+
+### What happens when I …
 
 **What happens when I upload a document?**
 A document record is created in the chosen folder and, in the background, it copies the folder's access rights onto itself, tells its owner record (fund, commitment, KYC…) that a document changed, and appears in the folder tree, the owner's **Documents** tab and the Excel **Index**. No one is emailed unless **Send Email** was ticked. If a Side Letter Obligation agent is enabled and the upload is a side letter on a commitment, an extraction run is queued too.
@@ -399,10 +442,10 @@ The document is marked approved with your name as approver, appears to stakehold
 A background job zips the files you are allowed to see (tmp/temp folders are excluded), stores the zip as a document named `Download-<folder>-<you>-<timestamp>` in a `tmp` folder under your root folder, and sends you an in-app notification plus an email titled "Download link". The link expires in 5 days; missing or unreadable files are listed in the message. **Download Folder** needs the company administrator role.
 
 **What happens when I open a document?**
-Each open adds to your entry on the document's **Viewed By** tab (user, first and last time, count), so administrators can prove a stakeholder saw a notice. Opens through an external share are counted on the **Shares** tab instead. See [Who Viewed a Document](#who-viewed-a-document).
+Each open adds to your row on the document's **Viewed By** tab, and the viewer records which pages you read and for how long. Readers outside the firm are told so above the document. People who open an emailed link are listed by email address as **Emailed link**; the **Shares** tab counts their opens too. See [Who Viewed a Document](#who-viewed-a-document).
 
 **What happens when a document is generated from a template?**
-The generated file is saved in the owner's folder with the owner tag **Generated**, an **As Of Date** set by the generating job, and **Approved = No**. It is invisible to stakeholders until an approver approves it, and re-generating from the same template deletes the previous unsigned copy with the same name. The generated document's page links back to its template under **Created from template**. See [Generated Documents and Templates](#generated-documents-and-templates).
+The generated file is saved in the owner's folder with the owner tag **Generated**, an **As Of Date** set by the generating job, and **Approved = No**. It is invisible to stakeholders until an approver approves it, and re-generating from the same template deletes the previous unsigned copy with the same name. The generated document's page links back to its template under **Created From Template**. See [Generated Documents and Templates](#generated-documents-and-templates).
 
 **What happens when I bulk upload documents through Import?**
 The import job reads each row of the spreadsheet, creates missing folders under the selected folder, and creates one document per row with the name, tags and owner tag given. You get an in-app notification when it finishes, listing any rows that failed; successful rows behave exactly like manual uploads (access inherited from the folder, no emails).
@@ -419,11 +462,16 @@ Every matching document, on all pages and in sub-folders, is soft-deleted except
 **What happens when I use Email Using Template on a filtered documents list (bulk send document)?**
 Each matching document is emailed with the chosen custom notification, and an in-app notification recorded, for every user who has access to it — the same as **Send Document** on one document. Unapproved generated documents and documents nobody has access to are reported as errors. Emails cannot be recalled.
 
+**What happens if I do not finish reading a document?**
+The next time you open it in the same browser, a bar says which page you stopped on. Click **Resume at that page** to go there or **Start from page 1** to begin again. On another browser or computer the document opens at page 1.
+
+### Troubleshooting and edge cases
+
 **What happens to documents when I rename a fund or investor?**
 The folder name and path update automatically, including all sub-folders (e.g. renaming a folio updates its folder path). Documents keep their ids and access rights, so existing links keep working.
 
 **Can I rename a system folder?**
-No. System folders are named by the platform and have no **Upload / Edit** button. Ask your administrator if one needs to change. See [System vs Regular Folders](#system-vs-regular-folders).
+No. System folders are named by the platform and have no **Edit** button. A folder you created cannot be renamed either: its name and parent are locked once saved, so create a new folder instead. See [System vs Regular Folders](#system-vs-regular-folders).
 
 **If I add access to a folder, do existing documents get it too?**
 Yes, always. A background job propagates the right to all sub-folders and documents, and any folder created later under it inherits it at creation. Folder grants cascade unconditionally; there is no option to turn it off.
@@ -435,7 +483,7 @@ Open the document, go to the **Shares** tab and click [**New**](/doc_shares/new)
 No. Each document is in exactly one folder. Use access rights to widen who can see it, or generate copies from a template.
 
 **How do I stop investors downloading fund documents?**
-Set **Allow Download** off on the fund's document folder (open the folder → **Upload / Edit**); a background job applies it to everything inside, including sub-folders. Investors can view but not download. See [Download and Print Controls](#download-and-print-controls).
+Set **Allow Download** off on the fund's document folder (open the folder → **Edit**); a background job applies it to everything inside, including sub-folders. Investors can view but not download. See [Download and Print Controls](#download-and-print-controls).
 
 **What file types are supported?**
 Any file can be uploaded. PDFs preview in the viewer; other formats render in the browser or download. Videos play inline.
@@ -447,13 +495,13 @@ Open the document, go to the **Access Rights** tab and click **Grant Access**, t
 On the KYC's **Document checks** tab, after **Check documents** has run. Set up what the AI reads in [Document Checks](document_checks_user_guide). See [AI checks of KYC documents](#ai-checks-of-kyc-documents).
 
 **How do I make a folder private?**
-Private folders are set up by the platform (for example when a private parent folder gets a sub-folder, or through support), not from the folder form; there is no **Private** checkbox. A private folder shows **Private: Yes** on its page and is hidden from everyone without an explicit access right, including employees whose rights come only from the owner record. See [Private Folders](#private-folders).
+Private folders are set up by the platform (for example when a private parent folder gets a sub-folder, or through support), not from the folder form; there is no **Private** checkbox. A private folder shows a **Private** badge on its page and is hidden from everyone without an explicit access right, including employees whose rights come only from the owner record. See [Private Folders](#private-folders).
 
 **How do I approve a document, and why is the Approve button missing?**
 Open the document and click **Approve** (or **UnApprove**). The button only shows for users with the **approver** role on a generated document that is still pending approval; to approve many at once, filter the folder and use **Actions → Approve**. Signed documents and manually uploaded documents never need approval. See [Document Approval](#document-approval).
 
 **How do I find a document by tag or name?**
-Click a tag on any document page to list every document with that tag, or select a folder and use **Actions → Filter Documents** to filter by name, tags, owner tag or date. The **As Of** date is what you see in the **Date** column, so set it when uploading period documents. See [The As-Of Date](#the-as-of-date).
+On the [**Documents**](/documents) page type in **Search documents by name or tag**: it looks across all your folders, and words can be in any order. On a fund's **Documents** tab the same box searches all of that fund's folders. You can also click a tag on a document, or select a folder and use **Actions → Filter Documents** to filter by name, tags, owner tag or date. See [The As-Of Date](#the-as-of-date).
 
 **Who gets notified when I upload a document?**
 Nobody by default. Tick **Send Email** on the upload form, or afterwards use **Send Document** on the document page and pick a custom notification; **View Who Gets Notified** in that dialog lists the recipients (everyone with access to the document). After a filter you can email a whole result set with **Actions → Email Using Template**.
@@ -466,6 +514,15 @@ Generation only uses documents whose **Document For** tag matches, such as **Cal
 
 **A stakeholder says they cannot see a document. What should I check?**
 In order: the stakeholder's portal access is approved (**Stakeholders → Pending Access**); an access right for that stakeholder exists on the folder or document (**Access Rights** tab); the folder is not private; and, for a generated document, that it has been approved. Advisors only see documents of records they are mapped to.
+
+**If I give an investor access to a fund's folder, can they see other investors' documents?**
+No. A document on one investor's own commitment, payment or KYC is shown only to that investor, even when a right on a folder above it reaches it. Fund-wide documents in the folder are shown to everyone who has the right.
+
+**Why has a record's folder not appeared in the folder tree yet?**
+Some records get their folder only when it is first needed: when someone opens the record's **Documents** tab or a document is added to it. Open the **Documents** tab once and the folder is there. Nothing is missing.
+
+**Why does Viewed By show a dash for pages and time?**
+The person opened the document's page but no reading time was recorded in the viewer: they left at once, kept the tab in the background, or the file is not one the viewer shows page by page. Opens are still counted.
 
 **Why is the Delete button missing on a document?**
 Either the document is signed or currently out for e-signature (those cannot be deleted until the request is cancelled, voided, expired or failed), or your role lacks the *Documents* destroy permission. Company administrators can cancel an e-signature request from the **Signatures** tab first.
@@ -484,6 +541,7 @@ It makes the document viewable by anyone who opens its link, without logging in.
 
 ## Related Guides
 
+- [Document Storage Integrations](integrations/document_storage_integrations_user_guide) — copying documents to SharePoint, Google Drive or Box.
 - [E-Signing](esigning_user_guide) — sending approved documents for electronic signature and tracking signers.
 - [Data Rooms (GP)](data_rooms_gp_user_guide) — building controlled data rooms on top of folders and access rights.
 - [Investor Access](investor_access_tutorial) — approving stakeholder logins so folder access rights actually reach them.

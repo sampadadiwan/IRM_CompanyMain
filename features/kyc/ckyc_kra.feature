@@ -278,7 +278,7 @@ Feature: CKYC and KRA Verification
     And I click the "Edit" button
     Then I should be on the KYC data edit page
     When I fill in kyc data "phone" with "1234567890"
-    And I click the "Save" button
+    And I click the "Save & send OTP" button
     Then I should be on the OTP entry page
     And I should see the message "OTP has been sent to the registered mobile number"
     When I enter a valid OTP
@@ -288,7 +288,7 @@ Feature: CKYC and KRA Verification
     And I click the "New CKYC Data" button
     And I fill in kyc data "PAN" with "ABCDE1234A"
     And I fill in kyc data "phone" with "1234567890"
-    And I click the "Save" button
+    And I click the "Save & send OTP" button
     Then I should be on the OTP entry page
     When I enter a valid OTP
     Then I should be on the KYC data show page

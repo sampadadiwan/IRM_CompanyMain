@@ -155,20 +155,26 @@ ja:
       cash_flows: キャッシュフロー
       manage: 管理
       notifications: 通知
+      emails: Eメール
       financials: 財務
       statements: 財務諸表
       units: ユニット
       hints:
         ratios: 算出されたパフォーマンス指標
+        investments: 保有銘柄、取引、評価額
+        loans: 貸付額、条件、支払予定
         statements: 会計仕訳から作成する貸借対照表と損益計算書
         units: このファンドで投資家ごとに割り当てられたユニット
         access: このファンドを閲覧できるユーザー
         calls: キャピタルコールと回収額
         distributions: 投資家への分配
         notifications: カスタムメール通知
+        emails: このファンドに保存されたメール
         tasks: このファンドのタスク
       access: アクセス
       calls: コール
+      investments: 投資
+      loans: ローン
       commitments: コミットメント
       distributions: 分配
       documents: ドキュメント
@@ -215,6 +221,7 @@ ja:
     investments: 行った投資
     tasks: このステークホルダーのタスク
     calendar: このステークホルダーとの会議・通話・イベント
+    documents: このステークホルダーのドキュメント
     emails: このステークホルダーのメール
     employee_access: このステークホルダーを閲覧できる社内メンバー
     instruments: 保有している金融商品
@@ -235,6 +242,7 @@ ja:
     corporate_actions: コーポレートアクション
     commitments: コミットメント
     calendar: カレンダー
+    documents: ドキュメント
     emails: Eメール
     employee_access: 従業員アクセス
     instruments: 金融商品
@@ -406,7 +414,13 @@ ja:
     kycs_hint: "投資家のKYC記録と確認状況"
     onboard_stakeholder: ステークホルダーのオンボーディング
     onboard_stakeholder_hint: "ステークホルダー、ユーザー、KYC、コミットメント、アドバイザーの作成とKYCの送付を一度に"
+    onboard_lps: LPのオンボーディング
+    onboard_lps_hint: "アクセスを付与されたファンドにLPをオンボードします"
     my_tasks: マイタスク
+    needs_filing: 未整理のメール
+    needs_filing_hint: "受信済みで、まだ記録に紐付いていないメール"
+    granola_meetings: Granola ミーティング
+    granola_meetings_hint: "Granola から取り込んだ投資家ミーティング"
     new_investment: 新規投資
     new_stakeholder: 新規ステークホルダー
     no_menu_matches: "一致するメニューはありません"
@@ -498,6 +512,9 @@ ja:
     user: ユーザー
     user_profile: ユーザープロフィール
     view_bounce_report: View bounce & complaint report
+    needs_filing_subtitle: "記録の選択を待っているメール"
+    all_incoming_emails: "すべての受信メール"
+    all_incoming_emails_subtitle: "受信したすべてのメールと保存先"
     company_menu: "会社メニュー"
     profile_menu: "プロフィールメニュー"
     notifications_menu: "通知"

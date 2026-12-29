@@ -23,15 +23,58 @@ Feature: MCP coverage tools for the Support Assistant
 
   # H19 — Happy path: the firm's investors, named fields, another firm's never
   Scenario: Investors
-    When the MCP client calls "list_investors" with '{"query": {"investor_name_cont": "a"}}'
+    When the MCP client calls "list_investors" with '{"query": {"investor_name_cont": "Ravi"}}'
     Then the tool result names "Ravi Menon"
-    And the tool result does not name "Zoya Khan"
+    When the MCP client calls "list_investors" with '{"query": {"investor_name_cont": "Zoya"}}'
+    Then the tool result is an empty list
 
   # H20, X40 — Happy path: KYC status and expiry, never PAN or bank details
   Scenario: KYCs
     When the MCP client calls "list_investor_kycs" with '{"query": {"verified_eq": true}}'
     Then the tool result names "2027-03-31"
     And the tool result has no field named like "pan, bank, address, birth"
+
+  # "Unverified KYCs of a fund" is answered by the lookup itself: Jarvis shows every row it returns
+  Scenario: Unverified KYCs of one fund
+    Given Golden Angels Fund I has an unverified KYC for "Asha Rao" and a verified KYC for "Vikram Bose"
+    And Golden Angels has an unverified KYC for "Nila Das" outside Fund I
+    When the MCP client calls "list_investor_kycs" for the unverified KYCs of Fund I
+    Then the tool result names "Asha Rao"
+    And the tool result does not name "Vikram Bose"
+    And the tool result does not name "Nila Das"
+
+  Scenario: Investors of one fund
+    Given Golden Angels Fund I has an unverified KYC for "Asha Rao" and a verified KYC for "Vikram Bose"
+    And Golden Angels has an unverified KYC for "Nila Das" outside Fund I
+    When the MCP client calls "list_investors" for Fund I
+    Then the tool result names "Asha Rao"
+    And the tool result does not name "Nila Das"
+
+  Scenario: KYCs where the CKYC check failed
+    Given Golden Angels has an unverified KYC for "Nila Das" outside Fund I
+    And the CKYC check of "Nila Das" failed
+    When the MCP client calls "list_investor_kycs" with '{"query": {"ckyc_state_eq": "failed"}}'
+    Then the tool result names "Nila Das"
+    And the tool result does not name "Ravi Menon"
+
+  # Not spelled out in the ontology: read from the linked investor record
+  Scenario: KYCs filtered on a field of their investor
+    Given Golden Angels has an unverified KYC for "Nila Das" outside Fund I
+    When the MCP client calls "list_investor_kycs" with '{"query": {"investor_city_eq": "Pune"}}'
+    Then the tool result names "Ravi Menon"
+    And the tool result does not name "Nila Das"
+
+  Scenario: Personal data stays unfilterable through a link
+    When the MCP client calls "list_capital_commitments" with '{"query": {"investor_kyc_PAN_eq": "ABCDE1234F"}}'
+    Then the tool result is an error naming "investor_kyc_PAN"
+
+  # The company's "Show in filter" custom fields, as on the KYC page
+  Scenario: KYCs filtered on a custom field
+    Given Golden Angels has an unverified KYC for "Nila Das" outside Fund I
+    And Golden Angels filters individual KYCs by the custom field "Risk Band", which is "High" for "Nila Das"
+    When the MCP client calls "list_investor_kycs" with '{"query": {"risk_band_eq": "High"}}'
+    Then the tool result names "Nila Das"
+    And the tool result does not name "Ravi Menon"
 
   # E13 — Edge case: an attribute the ontology does not advertise is refused with the valid ones
   Scenario: Unknown filter
@@ -78,6 +121,8 @@ Feature: MCP coverage tools for the Support Assistant
     And the tool result does not name "Blue Fee"
     When the MCP client calls "explain_fund_formula" for the formula "Management Fee"
     Then the tool result names "2% a year on commitment"
+    And the tool result names "rule_in_words"
+    And the tool result names "\"formula\":"
     When the MCP client calls "explain_fund_formula" for the formula "Blue Fee"
     Then the tool result is an error naming "not found or no access"
 

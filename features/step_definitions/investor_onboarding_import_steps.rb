@@ -74,9 +74,10 @@ Then('every onboarding form attribute should be an import column or listed as ex
   expect(InvestorOnboarding.form_attributes - covered).to eq([])
   # and the importer reads exactly the declared columns
   expect(ImportInvestorOnboarding::STANDARD_HEADERS).to eq(InvestorOnboarding.columns.map(&:header))
-  # the shipped sample sheet is the one the spec generates
+  # the shipped sample sheet is the one the spec generates, and leaves out only optional columns
   sample = Roo::Spreadsheet.open(InvestorOnboardingSampleSheet::PATH.to_s).sheet(0).row(1)
-  expect(sample).to eq(InvestorOnboarding.columns.map { |c| InvestorOnboardingSampleSheet.header_for(c) })
+  expect(InvestorOnboardingSampleSheet::NOT_IN_SAMPLE).to eq(%i[import_ref_id])
+  expect(sample).to eq(InvestorOnboardingSampleSheet.columns.map { |c| InvestorOnboardingSampleSheet.header_for(c) })
 end
 
 # ── Through the browser: wizard button -> upload page -> results ─────────────

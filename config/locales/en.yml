@@ -39,8 +39,8 @@ en:
   investor_kyc:
     tax_id: "PAN / Tax ID"
     bank_routing_number: "IFSC Code"
-    individual_address_proof_docs: "Any one of: Aadhar Card, Voter ID, Passport, Driving License, Other Govt ID"
-    non_individual_address_proof_docs: "Any one of: Incoporation Certificate, Bank Statement or Utility Bill"
+    individual_address_proof_docs: "Any one of: Masked Aadhar Card, Passport, Driving License"
+    non_individual_address_proof_docs: "Any one of: Incorporation Certificate, Bank Statement or Utility Bill"
     bank_instructions: "I / We confirm that the subscription to units is made through my bank account / joint account where first account holder is one of the joint account holders of the bank account. Investor will receive redemption or any proceeds directly into bank account provided here"
   access_right:
     create: Access was given
@@ -48,6 +48,12 @@ en:
     update: Access was updated
   activerecord:
     attributes:
+      entity_setting:
+        mailbox: Email address for filing
+      incoming_email:
+        body: Message
+        cc_emails: CC
+        received_at: Received
       # distribution-payout-files X27 — "Reason is too short (minimum is 10 characters)"
       payout_batch:
         cancel_reason: Reason
@@ -164,22 +170,28 @@ en:
       cash_flows: Cash Flows
       manage: Manage
       notifications: Notifications
+      emails: Emails
       financials: Financials
       statements: Statements
       units: Units
       hints:
         ratios: Computed performance ratios
+        investments: Holdings, trades and values
+        loans: What was lent, on what terms, and what is due
         statements: Balance Sheet and P&L built from account entries
         units: Units allotted to each investor in this fund
         access: Who can see this fund
         calls: Capital calls and amounts collected
         distributions: Payouts made to investors
         notifications: Custom email notifications
+        emails: Emails filed on this fund
         tasks: Tasks raised on this fund
         calendar: Meetings, reminders and fund deadlines
       access: Access
       calendar: Calendar
       calls: Calls
+      investments: Investments
+      loans: Loans
       commitments: Commitments
       distributions: Distributions
       documents: Documents
@@ -235,6 +247,7 @@ en:
     investments: Investments made
     tasks: Tasks on this stakeholder
     calendar: Meetings, calls and events with them
+    documents: Files kept on them
     emails: Emails filed against them
     employee_access: Which of your team can see them
     instruments: Securities held
@@ -255,6 +268,7 @@ en:
     corporate_actions: Corporate Actions
     commitments: Commitments
     calendar: Calendar
+    documents: Documents
     emails: Emails
     employee_access: Employee Access
     instruments: Instruments
@@ -431,10 +445,16 @@ en:
     kycs: KYCs
     kycs_hint: "Investor KYC records and their verification status"
     my_tasks: My Tasks
+    needs_filing: Needs Filing
+    needs_filing_hint: "Emails that arrived but are not on a record yet"
+    granola_meetings: Granola Meetings
+    granola_meetings_hint: "Investor meetings read from Granola, filed and waiting"
     new_investment: New Investment
     new_stakeholder: New Stakeholder
     onboard_stakeholder: Onboard Stakeholder
     onboard_stakeholder_hint: "New stakeholder, user, KYC, commitment and advisor, and send the KYC - in one go"
+    onboard_lps: Onboard LPs
+    onboard_lps_hint: "Onboard LPs into the funds that gave you access: one at a time, or from a sheet"
     no_menu_matches: "No menu items match"
     notes: Notes
     notes_hint: "Interaction notes logged against stakeholders"
@@ -533,6 +553,9 @@ en:
     user: User
     user_profile: User Profile
     view_bounce_report: View bounce & complaint report
+    needs_filing_subtitle: Emails waiting for you to pick a record
+    all_incoming_emails: All Incoming Emails
+    all_incoming_emails_subtitle: Every email received, and where it is filed
     settings: Settings
     settings_with_caphive: Layouts & Colors
     support_console: Support Console
@@ -580,6 +603,7 @@ en:
       add_task: "Add task"
       add_note: "Add note"
       add_event: "Add event"
+      add_document: "Add document"
       quick_view: "Quick view"
       filter: "Filter this list"
       category_reports: "%{category} reports"

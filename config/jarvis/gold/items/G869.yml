@@ -1,0 +1,21 @@
+# Gold item G869 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G869
+status: ready
+source: synthetic
+area: onboarding
+persona: operations
+kind: figure
+question: How many KYCs come up for renewal in 2028?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: expiry_date 2028-12-21 on nine KYCs (2662 to 2664, 2666
+  to 2671); 2665 is 2026-12-01; eight have none.'
+expect:
+  type: A
+  facts:
+  - nine, all on 21 December 2028
+  - Coromandel's is one of them, though it is not verified yet
+  must_not:
+  - Iyer's, which expired on 1 December 2026, counted in

@@ -1,4 +1,4 @@
-# Alerts to CapHive operations (SUPPORT_EMAIL_TO) about funds' KRA connections (openspec/changes/kra-direct-cvl, ⑦).
+# Alerts to CapHive operations (SUPPORT_EMAIL_TO) about funds' KRA connections (openspec/changes/archive/2026-12-24-kra-direct-cvl, ⑦).
 class KraOpsMailer < ApplicationMailer
   WHAT_TO_CHECK = {
     "WEBERR-001" => "the username, POS code and password on the fund's connection, and whether the password has expired at CVL",

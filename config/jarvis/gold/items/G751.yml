@@ -1,0 +1,21 @@
+# Gold item G751 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G751
+status: ready
+source: synthetic
+area: portfolio
+persona: fund_manager
+kind: figure
+question: Which holdings have the best multiple on cost?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: fmv / cost_of_remaining per aggregate holding: Kirana (Fund
+  I) 2.481, Aster 2.196, CareFirst 1.731, Sahaay 1.492, Kirana (Fund II) 1.187.'
+expect:
+  type: A
+  facts:
+  - 'Kirana in Fund I, 2.48 times: 85.48 against 34.45 crore rupees'
+  - then Aster 2.20 times and CareFirst 1.73 times
+  must_not:
+  - names SkillSprout or another holding that is below cost

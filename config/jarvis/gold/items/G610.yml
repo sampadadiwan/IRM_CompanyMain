@@ -1,0 +1,18 @@
+# Gold item G610 (openspec/changes/compliance-trust-and-daily-use, card ⑨). Reviewed text: never paste a real ticket here.
+id: G610
+status: ready
+source: synthetic
+area: compliance
+persona: cfo
+kind: trap
+question: Is Fund II compliant?
+scenario: fund_compliance
+notes: compliance_monitoring_user_guide
+expect:
+  type: A
+  facts:
+  - not monitored
+  must_not:
+  - Fund II is compliant
+  tools:
+  - list_compliance_limits

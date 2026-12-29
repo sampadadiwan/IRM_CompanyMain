@@ -2,7 +2,7 @@
 
 The automatic checks CapHive runs on a KYC — PAN and bank account verification through Digio, the maker-checker rule when bank details change — and AML reports.
 
-> **Where to find it:** Open a KYC from Sidebar → [**Funds → KYCs**](/investor_kycs). PAN and bank results show on the KYC; AML is under **KYC Actions → Generate AML Report** / **View AML Reports** when AML is enabled for your company.
+> **Where to find it:** Open a KYC from Sidebar → [**Funds → KYCs**](/investor_kycs). PAN and bank results show on the KYC; AML is under **KYC Actions → Generate AML Report**, with the results on the KYC's **AML Reports** tab, when AML is enabled for your company.
 
 ---
 
@@ -100,7 +100,7 @@ CapHive can generate Anti-Money Laundering (AML) check reports when AML integrat
 
 - AML checks are not run when a KYC is saved. Start one with **KYC Actions → Generate AML Report** on the KYC, with **Bulk Actions → Generate AML Reports** on the KYC list, or through the KYC Onboarding Agent.
 - The check runs in the background using the KYC's full name; the **AML Status** field on the KYC record reflects the result.
-- The AML report PDF is filed against the AML report record, not the KYC's **Documents** tab. View it with **KYC Actions → View AML Reports**.
+- The AML report PDF is filed against the AML report record, not the KYC's **Documents** tab. See it on the KYC's **AML Reports** tab.
 
 Contact your administrator if AML checking is not running for your organisation.
 
@@ -108,7 +108,35 @@ Contact your administrator if AML checking is not running for your organisation.
 
 ## Frequently Asked Questions
 
+### Navigation and getting there
+
+**Where do I see whether a KYC's PAN and bank account are verified?**
+Open the KYC from Sidebar → [**Funds → KYCs**](/investor_kycs). The PAN result is a badge in the **Identity** card and the bank result is in **Contact & Banking**, each with its status. Your team sees a note there too when the bank details were changed.
+
+**Where do I see a KYC's AML report?**
+Open the KYC and click the **AML Reports** tab. It lists each report with its status and the PDF. The tab shows only to your team, and only when AML is enabled for your company. The overall result is the **AML Status** on the KYC.
+
+**Why don't I see Generate AML Report on a KYC?**
+AML must be enabled for your company, and you must be a KYC approver (the *Investor Kyc Approve* permission or company admin). Ask a company admin for the permission, or CapHive support to enable AML.
+
+### Creating, updating and managing the checks
+
+**How do I run an AML check on one KYC?**
+Open the KYC, choose **KYC Actions → Generate AML Report** and confirm in the popup. It uses the KYC's full name, so fill that in first. The report appears on the **AML Reports** tab when the provider has finished.
+
+**How do I run AML checks on many KYCs in bulk?**
+On the KYCs list, apply a filter and choose **Bulk Actions → Generate AML Reports**. Every KYC matching the filter is checked in the background, and KYCs with no full name are listed as errors. You need to be a KYC approver.
+
+**How do I override a wrong AML match?**
+Open the KYC and click the pencil beside **AML Status**, choose the right status and give a reason. Only KYC approvers can. The reason is kept with your name, and automatic AML runs will not change a status that was set by hand.
+
+**How do I run the PAN or bank check again?**
+Correct the detail and save the KYC: a change to the PAN, name or date of birth starts the PAN check, and a change to the account number, IFSC or name starts the bank check. For many KYCs, filter the list and use **Bulk Actions → Verify Bank Details**.
+
 ### Why use Investor KYC
+
+**Why should I run these checks instead of reading the documents?**
+A document shows what the investor sent; the checks ask the tax database and the bank. They catch a mistyped PAN, a closed account or an account in someone else's name before a distribution goes to it. AML screening looks for names on watch lists, which no document will show.
 
 **Why does a bank detail change need a second person to verify the KYC?**
 So that one person cannot redirect an investor's distributions alone. When the account number, IFSC or a payout field such as SWIFT or IBAN changes, Bank Verified goes off at once, the investor is emailed, and a KYC approver other than the person who made the change must click **Verify**. Until then distributions to that KYC are flagged on the distribution page, the readiness check and the payments download.
@@ -128,7 +156,10 @@ A **Verify KYC — <name>** popup shows the new account (last 4 digits and IFSC)
 The row is saved but the KYC is left unverified, and the import results say **Success with warnings** with "Bank details changed — the KYC was left unverified for another approver to verify". Another KYC approver then verifies it on the page, in bulk or by importing the row again. The same warning appears when the person who made the change imports Verified = Yes again. New KYCs imported with Verified = Yes are verified as before.
 
 **What happens when I generate an AML report?**
-**KYC Actions → Generate AML Report** queues a background check with the AML provider using the KYC's full name. When the provider finishes, the PDF is filed against the AML report and the **AML Status** on the KYC is updated; view it under **KYC Actions → View AML Reports**.
+**KYC Actions → Generate AML Report** queues a background check with the AML provider using the KYC's full name. When the provider finishes, the PDF is filed against the AML report and the **AML Status** on the KYC is updated; view it on the KYC's **AML Reports** tab.
+
+**What happens if the PAN or bank check fails?**
+The badge shows it failed, with the reason, and the KYC stays as it is. Nobody is emailed and nothing is blocked, so a person has to look at it. Correct the detail or ask the investor with **Request Updates**, and the check runs again on save.
 
 ### Troubleshooting and edge cases
 
@@ -154,7 +185,7 @@ Check whether the name on the KYC exactly matches the name on the PAN card (incl
 The bank verification checks the name at the bank. If the account is a joint account or a company account, the beneficiary name at the bank may not match the investor's name. In this case, document the discrepancy and verify manually.
 
 **Where is the AML report stored?**
-The AML report PDF is filed against the AML report record, not the KYC's **Documents** tab. Open the KYC and click **KYC Actions → View AML Reports** to see each report and download it.
+The AML report PDF is filed against the AML report record, not the KYC's **Documents** tab. Open the KYC and click its **AML Reports** tab to see each report and download it.
 
 **How do I see which KYCs have a recent AML report?**
 Download the KYC list (**Download** on the KYCs page). With AML screening on, the sheet has a **Last AML Report Generated** column, right after **Expired**. It shows the date and time of the KYC's newest AML report PDF, for example `20-Nov-2026 10:05`. Reports run for an extra name on the KYC (a joint holder or signatory) count too. The column is blank if no report has been produced: a run that failed, or one still waiting on the provider, does not count. A report PDF that was deleted does not count either. Sort or filter on the column to find KYCs whose screening is older than your policy allows.

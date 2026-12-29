@@ -1,0 +1,15 @@
+<%# Change value: the date and the new value. Locals: form, loan, decision. The figures below are redrawn as these change %>
+<% units = LoanHoldingSale.held(loan) %>
+<% now = LoanHoldingPrice.new(loan).value_cents(units) %>
+<p id="value_now"><%= loan.borrower_name %> owes <%= loan_money(loan.outstanding_cents, loan.currency) %> of principal. The loan is valued at <strong><%= loan_money(now, loan.currency) %></strong> today.</p>
+<div class="row" data-controller="loan-credit-preview" data-loan-credit-preview-url-value="<%= new_loan_loan_credit_decision_path(loan, kind: "value") %>" data-loan-credit-preview-summary-value="loan_value_summary"
+     data-action="input->loan-credit-preview#changed change->loan-credit-preview#changed">
+  <div class="col-sm-6 mb-3">
+    <%= label_tag "credit_amount", "New value (#{loan.currency})", class: "form-label" %><%= loan_tip("What the fund expects to get back for this loan. Enter 0 if nothing is expected") %>
+    <%= form.number_field :amount, value: loan_typed_amount(decision.amount_cents), id: "credit_amount", step: "0.01", min: "0", class: "form-control" %>
+  </div>
+  <div class="col-sm-6 mb-3">
+    <%= label_tag "credit_effective_on", "Applies from", class: "form-label" %><%= loan_tip("The fund’s value uses it from this date. It can’t be in the future, or before a value already saved") %>
+    <%= form.date_field :effective_on, value: decision.effective_on || Time.zone.today, id: "credit_effective_on", class: "form-control" %>
+  </div>
+</div>

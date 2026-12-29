@@ -1,0 +1,19 @@
+# Gold item G297 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G297
+status: ready
+source: synthetic
+area: access
+persona: operations
+kind: figure
+question: How many investor contacts did we add this month?
+firm: Demo Capital 1
+rationale: 'Contacts: what was added'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 12, all on 21 December 2026, one for each Fund I investor
+  - none for the open-ended fund's investors
+  must_not:
+  - 20, which adds the advisors' links from July to November

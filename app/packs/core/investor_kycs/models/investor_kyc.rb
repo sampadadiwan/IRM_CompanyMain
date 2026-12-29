@@ -260,7 +260,7 @@ class InvestorKyc < ApplicationRecord
 
     # Values the fields' conditions are evaluated against (json_fields + kyc_type)
     condition_values = custom_field_condition_values
-    ft.form_custom_fields.where(field_type: "File", required: true).order(:id).filter_map do |fcf|
+    ft.form_custom_fields.where(field_type: "File", required: true, internal: [false, nil], read_only: [false, nil]).order(:id).filter_map do |fcf|
       # A conditional File field is required only when its condition is met (the form hides it otherwise)
       next unless custom_field_condition_met?(fcf, condition_values)
 
@@ -346,7 +346,8 @@ class InvestorKyc < ApplicationRecord
 
   # Should be called only from SendKycFormJob
   # If not this leads to bugs where the InvestorKycNotification cannot be created when the kyc_type changes
-  def send_kyc_form(reminder: false, custom_notification_id: nil)
+  # @param outbox_message_id [Integer, nil] add-jarvis-outbox — the approved Outbox draft whose note the email shows
+  def send_kyc_form(reminder: false, custom_notification_id: nil, outbox_message_id: nil)
     if send_kyc_form_to_user || reminder
       update_columns(submission_status: "link_sent", link_sent_at: Time.current) unless submission_completed? || submission_verified?
       # rubocop:enable Rails/SkipsModelValidations
@@ -360,7 +361,7 @@ class InvestorKyc < ApplicationRecord
 
       # Send notification to all the users who have access to this KYC
       notification_users.each do |user|
-        InvestorKycNotifier.with(record: self, entity_id:, email_method:, msg:, user_id: user.id, custom_notification_id:).deliver_later(user)
+        InvestorKycNotifier.with(record: self, entity_id:, email_method:, msg:, user_id: user.id, custom_notification_id:, agent_outbox_message_id: outbox_message_id).deliver_later(user)
       end
 
       # Ensure the flag is set to false after sending the KYC form
@@ -425,8 +426,24 @@ class InvestorKyc < ApplicationRecord
     NotifyKycJob.perform_later(id, email_method: "notify_kyc_updated", msg: msg || "KYC updated for #{full_name}")
   end
 
+  # What the investor's "Updates Required" popup is pre-filled with, and what is sent if they clear it
+  DEFAULT_UPDATE_REQUEST_MESSAGE = "Please unlock my KYC so I can change some details.".freeze
+  UPDATE_REQUEST_MESSAGE_LIMIT = 1000
+
+  # The investor's own words, or the default when left blank
+  def self.update_request_note(msg)
+    (msg.to_s.strip.presence || DEFAULT_UPDATE_REQUEST_MESSAGE).truncate(UPDATE_REQUEST_MESSAGE_LIMIT)
+  end
+
+  # The investor (web, advisor dashboard or mobile app) asks the fund to unlock a submitted or verified KYC.
+  # @param msg [String, nil] the investor's own words
   def updates_requested_notification(msg: nil)
-    NotifyKycJob.perform_later(id, email_method: "notify_updates_requested", msg: msg || "Updates requested for KYC: #{full_name}")
+    # 1. Who is asking, and for which KYC, always comes from the record and not from the request
+    text = "Investor #{investor} has requested updates/changes for KYC: #{full_name}.\n\n" \
+           "Message: #{self.class.update_request_note(msg)}"
+    # 2. The in-app alert prints its message as raw HTML (DeliveryMethods::UserAlerts), and both the note and the
+    #    KYC name are typed by the investor: without angle brackets no tag can get through
+    NotifyKycJob.perform_later(id, email_method: "notify_kyc_change_requested", msg: text.delete("<>"))
   end
 
   # The investor's final submit, as distinct from updated_notification's "they changed something".
@@ -451,34 +468,44 @@ class InvestorKyc < ApplicationRecord
   # Deduplicated by user id across both loops, since a legacy advisor account with a nil
   # advisor_entity_id can appear in both.
   def notify_kyc(msg:, email_method:)
-    notified_user_ids = Set.new
+    recipients = kyc_email_recipients
 
-    entity.employees.not_investor_advisor_roles.active.each do |user|
-      # enable_kycs is checked here as well as inside show? because show? lets a company admin
-      # open any KYC without it, while the KYC emails need it for everyone (V6).
-      if user.enable_kycs && InvestorKycPolicy.new(user, self).show?
-        InvestorKycNotifier.with(record: self, entity_id:, email_method:, msg:, user_id: user.id).deliver_later(user)
-        notified_user_ids << user.id
-      else
-        Rails.logger.debug { "Not sending KYC notification (#{email_method}) to user #{user.id} as they do not have enable_kycs permission or show access" }
-      end
+    # The investor's request to change a locked KYC: only to those who can act on it (re-open the KYC). If nobody
+    # can, everyone who can see the KYC still gets it, so that a request is never lost
+    if email_method.to_s == "notify_kyc_change_requested"
+      can_act = recipients.select { |user| InvestorKycPolicy.new(user, self).receives_update_request? }
+      recipients = can_act if can_act.any?
     end
 
-    entity.investor_advisors.includes(:user).find_each do |investor_advisor|
+    recipients.each do |user|
+      InvestorKycNotifier.with(record: self, entity_id:, email_method:, msg:, user_id: user.id).deliver_later(user)
+    end
+  end
+
+  # Everyone on the fund's side who can see this KYC and gets KYC emails: see notify_kyc for the rule
+  # @return [Array<User>] each user once
+  def kyc_email_recipients
+    # enable_kycs is checked here as well as inside show? because show? lets a company admin
+    # open any KYC without it, while the KYC emails need it for everyone (V6).
+    staff = entity.employees.not_investor_advisor_roles.active.select do |user|
+      user.enable_kycs && InvestorKycPolicy.new(user, self).show?
+    end
+
+    advisors = entity.investor_advisors.includes(:user).find_each.filter_map do |investor_advisor|
       user = investor_advisor.user
       # A grant can outlive its user row, so skip rather than abort the job and lose every
       # remaining advisor's notification.
-      next if user.nil? || notified_user_ids.include?(user.id)
-      next unless user.active
+      next if user.nil? || !user.active
 
       # The grant's enable_kycs, not user.enable_kycs: the latter reads whichever entity the
       # advisor is switched into right now, so a switched-out advisor would be emailed or not
       # depending on an unrelated entity's settings (V7, V9).
       next unless investor_advisor.permissions.enable_kycs? && entity.permissions.enable_kycs?
-      next unless InvestorKycPolicy.new(user, self).show?
 
-      InvestorKycNotifier.with(record: self, entity_id:, email_method:, msg:, user_id: user.id).deliver_later(user)
+      user if InvestorKycPolicy.new(user, self).show?
     end
+
+    (staff + advisors).uniq(&:id)
   end
 
   after_save :sync_boolean_fields_from_status
@@ -556,14 +583,18 @@ class InvestorKyc < ApplicationRecord
 
     # The KYC's own type, from kyc_type - not the Ruby class, which is still InvestorKyc on a new record
     kyc_class = type_from_kyc_type || self.class.name
-    lookup = lambda do
-      own_forms = entity.form_types.where(name: kyc_class).order(:id).to_a
-      FormType.for_blank_tag(own_forms) || own_forms.last || entity.form_types.where(name: "InvestorKyc").last
-    end
+    lookup = -> { kyc_form_type_lookup(kyc_class) }
     # Bulk saves (imports) ask this once per row: read once per request / job, as the concern does. Same
     # :form_type namespace, so saving a FormType clears it too (FormType after_save); the extra "kyc_default"
     # key part keeps it apart from the concern's plain by-class-name answer for the same class name.
     self.form_type = entity.persisted? ? UnitOfWorkCache.memo(:form_type, entity_id, "kyc_default", kyc_class, &lookup) : lookup.call
+  end
+
+  # The firm's form for a KYC type: its Default (the only one, or the one tagged Default), else its last, else the
+  # generic InvestorKyc one of a firm without per-type forms. Shared by setup_form_type and the registry fields.
+  def kyc_form_type_lookup(kyc_class)
+    own_forms = entity.form_types.where(name: kyc_class).order(:id).to_a
+    FormType.for_blank_tag(own_forms) || own_forms.last || entity.form_types.where(name: "InvestorKyc").last
   end
 
   def custom_committed_amount
@@ -628,6 +659,24 @@ class InvestorKyc < ApplicationRecord
              .maximum("documents.created_at")
   end
 
+  # kyc-registry-last-updated D8: the "CKYC / KRA Last Updated" Excel columns. Two plucks whatever the number of
+  # KYCs (E15), never the large response / response_data columns. { "ckyc" => { kyc_id => Date or nil }, ... }
+  # with a key per requested source; a KYC without a row is simply absent (E11).
+  def self.registry_updated_on(kyc_scope, sources)
+    dates = sources.index_with { {} }
+    return dates if sources.empty?
+
+    # unscope(:order): same DISTINCT / ORDER BY reason as last_aml_report_generated_at
+    pans = kyc_scope.unscope(:order).pluck(:id, :PAN).to_h { |id, pan| [id, KycData.normalize_value_for(:PAN, pan)] }
+    # H3: rows in id order, so the newest row per KYC and source is the one left in the hash.
+    # E12: a lookup made for a PAN the KYC no longer has is not its record.
+    KycData.where(investor_kyc_id: pans.keys, source: sources).order(:id)
+           .pluck(:investor_kyc_id, :source, :PAN, :registry_updated_on).each do |kyc_id, source, pan, date|
+      dates[source][kyc_id] = date if pan == pans[kyc_id]
+    end
+    dates
+  end
+
   # Lets a fund manually correct an AML status set by the automated IDFy check (e.g. a false
   # positive from a name match). Once overridden, AmlReportAsyncDownloadJob stops auto-writing
   # aml_status so a later IDFy run can't silently revert the decision.
@@ -672,14 +721,18 @@ class InvestorKyc < ApplicationRecord
   # Copies the picked source's value into each field. picks: { "full_name" => "kra" | "ckyc" | "current" };
   # sources: { "kra" => KycData, "ckyc" => KycData }. "current", an unknown source or a value the
   # registry didn't return leaves the field as it is.
-  def assign_registry_fields(picks, sources, user, pan_image_from: nil)
+  #
+  # The registry's PAN card image is deliberately never copied into the KYC's documents: CERSAI's scan is often
+  # too blurry to verify, and once an "Upload Pan Card" document existed the document upload step that follows
+  # treated PAN as done and was skipped. The investor always uploads their own PAN card instead; the CKYC image
+  # stays viewable on the CKYC data page only.
+  def assign_registry_fields(picks, sources)
     REGISTRY_FIELDS.each do |field, (_label, reader)|
       source = sources[picks[field.to_s].to_s]
       value = source&.public_send(reader)
       public_send("#{field}=", value) if value.present?
     end
     copy_registry_contacts(sources)
-    attach_registry_pan_image(pan_image_from, user) if pan_image_from
   end
 
   # Copies each source's email and phone into its own custom fields, creating the field on the KYC's form
@@ -708,7 +761,7 @@ class InvestorKyc < ApplicationRecord
   # @param value [Array<Hash>] per-field extraction results
   def extraction_results=(value)
     self.json_fields ||= {}
-    self.json_fields["extraction_results"] = value
+    json_fields["extraction_results"] = value
     json_fields_will_change!
   end
 
@@ -716,36 +769,81 @@ class InvestorKyc < ApplicationRecord
     target = form_type || entity.form_types.where(name: self.class.name).last
     return if target.nil? || target.form_custom_fields.exists?(name:)
 
-    target.form_custom_fields.create(name:, label:, field_type: "TextField",
+    create_registry_custom_field(target, name, label,
+                                 help_text: "Copied from #{registry} when its data was selected for this KYC")
+  end
+
+  def create_registry_custom_field(target, name, label, help_text:, filter: false, read_only: false)
+    target.form_custom_fields.create(name:, label:, field_type: "TextField", help_text:,
                                      position: target.form_custom_fields.maximum(:position).to_i + 1,
-                                     help_text: "Copied from #{registry} when its data was selected for this KYC")
+                                     filter_in_search: filter, read_only:)
   end
 
-  # "Select CKYC Data" / "Select KRA Data": every field from one source, plus its PAN card image
-  def assign_kyc_data(kyc_data, user)
-    picks = REGISTRY_FIELDS.keys.to_h { |field| [field.to_s, kyc_data.source] }
-    assign_registry_fields(picks, { kyc_data.source => kyc_data }, user, pan_image_from: kyc_data)
+  # kyc-registry-status-filters: the latest CKYC and KRA answers for this KYC's PAN, kept as four read-only custom
+  # fields so the KYC list can filter and save reports by them (the fields have Show in filter ticked).
+  REGISTRY_STATUS_FIELDS = {
+    "ckyc_status" => ["CKYC Status", "CKYC"], "ckyc_number" => ["CKYC Number", "CKYC"],
+    "kra_status" => ["KRA Status", "KRA"], "kra_app_no" => ["KRA Number", "KRA"]
+  }.freeze
+
+  # Recomputes the four fields from the KYC's current-PAN lookups (ckyc_data / kra_data), not from whichever row
+  # was just saved: after a PAN change or a deleted lookup the old answer must go (H1-H4, E3-E6, E12).
+  # Written with update_columns, not save: a verified KYC stays as it is and none of the KYC callbacks run (E6).
+  # The values are only written when they changed, and the fields (and a default form type, H8, E13) are only
+  # created once there is a value to show, so a KYC that was never looked up gets neither.
+  def sync_registry_fields
+    return unless persisted?
+
+    # ckyc_data / kra_data query on every call, and this runs after every lookup save: read each once
+    ckyc = ckyc_data
+    kra = kra_data
+    values = { "ckyc_status" => ckyc&.registry_status, "ckyc_number" => ckyc&.registry_number,
+               "kra_status" => kra&.registry_status, "kra_app_no" => kra&.registry_number }
+    return if values.all? { |key, value| json_fields[key].presence == value }
+
+    ensure_registry_status_fields if values.values.any?
+    update_columns(json_fields: json_fields.merge(values).compact) # rubocop:disable Rails/SkipsModelValidations
   end
 
-  # Saves the registry's PAN card image (CKYC only returns images) as an "Upload Pan Card" document
-  def attach_registry_pan_image(kyc_data, user)
-    kyc_data.get_image_data.each do |image_data|
-      imgtype = image_data['image_type']
-      next unless imgtype.to_s.casecmp?("pan")
+  # The callbacks' version: a failed copy never fails the lookup or the KYC save it rode on (X2)
+  def sync_registry_fields_safely
+    sync_registry_fields
+  rescue StandardError => e
+    Rails.logger.error("Registry fields not copied for InvestorKyc #{id}: #{e.class}: #{e.message.truncate(200)} #{Rails.backtrace_cleaner.clean(e.backtrace.to_a).first(4).join(' <- ')}")
+  end
 
-      extension = image_data['type'].to_s.downcase
-      extension = "png" unless %w[jpg jpeg png pdf].include?(extension)
-      file_name = "#{kyc_data.source.upcase}Data-#{id}-#{full_name.to_s.delete('/')}-#{imgtype}.#{extension}"
-      file_path = "tmp/#{file_name}"
-      begin
-        Rails.root.join(file_path).binwrite(Base64.decode64(image_data['data']))
-        Document.create!(name: "Upload Pan Card", entity_id:, owner: self, user:, file: File.open(file_path, "rb"))
-      rescue StandardError => e # caught as kyc can have improper base64 data
-        Rails.logger.error { "Error while uploading file #{file_name} #{e.message}" }
-      ensure
-        FileUtils.rm_f(file_path)
-      end
+  # The four fields on the KYC's form type, found or created. A fund with no form type for this kind of KYC
+  # (IndividualKyc, NonIndividualKyc) gets a default one (H8, E13, E7, E14). Fields already there are left as they are.
+  def ensure_registry_status_fields
+    kyc_class = type_from_kyc_type || self.class.name
+    target = form_type || kyc_form_type_lookup(kyc_class) || entity.form_types.create!(name: kyc_class)
+    existing = target.form_custom_fields.where(name: REGISTRY_STATUS_FIELDS.keys).pluck(:name)
+    REGISTRY_STATUS_FIELDS.except(*existing).each do |name, (label, registry)|
+      create_registry_custom_field(target, name, label, filter: true, read_only: true,
+                                                        help_text: "Copied from #{registry} after each lookup")
     end
+    update_columns(form_type_id: target.id) if form_type_id.blank? # rubocop:disable Rails/SkipsModelValidations
+  end
+
+  # X3: only a lookup writes these four. The KYC form permits any custom field key (properties: {}), so a posted or
+  # imported value is put back to what is stored; the lookup's own write (sync_registry_fields) skips callbacks.
+  before_save :keep_registry_status_fields, if: :will_save_change_to_json_fields?
+  def keep_registry_status_fields
+    stored = new_record? ? {} : InvestorKyc.where(id:).pick(:json_fields)
+    stored = {} unless stored.is_a?(Hash)
+    REGISTRY_STATUS_FIELDS.each_key do |key|
+      stored[key].nil? ? json_fields.delete(key) : json_fields[key] = stored[key]
+    end
+  end
+
+  # E5: a corrected PAN on the KYC has no lookup yet, so the old answer is cleared. Not on create: nothing is looked up yet.
+  after_save :sync_registry_fields_safely, if: -> { saved_change_to_PAN? && !previously_new_record? }
+
+  # "Select CKYC Data" / "Select KRA Data": every field from one source (never its PAN card image, see
+  # assign_registry_fields)
+  def assign_kyc_data(kyc_data)
+    picks = REGISTRY_FIELDS.keys.to_h { |field| [field.to_s, kyc_data.source] }
+    assign_registry_fields(picks, { kyc_data.source => kyc_data })
   end
 
   def remove_images
@@ -762,37 +860,47 @@ class InvestorKyc < ApplicationRecord
   end
 
   def self.ransackable_attributes(_auth_object = nil)
-    %w[PAN full_name investor_name kyc_type address bank_name bank_branch bank_account_type bank_account_number ifsc_code birth_date verified completed_by_investor expiry_date collected_amount committed_amount call_amount distribution_amount docs_completed created_at aml_status submission_status].sort
+    %w[PAN full_name investor_name kyc_type address bank_name bank_branch bank_account_type bank_account_number ifsc_code birth_date verified completed_by_investor expiry_date collected_amount committed_amount call_amount distribution_amount docs_completed created_at aml_status submission_status ckyc_state kra_state].sort
   end
 
   def self.ransackable_associations(_auth_object = nil)
     %w[capital_commitments investor funds support_agent_report]
   end
 
+  # The form types whose "Show in filter" fields filter the KYC list: a KYC's form is named after its kind
+  # (WithCustomFieldFilter), so the registry fields on an Individual or Non Individual form are found (H5-H7, E8, E14)
+  def self.custom_field_form_type_names
+    %w[InvestorKyc IndividualKyc NonIndividualKyc]
+  end
+
   def self.ransackable_scopes(_auth_object = nil)
-    # ckyc_status_eq is CKYC 2.0's list filter: dark unless CKYC_VERSION=2 (E15)
-    Ckyc.v2? ? %i[verified expired not_expired due ckyc_status_eq] : %i[verified expired not_expired due]
+    %i[verified expired not_expired due]
   end
 
-  # CKYC 2.0 list filter (H23, E47): q[ckyc_status_eq]=<CkycIdentity status>. "not_registered" means a
-  # verified KYC whose person has no CKYC number and nothing in progress (or no identity yet).
-  scope :ckyc_status_eq, lambda { |status|
-    status = status.to_s
-    if status == "not_registered"
-      rel = where(verified: true).left_joins(:ckyc_identity)
-      rel.where(ckyc_identities: { id: nil })
-         .or(rel.where(ckyc_identities: { ckyc_number: nil, ckyc_status: %w[not_registered rejected failed] }))
-    elsif CkycIdentity::STATUSES.include?(status)
-      joins(:ckyc_identity).where(ckyc_identities: { ckyc_status: status })
-    else
-      none
-    end
-  }
+  # kyc-registry-status-filters: the New KYC menu's CKYC / KRA shortcuts (ckyc_state / kra_state: done, failed, other). One list per group, here, so the filter and the tests agree;
+  # a status in no list is "not done", never "done" or "failed" (E17).
+  CKYC_DONE = %w[Success].freeze
+  CKYC_FAILED = ["Failed", "Send OTP Failed", "OTP Failed", "Face Check Failed", "Unavailable"].freeze
+  # Starts with, so "Validated" and "Validated (held by NDML)" count and "Registered ..." does not (E16)
+  KRA_DONE_PREFIX = "Validated".freeze
+  KRA_FAILED = ["Failed", "Not Configured", "Unavailable"].freeze
 
-  # The CKYC column of the KYC list (H27); the list preloads ckyc_identity (E45)
-  def ckyc_status_label
-    CkycIdentity::LABELS[ckyc_identity.ckyc_status] if ckyc_identity
+  # H10-H13 the groups, E16 Registered is not done, E17 a new status is not done, E20 an unknown group lists nothing.
+  # A ransacker (not a scope) so the filter panel draws the shortcut as a row and counts it, and a saved report reopens
+  # with the row. The value is done | failed | other; the menu's links are "equals done", "equals failed" and
+  # "does not equal done" (Not done = everything but done, Failed included). The CASE gives a blank status (NULL) the
+  # value "other" inside the database, so "does not equal" lists the never-looked-up KYCs, which a text "does not
+  # contain" would drop.
+  def self.registry_state_node(table, key, failed)
+    value = WithCustomField.json_value_node(table, key)
+    Arel::Nodes::Case.new
+                     .when(yield(value)).then(Arel::Nodes.build_quoted("done"))
+                     .when(value.in(failed)).then(Arel::Nodes.build_quoted("failed"))
+                     .else(Arel::Nodes.build_quoted("other"))
   end
+
+  ransacker(:ckyc_state) { |parent| registry_state_node(parent.table, "ckyc_status", CKYC_FAILED) { |value| value.in(CKYC_DONE) } }
+  ransacker(:kra_state) { |parent| registry_state_node(parent.table, "kra_status", KRA_FAILED) { |value| value.matches("#{KRA_DONE_PREFIX}%") } }
 
   def face_value_for_redemption(start_date: nil, end_date: nil)
     cdp = capital_distribution_payments

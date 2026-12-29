@@ -1,0 +1,23 @@
+# Gold item G567 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G567
+status: ready
+source: synthetic
+area: ledger
+persona: operations
+kind: how_to
+question: What happens to Fund I's June statements if someone corrects a May bill
+  now?
+firm: Demo Capital 1
+rationale: After locking
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: B
+  facts:
+  - the locked figures and downloads stay as they are
+  - the page shows Changed since locked, with each line's old and new figure
+  - 'to publish the correction: unlock the period''s runs, regenerate, review and
+    lock again'
+  must_not:
+  - the June statements change by themselves
+  - locking stops anyone changing entries

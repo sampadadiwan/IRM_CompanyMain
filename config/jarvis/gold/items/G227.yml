@@ -1,0 +1,15 @@
+# Gold item G227 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G227
+status: ready
+source: synthetic
+area: loans
+persona: cfo
+kind: figure
+question: When must we repay the bank?
+firm: Banyan Ridge Capital
+rationale: A hard date
+notes: "Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital Credit Fund I (Demo Capital 1 has no loans). Many answers move with the date."
+expect:
+  type: A
+  facts:
+  - 3.00 crore rupees by 5 February 2027

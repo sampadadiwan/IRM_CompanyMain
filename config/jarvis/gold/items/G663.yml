@@ -1,0 +1,24 @@
+# Gold item G663 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G663
+status: ready
+source: synthetic
+area: loans
+persona: fund_manager
+kind: figure
+question: How many loans do we have, and what state is each one in?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: loans table for entity 2108: status active
+  x7, closed x1, submitted x1, draft x1; credit_status of the active ones performing
+  x4, watch, restructured, default.'
+expect:
+  type: A
+  facts:
+  - '10 loans: 7 live, 1 closed (Vela), 1 waiting for approval (Sarayu) and 1 draft
+    (Palar)'
+  - 'of the 7 live: Nila, Kaveri, Mira and Straits are performing, Tapti is on watch,
+    Mandovi is restructured and Orion is in default'
+  must_not:
+  - says all seven live loans are performing

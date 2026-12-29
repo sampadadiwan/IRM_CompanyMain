@@ -1,0 +1,22 @@
+# Gold item G682 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G682
+status: ready
+source: synthetic
+area: loans
+persona: operations
+kind: list
+question: What's the very next loan payment due, and from whom?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Earliest next_due_on among live loans: Tapti
+  8 Jan 2027 (2,25,00,000 paise = 22.5 lakh), then Straits 20 Jan, Nila 1 Feb, Mira
+  15 Feb, Mandovi 20 Feb, Kaveri 24 Feb, Orion 1 Mar.'
+expect:
+  type: A
+  facts:
+  - Tapti Packaging, 22.5 lakh rupees of interest on 8 January 2027
+  - after that Straits Marine, 16,500 US dollars on 20 January 2027
+  must_not:
+  - names a payment that is already overdue as the next one

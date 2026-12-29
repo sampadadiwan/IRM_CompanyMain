@@ -4,6 +4,7 @@ entity: dealing_order
 label: Dealing Order
 model: DealingOrder
 area: evergreen
+importable: true
 description: >-
   An investor's subscription or redemption order in an open-ended fund, queued for a dealing day: what
   was asked for, what has been dealt so far, and its status (a redemption gate can part-fill it).
@@ -12,8 +13,10 @@ tools:
   list_dealing_orders:
     kind: detail
     summary: >-
-      Use it for "why was this redemption only part paid" questions: one fund's orders with the units
-      requested and dealt, the dealing day and the status.
+      Use it for "which redemptions are waiting", "who is taking money out and is it inside the lock-up", "what will leaving early cost"
+      and "why was this redemption only part paid": one open-ended fund's orders with the units requested and dealt, the dealing day and
+      the status. Waiting orders are status pending, and partially_filled for the rest of a part-filled one. The exit fee (exit load) taken is in fund_fees, view charged,
+      name "early redemption fee".
     params:
       fund_id:
         type: integer
@@ -32,6 +35,8 @@ tools:
         type: integer
         description: At most this many orders (default 50, at most 100).
     returns:
+      paid_on: The day the last of the redemption money went out. Absent until all of it is marked completed.
+      days_from_dealing_day: Calendar days from the dealing day to paid_on. How long payment really took; the fund's terms give the most it may take.
       investor: The investor.
       kind: subscription or redemption.
       status: The order's status.
@@ -40,5 +45,8 @@ tools:
       requested_amount: Amount asked for (subscriptions, or redemptions by amount).
       dealt_units: Units dealt so far on earlier dealing days.
       dealing_day: The dealing day it is queued for.
+      units_in_lock_up: >-
+        Units of a redemption still inside the lock-up. early_redemption_fee_percent is the fee on those units, at the unit price of the
+        dealing day: give the percent, and an amount only as an estimate at the latest price. Both are left out when nothing is locked.
       received_at: When the order was received.
       rejected_reason: Why it was rejected, if it was.

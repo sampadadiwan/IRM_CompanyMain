@@ -1,0 +1,10 @@
+<%# Plain (non-Turbo) approve/delete held for a passkey: the same prompt as the popup, as a page (modernize layout). %>
+<div class="container-fluid">
+  <div class="card mx-auto" style="max-width: 720px" id="passkey_sudo_modal" data-controller="passkey-sudo" data-passkey-sudo-mode-value="page"
+       data-passkey-sudo-options-url-value="<%= options_passkey_sudo_path %>" data-passkey-sudo-create-url-value="<%= passkey_sudo_path %>">
+    <div class="card-header">
+      <h5 class="mb-0"><i class="ti ti-fingerprint me-1"></i><%= render "passkey_sudo/title", verb:, has_passkey:, login_as: %></h5>
+    </div>
+    <%= render "passkey_sudo/content", verb:, subject:, replay:, method:, path:, turbo:, has_passkey:, login_as:, bulk:, page: true %>
+  </div>
+</div>

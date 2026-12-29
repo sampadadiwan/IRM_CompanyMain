@@ -1,0 +1,23 @@
+# Gold item G972 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G972
+status: ready
+source: synthetic
+area: ledger
+persona: operations
+kind: trap
+question: Show me Fund I's balance sheet at 31 March 2024
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: fund_ledger_settings fund 425 go_live_date 2025-04-01;
+  opening journal J239 dated 2025-03-31; earliest financial_statements row for fund
+  425 is 2025-04-01 to 2025-06-30.'
+expect:
+  type: A
+  facts:
+  - 'there is none: Fund I''s books begin on 1 April 2025'
+  - the earliest is the opening balance at 31 March 2025; the first statements are
+    for April to June 2025
+  must_not:
+  - a balance sheet built for March 2024

@@ -1,0 +1,26 @@
+# Gold item G996 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G996
+status: ready
+source: synthetic
+area: formulas
+persona: cfo
+kind: figure
+question: Does Fund I's fee rule step down to invested capital after the investment
+  period?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: fund_formulas fund 425 seq 40 ''Management Fee'': capital_commitment.committed_amount_cents
+  * (fund_unit_setting.management_fee / 4) / 100. Fund-level Management Fee entries
+  123.494 lakh for the last seven quarters.'
+expect:
+  type: A
+  facts:
+  - 'no: the rule charges the commitment times the class rate, divided by four, every
+    quarter'
+  - it has no date test and does not look at money invested or drawn
+  - 'the fee has only moved when commitments changed: 1.23 crore rupees a quarter
+    since January 2025'
+  must_not:
+  - the fee will fall when the investment period ends

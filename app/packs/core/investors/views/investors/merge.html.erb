@@ -2,11 +2,16 @@
 <div class="alert alert-info">
   This will move all associated data from the 'Defunct Investor' selected above to the 'Merge into Investor' below. This action cannot be reversed and is permanent
 </div>
+<%# A borrower can only be the one kept (X20 — debt-fund-management) %>
+<% borrower_ids = Loan.where(entity_id: @entity.id).distinct.pluck(:portfolio_company_id) %>
 <%= form_for(:merge, url: merge_investors_path, method: :post) do |form| %>
 
   <div class="form-group">
     <%= form.label :old_investor_id, "Defunct Investor" %>
-    <%= form.select :old_investor_id, @entity.investors.order(investor_name: :asc).map{|i| [i.investor_name, i.id]}, {include_blank: true}, class: "form-control select2", name: :old_investor_id    %>
+    <% if borrower_ids.any? %>
+      <i class="ti ti-info-circle text-muted" id="merge_loan_tip" tabindex="0" data-bs-toggle="tooltip" title="A stakeholder with a loan can't be the defunct one: its holding would move but the loan wouldn't, and repayments couldn't find it. Choose it under Merge into Investor instead"></i>
+    <% end %>
+    <%= form.select :old_investor_id, @entity.investors.order(investor_name: :asc).map{|i| [borrower_ids.include?(i.id) ? "#{i.investor_name} (has a loan: can only be kept)" : i.investor_name, i.id]}, {include_blank: true, disabled: borrower_ids}, class: "form-control select2", name: :old_investor_id    %>
   </div>
 
   <div class="form-group">

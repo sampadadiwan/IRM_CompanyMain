@@ -1,0 +1,8 @@
+<%# What can be done about one covenant now. Locals: row, return_to (nil or "credit") %>
+<div class="d-flex flex-wrap gap-2">
+  <% if (on = loan_covenant_open_date(row)) %>
+    <% label = row.covenant.kind == "document" && on >= Time.zone.today ? "Accept document" : "Record result" %>
+    <%= loan_covenant_link(label, "ti-clipboard-check", new_loan_covenant_loan_covenant_test_path(row.covenant, { test_on: on.iso8601, return_to: }.compact), id: "record_#{dom_id(row.covenant)}") %>
+  <% end %>
+  <% if loan_covenant_waivable?(row) %><%= loan_covenant_waiver_link(row, return_to:) %><% end %>
+</div>

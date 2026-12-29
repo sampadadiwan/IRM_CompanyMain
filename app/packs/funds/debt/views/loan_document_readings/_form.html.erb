@@ -1,0 +1,24 @@
+<%# Locals: loan, documents, problem, chosen, kind %>
+<%= form_with url: loan_loan_document_readings_path(loan), method: :post, id: "document_form", data: { controller: "tooltip modal-form", turbo_frame: "_top", action: "turbo:submit-end->modal-form#close" } do %>
+  <div class="modal-body">
+    <% if problem %><div class="alert alert-danger" id="document_problem"><%= problem %></div><% end %>
+    <% if documents.empty? %>
+      <%= empty_state("No document on this loan can be read yet.", icon: "file-off", compact: true, hint: "PDF, Word and text files can be read. Upload one to the loan’s documents first.") %>
+      <div class="text-center"><%= link_to "Open the loan’s documents", loan_path(loan, tab: "docs-tab"), data: { turbo_frame: "_top" } %></div>
+    <% else %>
+      <div class="mb-3">
+        <%= label_tag "document_id", "Document", class: "form-label" %><%= loan_tip("PDF, Word and text files on this loan. To add one, open Activity › Documents. A scanned page has no text, so it can’t be read") %>
+        <%= select_tag :document_id, options_for_select(documents.map { |d| ["#{d.name} (#{l(d.created_at.to_date)})", d.id] }, chosen.presence&.to_i), class: "form-select", required: true, include_blank: "Choose" %>
+      </div>
+      <div class="mb-3" id="document_kinds">
+        <div class="form-label">What it is<%= loan_tip("An agreement gives new covenants. Accounts or a certificate give results for the covenants the loan already has") %></div>
+        <% LoanCovenantReader::KINDS.each do |key, label| %>
+          <div class="form-check"><%= radio_button_tag :kind, key, kind == key, id: "kind_#{key}", class: "form-check-input", required: true %><%= label_tag "kind_#{key}", label, class: "form-check-label" %></div>
+        <% end %>
+      </div>
+      <%= loan_document_summary %>
+    <% end %>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+    <% if documents.any? %><%= button_tag type: "submit", class: "btn btn-outline-primary", id: "read_document" do %><i class="ti ti-file-search"></i> Read document<% end %><% end %></div>
+<% end %>

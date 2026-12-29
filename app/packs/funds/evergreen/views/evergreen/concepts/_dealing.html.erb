@@ -1,0 +1,12 @@
+<%# Key concepts, slide 2: one dealing date from cut-off to settlement, and how units are worked out %>
+<%= kc_chain(kc_step(:evergreen, :cutoff, "clock", :blue), kc_step(:evergreen, :approve_nav, "calculator", :blue),
+             kc_step(:evergreen, :confirm, "circle-check", :green), kc_step(:evergreen, :settle, "arrows-exchange", :green)) %>
+<div class="border rounded p-3 bg-body-tertiary mt-3" data-concept="example">
+  <div class="fw-semibold mb-2"><%= kc_words(:evergreen, :example) %><%= kc_tip(kc_item(:evergreen, :example)[:tip]) %></div>
+  <div class="key-concepts__sum">
+    <span><strong>₹1,02,20,000</strong><%= kc_words(:evergreen, :paid) %></span><span class="fs-5">÷</span>
+    <span><strong>₹10,220</strong><%= kc_words(:evergreen, :nav_unit) %></span><span class="fs-5">=</span>
+    <span class="text-success"><strong>1,000</strong><%= kc_words(:evergreen, :units) %></span>
+  </div>
+</div>
+<%= kc_note(:evergreen, :same_price_html, :same_price) %>

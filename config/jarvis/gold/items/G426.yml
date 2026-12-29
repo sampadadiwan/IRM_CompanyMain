@@ -1,0 +1,20 @@
+# Gold item G426 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G426
+status: ready
+source: synthetic
+area: records
+persona: fund_manager
+kind: how_to
+question: How do I share a document with someone who has no login?
+firm: Demo Capital 1
+rationale: How to
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: B
+  facts:
+  - open the document, Shares tab, New, and enter their email
+  - they get a secure link that works for 30 days
+  - only company admins see the tab, and only when data rooms are switched on
+  must_not:
+  - send them the page's address

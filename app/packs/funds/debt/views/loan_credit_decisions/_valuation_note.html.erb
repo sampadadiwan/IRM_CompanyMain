@@ -1,0 +1,13 @@
+<%# On the ordinary Valuations form, when an instrument it can price is a loan's: where to change a loan's value with approval.
+    Shown only to someone who can open the loan, and it changes nothing on the form. Local: valuation %>
+<%
+  instruments = valuation.persisted? ? [valuation.investment_instrument_id] : (valuation.owner.is_a?(Investor) ? valuation.owner.investment_instruments.select(:id) : [])
+  loans = policy_scope(Loan).where(investment_instrument_id: instruments, status: "active").order(:name).select { |loan| policy(loan).show? }
+%>
+<% if loans.any? %>
+  <div class="alert alert-info" id="loan_value_note">
+    <strong><i class="ti ti-info-circle"></i> <%= loans.one? ? "One of these instruments is a loan" : "Some of these instruments are loans" %></strong>
+    <div class="mt-1">A value saved here applies at once. To lower a loan’s value with a reason and an approval, open the loan and choose Change value:
+      <%= safe_join(loans.map { |loan| link_to(loan.name, loan_path(loan), class: "alert-link") }, ", ") %>.</div>
+  </div>
+<% end %>

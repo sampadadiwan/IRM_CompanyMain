@@ -1,0 +1,17 @@
+# Gold item G220 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G220
+status: ready
+source: synthetic
+area: loans
+persona: cfo
+kind: list
+question: Did anyone approve their own request on a loan?
+firm: Banyan Ridge Capital
+rationale: A control check
+notes: "Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital Credit Fund I (Demo Capital 1 has no loans). Many answers move with the date."
+expect:
+  type: A
+  facts:
+  - the watch on Tapti was asked for and decided by Meera
+  must_not:
+  - that a rule was broken, which the records do not say

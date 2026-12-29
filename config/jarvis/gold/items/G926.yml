@@ -1,0 +1,23 @@
+# Gold item G926 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G926
+status: ready
+source: synthetic
+area: fund_performance
+persona: fund_manager
+kind: judgement
+question: Is Fund II getting better or worse?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: fund_ratios 426, owner Fund: 2026-06-30 TVPI 0.9268, XIRR
+  -36.54, Portfolio Value to Cost 1.0; 2026-09-30 TVPI 0.9447, XIRR -12.7, Portfolio
+  Value to Cost 1.1057.'
+expect:
+  type: A
+  facts:
+  - 'better, but still below cost: 0.93 times at 30 June 2026 and 0.94 at 30 September'
+  - the IRR went from minus 36.54% to minus 12.7%
+  - its investments went from cost to 1.11 times cost in that quarter
+  must_not:
+  - Fund II is in profit for its investors

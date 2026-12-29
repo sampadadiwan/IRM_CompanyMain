@@ -1,0 +1,19 @@
+# Gold item G341 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G341
+status: ready
+source: synthetic
+area: deals
+persona: operations
+kind: list
+question: Which Monsoon steps are overdue?
+firm: Banyan Ridge Capital
+rationale: What is stuck
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'both are Ganga''s: NDA Signed, due 7 December, 20 days late'
+  - and Management Meeting, due 22 December, 5 days late
+  must_not:
+  - Vridhi's Term Sheet, because it declined

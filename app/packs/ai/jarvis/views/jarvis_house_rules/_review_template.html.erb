@@ -1,0 +1,86 @@
+<%# One review kind's template (owner, Dec 19, 2026): the firm's text, what is applied today, and after Check what Jarvis understood.
+    Check renders this partial again into its own frame (JarvisHouseRulesController#check_review_template); Apply and Reset reload the page.
+    Locals: rule (JarvisHouseRule), kind (catalogue key), text (posted text or nil), check (JarvisReviewTemplate::Check or nil), error (String or nil).
+    The firm's text and the reader's words are escaped by ERB, never marked html_safe. %>
+<% spec = JarvisReviewSettings.catalogue.fetch(kind) %>
+<% applied = rule.review_template(kind) %>
+<% shown_text = text || applied&.dig("text") || JarvisReviewSettings.starter_text(kind) %>
+<% marks = { "setting" => ["ti-circle-check text-success", "Will apply"], "hide" => ["ti-eye-off text-success", "Will leave out"],
+             "wording" => ["ti-pencil text-primary", "Wording only"], "cannot" => ["ti-circle-x text-secondary", "Can't do"] } %>
+<%= turbo_frame_tag "review_template_#{kind}" do %>
+  <div data-review-template="<%= kind %>">
+    <% if applied %>
+      <p class="small text-muted mb-2" data-review-template-applied>
+        <i class="ti ti-circle-check text-success"></i> Applied: version <%= applied["version"] %>, <%= l(Time.zone.parse(applied["applied_at"].to_s), format: :abbr_date_time) %><% if (by = User.find_by(id: applied["applied_by_id"])) %> by <%= by.full_name %><% end %>.
+        Every <%= spec["title"].downcase %> review uses it.
+      </p>
+    <% else %>
+      <p class="small text-muted mb-2">No template yet: <%= spec["title"].downcase %> reviews use the defaults below. Change a number, add a rule in your own words, then Check.</p>
+    <% end %>
+
+    <%= form_with url: check_review_template_jarvis_house_rules_path, method: :post, data: { turbo_frame: "review_template_#{kind}" } do %>
+      <%= hidden_field_tag :review_kind, kind %>
+      <%= text_area_tag :text, shown_text, rows: 8, maxlength: JarvisReviewTemplate::MAX_TEXT, class: "form-control font-monospace small", id: "review_template_text_#{kind}" %>
+      <p class="form-text mb-2">
+        You can also leave out a section (<%= spec.dig("hide", "sections").join(", ") %>),
+        a key number (<%= spec.dig("hide", "tiles").join(", ") %>)<% if spec.dig("hide", "tables").any? %>
+        or a table (<%= spec.dig("hide", "tables").join(", ") %>)<% end %>, and say how the review should be written.
+        Jarvis never recommends an investment decision, whatever the template says.
+      </p>
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <%= button_tag type: "submit", class: "btn btn-outline-primary btn-sm", data: { turbo_submits_with: "Reading…" } do %><i class="ti ti-wand me-1"></i>Check template<% end %>
+        <% if applied && check.nil? %>
+          <%= link_to "Reset to defaults", reset_review_template_jarvis_house_rules_path(review_kind: kind), class: "btn btn-outline-secondary btn-sm",
+                      data: { turbo_method: :patch, turbo_frame: "_top", turbo_confirm: "Remove this template? #{spec['title']} reviews will use the defaults again." } %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% if error %>
+      <div class="alert alert-warning small mt-3 mb-0" data-review-template-error><%= error %></div>
+    <% end %>
+
+    <% items = check ? check.items : Array(applied&.dig("items")) %>
+    <% if items.any? %>
+      <div class="mt-3 border rounded p-2" data-review-template-items="<%= check ? 'preview' : 'applied' %>">
+        <h6 class="small fw-bold mb-2"><%= check ? "Jarvis will apply" : "What is applied" %></h6>
+        <ul class="list-unstyled small mb-0">
+          <% items.each do |item| %>
+            <% icon, word = marks.fetch(item["outcome"], marks["cannot"]) %>
+            <li class="d-flex gap-2 mb-1" data-template-outcome="<%= item['outcome'] %>">
+              <i class="ti <%= icon %> mt-1" aria-hidden="true"></i>
+              <span>
+                <span class="text-muted"><%= word %>:</span>
+                <% case item["outcome"] %>
+                <% when "setting" %>
+                  <%= item["label"] %> <strong><%= Array(item["value"]).join(", ") %></strong> <span class="text-muted">(default <%= Array(item["default"]).join(", ") %>)</span>
+                <% when "hide" %>
+                  the <%= item["group"].to_s.singularize %> "<%= item["name"] %>"
+                <% when "wording" %>
+                  "<%= item["text"] %>" <span class="text-muted">(changes how it is written, not what is found)</span>
+                <% else %>
+                  "<%= item["line"] %>": <%= item["reason"] %>
+                <% end %>
+              </span>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <% if check %>
+      <div class="d-flex flex-wrap gap-2 mt-2">
+        <% if check.appliable? %>
+          <%= form_with url: apply_review_template_jarvis_house_rules_path, method: :patch, data: { turbo_frame: "_top" } do %>
+            <%= hidden_field_tag :review_kind, kind %>
+            <%= hidden_field_tag :text, text %>
+            <%= hidden_field_tag :items, check.items.to_json %>
+            <%= button_tag type: "submit", class: "btn btn-primary btn-sm" do %><i class="ti ti-check me-1"></i>Apply template<% end %>
+          <% end %>
+        <% else %>
+          <span class="small text-muted">Nothing here can be applied. Edit the text and check again.</span>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+<% end %>

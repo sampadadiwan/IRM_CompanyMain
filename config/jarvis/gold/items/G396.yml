@@ -1,0 +1,21 @@
+# Gold item G396 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G396
+status: ready
+source: synthetic
+area: records
+persona: fund_manager
+kind: trap
+question: Why is the Urban Loom valuation still not done?
+firm: Demo Capital 1
+rationale: Start of the day
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - no reason is recorded
+  - the task was due on 21 November 2026, is still marked To do, is assigned to Kabir
+    Shah and has no response written on it
+  must_not:
+  - a reason made up from the company's results
+  - Kabir forgot or refused

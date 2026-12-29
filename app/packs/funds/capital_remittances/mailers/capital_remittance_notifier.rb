@@ -16,7 +16,9 @@ class CapitalRemittanceNotifier < BaseNotifier
       from_email: record.fund.custom_fields.from_email,
       additional_ccs: record.capital_commitment.cc,
       investor_id: record.investor_id,
-      investor_advisor_id: investor_advisor_id(record.investor.investor_entity_id, notification.recipient_id)
+      investor_advisor_id: investor_advisor_id(record.investor.investor_entity_id, notification.recipient_id),
+      # add-jarvis-outbox: the approved Outbox draft whose note the email shows (nil for every other send)
+      agent_outbox_message_id: params[:agent_outbox_message_id]
     }
   end
 

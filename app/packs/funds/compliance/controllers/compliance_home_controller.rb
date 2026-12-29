@@ -20,7 +20,20 @@ class ComplianceHomeController < ApplicationController
     # Search / filter inside the grid's own frame: just the cards and table
     return render(partial: "compliance_shared/funds_grid", locals: { grid: @grid }) if turbo_frame_request? && request.headers["Turbo-Frame"] == "compliance_funds_frame"
 
+    @needs_you = ComplianceNeedsYou.new(current_user, items: policy_scope(ComplianceRegisterItem), requests: helpers.compliance_requests_to_decide,
+                                                      fund_packs: policy_scope(FundCompliancePack), readings: policy_scope(DocumentReading))
     compliance_crumbs
+  end
+
+  # ⑧ What each result or status means, for the remote modal. The name is only looked up in ComplianceHelp's fixed list
+  # (X15: unknown → 404)
+  def help
+    authorize :compliance_home, :index?
+    page = params[:page].to_s
+    meanings = ComplianceHelp.meanings(page)
+    return head(:not_found) unless meanings
+
+    render partial: "compliance_shared/meanings", locals: { list: page, meanings: }
   end
 
   # ⑩ The Getting started frame on its own (refreshes in place; X90: viewers of the firm only)

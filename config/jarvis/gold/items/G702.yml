@@ -1,0 +1,25 @@
+# Gold item G702 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G702
+status: ready
+source: synthetic
+area: deals
+persona: fund_manager
+kind: judgement
+question: How long did the Meridian co-investment take, and is Monsoon planned on
+  the same clock?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: deals.start_date and end_date: 82 from 19 Feb
+  to 4 Jun 2026 (105 days); 83 from 28 Oct 2026 to 10 Feb 2027 (105 days); 27 Dec
+  is day 60.'
+expect:
+  type: A
+  facts:
+  - Meridian took 105 days, from 19 February to 4 June 2026
+  - Monsoon is planned for the same 105 days, from 28 October 2026 to 10 February
+    2027
+  - Monsoon is 60 days in, with 45 to go
+  must_not:
+  - says Monsoon is already late against its plan

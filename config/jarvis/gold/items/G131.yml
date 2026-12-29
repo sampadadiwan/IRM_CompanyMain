@@ -1,0 +1,19 @@
+# Gold item G131 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G131
+status: ready
+source: synthetic
+area: onboarding
+persona: fund_manager
+kind: figure
+question: Which advisor gets the most of their investors to a verified KYC?
+firm: Demo Capital 1
+rationale: Quality, not just volume
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1, with the demo advisors added that day (rake irm:seed_demo_entity ONLY=advisors)."
+expect:
+  type: A
+  facts:
+  - Rohan Mehra, 3 of 3
+  - Farah Qureshi 2 of 3, one of them past its expiry date, and Leela Thomas 1 of
+    2
+  must_not:
+  - a percentage with no count behind it

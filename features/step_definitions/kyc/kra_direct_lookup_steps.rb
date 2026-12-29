@@ -1,6 +1,4 @@
 module KraDirectLookupHelpers
-  CALL_LOG_TEXT = ["GetPanStatus", "SolicitPANDetailsFetchALLKRA", "Request Data", "Response Data", "request_data", "response_data"].freeze
-
   def fund_kra_connection
     KraConnection.find_by!(entity_id: @entity.id)
   end
@@ -15,19 +13,6 @@ module KraDirectLookupHelpers
 
   def run_kra_lookup
     ckyc_kra_svc.get_kra_data(ckyc_kra_svc.fetch_kra_data(@ckyc_kra_kyc.reload, create: true), force: true)
-  end
-
-  def expect_no_call_log_in_debug_page_or_json
-    visit kyc_data_path(kra_row, debug: true)
-    expect(page).to have_content("KRA")
-    expect(page).to have_content("Source")
-    KraDirectLookupHelpers::CALL_LOG_TEXT.each { |text| expect(page.html).not_to include(text) }
-    expect(page.html).not_to include(cvl_kra.inquiry_name)
-
-    visit kyc_data_path(kra_row, format: :json)
-    expect(JSON.parse(page.source)).to include("id" => kra_row.id)
-    KraDirectLookupHelpers::CALL_LOG_TEXT.each { |text| expect(page.source).not_to include(text) }
-    expect(page.source).not_to include(cvl_kra.inquiry_name)
   end
 end
 World(KraDirectLookupHelpers)
@@ -130,31 +115,6 @@ Then('the KRA call log holds the inquiry naming {string} and the fetch, and no l
   ["GetToken", CvlKraFake::TOKEN, *KraDirectConnectionSteps::KRA_SECRETS.values].each { |text| expect(log).not_to include(text) }
 end
 
-Then('the KRA data page in debug mode shows none of the call log') do
-  expect_no_call_log_in_debug_page_or_json
-end
-
-Then('the KRA data as JSON has none of the call log') do
-  visit kyc_data_path(kra_row, format: :json)
-  expect(JSON.parse(page.source).keys).not_to include("request_data", "response_data")
-end
-
-Then('the investor sees none of the call log in debug mode or as JSON') do
-  Capybara.reset_sessions!
-  log_in(@investor_user)
-  expect_no_call_log_in_debug_page_or_json
-end
-
-Then('support sees both CVL calls in debug mode and as JSON') do
-  Capybara.reset_sessions!
-  @user.add_role(:support)
-  log_in(@user)
-  visit kyc_data_path(kra_row, debug: true)
-  ["GetPanStatus", "SolicitPANDetailsFetchALLKRA", cvl_kra.inquiry_name].each { |text| expect(page).to have_content(text) }
-  visit kyc_data_path(kra_row, format: :json)
-  expect(JSON.parse(page.source).keys).to include("request_data", "response_data")
-end
-
 Then('a KRA lookup is refused while the fund\'s connection is {string}') do |label|
   fund_kra_connection.update_columns(status: KraConnection::STATUS_LABELS.invert.fetch(label))
   expect(run_kra_lookup).to eq([false, CkycKraService::KRA_NOT_SET_UP])
@@ -216,8 +176,7 @@ Then('nothing from the KRA answer can be copied to the KYC') do
   expect(page).to have_no_button("Use selected")
 end
 
-Then("support sees the request, the inquiry answer and CVL's {string} in debug mode") do |code|
-  @user.add_role(:support)
+Then("the request, the inquiry answer and CVL's {string} show in debug mode") do |code|
   visit kyc_data_path(kra_row, debug: true)
   ["GetPanStatus", "SolicitPANDetailsFetchALLKRA", "16/08/1985", cvl_kra.inquiry_name, code].each { |text| expect(page).to have_content(text) }
 end

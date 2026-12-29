@@ -1,0 +1,7 @@
+<%# What the picked widget type is, under the Widget Type list. Text: config/dashboard_widget_explanations.yml %>
+<% explanation = dashboard_widget&.explanation %>
+<% if explanation %>
+  <div class="bg-primary-subtle rounded p-3 mt-2 small" data-widget-explanation="<%= dashboard_widget.widget_name %>">
+    <%= render "dashboard_widgets/explanation_text", widget_name: dashboard_widget.widget_name, explanation: %>
+  </div>
+<% end %>

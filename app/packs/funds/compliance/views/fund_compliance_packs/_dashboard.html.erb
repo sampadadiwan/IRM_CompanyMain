@@ -9,19 +9,24 @@
     <%= cmp_icon(:fund_pack, "fs-5 flex-shrink-0") %>
     <div>No packs attached — nothing is checked for <%= d.fund.name %>, so it shows as Not monitored (never as compliant).
       <% if ComplianceAccess.editor?(current_user) %>
-        <%# E203: the attach modal with this fund chosen; its own remote_modal frame (the fund page has none) %>
+        <%# E203: the attach modal with this fund chosen; opens in the remote_modal frame (fund_tab draws it on the fund page) %>
         <%= link_to new_fund_compliance_pack_path(fund_id: d.fund.id), class: "btn btn-sm btn-outline-primary ms-2", id: "dashboard_attach_btn",
                     data: { turbo_frame: "remote_modal" } do %><%= cmp_icon(:fund_pack) %>Attach a pack<% end %>
       <% end %></div>
   </div>
-  <%= render "compliance_shared/remote_modal" if ComplianceAccess.editor?(current_user) %>
 <% else %>
   <%
     cards = [
-      { stat: c["breach"], subtitle: "Breach", colour: "danger", icon: :breach, tooltip: "Checks whose latest result is outside the limit — each has an open register item" },
+      { stat: c["breach"], subtitle: "Breach", colour: "danger", icon: :breach, tooltip: "Checks whose latest result is outside the limit — each has an open register item. Accepted ones are under Explained" },
       { stat: c["needs_review"], subtitle: "Needs review", colour: "info", icon: :needs_review, tooltip: "Checks a person must look at; they are never counted as a pass" },
       { stat: c["pass"], subtitle: "Pass", colour: "success", icon: :pass, tooltip: "Checks within their limit on the latest run" }
     ]
+    if c["close"].positive?
+      cards.insert(1, { stat: c["close"], subtitle: "Close to limit", colour: "info", icon: :room, tooltip: "Checks that pass but use 90% or more of a maximum" })
+    end
+    if c["explained"].positive?
+      cards << { stat: c["explained"], subtitle: "Explained", colour: "secondary", icon: :approve, tooltip: "Breaches an approver accepted for now. Not fixed" }
+    end
     if c["could_not_check"].positive?
       cards << { stat: c["could_not_check"], subtitle: "Could not check", colour: "secondary", icon: :could_not_check,
                  tooltip: "Something was missing (an input, a rate, a date) — the result names it. Never a pass" }
@@ -44,10 +49,11 @@
     <% else %>
       <%= cmp_badge("Last successful run #{l(last.finished_at, format: :abbr_date_time)}", "success", :run) %>
     <% end %>
+    <%= cmp_meanings_button("results") %>
     <span class="text-muted small"><%= c["breach"] %> breaches · <%= c["needs_review"] %> needs review · <%= c["could_not_check"] %> could not check · <%= c["pass"] %> pass</span>
     <% if policy(d.fund_packs.first).run_now? %>
       <%= button_to run_now_fund_compliance_pack_path(d.fund_packs.first), class: "btn btn-outline-primary", form_class: "d-inline ms-auto",
-                    id: "run_now_btn", data: { bs_toggle: "tooltip", bs_title: "Run every check of this fund now. Results update when the run finishes" } do %>
+                    id: "run_now_btn", data: { bs_toggle: "tooltip", bs_title: "Run every check of this fund now. Results update when the run finishes" }.merge(cmp_confirm(:run_now, http_method: "post")) do %>
         <%= cmp_icon(:run) %>Run now
       <% end %>
     <% end %>
@@ -75,21 +81,23 @@
         <% if preview.not_applicable %>
           <p class="mb-0">This version will not apply to this fund</p>
         <% else %>
-          <table class="table table-bordered dataTable action_table hover mb-0">
-            <thead><tr><th class="text-col">Check</th><th class="text-col">Would show</th><th class="text-col">Result</th></tr></thead>
-            <tbody>
-              <% preview.rows.each do |row| %>
-                <tr><td class="text-col"><%= row.name %>
-                    <% if row.working.present? %>
-                      <details class="mt-1"><summary class="text-muted small">How we checked</summary>
-                        <%= render "compliance_shared/working", working: row.working, outcome: row.outcome, fund: d.fund %>
-                      </details>
-                    <% end %></td>
-                  <td class="text-col"><%= row.working&.dig("verdict").presence || row.message || row.outcome.humanize %></td>
-                  <td class="text-col"><%= cmp_outcome_badge(row.outcome) %></td></tr>
-              <% end %>
-            </tbody>
-          </table>
+          <div class="table-responsive">
+            <table class="table table-bordered dataTable action_table hover mb-0">
+              <thead><tr><th class="text-col">Check <%= cmp_tip("The rule, in a few words") %></th><th class="text-col">Would show <%= cmp_tip("The figure under the new version") %></th><th class="text-col">Result <%= cmp_tip("The result under the new version. Nothing is stored") %></th></tr></thead>
+              <tbody>
+                <% preview.rows.each do |row| %>
+                  <tr><td class="text-col"><%= row.name %>
+                      <% if row.working.present? %>
+                        <details class="mt-1"><summary class="text-muted small">How we checked</summary>
+                          <%= render "compliance_shared/working", working: row.working, outcome: row.outcome, fund: d.fund %>
+                        </details>
+                      <% end %></td>
+                    <td class="text-col"><%= row.working&.dig("verdict").presence || row.message || row.outcome.humanize %></td>
+                    <td class="text-col"><%= cmp_outcome_badge(row.outcome) %></td></tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
         <% end %>
       </div>
     </div>

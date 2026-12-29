@@ -53,6 +53,13 @@ class DefaultUnitAllocationEngine
     # Determine the amount to allocate based on collected or call amount
     # We also need to check if units have already been allocated, and if so only allocate remaining amount
     amount_cents, re = capital_remittance.pending_amount_for_units_allocation
+    # Bought from another investor: the units for what the seller had paid came with the transfer, so they are never issued again.
+    # Only what the buyer has paid since is left
+    came_with_transfer = cents_moved_by_transfer(capital_remittance)
+    if came_with_transfer.positive?
+      amount_cents -= came_with_transfer
+      re = "Issuing units for amount paid since the transfer #{money_to_currency(Money.new(amount_cents, capital_remittance.fund.currency))}"
+    end
     reason += re
 
     # Validate remittance and required data
@@ -90,7 +97,16 @@ class DefaultUnitAllocationEngine
     msg << "Invalid unit price in call, for unit type" if unit_type.present? && capital_remittance.capital_call.unit_prices[unit_type].blank?
     # D-G3 — exists?, not present?: no need to load the units to know there are some
     msg << "Fund Units already allocated" if capital_remittance.fund_units.exists?
+    msg << "Units already came with a transfer" if TransferredUnits.for_remittances([capital_remittance.id]).settled.any?
     msg
+  end
+
+  # The part of the amount units are issued on that the seller had paid, for a remittance copied by a transfer whose units moved. 0 for any other
+  def cents_moved_by_transfer(capital_remittance)
+    moved = TransferredUnits.for_remittances([capital_remittance.id])
+    return 0 if moved.with_units.empty?
+
+    [capital_remittance.call_amount_cents, capital_remittance.collected_amount_cents - moved.paid_since(capital_remittance.id)].min.clamp(0..)
   end
 
   # Creates or updates a fund unit for a remittance
@@ -195,6 +211,8 @@ class DefaultUnitAllocationEngine
     reasons << "Invalid unit price in distribution, for unit type" if priced.any? && unit_type.present? && !unit_prices[unit_type].to_d.positive?
     # D-G3 — exists?, not blank?: no need to load the units
     reasons << "Fund units already redeemed" if capital_distribution_payment.fund_units.exists?
+    # The buyer was given what the seller had left after this distribution, so redeeming the copied payment would take the units twice
+    reasons << "Units were already redeemed before a transfer" if TransferredUnits.for_distribution_payments([capital_distribution_payment.id]).settled.any?
     reasons
   end
 

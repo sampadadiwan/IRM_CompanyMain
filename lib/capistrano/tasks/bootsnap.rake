@@ -12,11 +12,13 @@ namespace :bootsnap do
   desc "Delete Bootsnap's load-path index so it does not grow with every release (safe while the app is running)"
   task :clear_load_path_cache do
     on roles(:app) do
-      index = "#{shared_path}/tmp/cache/bootsnap/load-path-cache"
+      dir = "#{shared_path}/tmp/cache/bootsnap"
 
-      # The second path is the temp copies left behind by a killed deploy. Running processes hold the index in
-      # memory, and Bootsnap rebuilds a missing one, so the live app does not notice.
-      execute :rm, "-f", index, "#{index}.*.tmp"
+      # The pattern also takes the temp copies left behind by a killed deploy. It is quoted so that find matches it,
+      # not the shell: the servers run zsh, which cancels a whole command when a glob matches nothing, so
+      # `rm -f index index.*.tmp` deleted nothing at all. Running processes hold the index in memory, and Bootsnap
+      # rebuilds a missing one, so the live app does not notice.
+      execute :find, dir, "-maxdepth", "1", "-name", "'load-path-cache*'", "-delete"
     rescue SSHKit::Command::Failed => e
       # A slow deploy is better than a failed one
       warn "bootsnap: load-path index not cleared on #{host}, continuing — this deploy may be slow. (#{e.message})"

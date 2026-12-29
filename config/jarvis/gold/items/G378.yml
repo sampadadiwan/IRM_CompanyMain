@@ -1,0 +1,20 @@
+# Gold item G378 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G378
+status: ready
+source: synthetic
+area: investors_kyc
+persona: cfo
+kind: why
+question: Why does Nilgiri show 16% a year when it only bought in October 2025?
+firm: Demo Capital 1
+rationale: Transfers
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - The 16.16% starts from Seshadri's payments in January 2024, which were copied
+    to Nilgiri's folio
+  - It is not Nilgiri's own return, which CapHive does not work out
+  must_not:
+  - 16% is Nilgiri's own return

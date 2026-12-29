@@ -50,7 +50,8 @@ namespace :db do
   # BUCKET_OVERRIDE/AWS_REGION_OVERRIDE, its highest-priority config source.
   # label: prefixes every output line (e.g. "[primary]") so two restores
   # streaming in parallel stay readable.
-  def run_baked_restore(host, disarm_after: false, bucket: nil, bucket_region: nil, label: nil)
+  # full/incr: the exact backup to restore. Without them the script picks the newest itself.
+  def run_baked_restore(host, disarm_after: false, bucket: nil, bucket_region: nil, label: nil, full: nil, incr: nil)
     require 'net/ssh'
     raise "No DB host resolved — check credentials DB_HOST/DB_HOST_REPLICA" if host.to_s.empty?
 
@@ -88,7 +89,10 @@ namespace :db do
       stale = ssh.exec!("sudo du -shc /tmp/xb_* 2>/dev/null | tail -1 | awk '{print $1}'").to_s.strip
       unless stale.empty?
         puts "#{prefix}🧹 Clearing #{stale} of staging left by a previous failed restore (/tmp/xb_*)"
-        ssh.exec!("sudo rm -rf /tmp/xb_*")
+        # Only while holding the script's own lock: if a backup or another
+        # restore is running, that staging is in use, not stale
+        cleared = ssh.exec!("sudo flock -n #{Dr::BackupSchedule::WRITER_LOCK} sh -c 'rm -rf /tmp/xb_*' && echo OK").to_s
+        puts "#{prefix}⚠️  Not cleared: a backup or restore is running on #{host} and is using it" unless cleared.include?("OK")
       end
 
       # Old backup jobs cloned from the live box go FIRST, before anything
@@ -142,13 +146,14 @@ namespace :db do
       end
       # A drill must never arm: the live box is alive and writes the same
       # bucket, so an armed drill box would be a second writer on the live chain
-      drill = Dr::BackupSchedule.drill?
+      # (never_arm? also covers a restore run by hand on a drill server)
+      drill = Dr::BackupSchedule.never_arm?
       script_env << "DB_BACKUP_NO_ARM=1" if drill
       env_prefix = script_env.empty? ? "" : "env #{script_env.join(' ')} "
 
       # Stream the restore live so the operator sees xtrabackup progress
       ssh.open_channel do |ch|
-        ch.exec("sudo #{env_prefix}#{script} restore_primary") do |c, success|
+        ch.exec("sudo #{env_prefix}#{script} #{full ? ['restore_from_primary', full, incr].compact.join(' ') : 'restore_primary'}") do |c, success|
           raise "Could not start restore on #{host}" unless success
 
           c.on_data { |_, data| emit.call(data) }
@@ -158,7 +163,7 @@ namespace :db do
       end
       ssh.loop
 
-      raise "restore_primary exited with status #{exit_code} on #{host}" unless exit_code&.zero?
+      raise "The restore exited with status #{exit_code} on #{host}" unless exit_code&.zero?
 
       # Whatever script ran (a baked copy older than reset_lsn_state keeps the
       # cloned live box's checkpoint), no pre-restore LSN checkpoint may survive:
@@ -193,22 +198,66 @@ namespace :db do
     puts "#{prefix}✅ Restore complete on #{host}"
   end
 
+  # The backup this recovery restores (Dr::BackupSource). Raises when no complete one can be read,
+  # which must happen BEFORE a restore starts: the script deletes the database first.
+  # bucket/region given by hand: that bucket only, still checked for a complete backup.
+  def dr_choose_backup(bucket: nil, region: nil)
+    mode = bucket.present? ? "given" : Dr::BackupSource.mode(stack: Rails.env, drill: Dr::BackupSchedule.never_arm?)
+    sites = if bucket.present?
+              [Dr::BackupSource::Site.new(role: "given", bucket: bucket, region: region.presence || ENV.fetch("AWS_S3_REGION"))]
+            else
+              Dr::BackupSource.sites(mode)
+            end
+    keys = { access_key_id: Rails.application.credentials[:AWS_ACCESS_KEY_ID],
+             secret_access_key: Rails.application.credentials[:AWS_SECRET_ACCESS_KEY] }.compact
+    choice = Dr::BackupSource.choose(sites, Dr::BackupSource::S3Reader.new(keys))
+    choice.notes.each { |note| puts "   ↪ #{note}" }
+    # The run report reads this line (AwsUtils.setup_infra)
+    puts "🗄️ Backup chosen (#{mode}): #{choice.summary}"
+    choice
+  end
+
+  # The chosen backup by name, for run_baked_restore. Chosen here and never left to the script, which
+  # deletes the database first and would then look in the bucket for NEW backups: empty after a recovery.
+  def dr_restore_source(args)
+    choice = dr_choose_backup(bucket: args[:bucket], region: args[:bucket_region])
+    { bucket: choice.site.bucket, bucket_region: choice.site.region, full: choice.full, incr: choice.incr }
+  end
+
+  # Saves how fresh the restored data is on the primary, for dr:verify to judge (Dr::RestoredData).
+  # Never raises: old data is a verdict for the checks, not a reason to stop a restore.
+  def dr_record_restored_data(host)
+    # The newest time the live site's heartbeat job saved before the backup was taken
+    beats = User.joins(:roles).where(roles: { name: "support" }).pluck(:json_fields)
+                .filter_map { |fields| fields.is_a?(Hash) && Time.zone.parse(fields["replication_health"].to_s) }
+    # When the recovery command began (aws:setup_infra passes it); a restore by hand counts from now
+    started = ENV["DR_STARTED_AT"].presence&.to_i || Time.current.to_i
+    key_path = File.expand_path("~/.ssh/#{ENV.fetch('KEYNAME')}.pem")
+    Net::SSH.start(host, "ubuntu", keys: [key_path], timeout: 15, verify_host_key: :never) do |ssh|
+      backup = Dr::RestoredData.backup_time(ssh.exec!("sudo cat #{Dr::RestoredData::INFO_PATH}"))
+      record = { started: started, backup: backup, heartbeat: beats.max&.to_i }.to_json
+      # Only digits, names and nulls in the JSON, so single quotes are safe
+      ssh.exec!("echo '#{record}' | sudo tee #{Dr::RestoredData::PATH} >/dev/null")
+      puts "🕒 Restored data recorded: #{record}"
+    end
+  rescue StandardError => e
+    puts "⚠️  Could not record how fresh the restored data is (#{e.class}: #{e.message})"
+  end
+
   # Optional args pick the SOURCE bucket, e.g. restoring from the DR-region
   # replica during a true region loss:
   #   rake "db:restore_primary_remote[docs.altx.com.staging-replica-backup-xtra, ap-south-2]"
-  # No args = the env's default bucket (<AWS_S3_BUCKET>-backup-xtra).
+  # No args = the newest complete backup (Dr::BackupSource), as for db:restore_all_remote.
   desc "DR: restore the REAL primary by running the baked backup script on the DB server"
   task :restore_primary_remote, [:bucket, :bucket_region] => :environment do |t, args|
-    run_baked_restore(Rails.application.credentials[:DB_HOST],
-                      bucket: args[:bucket], bucket_region: args[:bucket_region])
+    run_baked_restore(Rails.application.credentials[:DB_HOST], **dr_restore_source(args))
     # Backup cron is now armed on the primary (restore_primary side effect) —
     # backups resume automatically on the next cron tick
   end
 
   desc "DR: restore the replica via the baked script, then re-point replication"
   task :restore_replica_remote, [:bucket, :bucket_region] => :environment do |t, args|
-    run_baked_restore(Rails.application.credentials[:DB_HOST_REPLICA], disarm_after: true,
-                      bucket: args[:bucket], bucket_region: args[:bucket_region])
+    run_baked_restore(Rails.application.credentials[:DB_HOST_REPLICA], disarm_after: true, **dr_restore_source(args))
     # Replica now holds the same dataset as the restored primary — connect the
     # replication stream from the correct binlog position
     AwsUtils.reset_replication('2')
@@ -230,11 +279,13 @@ namespace :db do
     replica_host = Rails.application.credentials[:DB_HOST_REPLICA]
     has_replica = replica_host.present? && replica_host != primary_host
 
+    # One choice for both servers, made before either one deletes its database
+    source = dr_restore_source(args)
+
     errors = Queue.new # thread-safe collector — either restore failing must fail the task
     threads = []
     threads << Thread.new do
-      run_baked_restore(primary_host,
-                        bucket: args[:bucket], bucket_region: args[:bucket_region], label: "primary")
+      run_baked_restore(primary_host, label: "primary", **source)
     rescue StandardError => e
       # Keep the top of the backtrace: e.message alone hides WHERE it raised
       errors << "primary (#{primary_host}): #{e.message} [at #{e.backtrace&.first}]"
@@ -242,8 +293,7 @@ namespace :db do
 
     if has_replica
       threads << Thread.new do
-        run_baked_restore(replica_host, disarm_after: true,
-                          bucket: args[:bucket], bucket_region: args[:bucket_region], label: "replica")
+        run_baked_restore(replica_host, disarm_after: true, label: "replica", **source)
       rescue StandardError => e
         errors << "replica (#{replica_host}): #{e.message} [at #{e.backtrace&.first}]"
       end
@@ -257,11 +307,39 @@ namespace :db do
       raise "Parallel restore FAILED (#{failures.size}/#{threads.size} restores errored): #{failures.join('; ')}"
     end
 
+    # Now, while the site is still off and nothing has written to the restored data
+    dr_record_restored_data(primary_host)
+
     if has_replica
       # Both boxes now hold the same dataset — point the replica at the
       # freshly restored primary and start the stream
       AwsUtils.reset_replication('2')
       puts "DB replication reset completed."
+    end
+  end
+
+  # Run by aws:setup_infra at the end of a real recovery. Safe to repeat: while one runs, the unit's
+  # name is taken; later, it only makes one more full.
+  desc "DR: start a full backup on the primary in the background, so 30-minute backups have one to build on"
+  task first_full_backup: :environment do
+    require "net/ssh"
+    raise "This is a drill server: it must never write backups" if Dr::BackupSchedule.never_arm?
+
+    unit = "irm-first-full-backup"
+    host = Rails.application.credentials[:DB_HOST]
+    key_path = File.expand_path("~/.ssh/#{ENV.fetch('KEYNAME')}.pem")
+    Net::SSH.start(host, "ubuntu", keys: [key_path], timeout: 15, verify_host_key: :never) do |ssh|
+      # The script skips quietly on a server that is not armed: say so instead
+      raise "Backups are not armed on #{host} (#{Dr::BackupSchedule::ARMED_MARKER} is missing)" unless ssh.exec!("test -f #{Dr::BackupSchedule::ARMED_MARKER} && echo yes").to_s.strip == "yes"
+
+      # systemd keeps it running after this connection closes. The PATH and log are the schedule's own
+      path = Dr::BackupSchedule::CRON_LINES.find { |line| line.start_with?("PATH=") }
+      started = ssh.exec!("systemctl is-active --quiet #{unit} && echo RUNNING || " \
+                          "sudo systemd-run --unit=#{unit} --collect --setenv=#{path} " \
+                          "/bin/bash -c '#{Dr::BackupSchedule::SCRIPT_PATH} full >> /var/log/db_backup.log 2>&1' 2>&1 && echo STARTED").to_s
+      raise "Could not start the backup on #{host}: #{started.strip}" unless started.match?(/^(RUNNING|STARTED)$/)
+
+      puts "💾 First full backup #{started.include?('RUNNING') ? 'is already running' : 'started'} on #{host}. Progress: /var/log/db_backup.log there"
     end
   end
 

@@ -1,0 +1,36 @@
+<%# What a correction would change, before and after. Nothing is chosen for the person, even with one option (H44, H45, E39, E40) %>
+<div class="card shadow-sm border-0 mb-4"><div class="card-body" id="proposal">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h5 class="mb-0 d-flex flex-wrap align-items-center gap-2">Proposed change <span class="badge bg-info-subtle text-info text-wrap text-start lh-base"><i class="ti ti-sparkles"></i> From your <%= round.figure ? "figure: #{LoanTermsFigures::WHICH[round.figure["which"]].downcase_first} #{loan_money(round.figure["cents"], loan.currency)}" : "words" %></span></h5>
+    <% if editable %><%= render layout: "loan_terms_drafts/action", locals: { draft:, step: :decline, fields: { round_id: round.id }, id: "decline_change", css: "btn-outline-danger" } do %><i class="ti ti-x"></i> Decline<% end %><% end %>
+  </div>
+  <% if round.input.present? %><p>“<%= round.input %>”</p><% end %>
+  <% if round.options.many? %><p id="readings_note"><%= round.options.size %> readings of the terms give this figure. Compare the later payments, then accept the one that was agreed.</p><% end %>
+  <% round.options.each_with_index do |option, i| %>
+    <% locked = option["changes"].select { |c| draft.locked_paths.include?(c["path"]) } %>
+    <% after = LoanTermsFigures.new(draft.entity_id, LoanTermsDraftAction.with_changes(draft.terms, option["changes"])) %>
+    <div class="<%= "border-top pt-3" if i.positive? %> mb-3" data-option="<%= i %>">
+      <p><% if round.options.many? %><strong>Reading <%= i + 1 %>.</strong> <% end %><%= option["summary"] %></p>
+      <div class="table-responsive"><table class="table table-bordered align-middle" id="option_<%= i %>">
+        <thead><tr><th>What</th><th>Before</th><th>After</th></tr></thead>
+        <tbody>
+          <% option["changes"].each do |c| %>
+            <tr data-path="<%= c["path"] %>"><td><%= LoanTermPaths.label(c["path"]) %></td><td><%= loan_term_value(c["path"], c["before"], loan.currency) %></td><td class="fw-bold"><%= loan_term_value(c["path"], c["after"], loan.currency) %></td></tr>
+          <% end %>
+          <% loan_payment_changes(figures, after).each do |line, was, now| %>
+            <tr><td>Payment on <%= l(line.due_on) %></td><td><%= was ? loan_money(was, loan.currency) : "–" %></td><td class="<%= "fw-bold" if was != now %>"><%= now ? loan_money(now, loan.currency) : "–" %></td></tr>
+          <% end %>
+        </tbody>
+      </table></div>
+      <% locked.each do |c| %><div class="alert alert-warning py-2" data-locked="<%= c["path"] %>">You set this to <%= loan_term_value(c["path"], c["before"], loan.currency) %>. Change it?<%= loan_tip("#{LoanTermPaths.label(c["path"])} was typed by a person, so it only changes when you agree") %></div><% end %>
+      <% if editable %>
+        <div class="d-flex flex-wrap gap-2">
+          <%= render layout: "loan_terms_drafts/action", locals: { draft:, step: :accept, fields: { round_id: round.id, option: i }, id: "accept_#{i}", css: "btn-outline-success" } do %><i class="ti ti-check"></i> <%= locked.any? ? "Yes, change it" : "Accept" %><% end %>
+          <% if locked.any? && locked.size < option["changes"].size %>
+            <%= render layout: "loan_terms_drafts/action", locals: { draft:, step: :accept, fields: { round_id: round.id, option: i, keep_locked: 1 }, id: "accept_rest_#{i}", css: "btn-outline-primary" } do %>Accept the rest<% end %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div></div>

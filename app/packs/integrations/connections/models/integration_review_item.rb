@@ -3,7 +3,8 @@
 # pending → accepted | dismissed; a dismissed item returns when its amount or stage changes; an
 # accepted one is only flagged when its source changes. Worked examples H5, E11–E14.
 class IntegrationReviewItem < ApplicationRecord
-  STATUSES = %w[pending accepted dismissed].freeze
+  # ignored: a Granola meeting with nobody the firm knows, kept so it isn't read again (granola-notes-sync D2)
+  STATUSES = %w[pending accepted dismissed ignored].freeze
   MAX_FIELDS_BYTES = 4.kilobytes
   RETURN_ON = %w[amount stage].freeze
 

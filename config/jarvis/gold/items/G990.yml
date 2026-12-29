@@ -1,0 +1,25 @@
+# Gold item G990 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G990
+status: ready
+source: synthetic
+area: account_entries
+persona: analyst
+kind: how_to
+question: How do I get just the entries one run made, and take them to Excel?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: docs/user_guides/account_entries_period_report_user_guide.md
+  FAQ ''How do I open the report for the entries one allocation run generated?'' and
+  ''How do I download account entries to Excel?''.'
+expect:
+  type: B
+  facts:
+  - 'under Previous Runs click View Report on the run''s row: the report counts only
+    that run''s entries'
+  - on the account entries list use Download, Export All; the file comes by alert
+    and email
+  - Export All stops at 50,000 rows
+  must_not:
+  - the export is instant for every size

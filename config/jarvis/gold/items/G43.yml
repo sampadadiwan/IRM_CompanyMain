@@ -1,0 +1,13 @@
+# Gold item G43 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G43
+status: draft
+source: faq
+question: Where do I record a payment an investor made?
+scenario: demo_base
+notes: 'Answer taken on 27 December 2026 from capital_calls_user_guide. Retired 27
+  December 2026: about Demo Capital, the firm the scenario task builds, not a standing
+  demo firm.'
+expect:
+  type: B
+  facts:
+  - open the remittance, Payments tab, New Payment

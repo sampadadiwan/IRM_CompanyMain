@@ -1,0 +1,15 @@
+# Gold item G145 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G145
+status: ready
+source: synthetic
+area: calls
+persona: cfo
+kind: why
+question: Why is Vridhi called 2 crore on Call 5?
+firm: Demo Capital 1
+rationale: The working behind one amount
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: C
+  facts:
+  - 4% of its 50 crore rupee commitment

@@ -159,6 +159,45 @@
             </a>
             <% end %>
 
+            <%# Agent Outbox (openspec/changes/add-jarvis-outbox): drafts AI agents made for investors, waiting for a person; only firms with it on %>
+            <% if policy(AgentOutboxMessage).index? %>
+            <a href="<%= agent_outbox_messages_path %>" class="py-8 px-7 d-flex align-items-center" id="agent_outbox_menu">
+                <span class="d-flex align-items-center justify-content-center text-bg-light rounded-1 p-6 text-primary">
+                <i class="ti ti-mail-forward"></i>
+                </span>
+                <div class="w-75 d-inline-block v-middle ps-3">
+                <h6 class="mb-1 fs-3 fw-semibold lh-base">Outbox</h6>
+                <span class="fs-2 d-block text-body-secondary">Reminders drafted by AI, waiting for you</span>
+                </div>
+            </a>
+            <% end %>
+
+            <%# Jarvis (voice) house rules (openspec/changes/add-jarvis-console): company admins of firms with Jarvis on, acting as themselves %>
+            <% if policy(JarvisHouseRule).edit? %>
+            <a href="<%= edit_jarvis_house_rules_path %>" class="py-8 px-7 d-flex align-items-center" id="jarvis_house_rules_menu">
+                <span class="d-flex align-items-center justify-content-center text-bg-light rounded-1 p-6 text-primary">
+                <i class="ti ti-microphone"></i>
+                </span>
+                <div class="w-75 d-inline-block v-middle ps-3">
+                <h6 class="mb-1 fs-3 fw-semibold lh-base">Jarvis house rules</h6>
+                <span class="fs-2 d-block text-body-secondary">How Jarvis speaks about money</span>
+                </div>
+            </a>
+            <% end %>
+
+            <%# Jarvis activity (openspec/changes/add-jarvis-console, card ⑧): every GP user sees their own turns, company admins the firm's %>
+            <% if policy(JarvisTurn).index? %>
+            <a href="<%= jarvis_turns_path %>" class="py-8 px-7 d-flex align-items-center" id="jarvis_activity_menu">
+                <span class="d-flex align-items-center justify-content-center text-bg-light rounded-1 p-6 text-primary">
+                <i class="ti ti-history"></i>
+                </span>
+                <div class="w-75 d-inline-block v-middle ps-3">
+                <h6 class="mb-1 fs-3 fw-semibold lh-base">Jarvis activity</h6>
+                <span class="fs-2 d-block text-body-secondary">What Jarvis was asked and read</span>
+                </div>
+            </a>
+            <% end %>
+
             <%# Settings › Integrations (openspec/changes/integration-connections). Policy looked up by
                 symbol so core never names an integrations constant. Company admins of firms with
                 Integrations or market data on. %>

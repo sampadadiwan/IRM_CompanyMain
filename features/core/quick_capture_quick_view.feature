@@ -1,6 +1,6 @@
 @core
-Feature: Quick Capture - add a task, a note or an event to the record on screen with one key — the Quick view sidebar
-  Press T, N or E (or use the breadcrumb "+" Quick menu, or Ctrl+K) on any page: a small popup
+Feature: Quick Capture - add a task, a note or an event to the record on screen with one shortcut — the Quick view sidebar
+  Press Alt+T, Alt+N or Alt+E (or use the breadcrumb "+" Quick menu, or Ctrl+K) on any page: a small popup
   opens, already linked to the page's record; type it, Ctrl+Enter, and you are still on the same page.
   Worked examples: openspec/changes/quick-capture-notes-tasks-events/design.md#worked-examples
 
@@ -15,7 +15,7 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
   # (a fund was not a notes filter before)
   Scenario: H12 Quick view lists the fund's notes and See all opens them
     When I visit the fund page
-    And I press the key "n"
+    And I press the key "Alt+n"
     And I type the quick note "Custodian confirmed the bank change"
     And I press "Ctrl+Enter" in the popup
     Then the popup should close and the page should say "Note added to Alpha AIF I"
@@ -45,7 +45,7 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
   Scenario: H21 Quick view refreshes after a Quick add
     When I visit the fund page
     And I open Quick view
-    Then the Quick view "Tasks" section should say "No open tasks. Press T to add one."
+    Then the Quick view "Tasks" section should say "No open tasks. Press Alt+T to add one."
     When I click "Add" in the Quick view "Tasks" section
     And I type the quick task "Send the LPAC pack"
     And I press "Ctrl+Enter" in the popup
@@ -76,9 +76,9 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
   Scenario: E17 Quick view of a record with no tasks, notes or events
     When I visit the fund page
     And I open Quick view
-    Then the Quick view "Tasks" section should say "No open tasks. Press T to add one."
-    And the Quick view "Notes" section should say "No notes yet. Press N to add one."
-    And the Quick view "Upcoming events" section should say "Nothing coming up. Press E to add an event."
+    Then the Quick view "Tasks" section should say "No open tasks. Press Alt+T to add one."
+    And the Quick view "Notes" section should say "No notes yet. Press Alt+N to add one."
+    And the Quick view "Upcoming events" section should say "Nothing coming up. Press Alt+E to add an event."
 
   # E18 — Edge case: Esc closes Quick view even when the focus is on the page
   Scenario: E18 Esc closes Quick view
@@ -99,7 +99,7 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
     Given my firm has the investor "A Singh and Co" with a note "Intro call"
     And the investor has an individual KYC "A Singh and Co"
     When I open the individual KYC's page
-    And I press the key "t"
+    And I press the key "Alt+t"
     And I type the quick task "Collect the address proof"
     And I press "Ctrl+Enter" in the popup
     Then the popup should close and the page should say "Task added to A Singh and Co"
@@ -107,11 +107,11 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
     When I open Quick view
     Then the Quick view "Tasks" section should list, in order, "Collect the address proof"
 
-  # E21 — Edge case: T / N / E still work with Quick view open, and what they add shows in it
+  # E21 — Edge case: Alt+T / N / E still work with Quick view open, and what they add shows in it
   Scenario: E21 Quick add keys work while Quick view is open
     When I visit the fund page
     And I open Quick view
-    And I press the key "n"
+    And I press the key "Alt+n"
     And I type the quick note "Spoke to the custodian"
     And I press "Ctrl+Enter" in the popup
     Then the Quick view "Notes" section should list, in order, "Spoke to the custodian"

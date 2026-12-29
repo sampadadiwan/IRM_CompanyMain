@@ -1,0 +1,23 @@
+# Gold item G681 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G681
+status: ready
+source: synthetic
+area: loans
+persona: cfo
+kind: figure
+question: How much of its principal has Kaveri paid back?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: loan_receipt_matches: six instalments of 1.00
+  crore principal plus 0.3904 crore on 24 Nov 2026 = 6.3904; that receipt settled
+  interest 21.93 lakh first, then principal; outstanding 5.6096, overdue 0.6096 crore.'
+expect:
+  type: A
+  facts:
+  - 6.39 crore of the 12.00 crore, so 5.61 crore is still owed
+  - 'the 0.61 crore overdue is all principal: the interest due on 24 November was
+    paid in full'
+  must_not:
+  - says the overdue amount is interest

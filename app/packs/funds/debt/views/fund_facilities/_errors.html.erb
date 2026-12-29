@@ -1,0 +1,2 @@
+<%# Why it was refused. Locals: errors %>
+<% if errors.any? %><div class="alert alert-danger" id="borrowing_errors"><ul class="mb-0"><% errors.each do |e| %><li><%= e %></li><% end %></ul></div><% end %>

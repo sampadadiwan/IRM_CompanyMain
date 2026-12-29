@@ -634,6 +634,8 @@ class SupportAgentsController < ApplicationController
   # @return [void]
   def cancel
     @support_agent = SupportAgent.find(params[:id])
+    # A loan agent's run is stopped by whoever may edit that loan or fund, not only a company admin
+    @support_agent.run_target = SupportAgentReport.find_by(id: params[:report_id], support_agent_id: @support_agent.id)&.owner if LoanAgentService::TYPES.include?(@support_agent.agent_type)
     authorize @support_agent
 
     # Only this agent's own reports: the agent is authorized above, so scoping the lookup through it
@@ -687,6 +689,8 @@ class SupportAgentsController < ApplicationController
     authorize @support_agent
 
     report = SupportAgentReport.find(params[:report_id])
+    # X-GD — a loan agent's report has readers of its own, whichever agent the address names
+    authorize report, :show?, policy_class: LoanAgentReportPolicy if LoanAgentService::TYPES.include?(report.support_agent.agent_type)
     step_num = params[:step_num].to_i
 
     step = report.steps.find { |s| s["step"] == step_num }
@@ -924,7 +928,7 @@ class SupportAgentsController < ApplicationController
   def compute_setup_preview
     entity_id = current_user.entity_id
 
-    SupportAgentsSetupService::SUPPORT_AGENT_FORM_CONFIGS.filter_map do |cfg|
+    SupportAgentsSetupService.configs_for(current_user.entity).filter_map do |cfg|
       tag = cfg[:tag]
 
       if cfg[:extend_only]

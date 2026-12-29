@@ -20,7 +20,7 @@
 # sent as base64_file) or FACEAUTH (a live photo, b64_photo), both with the investor's DOB as the
 # auth factor.
 #
-# openspec/changes/ckyc-2-0-digio/specs/kyc/ckyc-lookup/spec.md
+# openspec/changes/archive/2026-12-24-ckyc-2-0-digio/specs/kyc/ckyc-lookup/spec.md
 module Ckyc
   class Lookup
     Result = Data.define(:outcome, :message, :request_id) do
@@ -369,6 +369,7 @@ module Ckyc
     rescue Ckyc::Client::Unavailable => e
       Rails.logger.warn("CKYC unavailable for KycData #{kyc_data.id}: #{e.message}")
       kyc_data.update_columns(status: "Unavailable", updated_at: Time.current)
+      kyc_data.sync_investor_kyc_registry_fields # X1: update_columns skips the callback that keeps the KYC's CKYC Status
       result(:failed, REGISTRY_DOWN_MESSAGE)
     rescue StandardError => e
       # A bug on our side: logged with its backtrace (and onto the call log), short honest message on screen
@@ -384,6 +385,7 @@ module Ckyc
       connection&.record_test!(ok: false, message: Ckyc::ConnectionTest::MESSAGES[:refused])
       CkycOpsMailer.with(ckyc_connection_id: connection.id).login_refused.deliver_later if connection
       kyc_data.update_columns(status: "Failed", updated_at: Time.current)
+      kyc_data.sync_investor_kyc_registry_fields # X1
     end
   end
 end

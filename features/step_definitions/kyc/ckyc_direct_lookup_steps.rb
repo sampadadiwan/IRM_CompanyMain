@@ -39,14 +39,14 @@ Given("CERSAI's record for the OTP has a PAN card image") do
   cersai_ckyc.answer(:validate_otp, pid: CersaiCkycFake.record_pid(images: [CersaiCkycFake.default_image, pan_card]))
 end
 
-Then('selecting the downloaded CKYC data attaches the PAN card to the KYC') do
+# The CKYC PAN scan is too unclear to verify, so the investor must always upload their own PAN card
+Then('selecting the downloaded CKYC data does not attach the PAN card to the KYC') do
   row = downloaded_ckyc_row
   expect(row.get_image_data.pluck("image_type")).to eq(%w[PHOTO PAN])
 
   kyc = @ckyc_kra_kyc.reload
-  kyc.attach_registry_pan_image(row, User.where(entity_id: @entity.id).first || FactoryBot.create(:user, entity: @entity))
-  document = kyc.documents.where(name: "Upload Pan Card").sole
-  expect(document.file.original_filename).to end_with(".pdf")
+  kyc.assign_kyc_data(row)
+  expect(kyc.documents.where(name: "Upload Pan Card")).not_to exist
 end
 
 CKYC_COMPANY_DOCUMENT = Base64.strict_encode64("%PDF-1.4 certificate of incorporation").freeze
@@ -129,6 +129,10 @@ end
 
 Given('the fund has {int} other KYCs') do |count|
   count.times { FactoryBot.create(:investor_kyc, entity: @entity, investor: @investor, kyc_type: "individual", verified: false) }
+end
+
+Given("the KYC's form already has the CKYC and KRA status fields") do
+  @ckyc_kra_kyc.reload.send(:ensure_registry_status_fields)
 end
 
 When('{int} searches and {int} OTP requests are sent for the fund') do |searches, otps|

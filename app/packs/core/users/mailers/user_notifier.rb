@@ -27,6 +27,11 @@ class UserNotifier < BaseNotifier
       @email_delay
     end
 
+    # Fixed, not random: the longest wait is the wait itself
+    def max_email_delay
+      email_delay
+    end
+
     def url
       if %w[model_download].include? params[:email_method]
         if params[:document].present?

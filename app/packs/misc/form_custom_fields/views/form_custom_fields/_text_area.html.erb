@@ -5,6 +5,6 @@
     <% vr = field.validation_rules || {} %>
     <%= f.text_area field.name, class: "form-control custom_field", required: field.required, rows: field.meta_data,
           minlength: vr["min_length"], maxlength: vr["max_length"],
-          data: fcf_text_rule_data(field, textarea: true) %>
+          data: fcf_text_rule_data(field, textarea: true), **field.readonly_attrs %>
     <small class="text-muted"><%= safe_rich_text(field.help_text) %></small>
 </div>

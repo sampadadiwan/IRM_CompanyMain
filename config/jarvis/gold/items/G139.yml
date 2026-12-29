@@ -1,0 +1,16 @@
+# Gold item G139 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G139
+status: ready
+source: synthetic
+area: calls
+persona: cfo
+kind: list
+question: Would anyone hit their commitment limit?
+follows: G138
+firm: Demo Capital 1
+rationale: Follows the 10% question
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - nobody at 10%

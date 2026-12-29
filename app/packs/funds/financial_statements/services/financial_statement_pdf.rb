@@ -14,8 +14,6 @@ class FinancialStatementPdf
   end
 
   def render
-    # Same browser setup as FundsController#dashboard's PDF
-    FerrumPdf.browser(timeout: 60)
     FerrumPdf.render_pdf(html:, pdf_options: { format: :A4, print_background: true, margin_top: 0.6, margin_bottom: 0.6,
                                                margin_left: 0.5, margin_right: 0.5, display_header_footer: true,
                                                header_template: header_template, footer_template: FOOTER })

@@ -66,6 +66,24 @@ namespace :allocation do
     end
   end
 
+  # Tracking amounts and totals. See docs/modules/allocation/tracking_amounts_in_run_design.md. Both do nothing
+  # unless tracking currency is turned on for the entity and the fund. Run them in this order, one fund at a
+  # time: the totals are recomputed from the repaired entries.
+  desc "Correct tracking amounts copied from another entry, on generated entries only (EXECUTE=1 to write)"
+  task :repair_tracking_amounts, %i[fund_id] => :environment do |_t, args|
+    AccountEntryAllocation::TrackingAmountRepair.new(Fund.find(args[:fund_id])).call(execute: ENV["EXECUTE"] == "1")
+  end
+
+  desc "Stop tracking totals re-adding their history, and correct every stored one (EXECUTE=1 to write)"
+  task :fix_tracking_totals, %i[fund_id] => :environment do |_t, args|
+    puts "DRY RUN (EXECUTE=1 to write)" unless ENV["EXECUTE"] == "1"
+    migration = AccountEntryAllocation::IncrementalMigration.new(Fund.find(args[:fund_id]))
+    # Saving a formula updates its search index, which outside a request or job needs a strategy named
+    puts(Chewy.strategy(:sidekiq) { migration.fix_tracking!(apply: ENV["EXECUTE"] == "1") })
+  rescue AccountEntryAllocation::IncrementalMigration::NotApplicable => e
+    puts "#{e.message}. Nothing changed."
+  end
+
   # Evaluates each formula with @start_date far in the past — its window covers all history and its own
   # previous value reads zero — and overwrites its stored entry on DATE. No entries are created.
   # The formulas must already sum over @start_date..@end_date, or the stored value is re-added.

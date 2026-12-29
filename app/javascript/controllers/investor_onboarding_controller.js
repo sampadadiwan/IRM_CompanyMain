@@ -22,7 +22,9 @@ export default class extends Controller {
     fundFieldsUrl: String,
     advisorLookupUrl: String,
     stakeholderCheckUrl: String,
-    taxIdCheckUrl: String
+    taxIdCheckUrl: String,
+    // An outside advisor onboards into one fund; the live checks look in that fund's company (see InvestorOnboardingsController#helper_onboarding)
+    delegatedFundId: String
   }
 
   connect() {
@@ -79,6 +81,7 @@ export default class extends Controller {
       investor_name: this.investorNameTarget.value.trim(),
       primary_email: this.primaryEmailTarget.value.trim()
     })
+    if (this.delegatedFundIdValue) params.set("fund_id", this.delegatedFundIdValue)
     const response = await get(`${this.stakeholderCheckUrlValue}?${params}`, { responseKind: "json" })
     if (!response.ok) return // a failed check never blocks; the server re-checks on Onboard
 
@@ -137,7 +140,7 @@ export default class extends Controller {
     const pan = this.taxIdTarget.value.trim()
     if (!pan) return this.showTaxIdWarning(null)
 
-    const response = await post(this.taxIdCheckUrlValue, { body: { pan }, responseKind: "json" })
+    const response = await post(this.taxIdCheckUrlValue, { body: { pan, fund_id: this.delegatedFundIdValue || undefined }, responseKind: "json" })
     if (!response.ok) return // a failed check just shows nothing; it was only ever a warning
     // The field may have changed while this was in flight; only the latest value's answer counts
     if (this.taxIdTarget.value.trim() !== pan) return
@@ -188,7 +191,9 @@ export default class extends Controller {
     const email = event.target.value.trim()
     if (!email) return
 
-    const response = await get(`${this.advisorLookupUrlValue}?${new URLSearchParams({ email })}`, { responseKind: "json" })
+    const lookup = new URLSearchParams({ email })
+    if (this.delegatedFundIdValue) lookup.set("fund_id", this.delegatedFundIdValue)
+    const response = await get(`${this.advisorLookupUrlValue}?${lookup}`, { responseKind: "json" })
     if (!response.ok) return
 
     const advisor = await response.json

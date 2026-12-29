@@ -1,6 +1,6 @@
 # Document Checks User Guide
 
-Document Checks let the AI read the documents investors upload with their KYC (CML, PAN card, passport…) and, for each item you choose, either **fill in** a KYC field, **compare** the document with the KYC, or answer a **yes-no question**. The AI only reads; CapHive decides. Every item ends **✓ OK** or **⚠ Needs attention** with a reason in plain words, and you settle it where you see it.
+Document Checks let the AI read the documents investors upload with their KYC (CML, PAN card, passport…) and, for each item you choose, either **fill in** a KYC field, **compare** the document with the KYC, or answer a **yes-no question**. The AI only reads; CapHive decides. Each item ends as OK or needing your decision, with the reason in plain words, and you settle it where you see it.
 
 > **Where to find it:** Sidebar → [**Funds → KYCs**](/investor_kycs) → **Document checks** → **Set up checks** opens the setup page ([**Document Checks**](/doc_checks)); **Documents needing attention** opens the list of items across all KYCs ([**Documents needing attention**](/doc_check_results)). On a KYC, open it from the KYC list and use the **Document checks** tab. Needs the *Doc LLM validation* permission on your company; resolving items needs permission to edit the KYC.
 
@@ -33,7 +33,7 @@ flowchart LR
     C --> D["CapHive fills in,<br/>compares or answers"]
     D --> E{"Each item"}
     E -- "OK" --> F["✓ filled in / matches"]
-    E -- "needs attention" --> G["Use document value<br/>or Mark as OK"]
+    E -- "needs attention" --> G["Use the document's value<br/>or mark as OK"]
     F --> H["Validate documents<br/>done in the journey"]
     G --> H
 ```
@@ -107,25 +107,34 @@ You get a notification when it finishes: "Documents checked for Asha Rao — all
 
 ## Reading the results
 
+The top of the tab counts what **needs you**, what is **OK** and which documents are missing. Below it, items are sorted by what you have to do:
+
+| Section | What is in it |
+|---|---|
+| **Needs your decision** | A card per document with each item that needs a person. For a mismatch it shows the two values side by side: **On the document** and **On the KYC** |
+| **Missing documents** | Documents on the KYC's list that nobody has uploaded. **Go to Documents** opens the KYC's documents |
+| **All good** | Everything that is settled, one line per item |
+
 | You see | It means |
 |---|---|
-| ✓ DP ID — filled in: IN303622 | The KYC field was empty and is now filled |
-| ✓ Client ID — kept your value 86478612 (document says 86478611) | The KYC already had a value; Replace was off |
-| ✓ PAN — matches | Same after ignoring case, spaces and punctuation (and word order for names and addresses) |
-| ⚠ PAN — doesn't match | Shows "Document: … · KYC: …" |
-| ⚠ DP ID — not found on this document | The AI couldn't find it |
-| ⚠ Is it signed by the holder? — answered No | With the AI's reason |
-| ⚠ Not uploaded yet | The document is on the KYC's list but missing |
-| ⚠ Couldn't read this file — upload it as a PDF or image | e.g. a Word file |
-| ⟳ Document changed after this check | The document was replaced after the check — click **Check again** |
+| **Filled in** IN303622 | The KYC field was empty and is now filled |
+| **Kept yours** 86478612 | The KYC already had a value and replacing was off; hover for what the document says |
+| **Replaced** | The document's value replaced the KYC's, because the check allows it; hover for the old value |
+| **Matches** | The same after ignoring case, spaces and punctuation (and word order for names and addresses) |
+| PAN doesn't match | The document and the KYC disagree |
+| PAN is empty on the KYC | The document has a value and the KYC has none to compare with |
+| DP ID wasn't found on the document | The AI couldn't find it |
+| Is it signed by the holder? — the answer was No | With the AI's reason |
+| Couldn't read this file | For example a Word file: upload it again as a PDF or an image |
+| This document changed after the check | The document was replaced after the check: click **Check documents** again |
 
 ---
 
 ## Resolving an item
 
-- **Use document value** (on a mismatch): asks "Change PAN from ABCPK1243F to ABCPK1234F?" and updates the KYC. The change is recorded in the KYC's audit trail.
-- **Mark as OK**: type why ("Initial matches passport") and save. The item shows who marked it and why, with **Undo**.
-- **Check again**: re-reads the documents, for example after a new upload.
+- **Use the document's PAN** (the button names the item): shows what will change and asks you to confirm, then updates the KYC. The change is recorded with your name. **Undo** won't bring the old value back; to restore it, edit the KYC.
+- **Keep the KYC's PAN…**, or **Mark as OK…** on items that aren't a mismatch: type why ("Initial matches passport") and click **Mark as OK**. The item moves to **All good** with who settled it and why, and has an **Undo**.
+- **Check documents**: re-reads the documents, for example after a new upload.
 
 ---
 
@@ -151,7 +160,7 @@ Document Checks replaced **Doc Questions**. Each fund's questions were converted
 
 CapHive has two ways for AI to read KYC documents. They are separate tools with separate settings, and an entity can use either or both.
 
-- **KYC Doc Extractor** pre-fills the investor's KYC form **while they fill it in**, on the document-first upload screen. It only fills fields, and keeps no record of what it did.
+- **KYC Doc Extractor** pre-fills the investor's KYC form **while they fill it in**, on the document-first upload screen. It fills fields, checks that each file is the right document and that documents agree with each other, and lists what it found on the KYC's **Extraction Report** tab.
 - **Document Checks** checks a KYC's documents **when your team asks**, then fills in, compares or answers questions, and stores a result for each item that a person settles.
 
 ```mermaid
@@ -169,16 +178,16 @@ flowchart LR
 
 | | KYC Doc Extractor | Document Checks |
 |---|---|---|
-| **What it does** | Fills in KYC fields only | **Fill in** a field, **compare** the document with the KYC, or answer a **yes-no question** |
-| **When it runs** | By itself, right after an investor uploads documents on the document-first upload screen. **Run Now** on the agent runs it on every KYC | When someone clicks **Check documents** on a KYC or in the KYC list's **Bulk Actions**, or **Try on a KYC** on the setup page. Not when an investor uploads |
-| **Who sees it** | The investor, as fields already filled in | Your team, on the KYC's **Document checks** tab. Investors never see it |
+| **What it does** | Fills in KYC fields, and flags a wrong document, two documents that disagree, or a document that is too old | **Fill in** a field, **compare** the document with the KYC, or answer a **yes-no question** |
+| **When it runs** | By itself, right after an investor uploads documents on the document-first upload screen, and again when they click **Submit KYC**. **Run Now** on the agent runs it on every KYC | When someone clicks **Check documents** on a KYC or in the KYC list's **Bulk Actions**, or **Try on a KYC** on the setup page. Not when an investor uploads |
+| **Who sees it** | The investor, as fields already filled in and as issues to fix before sending; your team, on the KYC's **Extraction Report** tab | Your team, on the KYC's **Document checks** tab. Investors never see it |
 | **Where it is set up** | Company menu → **Agents** → **KYC Doc Extractor** → **Edit**: one card of rules per KYC form type | [**Document Checks**](/doc_checks): one card per document on your KYC document lists |
 | **How a rule finds its document** | The document's name must match the rule's **Document Label** exactly, including capitals ("Upload PAN / Tax ID" in India, "Upload Tax ID" in the US) | By document name ignoring capitals and a leading "Upload", or by the document's tag, so "PAN" finds the Tax ID upload under either label |
 | **Which documents it reads** | Any uploaded document a rule names | Only the documents on the KYC's own list (individual or non-individual) |
 | **Which fields it can fill** | Any KYC field name typed into the rule; a misspelt name is saved where the form never shows it | Only fields you pick from a list of KYC fields and custom fields; a field removed later is flagged |
-| **Values already on the KYC** | One setting for all rules: **Blank Only** or **Always** | Per check: **Replace existing values**, off by default |
-| **What it keeps** | Nothing you can open; field-by-field outcomes are only in server logs | Every result, with the document's value, the KYC's value and the reason, plus who resolved it |
-| **When the AI disagrees with the KYC** | Not shown. In **Always** mode the document's value simply replaces the KYC's | Shown as **⚠ Needs attention**; a person clicks **Use document value** or **Mark as OK** |
+| **Values already on the KYC** | One setting for all rules: **Blank Only** or **Always** | Per check: **Replace a value that's already there**, off by default |
+| **What it keeps** | The latest result for each field and document, on the **Extraction Report** tab. Running it again replaces them | Every result, with the document's value, the KYC's value and the reason, plus who resolved it |
+| **When values disagree** | Shown as a mismatch on the **Extraction Report** tab and to the investor before they send. Nobody has to settle it. In **Always** mode a newly read value replaces the KYC's | Shown under **Needs your decision**; a person uses the document's value or keeps the KYC's |
 | **KYC journey** | Not part of it | Its results complete **Validate documents** |
 | **Switched on by** | The *KYC Doc Extractor Agent* flag, **Enable Document-First KYC Wizard** on the company profile, and an enabled agent | The *Doc LLM validation* permission |
 
@@ -186,7 +195,7 @@ flowchart LR
 
 1. Meera opens her KYC link and uploads her PAN card on the document-first screen. The **KYC Doc Extractor** reads it and fills **PAN** with `ABCDE1234F` and **Full name** with "Meera Rao". She sees the form already filled, corrects nothing and submits.
 2. Your compliance team opens the KYC and clicks **Check documents**. A **fill in** check for PAN finds the field already holds `ABCDE1234F` and reports ✓ OK. A **compare** check finds the card says "Meera R. Rao", which differs from the KYC's "Meera Rao", and reports ⚠ Needs attention. A **question** check, "Is the card signed?", answers yes and reports ✓ OK.
-3. The reviewer clicks **Mark as OK** on the name item. With every item settled, **Validate documents** in the KYC journey is done.
+3. The reviewer clicks **Keep the KYC's Name…** on the name item and says why. With every item settled, **Validate documents** in the KYC journey is done.
 
 **Which should we use?** Use the **KYC Doc Extractor** when you want investors to type less. Use **Document Checks** when your team needs to verify documents against the KYC and keep a record of that. Many entities use both: the extractor fills the form, and Document Checks confirms it before verification.
 
@@ -194,14 +203,55 @@ flowchart LR
 
 ## Frequently Asked Questions
 
-**Why use Document Checks instead of typing data in by hand?**
-The AI reads the values off the document and fills empty KYC fields, and flags where the KYC and the document disagree — so you only look at what needs a person.
+### Navigation and getting there
+
+**Where do I find Document Checks?**
+To set them up: Sidebar → [**Funds → KYCs**](/investor_kycs) → **Document checks** → **Set up checks**. To see one KYC's results: open the KYC → **Document checks** tab. To see every item waiting across all KYCs: [**Documents needing attention**](/doc_check_results).
+
+**Who can see the results?**
+Your company's users who can view the KYC. Investors never see the Document checks tab.
+
+**Why don't I see the Document checks tab on a KYC?**
+The *Doc LLM validation* permission is off for your company, or you are not one of its staff. Ask CapHive support to switch the permission on. Investors never see the tab.
+
+### Creating, updating and managing checks
 
 **How do I set up checks for a document?**
 Open [**Document Checks**](/doc_checks) and add the **Suggested** checks, or click **Edit** on the document's tile, add a check, pick the KYC field and click **Save <document>**.
 
+**How do I check one KYC's documents?**
+Open the KYC and click **Check documents** on its **Document checks** tab. A popup says what will be read and filled in; confirm it. It takes a minute or two, and you can leave the page: you are notified when it's done.
+
+**How do I check many KYCs at once (bulk)?**
+On [**Funds → KYCs**](/investor_kycs) run a filter, then choose **Bulk Actions → Check documents** and confirm. Every KYC in the results is checked, including those on other pages; verified KYCs are skipped. You are notified as each one finishes.
+
+**How do I accept the document's value when it doesn't match the KYC?**
+On the **Document checks** tab, under **Needs your decision**, compare the two values and click **Use the document's …**, then confirm. The KYC is updated and the item becomes OK. To keep the KYC's value instead, click **Keep the KYC's …** and say why.
+
 **How do I copy my checks to another entity?**
 Click **Export** on the setup page, then sign in to the other entity and **Import** the same file with the **Id** column cleared — rows without an Id are added as new checks. Documents and fields must exist there too; rows that don't fit are reported in the results file.
+
+**Can I undo using the document's value?**
+No. **Undo** works only for items marked as OK. To put the old value back, edit the KYC; the change history shows what it was.
+
+### Why use Document Checks
+
+**Why use Document Checks instead of typing data in by hand?**
+The AI reads the values off the document and fills empty KYC fields, and flags where the KYC and the document disagree — so you only look at what needs a person.
+
+**How is this different from the KYC Doc Extractor?**
+The KYC Doc Extractor works while the investor fills in the form: it fills fields and warns about a wrong, old or mismatched document. Document Checks runs when your team clicks **Check documents**, can also answer yes-no questions, and keeps every item until a person settles it. See [Document Checks and the KYC Doc Extractor](#document-checks-and-the-kyc-doc-extractor).
+
+### What happens when I …
+
+**What happens when I click Check documents?**
+The AI reads each document on the KYC's list that has checks. Empty KYC fields are filled in, comparisons and questions are answered, and anything unclear is listed under **Needs your decision**. Values already on the KYC are kept unless a check is set to replace them. The investor is not told.
+
+**Will a check overwrite what the investor typed?**
+Only a **Fill in** check with **Replace a value that's already there** turned on, or a person choosing the document's value. Otherwise existing values are kept.
+
+**Does Try on a KYC change anything?**
+No. It shows what would happen; nothing on the KYC, its tab or its journey changes.
 
 **What happens if I import a file with a check I already have?**
 With its Id, the row updates that check. Without an Id, the row is refused with "Include its Id to update it instead", so a check is never duplicated.
@@ -209,38 +259,34 @@ With its Id, the row updates that check. Without an Id, the row is refused with 
 **Does importing delete checks that aren't in the file?**
 No. An import only adds and updates; delete checks from the document's side panel on the setup page.
 
+**Do checks run when an investor uploads a document?**
+No. If a checked document is replaced, the item says "This document changed after the check". Click **Check documents** to read the new file.
+
+**What happened to our Doc Questions?**
+They were converted into Document Checks, and Support gave you a list of anything that couldn't be converted — set those up on the Document Checks page. Earlier answers stay on each KYC under Earlier AI answers.
+
+### Troubleshooting and edge cases
+
 **Why can't I add a document that isn't shown?**
 Cards come from your KYC document lists in Settings. Add the document name there and it appears as a card.
 
 **Why does a company KYC show fewer documents than an individual one?**
 Each KYC only gets checks for the documents on its own list (individual or non-individual), so a company KYC never shows a missing Passport.
 
-**Will a check overwrite what the investor typed?**
-Only a Fill in check with **Replace existing values** turned on, or a person clicking **Use document value**. Otherwise existing values are kept.
+**Why was a document skipped?**
+It isn't uploaded yet, so it is listed under **Missing documents**, or it isn't on this KYC's document list, or nobody set up checks for it. Upload the document or add checks for it, then click **Check documents** again.
 
-**What happens when I click Use document value?**
-The KYC field is changed to the document's value after you confirm, the change is audited, and the item becomes OK.
+**Why does it say the AI couldn't read a file?**
+The file is not a PDF or an image, or it is damaged. Upload it again as a PDF or a clear picture, then click **Check documents**.
+
+**Why does it say "Documents are already being checked"?**
+A check on that KYC is still running; two can't run at once. Wait for the notification that it has finished, then try again.
 
 **What if I mark something OK by mistake?**
-Click **Undo** on the item; it goes back to needing attention and the KYC is re-assessed.
-
-**Does Try on a KYC change anything?**
-No. It shows what would happen; nothing on the KYC, its tab or its journey changes.
+Click **Undo** on the item, under **All good**. It goes back to **Needs your decision** and the KYC is assessed again.
 
 **What happens if the AI service is down?**
 The tab says it couldn't check the documents and why, nothing on the KYC changes, and the earlier results stay. Try again later.
-
-**Do checks run when an investor uploads a document?**
-Not yet. The document shows "Document changed after this check"; click **Check again**.
-
-**Who can see the results?**
-Your company's users who can view the KYC. Investors never see the Document checks tab.
-
-**How is this different from the KYC Doc Extractor?**
-The KYC Doc Extractor fills the investor's form while they upload documents, and keeps no record. Document Checks runs when your team clicks **Check documents**, and can also compare and answer questions, storing every result for a person to settle. See [Document Checks and the KYC Doc Extractor](#document-checks-and-the-kyc-doc-extractor).
-
-**What happened to our Doc Questions?**
-They were converted into Document Checks, and Support gave you a list of anything that couldn't be converted — set those up on the Document Checks page. Earlier answers stay on each KYC under Earlier AI answers.
 
 ---
 

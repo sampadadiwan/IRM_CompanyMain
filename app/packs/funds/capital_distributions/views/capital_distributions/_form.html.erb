@@ -71,6 +71,14 @@
       </div>
     <% end %>
 
+    <%# Opened with Distribute interest on a debt fund's Period close screen (H70). Nothing here for any other distribution %>
+    <% if @loan_interest %>
+      <div class="col-md-8">
+        <%= hidden_field_tag :loan_interest_upto, @loan_interest.upto, id: "loan_interest_upto" %>
+        <div class="alert alert-info" id="loan_interest_note">Income is the <%= loan_money(@loan_interest.cash, fund.currency) %> of cash interest received from borrowers and not yet distributed.<% if @loan_interest.tax.positive? %> They also withheld <%= loan_money(@loan_interest.tax, fund.currency) %> of tax (TDS), which the fund never received, so it isn’t in this amount.<% end %></div>
+      </div>
+    <% end %>
+
     <%# A replicated distribution may go to another fund, so it gets a fund picker on step 2 instead %>
     <% unless !editing && params[:clone_from_id].present? %>
       <%= form.text_field :fund_id, class: "form-control", hidden: true %>

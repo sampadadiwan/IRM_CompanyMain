@@ -1,0 +1,73 @@
+<%# The Document tab's inputs: one file, its name and tags. Built with `fields` so a failed quick save can
+    re-render just this block (QuickCaptureResponder#respond_quick_invalid); the folder picker is outside
+    it (quick_captures/document_target), so it keeps what the user picked.
+    The file goes up as soon as it is chosen (single-upload + Uppy, as on the KYC forms); the hidden field
+    carries it to the save. quick_capture_controller fills an empty Name from the file's name and holds
+    the Add button until the upload is done.
+    locals: document - the Document being built %>
+<div id="quick_capture_document_fields">
+  <%= fields model: document do |f| %>
+    <%# A file already uploaded when the save was refused (e.g. no name): still there, no second upload %>
+    <% uploaded = document.cached_file_data.present? && document.file %>
+    <div class="mb-4" data-controller="single-upload"
+         data-single-upload-types-value="<%= FileUploader::ALLOWED_TYPES.to_json %>"
+         data-single-upload-server-value="<%= upload_server %>"
+         data-single-upload-one-file-value="true"
+         data-action="upload:start->quick-capture#uploadStarted upload:complete->quick-capture#uploadFinished upload:failed->quick-capture#uploadFailed">
+      <label class="form-label" for="quick_document_file"><%= t("quick_capture.document.file") %></label>
+      <%= f.hidden_field :file, value: document.cached_file_data, id: nil, data: { single_upload_target: "result" } %>
+      <div class="d-flex align-items-center gap-3">
+        <div class="flex-shrink-0">
+          <%# Its own id, not document_file: the page behind may be the full document form %>
+          <%= f.file_field :file, id: "quick_document_file", class: "form-control", data: { single_upload_target: "input" } %>
+        </div>
+        <div class="d-inline-flex align-items-center gap-2 <%= 'd-none' unless uploaded %>" data-single-upload-target="fileInfo" style="min-width: 0;">
+          <i class="ti ti-circle-check text-success" aria-hidden="true"></i>
+          <span class="text-truncate" data-single-upload-target="fileName"><%= document.uploaded_file_name if uploaded %></span>
+          <span class="small text-muted text-nowrap mt-0" data-single-upload-target="fileSize"><%= number_to_human_size(document.file.size) if uploaded %></span>
+          <button type="button" class="btn btn-link text-muted p-0 mt-0 border-0 lh-1" data-action="single-upload#removeFile"
+                  title="<%= t('quick_capture.document.remove_file') %>" aria-label="<%= t('quick_capture.document.remove_file') %>">
+            <i class="ti ti-trash fs-5" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+      <div data-single-upload-target="messages"></div>
+      <div class="UppyInput-Progress quick_document_file_progress"></div>
+      <%# Needed by single-upload, never shown %>
+      <%= tag.img(alt: "", class: "d-none", data: { single_upload_target: "preview" }) %>
+      <% if document.errors[:file].any? %>
+        <div class="invalid-feedback d-block" id="quick_capture_document_file_error">
+          <%= uploaded ? document.errors.full_messages_for(:file).to_sentence : t("quick_capture.document.file_blank") %>
+        </div>
+      <% end %>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-7">
+        <label class="form-label" for="document_name"><%= t("quick_capture.document.name") %></label>
+        <%# list: the names this record expects, from the document_target frame %>
+        <%= f.text_field :name, maxlength: 255, list: "quick_capture_document_names", autocomplete: "off",
+                                class: "form-control #{'is-invalid' if document.errors[:name].any?}",
+                                placeholder: t("quick_capture.document.name_placeholder"),
+                                data: { quick_capture_target: "documentName" } %>
+        <% if document.errors[:name].any? %>
+          <div class="invalid-feedback d-block"><%= t("quick_capture.document.name_blank") %></div>
+        <% end %>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label" for="document_tag_list"><%= t("quick_capture.document.tags") %></label>
+        <%= f.text_field :tag_list, maxlength: 120, class: "form-control #{'is-invalid' if document.errors[:tag_list].any?}",
+                                    placeholder: t("quick_capture.document.tags_placeholder") %>
+        <% if document.errors[:tag_list].any? %>
+          <div class="invalid-feedback d-block"><%= document.errors.full_messages_for(:tag_list).to_sentence %></div>
+        <% end %>
+      </div>
+    </div>
+
+    <%# Anything else the document's own rules refuse %>
+    <% others = document.errors.reject { |error| error.attribute.in?(%i[file name tag_list]) } %>
+    <% if others.any? %>
+      <div class="invalid-feedback d-block mt-3"><%= others.map(&:full_message).to_sentence %></div>
+    <% end %>
+  <% end %>
+</div>

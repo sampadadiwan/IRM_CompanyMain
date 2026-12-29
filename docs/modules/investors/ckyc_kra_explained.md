@@ -2,6 +2,12 @@
 
 > Branch: `ckyc-kra-review` · Written 2026-11-27 · Scope: read-through + review notes, no code changed yet.
 
+> **Out of date on CKYC (21 December 2026).** This guide was written before CKYC 1.0 was restored. Where it says CKYC
+> goes through Digio, either its cloud or a service CapHive hosts per fund, that is no longer so: CKYC 1.0 calls
+> CERSAI directly, signed with the fund's key, from the fund's own CKYC host through tinyproxy, and KRA calls CVL
+> the same way. Current setup: [CKYC 1.0](../../operations/ckyc_1_3_setup.md),
+> [CKYC infrastructure](../../operations/ckyc_direct_infra_setup.md), [KRA](../../operations/kra_direct_setup.md).
+
 ---
 
 ## 1. What are CKYC and KRA? (30-second version)

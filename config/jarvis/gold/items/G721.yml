@@ -1,0 +1,22 @@
+# Gold item G721 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G721
+status: ready
+source: synthetic
+area: kpis
+persona: analyst
+kind: list
+question: What's Kirana's average order value, and is it going up?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Kirana Revenue / Orders: Sep 2026 96,62,76,277 / 23,62,485
+  = 409.0; Sep 2025 78,51,64,143 / 19,11,538 = 410.7.'
+expect:
+  type: A
+  facts:
+  - 'about 409 rupees in the September 2026 quarter: 96.63 crore of revenue over 23.62
+    lakh orders'
+  - flat on a year ago, when it was about 411 rupees
+  must_not:
+  - says it is rising

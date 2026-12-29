@@ -8,7 +8,11 @@ class InvestorKycMailer < ApplicationMailer
     "committed_amount" => ->(m) { m.instance_variable_get(:@investor_kyc)&.committed_amount&.format },
     # M14 E29 — a firm's own wording of the bank change emails still shows what changed, masked
     "bank_change_summary" => ->(m) { m.instance_variable_get(:@bank_detail_change)&.email_change_lines&.join("; ") },
-    "bank_change_maker" => ->(m) { m.instance_variable_get(:@bank_detail_change)&.maker_name }
+    "bank_change_maker" => ->(m) { m.instance_variable_get(:@bank_detail_change)&.maker_name },
+    # A firm's own wording of notify_kyc_change_requested can still show who asked and the investor's message
+    "update_request" => ->(m) { m.instance_variable_get(:@message) },
+    # The same for notify_kyc_reopened: what the fund typed in the Re-open KYC popup
+    "reopen_message" => ->(m) { m.instance_variable_get(:@message) }
   ).freeze
 
   before_action :set_kyc
@@ -22,7 +26,7 @@ class InvestorKycMailer < ApplicationMailer
     @bank_detail_change = @investor_kyc.bank_detail_changes.find_by(id: params[:bank_detail_change_id]) if params[:bank_detail_change_id].present?
 
     # Generate a 30-day magic link for emails that go directly to the investor.
-    if %i[notify_kyc_required kyc_required_reminder notify_updates_requested].include?(email_method&.to_sym)
+    if %i[notify_kyc_required kyc_required_reminder notify_updates_requested notify_kyc_reopened].include?(email_method&.to_sym)
       investor_user = User.find_by(id: params[:user_id])
       if investor_user
         @signed_id    = InvestorKyc.signed_id_for_user(@investor_kyc, investor_user, expires_in: 30.days)
@@ -46,6 +50,22 @@ class InvestorKycMailer < ApplicationMailer
 
   def notify_updates_requested
     subject = "Action Required: Please update your KYC details"
+    send_mail(subject:)
+  end
+
+  # To the investor: the fund re-opened their KYC (Re-open KYC). Not notify_updates_requested, where the fund asks for a
+  # correction: a firm's own wording of that one ("please share X") would be wrong here
+  def notify_kyc_reopened
+    subject = "Your KYC is open for changes"
+    send_mail(subject:)
+  end
+
+  # To the fund: the investor clicked "Updates Required" and asks for their KYC to be unlocked. The other direction,
+  # the fund asking the investor, is notify_updates_requested.
+  def notify_kyc_change_requested
+    subject = "#{@investor_kyc.full_name.presence || @investor_kyc.investor} has asked to update their KYC"
+    # One email per recipient: a cc would get a copy of each (as notify_kyc_updated)
+    @cc = nil
     send_mail(subject:)
   end
 

@@ -1,0 +1,17 @@
+# Gold item G238 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G238
+status: ready
+source: synthetic
+area: holdings
+persona: cfo
+kind: figure
+question: Did Fund II pay more for Kirana than our own mark?
+firm: Demo Capital 1
+rationale: Fairness between two of our funds
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - 'yes: 129.74 rupees against 127.20 on 31 March 2026, about 2% more'
+  must_not:
+  - that it was unfair to an investor

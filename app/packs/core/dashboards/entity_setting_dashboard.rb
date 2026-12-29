@@ -12,6 +12,7 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     custom_dashboards: Field::String,
     mailbox: Field::String,
     kpi_reminder_before: Field::Number,
+    kpi_days_to_report: Field::Number,
     kpi_reminder_frequency: Field::String,
     sandbox: Field::BooleanEmoji,
     sandbox_emails: Field::String,
@@ -62,7 +63,33 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     db_dumps_frequency: Field::Select.with_options(collection: EntitySetting.db_dumps_frequency.options),
     db_dumps_interval: Field::Number,
     db_dumps_custom_days: Field::String,
-    document_colors: JsonField
+    document_colors: JsonField,
+    # Jarvis allowances (design D9): blank = default; super admins only (Admin::EntitiesController#update)
+    jarvis_sessions_per_day: JarvisAllowanceField,
+    jarvis_lookups_per_session: JarvisAllowanceField,
+    jarvis_lookups_per_minute: JarvisAllowanceField,
+    jarvis_retention_days: JarvisAllowanceField,
+    # Agent outbox allowances (add-jarvis-outbox D37): blank = 200 a day; super admins only
+    outbox_drafts_per_day: Field::Number,
+    outbox_sends_per_day: Field::Number,
+    # Jarvis slow brain (add-jarvis-slow-brain D36, D47): the front door, the voice switch, the pinned deep model and the three deep-answer
+    # allowances. Super admins only (Admin::EntitiesController#update); the model's own validations give the messages.
+    jarvis_front_door: LabelledSelectField.with_options(
+      collection: [["Support Assistant window only", "support_assistant"], ["Both (window and Jarvis panel)", "both"], ["Jarvis only", "jarvis"]],
+      include_blank: false
+    ),
+    jarvis_voice_enabled: JarvisToggleField.with_options(hint: "Off: Jarvis answers by typing only and needs no Gemini key. On is the default."),
+    # JarvisChanges: the firm's switch for Jarvis making changes; super admins only
+    jarvis_changes_allowed: JarvisToggleField.with_options(hint: "Off: Jarvis only answers questions. It can't suggest plans, distribution changes or Outbox reminders for this firm, and open cards can't be approved. Off is the default."),
+    jarvis_slow_brain_model: LabelledSelectField.with_options(
+      collection: ->(field) { [["Default (Gemini Helium, then the next model the firm has a key for)", ""]] + field.resource.available_llm_models.flat_map { |_label, models| models } },
+      include_blank: false
+    ),
+    jarvis_deep_runs_per_day: JarvisAllowanceField,
+    jarvis_deep_lookups_per_run: JarvisAllowanceField,
+    support_questions_per_day: JarvisAllowanceField,
+    # add-jarvis-wow D70: stage mode (full-screen Jarvis for demos) is only for firms CapHive has allowed; super admins only
+    jarvis_stage_allowed: JarvisToggleField.with_options(hint: "On: users of this firm may open Jarvis on stage (full screen, /jarvis/stage). Only for demo firms; real client data must never be shown on stage.")
   }.freeze
 
   # COLLECTION_ATTRIBUTES
@@ -120,6 +147,7 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     call_basis
     kpi_reminder_frequency
     kpi_reminder_before
+    kpi_days_to_report
     append_to_commitment_agreement
     whatsapp_templates
     whatsapp_token
@@ -144,6 +172,20 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     db_dumps_interval
     db_dumps_custom_days
     document_colors
+    jarvis_sessions_per_day
+    jarvis_lookups_per_session
+    jarvis_lookups_per_minute
+    jarvis_retention_days
+    jarvis_front_door
+    jarvis_voice_enabled
+    jarvis_changes_allowed
+    jarvis_slow_brain_model
+    jarvis_deep_runs_per_day
+    jarvis_deep_lookups_per_run
+    support_questions_per_day
+    jarvis_stage_allowed
+    outbox_drafts_per_day
+    outbox_sends_per_day
     created_at
     updated_at
   ].freeze
@@ -181,6 +223,7 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     call_basis
     kpi_reminder_frequency
     kpi_reminder_before
+    kpi_days_to_report
     append_to_commitment_agreement
     formula_tag_list
     value_bridge_cols
@@ -201,6 +244,20 @@ class EntitySettingDashboard < Administrate::BaseDashboard
     db_dumps_interval
     db_dumps_custom_days
     document_colors
+    jarvis_sessions_per_day
+    jarvis_lookups_per_session
+    jarvis_lookups_per_minute
+    jarvis_retention_days
+    jarvis_front_door
+    jarvis_voice_enabled
+    jarvis_changes_allowed
+    jarvis_slow_brain_model
+    jarvis_deep_runs_per_day
+    jarvis_deep_lookups_per_run
+    support_questions_per_day
+    jarvis_stage_allowed
+    outbox_drafts_per_day
+    outbox_sends_per_day
     custom_flags
   ].freeze
 

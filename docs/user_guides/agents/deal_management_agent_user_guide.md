@@ -2,7 +2,7 @@
 
 The Deal Management Agent monitors the health of a single open deal: stagnant investors, overdue activity steps, missing data-room documents, extracted deal terms, per-investor note summaries, and AI scores. It runs scoped to one deal at a time — either on demand from the deal page or on a weekly schedule — and finishes with a pipeline digest email.
 
-> **Where to find it:** Company menu (house icon, top right) → [**Agents**](/support_agents) → **Deal Management** card; configure it with **Edit** and run it with **Run Now**. To run it on one deal: Sidebar → [**Deals**](/deals) → open the deal → **Deal** tab → **Run Deal Agent**; the deal header's **Weekly Summary** button opens the results. Needs the *Deal Management Agent* support-agent flag (set by CapHive support), the **Company Admin** role and an LLM key for the AI steps.
+> **Where to find it:** Company menu (house icon, top right) → [**Agents**](/support_agents) → **Deal Management** card; configure it with **Edit** and run it with **Run Now**. To run it on one deal: Sidebar → [**Deals**](/deals) → open the deal → **Deal → Details** → **Run Deal Agent**; the deal header's **Weekly Summary** button opens the results. Needs the *Deal Management Agent* support-agent flag (set by CapHive support), the **Company Admin** role and an LLM key for the AI steps.
 
 ## Table of Contents
 
@@ -85,13 +85,13 @@ If the flag is off, the **Run Now** button on the agent's own page is disabled a
 
 ## 4. Accessing and Running the Agent
 
-**From the Deal page (the normal path):** open a deal, go to its **Deal** tab, click **Run Deal Agent** (next to Edit/Delete), and click **Run Agent** in the modal. This only runs against that one deal. (The deal page's **Agent Settings** tab belongs to the Deals Report Agent, not this one.) For one consolidated email across every open deal, use the **Deals Report Agent** instead.
+**From the Deal page (the normal path):** open a deal, go to **Deal → Details**, click **Run Deal Agent** (next to Edit/Delete), and click **Run Agent** in the modal. This only runs against that one deal. (The deal page's **Manage → Agent Settings** belongs to the Deals Report Agent, not this one.) For one consolidated email across every open deal, use the **Deals Report Agent** instead.
 
 **From Company menu (house icon, top right) → Agents:** open the Deal Management Agent card, go to the **General** tab, and click **Run Now**. You aren't asked to pick a deal: it runs the **Target Deal** chosen on the Edit page, or every non-closed deal in your entity if none is chosen, each as its own run.
 
 **Scheduled runs:** kick off automatically per the Schedule tab settings (see below), covering the same deals as **Run Now**.
 
-A run from the deal page streams a live step-by-step progress panel into the **Deal** tab, with a toast alert for each step. **Run Now** across several deals shows a batch progress panel that counts through them.
+A run from the deal page streams a live step-by-step progress panel into **Deal → Details**, with a toast alert for each step. **Run Now** across several deals shows a batch progress panel that counts through them.
 
 ## 5. Scheduling
 
@@ -144,7 +144,7 @@ Each per-investor report includes the written summary, the full score breakdown 
 Open the Company menu (house icon, top right) → [**Agents**](/support_agents) and click the **Deal Management** card in the **Portfolio** group. Its page has **General**, **Schedule**, **Execution History** and **Deal Reports** tabs.
 
 **How do I run the agent for one deal?**
-Sidebar → [**Deals**](/deals), open the deal, go to the **Deal** tab and click **Run Deal Agent**. The modal describes the checks; click **Run Agent** and the step progress panel appears below the buttons. See [Accessing and Running the Agent](#4-accessing-and-running-the-agent).
+Sidebar → [**Deals**](/deals), open the deal, go to **Deal → Details** and click **Run Deal Agent**. The modal describes the checks; click **Run Agent** and the step progress panel appears below the buttons. See [Accessing and Running the Agent](#4-accessing-and-running-the-agent).
 
 **Where is the Weekly Summary dashboard?**
 On the deal page, click **Weekly Summary** in the header next to **Download Excel**. It opens the weekly summary with step transitions, stagnation, tasks, charts and the AI insight from the deal's latest report.
@@ -156,7 +156,7 @@ On the agent page, open the **Deal Reports** tab: each deal shows its issues, ex
 The *Deal Management Agent* flag is not enabled for your entity; the tooltip says "Deal Management Agent is disabled. Contact support to enable it". If the flag is on but **Run Deal Agent** is missing entirely, the agent has not been created or its **Enabled** box is unticked.
 
 **Is the Agent Settings tab on the deal page for this agent?**
-No. **Agent Settings** on the deal page configures the Deals Report Agent. This agent's settings are on its own **Edit** page under Company menu → **Agents**.
+No. **Manage → Agent Settings** on the deal page configures the Deals Report Agent. This agent's settings are on its own **Edit** page under Company menu → **Agents**.
 
 ### Creating, updating and managing the agent
 
@@ -222,7 +222,7 @@ The run stops at Initialize with a warning toast such as "'Deal' is Closed — s
 The next run re-reads the whole data room with the AI because the prompt no longer matches the cached one. If neither the prompt nor any data-room document changed, the previous terms are reused without an AI call.
 
 **Can I cancel a run?**
-While the progress panel shows the run in progress, click **Cancel**; the report is marked cancelled with who and when. The background job may still finish, so scores and the email can still be produced.
+Yes. While the progress panel shows the run in progress, click **Cancel**. The run stops at its next step and the report is marked cancelled, with who cancelled it and when. Anything finished before that, such as scores already saved, stays.
 
 ### Troubleshooting and edge cases
 
@@ -251,7 +251,7 @@ Running the agent requires the **Company Admin** role, even from the deal page. 
 The agent has not completed a run for this deal, or the weekly summary is switched off in the agent's configuration. Run the agent on the deal, and ask CapHive support if weekly summary data is still missing.
 
 **Why does the weekly summary only show today's changes?**
-The report period defaults to 1 day unless `report_period` is set, and it has no field on the Edit page. Ask CapHive support to set it to 7 for a weekly view.
+The report period defaults to 1 day and there is no field for it on the **Edit** page. Ask CapHive support to set it to 7 for a weekly view.
 
 **Why are some documents missing from term extraction or scoring?**
 Only PDF, TXT, MD, XLSX, XLS, PPTX, PPT, DOCX, DOC and CSV files are read, each document is cut at 5,000 characters and the total at 50,000. Files over the limit are dropped without a warning in the UI.

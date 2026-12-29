@@ -49,11 +49,26 @@ class PortfolioReportDraft < ApplicationRecord
     section_data[section_id.to_s]["user_edit"] = html
   end
 
+  # Set in kpi_table_data when the table's values are in each KPI's own unit (11.32 for a KPI in millions)
+  IN_UNITS_KEY = "in_units".freeze
+
   # Returns the effective KPI grid — user overrides merged on top of DB values.
   def effective_kpi_table
-    base      = (kpi_table_data || {}).except("user_overrides")
+    base      = (kpi_table_data || {}).except("user_overrides", IN_UNITS_KEY)
     overrides = (kpi_table_data || {}).fetch("user_overrides", {})
     base.deep_merge(overrides)
+  end
+
+  # The unit to name beside a KPI's row: "millions", "%" or nil. A draft made before values were put in their unit holds full amounts
+  # (and any cells typed over them), so its rows name no unit until the draft is generated again.
+  def kpi_row_unit(mapping)
+    KpiUnit.label(mapping) if (kpi_table_data || {})[IN_UNITS_KEY]
+  end
+
+  # "Revenue (millions)", the row's name in the exports, which have no other place for the unit
+  def kpi_row_label(mapping)
+    unit = kpi_row_unit(mapping)
+    unit ? "#{mapping.reported_kpi_name} (#{unit})" : mapping.reported_kpi_name
   end
 
   # Writes a user override for a single KPI cell.

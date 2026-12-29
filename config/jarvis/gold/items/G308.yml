@@ -1,0 +1,21 @@
+# Gold item G308 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G308
+status: ready
+source: synthetic
+area: access
+persona: operations
+kind: figure
+question: How many investors get our notices on WhatsApp?
+firm: Demo Capital 1
+rationale: 'Before a notice: WhatsApp'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'none: WhatsApp is off for every contact, and no email template has a WhatsApp
+    message'
+  - the firm's own WhatsApp switch is on, which is not enough
+  must_not:
+  - everyone, because the firm has WhatsApp switched on
+  - a phone number

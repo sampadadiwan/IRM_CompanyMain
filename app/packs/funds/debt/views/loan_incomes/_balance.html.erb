@@ -1,0 +1,12 @@
+<%# One balance: where it began, what moved it, where it ended %>
+<div class="col-12 col-lg-6">
+  <h6><%= title %><%= loan_tip(help) %></h6>
+  <table class="table align-middle mb-0" id="<%= id %>"><tbody>
+    <tr><td>On <%= l(@statement.from - 1) %></td><td class="text-end"><%= loan_money(opening, @loan.currency) %></td></tr>
+    <% lines.each do |label, sign, cents, tip| %>
+      <tr><td><%= sign %> <%= label %><%= loan_tip(tip) if tip %></td><td class="text-end"><%= loan_money(cents, @loan.currency) %></td></tr>
+    <% end %>
+    <tr class="fw-bold"><td>= On <%= l(@statement.total.to) %></td><td class="text-end"><%= loan_money(closing, @loan.currency) %></td></tr>
+  </tbody></table>
+  <% if note %><div class="text-muted mt-2" id="<%= id %>_parts"><%= note %></div><% end %>
+</div>

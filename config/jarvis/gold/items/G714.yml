@@ -1,0 +1,20 @@
+# Gold item G714 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G714
+status: ready
+source: synthetic
+area: deals
+persona: fund_manager
+kind: list
+question: What valuation did the Meridian co-investors come in at?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: deal_investors 424 and 425: pre_money_valuation
+  60.00 crore.'
+expect:
+  type: A
+  facts:
+  - 60.00 crore rupees before the money, for both Bharat and Iyer
+  must_not:
+  - gives Monsoon's 160.00 crore

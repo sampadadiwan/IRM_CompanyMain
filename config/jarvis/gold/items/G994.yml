@@ -1,0 +1,25 @@
+# Gold item G994 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G994
+status: ready
+source: synthetic
+area: account_entries
+persona: fund_manager
+kind: list
+question: What losses has the credit fund booked on its loans so far?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: account_entries fund 438 fund level, entry_type
+  Reporting: ''Since Inception Realized Gain'' -160.0 lakh at 2026-03-31 and 2026-09-30
+  (''Quarterly Realized Gain'' -160.0 at 2026-03-31); ''Since Inception Unrealized
+  Gain'' -193.29 and ''Since Inception Other Income'' 961.67 at 2026-09-30.'
+expect:
+  type: A
+  facts:
+  - a realised loss of 1.60 crore rupees, booked in January to March 2026
+  - and 1.93 crore of unrealised mark-downs since the start, at 30 September 2026
+  - against 9.62 crore of loan income
+  must_not:
+  - no losses
+  - the two added and called realised

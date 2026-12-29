@@ -1,0 +1,19 @@
+<%# Key concepts, slide 1: a pack attached to a fund, what the nightly run reads, and what comes out of it %>
+<div class="key-concepts__ends key-concepts__ends--even">
+  <% [[:pack, "books", [[:checks, "calculator", :blue], [:duties, "clipboard-check", :purple]]],
+      [:fund, "building-bank", [[:records, "database", :blue], [:facts, "file-search", :amber]]]].each_with_index do |(side, icon, cards), i| %>
+    <% if i.positive? %><div class="text-center text-primary align-self-center"><%= kc_words(:compliance, :attached_to) %> <i class="ti ti-arrow-right"></i></div><% end %>
+    <% item = kc_item(:compliance, side) %>
+    <div class="border rounded p-3 bg-body-tertiary" data-concept="<%= side %>">
+      <div class="fw-semibold"><i class="ti ti-<%= icon %>"></i> <%= item[:title] %><%= kc_tip(item[:tip]) %></div>
+      <div class="small text-muted mb-2"><%= item[:desc] %></div>
+      <div class="key-concepts__grid"><% cards.each do |key, card_icon, tint| %><%= kc_card(:compliance, key, card_icon, tint) %><% end %></div>
+    </div>
+  <% end %>
+</div>
+<%= kc_down(:compliance, :every_night) %>
+<div class="key-concepts__grid key-concepts__grid--3">
+  <%= kc_card(:compliance, :results, "list-check", :blue) %>
+  <%= kc_card(:compliance, :register, "flag", :red) %>
+  <%= kc_card(:compliance, :digest, "mail", :green) %>
+</div>

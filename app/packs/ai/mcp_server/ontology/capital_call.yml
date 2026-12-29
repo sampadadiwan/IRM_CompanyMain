@@ -14,8 +14,9 @@ entity: capital_call
 label: Capital Call
 model: CapitalCall
 area: funds
+importable: true
 description: >-
-  A demand issued by a fund against its investors' committed capital. Each approved call
+  A demand issued by a fund against its investors' committed capital (also called a drawdown or a contribution notice). Each approved call
   generates one capital remittance per applicable commitment, which is where investor-level
   amounts and payment status live.
 
@@ -37,7 +38,7 @@ fields:
   name:
     type: string
     label: Call name
-    description: Call name, unique within a fund (e.g. "Drawdown 3").
+    description: Call name, unique within a fund (e.g. "Drawdown 3"). For "call five" filter name_cont "Call 5", never the number alone.
     sortable: true
   due_date:
     type: date
@@ -65,10 +66,7 @@ fields:
     stored_as: collected_amount_cents
     currency: the fund's own currency
     description: >-
-      Capital received against this call from VERIFIED remittances only. A payment that is recorded
-      but whose remittance is not yet verified is not in this figure, so it can be lower than the sum
-      of the payments. To see the gap, list the call's remittances and compare verified with
-      collected_amount on each.
+      Money received against this call on VERIFIED remittances only, so it can be less than what has arrived. For "how much of the call is in", everything received is aggregate 'sum' of collected_amount on list_capital_remittances with capital_call_id_eq, and the part still to be verified is the sum of unverified_collected there: give both.
     sortable: true
     aggregatable: true
   percentage_called:
@@ -102,10 +100,24 @@ fields:
 # Returned in every result row but computed in Ruby after the SQL query, so they can be
 # read and reasoned over — never filtered, sorted or aggregated on.
 returned_only:
+  collected_percent:
+    type: percent
+    scale: 0-100
+    description: How much of the call is in - collected_amount as a share of call_amount, so verified money only. Say it with the two amounts.
   due_amount:
     type: money
     formula: call_amount + other_fee - collected_amount
-    description: Outstanding balance on the call. Note it includes other fees, which call_amount does not.
+    description: >-
+      The call less VERIFIED collections. Not what is owed: money received but not yet verified is still in it. Never add
+      it up or call it outstanding; use outstanding or overdue.
+  outstanding:
+    type: money
+    description: Still owed by investors on this call, counting money received but not yet verified as received.
+  overdue:
+    type: money
+    description: >-
+      outstanding when the call is approved and past its due date, else zero. "How much is overdue / late" is the sum of
+      this column over the calls, or aggregate sum of outstanding on list_capital_remittances with scope late.
   call_basis:
     type: enum
     values: ["Percentage of Commitment", "Upload", "Investable Capital Percentage"]
@@ -154,17 +166,16 @@ measures:
   total_called:
     expression: sum of call_amount
     via: aggregate
-    description: Total capital called. Excludes other fees.
+    description: Capital called, other fees left out. Filter approved_true - a call that is not approved does not count as called.
   total_collected:
     expression: sum of collected_amount
     via: aggregate
     description: Total capital received against these calls.
   outstanding:
-    expression: sum of due_amount
+    expression: sum of outstanding on list_capital_remittances
     via: rows
     description: >-
-      Not available as an aggregate — due_amount is computed per row in Ruby. Fetch rows and
-      sum due_amount, or subtract total_collected from total_called if fees can be ignored.
+      Not a figure on the call. Aggregate 'sum' of outstanding on list_capital_remittances, filtered by capital_call_id_eq.
   percentage_raised:
     expression: total_collected / total_called * 100
     via: derived
@@ -175,17 +186,16 @@ caveats:
     Amounts are in each fund's own currency and are returned as formatted strings
     (e.g. "$1,000,000.00"). NEVER sum call_amount or collected_amount across funds with
     different currencies — group by fund, or restrict to one currency, and say which.
+  
   - >-
-    Money filters take MAJOR units, not cents: call_amount_gt: 1000000 means one million
-    dollars/rupees, not ten thousand.
-  - >-
-    Results are capped at 500 rows when `limit` is omitted. A count returned from a capped
-    row list is not the true count — use aggregate: 'count' for counts.
+    A call that is not approved is not owed by anybody yet: never count its amount as due or overdue. The most that can be called before an
+    investor runs out is fund_cash_plan (view headroom), not a subtraction.
 
 tools:
   list_capital_calls:
     kind: list
     summary: >-
-      Use it for questions about how much capital a fund has demanded and when.
+      Use it for questions about how much capital a fund has demanded and when. For which calls are still open and what each waits for use
+      list_call_and_distribution_work; for who approved a call use who_approved (or explain, about approval, where that is the lookup offered).
     params:
       fund_ids:

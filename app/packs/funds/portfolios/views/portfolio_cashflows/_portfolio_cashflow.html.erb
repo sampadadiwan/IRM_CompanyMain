@@ -4,5 +4,9 @@
   <td>
     <%= link_to  t_common(:show), portfolio_cashflow , {class: "btn btn-outline-primary ti ti-eye"}%>
     <%= link_to  t_common(:edit), edit_portfolio_cashflow_path(portfolio_cashflow), {class: "btn btn-outline-success ti ti-edit"}  if policy(portfolio_cashflow).update? %>
+    <%# Edit is missing on purpose: say so where it would have been %>
+    <% if policy(portfolio_cashflow).loan_row? %>
+      <span class="loan-made-row" tabindex="0" data-bs-toggle="tooltip" title="Added automatically, so it can't be edited here. Open it to see why, and how to change it"><i class="ti ti-lock text-muted"></i></span>
+    <% end %>
   </td>
 </tr>

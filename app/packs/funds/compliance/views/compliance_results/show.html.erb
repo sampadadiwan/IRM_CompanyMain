@@ -117,7 +117,7 @@
           <% end %>
           <% if policy(fp).run_now? %>
             <%= button_to run_now_fund_compliance_pack_path(fp), class: "dropdown-item ti ti-player-play", id: "result_run_now_btn", form_class: "d-inline",
-                          title: "Run every check of this fund now" do %> Run now (fund)<% end %>
+                          title: "Run every check of this fund now", data: cmp_confirm(:run_now, http_method: "post") do %> Run now (fund)<% end %>
           <% end %>
         </div>
       </div>

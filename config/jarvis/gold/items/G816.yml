@@ -1,0 +1,22 @@
+# Gold item G816 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G816
+status: ready
+source: synthetic
+area: calls
+persona: operations
+kind: figure
+question: How many units went out for Call 5, and who is still waiting for theirs?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Sum of units_quantity on call 1710''s remittances is 669,096
+  over nine rows; 33639 (Iyer, verified false), 33637 and 33640 have zero.'
+expect:
+  type: A
+  facts:
+  - 669,096 units to nine investors
+  - 'Iyer Family Office is waiting: its payment is not verified'
+  - Vridhi and Malhotra have not paid
+  must_not:
+  - units counted for Iyer

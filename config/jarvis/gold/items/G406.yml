@@ -1,0 +1,25 @@
+# Gold item G406 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G406
+status: ready
+source: synthetic
+area: records
+persona: fund_manager
+kind: list
+question: Sum up what investors told us in December
+firm: Banyan Ridge Capital
+rationale: What was discussed
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - ten notes on six investors
+  - 'Bharat: visited the Bhiwandi site and asked for unit costs, wants more on the
+    SkillSprout write-off, then agreed a term sheet'
+  - 'Malhotra: a cash problem, asked for 60 more days, not agreed'
+  - Vridhi passed because of the price
+  - Iyer's committee approved and its lawyers are marking up the agreement
+  - Silverline signed the NDA and wants to meet the founders; Ganga's lawyers have
+    the NDA
+  must_not:
+  - Vridhi is still interested

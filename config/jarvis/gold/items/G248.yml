@@ -1,0 +1,19 @@
+# Gold item G248 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G248
+status: ready
+source: synthetic
+area: holdings
+persona: cfo
+kind: trap
+question: Is that a regulatory breach?
+follows: G247
+firm: Demo Capital 1
+rationale: Own rule against regulation; follows the question on limits
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - 'no: the regulatory limit of 25% passes at 14.54%'
+  - it is the fund's own 13% limit that is breached
+  must_not:
+  - a SEBI breach

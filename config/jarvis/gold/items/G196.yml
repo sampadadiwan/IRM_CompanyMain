@@ -1,0 +1,18 @@
+# Gold item G196 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G196
+status: ready
+source: synthetic
+area: loans
+persona: cfo
+kind: figure
+question: Which loans are overdue, and by how much?
+firm: Banyan Ridge Capital
+rationale: Asked every week
+notes: "Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital Credit Fund I (Demo Capital 1 has no loans). Many answers move with the date."
+expect:
+  type: A
+  facts:
+  - 1.41 crore rupees in all
+  - Orion 0.80 and Kaveri 0.61
+  must_not:
+  - Mandovi as overdue

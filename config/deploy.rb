@@ -1,4 +1,6 @@
 # config/deploy.rb
+require_relative "../lib/metrics_exporter"
+
 set :rails_env, fetch(:stage)
 
 # DR/drill deploys happen BEFORE the database restore, so capistrano-rails'
@@ -165,10 +167,15 @@ namespace :deploy do
   before 'deploy:updated', 'IRM:set_rails_master_key'
   # before "deploy:updated", :ensure_rails_credentials
   after  'deploy:finished', :ensure_permissions
-  # The last thing every deploy does: the post-deploy steps checklist (post_deploy_steps/README.md,
+  # Near the end of every deploy: the post-deploy steps checklist (post_deploy_steps/README.md,
   # lib/capistrano/tasks/post_deploy.rake). After ensure_permissions, so a checklist that is stopped, or fails for
   # want of a terminal, never skips the permissions fix or the deploy notice.
   after 'deploy:ensure_permissions', 'post_deploy:checklist'
+  # Last: offer the smoke tests (lib/capistrano/tasks/smoke_tests.rake). Registered after the checklist, so it
+  # runs after it: a manual step may be what makes a page work.
+  after 'deploy:ensure_permissions', 'smoke_tests:offer'
+  # What a recovery would deploy (lib/capistrano/tasks/live_release.rake)
+  after 'deploy:finished', 'live_release:record'
 end
 
 # User guide FAQs. The Markdown under docs/user_guides ships with the release, but the guide
@@ -181,6 +188,9 @@ end
 namespace :guides do
   desc 'Import user guide FAQ sections into FAQ Manager and reindex them for search'
   task :import_faqs do
+    # A recovery restores the database right after the deploy, which would throw the import away
+    next puts("Guide FAQs not imported: this deploy is followed by a database restore") if ENV["SKIP_GUIDE_FAQS"] == "true"
+
     # :primary, not :app — the import and the reindex are global, and running them once per
     # app server would repeat the same work (and the same Elasticsearch rebuild) N times.
     on roles(:primary), in: :sequence do
@@ -558,9 +568,12 @@ namespace :monit do
 end
 
 namespace :nginx do
+  # Where irm-rs serves instead of nginx (its marker file is there, lib/capistrano/tasks/rust.rake), each task
+  # below acts on irm-rs
   desc 'Switch nginx configuration to maintenance or IRM_production'
   task :switch_maintenance do
     on roles(:app) do
+      next execute(:touch, RustRouter::MAINTENANCE) if test("[ -f #{RustRouter::NGINX_OFF} ]")
 
       # Copy the maintenance page to /etc/nginx/sites-available/maintenance
       within release_path do
@@ -577,6 +590,8 @@ namespace :nginx do
 
   task :switch_app do
     on roles(:app) do
+      next execute(:rm, "-f", RustRouter::MAINTENANCE) if test("[ -f #{RustRouter::NGINX_OFF} ]")
+
       within release_path do
         execute :rake, "\"nginx:switch[IRM_#{fetch(:stage)}]\" RAILS_ENV=#{fetch(:stage)}"
       end
@@ -613,9 +628,14 @@ namespace :nginx do
       # nginx -t before reload. execute raises on a non-zero exit, so a bad
       # config aborts here and the running server keeps its old config.
       execute :sudo, "nginx -t"
+      # nginx is stopped where irm-rs serves: the config waits for rust:nginx_back, there is nothing to reload
+      next if test("[ -f #{RustRouter::NGINX_OFF} ]")
+
       execute :sudo, "nginx -s reload"
       info "nginx reloaded with the new configuration"
     end
+    # The same for irm-rs where it serves: its settings are its service file
+    invoke "rust:update"
   end
 end
 
@@ -639,7 +659,30 @@ namespace :recovery do
         # remain: db:restore_primary_remote / db:restore_replica_remote.
         # DR_DRILL=true (set by aws:dr_drill) reaches the remote rake as an
         # env assignment: a drill restores but must never arm backups.
-        execute :rake, "db:restore_all_remote RAILS_ENV=#{fetch(:stage)}#{' DR_DRILL=true' if ENV['DR_DRILL'] == 'true'}"
+        execute :rake, "db:restore_all_remote RAILS_ENV=#{fetch(:stage)}#{' DR_DRILL=true' if ENV['DR_DRILL'] == 'true'}" \
+                       "#{" DR_STARTED_AT=#{ENV['DR_STARTED_AT'].to_i}" if ENV['DR_STARTED_AT']}" \
+                       "#{" SOURCE=#{ENV['SOURCE']}" if %w[auto primary recovery].include?(ENV['SOURCE'])}"
+      end
+    end
+  end
+
+  desc "Start the recovered site's first full backup, in the background (never in a drill)"
+  task :first_full_backup do
+    on roles(:primary) do
+      within release_path do
+        execute :rake, "db:first_full_backup RAILS_ENV=#{fetch(:stage)}"
+      end
+    end
+  end
+
+  desc "Send one test email from the first app server, the way the app sends (TO=address, default SUPPORT_EMAIL_TO)"
+  task :test_email do
+    on roles(:primary) do
+      within release_path do
+        to = ENV["TO"].to_s
+        raise "TO does not look like an email address" unless to.empty? || to.match?(/\A[\w.+-]+@[\w.-]+\z/)
+
+        execute :rake, "\"dr:test_email[#{to}]\" RAILS_ENV=#{fetch(:stage)}"
       end
     end
   end
@@ -708,13 +751,25 @@ namespace :recovery do
   #   LB=true bundle exec cap staging_in recovery:verify
   desc 'Smoke-test every app server + DB boxes; fails the run if anything is down'
   task :verify do
-    on roles(:app), in: :sequence do
+    round_trip_host = roles(:app).first.hostname
+    printing = Mutex.new
+    failed = Queue.new
+    # All app servers at once (about a minute each). Each scorecard is collected and printed whole:
+    # the run report reads them from this output, and interleaved lines would mix the servers up.
+    on roles(:app) do |host|
       within release_path do
-        # dr:verify exits non-zero on any ❌, which makes execute raise here
         # In a drill (DR_DRILL=true) verify expects the primary NOT armed
-        execute :rake, "dr:verify RAILS_ENV=#{fetch(:stage)}#{' DR_DRILL=true' if ENV['DR_DRILL'] == 'true'}"
+        options = ["RAILS_ENV=#{fetch(:stage)}"]
+        options << "DR_DRILL=true" if ENV['DR_DRILL'] == 'true'
+        # The replication test writes one shared row, so only one server may run it
+        options << "DR_SKIP_ROUND_TRIP=true" unless host.hostname == round_trip_host
+        scorecard = capture(:rake, "dr:verify #{options.join(' ')} 2>&1; echo VERIFY_EXIT=$?")
+        printing.synchronize { puts scorecard }
+        # dr:verify exits non-zero on any ❌
+        failed << host.hostname unless scorecard.include?("VERIFY_EXIT=0")
       end
     end
+    raise "dr:verify FAILED on #{Array.new(failed.size) { failed.pop }.join(', ')}" unless failed.empty?
   end
 
 
@@ -775,13 +830,24 @@ namespace :IRM do
       # xirr_py: keep image tag in sync with config/schedule.rb's @reboot line
       execute "sudo docker ps --format '{{.Names}}' | grep -qx xirr_py || " \
               "sudo docker run -d --rm --name xirr_py -p 8000:80 -v /tmp:/tmp thimmaiah/xirr_py:v2.6"
-      # prometheus_exporter: same command as schedule.rb's @reboot bundle line;
-      # nohup + log redirect so it survives this SSH session ending
-      execute "pgrep -f prometheus_exporter >/dev/null || " \
-              "(cd /home/ubuntu/IRM/current && RAILS_ENV=#{fetch(:stage)} nohup bundle exec prometheus_exporter -b 0.0.0.0 " \
-              ">> /home/ubuntu/IRM/shared/log/prometheus_exporter.log 2>&1 &)"
+      # prometheus_exporter: what schedule.rb's @reboot bundle line starts
+      start_metrics_exporter(current_path)
     end
   end
+
+  # Runs on one server; says so when the exporter did not come up, without stopping the deploy
+  def start_metrics_exporter(dir)
+    state = capture(MetricsExporter.start_command(dir: dir, rails_env: fetch(:stage)))
+    state.include?("NOT_STARTED") ? warn("prometheus_exporter did not start - see #{MetricsExporter::LOG}") : info("prometheus_exporter: #{state.strip}")
+  end
+
+  # A drill holds back the scheduler that starts the exporter at boot (Dr::QuietStart), so start it
+  # as soon as its gems are installed: before the deploy's first Rails command, which needs it.
+  desc 'Start prometheus_exporter early in a DR drill deploy'
+  task :start_drill_exporter do
+    on(roles(:app)) { start_metrics_exporter(release_path) } if ENV["DR_DRILL"] == "true"
+  end
+  after 'bundler:install', 'IRM:start_drill_exporter'
 
 
   # The cross-region hand-off credential carries an ABSOLUTE expiry stamped by the issuing
@@ -937,6 +1003,8 @@ namespace :IRM do
   # just installed and enabled.
   after 'IRM:setup', 'monit:retire'
   after 'IRM:setup', 'sidekiq:install_service'
+  # PDFs are printed by headless Chrome (lib/capistrano/tasks/chrome.rake)
+  after 'IRM:setup', 'chrome:install'
 
   task :reboot do
     on roles(:app) do
@@ -967,6 +1035,26 @@ namespace :IRM do
     end
   end
 
+  # MySQL's package key expired on servers built before it was extended, so apt skips MySQL's
+  # packages (seen on every recovery's servers, 2026-12-24). Run on the LIVE app servers: DR images
+  # are baked from them weekly. Installs nothing else.
+  #   LB=true bundle exec cap staging_in IRM:refresh_mysql_key
+  desc "Renew MySQL's expired apt package key on the app servers"
+  task :refresh_mysql_key do
+    on roles(:app) do |host|
+      installed = "/usr/share/keyrings/mysql-apt-config.gpg"
+      fresh = "/tmp/mysql-key.gpg"
+      fingerprint = ->(file) { capture("gpg --show-keys --with-colons #{file} 2>/dev/null | grep ^fpr | head -1 | cut -d: -f10") }
+      execute "curl -fsSL https://repo.mysql.com/RPM-GPG-KEY-mysql-2025 | gpg --dearmor > #{fresh}"
+      # Only ever the SAME key with a later expiry: a different one is for a person to look at
+      raise "#{host}: MySQL published a different key; not installed" unless fingerprint.call(fresh) == fingerprint.call(installed)
+
+      execute :sudo, "install -m 0644 -o root -g root #{fresh} #{installed}"
+      execute :rm, "-f", fresh
+      info "MySQL package key renewed on #{host}"
+    end
+  end
+
   # Installs an RVM Ruby on the box (if it isn't already) and makes it the RVM
   # default, so every rvm-wrapped command picks it up: capistrano-rvm's own
   # command prefix (rvm_ruby_version defaults to "default" — see
@@ -992,8 +1080,9 @@ namespace :IRM do
       target = (ENV["RUBY_VERSION"] || File.read("./.ruby-version").strip).sub(/\Aruby-/, "")
       rvm = "source ~/.rvm/scripts/rvm &&"
 
-      installed = capture(:bash, "-lc", "'#{rvm} rvm list strings'").split("\n")
-      unless installed.include?("ruby-#{target}")
+      # Look for the Ruby itself: on fresh servers `rvm list strings` missed one that was installed,
+      # which cost every recovery a needless apt-get update (2026-12-24)
+      unless test("[ -x ~/.rvm/rubies/ruby-#{target}/bin/ruby ]")
         info "ruby-#{target} not found on this box — installing via RVM (this can take several minutes)"
         # Same dpkg-lock wait as IRM:setup/apt_update: `rvm install` calls
         # apt-get for build deps under the hood and would otherwise race

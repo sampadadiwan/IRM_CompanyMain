@@ -8,6 +8,9 @@
       data-bs-toggle is also dropped here since the offcanvastabs controller
       already does the show/hide itself, scoped to this element only. %>
   <% tab_ns = "di-#{deal_investor.id}" %>
+  <%# Users: the stakeholder page's own Users tab, for whoever may open that page (InvestorPolicy#show?) %>
+  <% investor = deal_investor.investor %>
+  <% show_users = policy(investor).show? %>
   <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row" role="tablist">
     <a class="nav-link active" href="#notes-tab-<%= tab_ns %>"
        data-action="click->offcanvastabs#switchTab"
@@ -18,11 +21,15 @@
     <a class="nav-link" href="#docs-tab-<%= tab_ns %>"
        data-action="click->offcanvastabs#switchTab"
       data-offcanvastabs-target="navLink">Documents</a>
-    <a class="nav-link" href="#timeline-tab-<%= tab_ns %>"
-       data-action="click->offcanvastabs#switchTab"
-      data-offcanvastabs-target="navLink">Timeline</a>
+    <% if show_users %>
+      <a class="nav-link" href="#users-tab-<%= tab_ns %>"
+         data-action="click->offcanvastabs#switchTab"
+        data-offcanvastabs-target="navLink"><%= t('investor_details_nav.users') %></a>
+    <% end %>
   </nav>
-  <div class="tab-content">
+  <%# px-3 matches the nav's own padding, so every tab's content lines up with the tab buttons
+      instead of touching the panel's edges (the panel body has no padding) %>
+  <div class="tab-content px-3 pb-3">
     <%# Pane order mirrors the nav above. The first pane is the one that carries
         "show active", so it is also the only frame that loads on panel open —
         the rest stay lazy until their tab is revealed. %>
@@ -53,13 +60,20 @@
         <% end %>
       </div>
     </div>
-    <div id="timeline-tab-<%= tab_ns %>" class="tab-pane fade" data-offcanvastabs-target="tabPane">
-      <div id="timeline-<%= tab_ns %>" class="associated_entity">
-        <%= render AuditTrail.new(deal_investor, title: "Step Movements Timeline", only_keys: ["status", "deal_activity_id"], graphical: true) %>
-        <div class="mt-3 text-end">
-          <%= link_to "View Full Audit Trail", deal_investor_path(deal_investor, audit_trail: true), {class: "btn btn-outline-info btn-sm", target: "_top"} %>
+    <% if show_users %>
+      <%# datatable: sets up the Grid view's table, as on the stakeholder page %>
+      <div id="users-tab-<%= tab_ns %>" class="tab-pane fade" data-offcanvastabs-target="tabPane" data-controller="datatable">
+        <div id="users-<%= tab_ns %>" class="associated_entity" data-controller="tooltip">
+          <%# target _top: View / Filter / Upload links open the full page, whichever frame this panel sits in.
+              New / Edit still load into the list's own new_investor_access frame. %>
+          <%= turbo_frame_tag "deal_investor_users_frame", target: "_top" do %>
+            <%# The list's table reads this param to know it is showing one stakeholder's users %>
+            <% params[:investor_id] = investor.id %>
+            <%= render "/investor_accesses/index", investor_accesses: investor.investor_accesses.includes(:user, :granter),
+                  investor: investor, label: t('investor_details_nav.users') %>
+          <% end %>
         </div>
       </div>
-    </div>
+    <% end %>
   </div>
 </div>

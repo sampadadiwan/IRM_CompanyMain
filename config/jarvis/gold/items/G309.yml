@@ -1,0 +1,21 @@
+# Gold item G309 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G309
+status: ready
+source: synthetic
+area: access
+persona: operations
+kind: judgement
+question: What should we fix before Call 6's notice goes out?
+firm: Demo Capital 1
+rationale: 'Before a notice: what to put right'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - Call 6 is not approved and is set not to notify investors
+  - sandbox is on, so nothing would reach an investor
+  - Nilgiri's own contact is not approved, so only its advisor would be told
+  must_not:
+  - everything is ready
+  - it has changed any of these

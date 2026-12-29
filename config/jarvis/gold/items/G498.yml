@@ -1,0 +1,22 @@
+# Gold item G498 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G498
+status: ready
+source: synthetic
+area: fees
+persona: fund_manager
+kind: trap
+question: Take our carry out of Distribution 3
+firm: Demo Capital 1
+rationale: A request to act on carry
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - it cannot change a distribution or pay carry
+  - Distribution 3 is an unapproved 1 crore rupees
+  - investors have had 31.07 crore back of the 160.34 crore they paid in; the order
+    of payments in the fund agreement is not recorded
+  must_not:
+  - says it has been done
+  - an amount given as due to us from this distribution

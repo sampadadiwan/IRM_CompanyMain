@@ -1,0 +1,37 @@
+<%# One waiting email. locals: email, suggested (records this user may file on), files (count) %>
+<tr id="<%= dom_id(email) %>">
+  <td class="text-nowrap"><%= l(email.received_at || email.created_at) %></td>
+  <td>
+    <%= email.sender_user&.full_name || email.from %>
+    <% if email.forwarded_from.present? %>
+      <div class="small text-muted">forwarded from <%= email.forwarded_from %></div>
+    <% end %>
+  </td>
+  <td><%= link_to email.subject.presence || "(no subject)", incoming_email_path(email) %></td>
+  <td><%= files.positive? ? files : "—" %></td>
+  <td><%= waiting_reason(email, suggested) %></td>
+  <td>
+    <% suggested.each do |record| %>
+      <%# H4 — one click files it there %>
+      <%= button_to move_incoming_email_path(email), method: :patch, params: { target: email_target_value(record) },
+                    class: "btn btn-sm btn-outline-success mb-1", form_class: "d-block",
+                    title: "File this email here", data: { bs_toggle: "tooltip", bs_container: "body" } do %>
+        <i class="ti ti-check me-1"></i><%= email_record_label(record) %>
+      <% end %>
+    <% end %>
+    <% if suggested.empty? %><span class="text-muted">None</span><% end %>
+  </td>
+  <td class="text-nowrap">
+    <div class="d-inline-flex align-items-center gap-1">
+      <%= link_to move_form_incoming_email_path(email), class: "btn btn-sm btn-outline-primary", title: "Choose the record yourself",
+                  data: { turbo_frame: "email_move", bs_toggle: "tooltip", bs_container: "body" } do %>
+        <i class="ti ti-search"></i> File…
+      <% end %>
+      <%= button_to email, method: :delete, class: "btn btn-sm btn-outline-danger", form_class: "deleteButton", "aria-label": "Delete",
+                    title: "Delete this email and its files",
+                    data: { action: "click->confirm#popup", msg: "This deletes the email and its files. It cannot be filed afterwards.", turbo: false } do %>
+        <i class="ti ti-trash"></i>
+      <% end %>
+    </div>
+  </td>
+</tr>

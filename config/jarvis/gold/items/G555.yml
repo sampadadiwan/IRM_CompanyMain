@@ -1,0 +1,20 @@
+# Gold item G555 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G555
+status: ready
+source: synthetic
+area: ledger
+persona: operations
+kind: figure
+question: What's the biggest cost on Fund I's profit and loss this year?
+firm: Demo Capital 1
+rationale: The profit and loss
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'the management fee with GST: 2.91 crore rupees, April to September 2026'
+  - that is 95% of the 3.05 crore total
+  must_not:
+  - 1.46 crore, which is one quarter
+  - 5.83 crore, which is last year

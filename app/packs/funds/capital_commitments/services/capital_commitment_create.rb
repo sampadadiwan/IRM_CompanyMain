@@ -9,7 +9,8 @@ class CapitalCommitmentCreate < CapitalCommitmentAction
   step :create_remittance
 
   def create_remittance(ctx, capital_commitment:, **)
-    if capital_commitment.fund.capital_calls.any? && ctx[:import_upload].blank?
+    # The import check first: an imported row never generates here, so it needn't ask whether the fund has calls
+    if ctx[:import_upload].blank? && capital_commitment.fund.capital_calls.any?
       # If we have pre existing calls, then we need to generate the remittances for those.
       CapitalCommitmentRemittanceJob.perform_later(capital_commitment.id)
     end

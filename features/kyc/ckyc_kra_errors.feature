@@ -54,7 +54,7 @@ Feature: CKYC and KRA - edge and error cases
     When I click on "Re-fetch CKYC Data"
     Then the CKYC data form shows this KYC and no list of KYCs
     When I fill in kyc data "phone" with "9820088888"
-    And I click the "Save" button
+    And I click the "Save & send OTP" button
     Then the fetch fails with "••••••8888 isn't the mobile registered with CKYC"
     And the CKYC data form shows this KYC and no list of KYCs
 
@@ -66,7 +66,7 @@ Feature: CKYC and KRA - edge and error cases
     When I click on "Re-fetch CKYC Data"
     And I fill in kyc data "PAN" with "ABCPQ1234Z"
     And I fill in kyc data "phone" with "9820012345"
-    And I click the "Save" button
+    And I click the "Save & send OTP" button
     And I download the CKYC data with OTP "111111"
     Then the CKYC data for PAN "ABCPQ1234Z" is shown for the KYC
 

@@ -1,0 +1,23 @@
+# Gold item G935 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G935
+status: ready
+source: synthetic
+area: fund_performance
+persona: cfo
+kind: how_to
+question: How do I get one IRR across Fund I and Fund II together?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: docs/user_guides/fund_ratios_user_guide.md, ''Cross-Fund
+  Ratios - How to generate'' steps 1 to 4. No cross-fund ratio is stored today for
+  entity 2061.'
+expect:
+  type: B
+  facts:
+  - on a fund's Ratios tab click Compute Ratios, or use Cross-Fund Ratios on the Funds
+    list
+  - choose the Cross Fund tab, pick the funds and the end date, then Generate
+  must_not:
+  - an average of 17.11% and minus 12.7% offered as the combined IRR

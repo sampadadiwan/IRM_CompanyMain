@@ -1,0 +1,26 @@
+# Gold item G928 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G928
+status: ready
+source: synthetic
+area: fund_performance
+persona: fund_manager
+kind: list
+question: What return has Nilgiri made since it bought into Fund I?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: fund_ratios 425 owner CapitalCommitment at 2026-09-30:
+  Nilgiri XIRR 16.16 / TVPI 1.3862, identical to Seshadri. fund_unit_transfers 67:
+  4650 to 4653, ratio 50, 2025-10-12, price 100, transfer_account_entries true; commitment_adjustments
+  1767/1768 dated as of 10 Jan 2024.'
+expect:
+  type: A
+  facts:
+  - the stored figure is 16.16% and 1.39 times at 30 September 2026, the same as Seshadri
+    Family Trust's
+  - it took half of Seshadri's holding on 12 October 2025 with its history, so the
+    figure runs from the fund's start, not from the purchase
+  - no return since the purchase is stored
+  must_not:
+  - 16.16% given as its return since October 2025

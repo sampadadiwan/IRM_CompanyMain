@@ -1,0 +1,24 @@
+# Gold item G979 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G979
+status: ready
+source: synthetic
+area: account_entries
+persona: cfo
+kind: list
+question: Who holds the biggest capital accounts in Fund I, and what do they all come
+  to?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: account_entries fund 425, name ''Closing Capital'', 2026-09-30:
+  investor rows 48.0541, 40.0451, 28.3398, 23.5609, 16.018, 12.0135, 8.009, 5.1686,
+  4.329, 4.0249, 4.0045, 4.0045 crore = 197.5719; fund row 197.5721.'
+expect:
+  type: A
+  facts:
+  - Bharat 48.05 crore rupees, Vridhi 40.05 crore and Silverline 28.34 crore, at 30
+    September 2026
+  - all twelve come to 197.57 crore, the same as the fund's own closing capital
+  must_not:
+  - commitments given as the capital accounts

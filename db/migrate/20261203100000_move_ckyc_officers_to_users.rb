@@ -1,5 +1,5 @@
 # CKYC 2.0 verifying officers are the fund's own employees tagged "CkycOfficer", not a separate list
-# (openspec/changes/ckyc-2-0-digio, task 9.10, assumption A5 revised). Each officer's designation, employee
+# (openspec/changes/archive/2026-12-24-ckyc-2-0-digio, task 9.10, assumption A5 revised). Each officer's designation, employee
 # code and CKYC number are kept in the user's json_fields (keys ckyc_officer_*). An officer on an old list
 # whose name matches exactly one active employee of the fund is tagged and given those details; anyone else
 # is reported and dropped (only staging had a list).

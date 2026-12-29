@@ -1,0 +1,5 @@
+<%# The terms as sentences, on the Terms tab, the Submit page and the Approve popup. Locals: version, currency %>
+<% LoanTermsDescriber.call(version.terms, currency:).each do |sentence| %><p class="mb-2"><%= sentence %></p><% end %>
+<% if version.uploaded? && (lines = LoanSchedule.uploaded_lines(version.terms["lines"])).any? %>
+  <p class="mb-2">The payments come from the list your team uploaded: <%= pluralize(lines.size, "payment") %>, <%= loan_money(lines.sum(&:total), currency) %> in all.</p>
+<% end %>

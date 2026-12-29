@@ -5,10 +5,9 @@ entity: fund
 label: Fund
 model: Fund
 area: funds
+importable: true
 description: >-
-  A pooled investment vehicle. Committed, called, collected and distributed totals are
-  maintained on the fund itself, so fund-level questions should be answered from here
-  rather than by summing commitments, remittances or distributions.
+  A pooled investment vehicle, with its own running totals: committed, called, collected and distributed. Answer fund-level questions from these, not by adding up commitments, remittances or distributions. call_amount and uncalled count a call that is not approved yet as called: what is called on approved calls is called_to_date in fund_performance, and what is left to call by that rule is investor_positions with fund_id. AUM is not a stored figure: give committed, or the value held from compare_portfolio_holdings, and say which.
 
 relationships:
   master_fund:
@@ -91,21 +90,30 @@ fields:
     type: money
     stored_as: call_amount_cents
     currency: the fund's own currency
-    description: Total capital called from investors to date.
+    description: Everything called to date, calls not approved yet included (nobody owes those yet). Approved calls only is called_to_date in fund_performance.
+    sortable: true
+    aggregatable: true
+  uncalled:
+    type: money
+    stored_as: committed_amount_cents - call_amount_cents
+    currency: the fund's own currency
+    description: >-
+      What the screens show as Uncalled: committed_amount less call_amount, so a call that is not approved yet is already taken off. People also say undrawn, unfunded, dry powder or left to call. While a call waits for approval the firm's figure is committed less approved calls: undrawn_until_calls_are_approved in investor_positions with fund_id. Filter, sort and sum it; never subtract two sums yourself. Also returned on every row.
     sortable: true
     aggregatable: true
   collected_amount:
     type: money
     stored_as: collected_amount_cents
     currency: the fund's own currency
-    description: Total capital actually received from investors to date.
+    description: Money received on verified remittances. Money received and not verified yet is not in it (unverified_collected in list_capital_remittances).
     sortable: true
     aggregatable: true
   distribution_amount:
     type: money
     stored_as: distribution_amount_cents
     currency: the fund's own currency
-    description: Total capital distributed back to investors to date.
+    description: >-
+      Paid out to investors to date, before deductions. Payments not marked completed yet are in it, and DPI leaves them out, so the two can differ.
     sortable: true
     aggregatable: true
   capital_commitments_count:
@@ -130,6 +138,12 @@ fields:
     sortable: true
 
 returned_only:
+  undrawn_on_approved_calls:
+    type: money
+    description: Committed less called on approved calls. What can still be asked of the investors.
+  undrawn_of_funds_listed:
+    type: money
+    description: That amount for all the funds listed together, on the first row. Never add the rows.
   view_link:
     type: string
     description: Relative CapHive URL for the fund. Present it as a link; do not treat it as data.
@@ -163,54 +177,36 @@ scopes:
     master_funds: Funds that are not feeders (master_fund_id is null).
 
 measures:
-  total_committed:
-    expression: sum of committed_amount
-    description: Total investor commitments. Only meaningful within one currency.
-  total_called:
-    expression: sum of call_amount
-    description: Total capital called to date.
-  total_collected:
-    expression: sum of collected_amount
-    description: Total capital received to date.
-  total_distributed:
-    expression: sum of distribution_amount
-    description: Total capital returned to investors to date.
+  
   uncalled_commitment:
-    expression: committed_amount - call_amount
+    expression: sum of uncalled
     description: >-
-      Dry powder. Not available as an aggregate; compute it per fund from the returned rows.
+      The screen's Uncalled, split by the fund's currency: aggregate 'sum' of uncalled. It counts unapproved calls as called.
 
 caveats:
   - >-
     Each fund has its own currency. NEVER sum money across funds without grouping by
     currency (aggregate: 'sum' does this for you on Fund and reports per-currency totals).
-  - >-
-    Money filters take MAJOR units, not cents: committed_amount_gt: 1000000 means one
-    million, not ten thousand.
-  - >-
-    Feeder and master funds both appear here. Totalling every row double-counts capital that
-    flows through a feeder into its master — filter with scope 'master_funds' or
-    'feeder_funds' when the question is about totals.
-  - >-
-    Snapshot funds (snapshot: true) are historical copies sharing a live fund's name. Add
-    snapshot_false to a query when totalling, unless the question is about a snapshot.
-  - >-
-    Fund-level totals are maintained on the fund. Do not recompute them from commitments,
-    remittances or distributions — you will get a different number and a slower answer.
+  
 
 tools:
   list_funds:
     kind: list
     summary: >-
-      START HERE. Most other tools need a fund_id, and this is how you resolve a fund name
-      to one.
+      Use it to list or count funds and read their totals. Most other tools need a fund_id: it gives the id for a fund's name too,
+      where no lookup that resolves names is offered.
+    notes:
+      - >-
+        When totalling: feeder and master funds both appear here, and money that flows through a feeder into its master is
+        counted twice unless you pass scope 'master_funds' or 'feeder_funds'. Snapshot funds (snapshot true) are past copies
+        with the live fund's name: add snapshot_false unless the question is about a snapshot.
     params:
       scope:
   get_fund_details:
     kind: detail
     summary: >-
-      Use it after list_funds when you need the fund's tags, description, signatories or
-      tracking-currency totals, which the list view does not carry.
+      Use it for one fund's headline amounts (committed, called, uncalled, collected, distributed), or
+      when you need its tags, description, signatories or tracking-currency totals, which the list view does not carry.
     params:
       fund_id:
         required: true
@@ -224,7 +220,13 @@ tools:
       details: Free-text description of the fund.
       first_close_date: Date of first close.
       last_close_date: Date of most recent close.
-      signatory_emails: E-sign signatory addresses configured on the fund.
+      committed_amount: Total committed by investors.
+      call_amount: Everything called to date, calls not approved yet included.
+      uncalled: Committed less call_amount, as the screens show it (undrawn, unfunded, dry powder). A call not approved yet is already taken off.
+      collected_amount: Total received and verified to date.
+      distribution_amount: Total paid out to investors to date, with payments not marked completed yet. DPI leaves those out.
+      investors_see_ratios: Whether investors see this fund's returns when they log in. Each then sees the fund's and only its own.
+      signatory_emails: E-sign signatory addresses set on the fund. Never give them out; say they are on the fund's page.
       master_fund: Name of the master fund. Present only when this fund is a feeder.
       tracking_currency: >-
         Present only when the fund has a tracking currency. An object with the currency and

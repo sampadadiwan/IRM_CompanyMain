@@ -38,11 +38,11 @@ Rails.application.config.filter_parameters += [
   :aba_routing_number
 ]
 
-# CKYC 2.0 (openspec/changes/ckyc-2-0-digio, Security item 21): the registration details (names, addresses,
+# CKYC 2.0 (openspec/changes/archive/2026-12-24-ckyc-2-0-digio, Security item 21): the registration details (names, addresses,
 # proof of address number), the face check photo, the consent form file and Digio's registration snapshot.
 # \Aphoto\z is anchored so photo_document_id and other *photo* keys stay readable.
 Rails.application.config.filter_parameters += [
-  :ckyc_details, /\Aphoto\z/, :b64_photo, :base64_file, :poa_number, :request_snapshot
+  :ckyc_details, :ckyc_number, :kra_app_no, /\Aphoto\z/, :b64_photo, :base64_file, :poa_number, :request_snapshot
 ]
 
 # M2 (OWASP 2026-11): request credentials in exception emails. The email's Environment section prints
@@ -73,3 +73,18 @@ Rails.application.config.filter_parameters += [/signing_private_key/i]
 # kra-direct-cvl (Security item 21): a fund's CVL login keys, typed into Admin › KRA connections. "_key" above
 # happens to match them too; named here so they stay filtered if that entry ever narrows.
 Rails.application.config.filter_parameters += [/aes_key/i, /api_key/i]
+
+# Passkeys and Outbox approvals (add-jarvis-outbox, lld.md > External Integrations): the browser's credential / assertion JSON and
+# the agent's note never appear in logs. (Exact keys, anchored: a bare :note would also hide notes, notification and every other *note* key.)
+Rails.application.config.filter_parameters += [/\Aassertion\z/, /\Acredential\z/, /\Apublic_key\z/, /\Anote\z/]
+
+# smart-email-filing (design Security): the random code in a record's address is the permission to file on it, so it never
+# appears in logs, exception mail or #inspect.
+Rails.application.config.filter_parameters += [/\Alocal_part\z/]
+
+# Jarvis routing (add-jarvis-slow-brain, lld.md > Controllers): the question the user typed or said is posted as `text`; it never appears in logs.
+Rails.application.config.filter_parameters += [/\Atext\z/]
+
+# debt-fund-management (X31): a loan described in words, its corrections, and what went to the AI never appear in logs, exception
+# mail or #inspect. The whole form is filtered; a bare :description or :input would hide those keys everywhere else too.
+Rails.application.config.filter_parameters += [/\Aloan_terms_draft\z/, /\Asent_context\z/]

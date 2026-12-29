@@ -19,6 +19,13 @@ class Fund < ApplicationRecord
   include WithCustomNotifications
   include RansackerAmounts.new(fields: %w[collected_amount committed_amount call_amount distribution_amount])
 
+  # Dry powder: what investors committed and the fund has not yet called, in major units. The SQL twin of
+  # FundAssistantDataManager::DERIVED_MONEY_FIELDS, so the MCP tools can filter, sort and total it instead of
+  # asking the model to subtract two numbers.
+  ransacker :uncalled, formatter: proc { |v| v.to_d } do |_parent|
+    Arel.sql("(funds.committed_amount_cents - funds.call_amount_cents) / 100.0")
+  end
+
   update_index('fund') do
     self if index_record?
   end
@@ -52,9 +59,9 @@ class Fund < ApplicationRecord
     @lp_ratios_from_master = master_fund_id.present? && !Fund.fund_level_ratios?(id) && Fund.fund_level_ratios?(master_fund_id)
   end
 
-  # Whether the fund has any fund-level ratios (not per-commitment ones)
+  # Whether the fund has any fund-level ratios an LP may see (not per-commitment ones, nor loan ratios: X37)
   def self.fund_level_ratios?(fund_id)
-    FundRatio.exists?(fund_id:, owner_type: "Fund", capital_commitment_id: nil)
+    DebtRatioDefinitions.without_loan_ratios(FundRatio.where(fund_id:, owner_type: "Fund", capital_commitment_id: nil)).exists?
   end
 
   # LP portfolio view picks (LpPortfolioView): the allocation formula decides which holdings an LP sees and is
@@ -280,7 +287,7 @@ class Fund < ApplicationRecord
   end
 
   def self.ransackable_attributes(_auth_object = nil)
-    %w[call_amount capital_commitments_count category collected_amount committed_amount currency distribution_amount first_close_date last_close_date name start_date tag_list unit_types snapshot_date snapshot tracking_currency currency master_fund_id].sort
+    %w[call_amount capital_commitments_count category collected_amount committed_amount uncalled currency distribution_amount first_close_date last_close_date name start_date tag_list unit_types snapshot_date snapshot tracking_currency currency master_fund_id].sort
   end
 
   def self.ransackable_associations(_auth_object = nil)

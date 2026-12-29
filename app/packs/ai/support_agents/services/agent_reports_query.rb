@@ -396,7 +396,8 @@ class AgentReportsQuery
   def failure_label(issue)
     field = issue["message"].underscore.humanize.titleize
     label = case issue["type"]
-            when "invalid_field_value" then "Missing #{field}"
+            # Regional label first: ifsc_code is "Swift Code" in the US
+            when "invalid_field_value" then "Missing #{KycOnboardingAgent.regional_field_label(issue['message']) || field}"
             when "invalid" then "Invalid #{field}"
             when "mismatched_document" then "Wrong Document: #{issue['name'] || field}"
             when "missing" then "Missing Document: #{issue['name'] || field}"

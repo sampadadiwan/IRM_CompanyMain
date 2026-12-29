@@ -1,0 +1,22 @@
+<%# Edit the note (add-jarvis-outbox, design card ④): a FormCard in a NewCard, like the other settings forms. %>
+<%= render NewCard.new(col_md: "col-md-8") do %>
+  <%= render FormCard.new(title: "Note for #{@message.investor.investor_name}", note: "Shown above the reminder text in the email. The reminder itself — the amount, the dates — is never changed here.") do %>
+    <%= form_with(model: @message, url: agent_outbox_message_path(@message), method: :patch, scope: :agent_outbox_message) do |form| %>
+      <% if @message.errors.any? %>
+        <div class="alert alert-danger" role="alert" id="outbox_note_errors">
+          <ul class="mb-0"><% @message.errors.full_messages.each do |message| %><li><%= message.delete_prefix("Note ") %></li><% end %></ul>
+        </div>
+      <% end %>
+      <%= form.hidden_field :lock_version %>
+      <div class="form-group mb-3">
+        <%= form.label :note, "Note" %>
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Plain text, up to 600 characters. No amounts, links, email addresses or bank details: the reminder already carries the figures."></i>
+        <%= form.text_area :note, rows: 5, maxlength: AgentOutboxNoteFilter::MAX_LENGTH, class: "form-control", placeholder: "We'd be grateful if you could arrange this week." %>
+      </div>
+      <div class="mt-3">
+        <%= form.submit "Save", class: "btn btn-primary" %>
+        <%= link_to "Cancel", agent_outbox_message_path(@message), class: "btn btn-outline-secondary" %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

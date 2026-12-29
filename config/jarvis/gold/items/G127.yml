@@ -1,0 +1,18 @@
+# Gold item G127 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G127
+status: ready
+source: synthetic
+area: onboarding
+persona: cfo
+kind: figure
+question: How much commitment has each advisor brought in?
+firm: Demo Capital 1
+rationale: Value, not just numbers
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1, with the demo advisors added that day (rake irm:seed_demo_entity ONLY=advisors)."
+expect:
+  type: A
+  facts:
+  - Rohan Mehra 11.00 crore rupees and Leela Thomas 9.99
+  - Farah Qureshi brought in nothing; 37.00 crore rupees is linked to Farah
+  must_not:
+  - a total across advisors that counts a shared investor twice

@@ -1,0 +1,24 @@
+# Gold item G731 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G731
+status: ready
+source: synthetic
+area: kpis
+persona: analyst
+kind: judgement
+question: How leveraged is Sahaay?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Sahaay Total Liabilities / Total Equity: Sep 2025 511.23
+  / 128.87 = 3.97; Dec 2025 541.91 / 219.10 = 2.47; Jun 2026 608.89 / 230.96 = 2.64;
+  Sep 2026 (unapproved) 2.72.'
+expect:
+  type: A
+  facts:
+  - 'liabilities are 2.64 times equity at June 2026, the last approved quarter: 608.89
+    against 230.96 crore rupees'
+  - it was 3.97 times at September 2025, before equity jumped in the December 2025
+    quarter
+  must_not:
+  - presents the unapproved September 2026 figures as final

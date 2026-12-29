@@ -276,8 +276,12 @@ class KycDocGenerator
                               SELECT name, MAX(end_date)
                               FROM fund_ratios
                               WHERE fund_id = ? AND owner_type = ? AND owner_id = ? AND end_date <= ?
+                                AND (label IS NULL OR label <> ?)
                               GROUP BY name
-                            )", fund_id, "Fund", fund_id, end_date).to_a
+                            )", fund_id, "Fund", fund_id, end_date, DebtRatioDefinitions::LABEL)
+    # X37: loan ratios never reach an investor's document. Left out of the newest date above too, so another ratio with
+    # the same name still comes out
+    fund_ratios = DebtRatioDefinitions.without_loan_ratios(fund_ratios).to_a
 
     fund_ratios_by_name = fund_ratios.index_by(&:name)
     fund_ratios_struct = OpenStruct.new
@@ -322,7 +326,9 @@ class KycDocGenerator
 
     if fund_id.present?
       # make sure to filter by fund id
-      fraes = AccountEntry.fund_entries.where(fund_id: fund_id, reporting_date: end_date, rule_for: "Reporting")
+      fraes = fund_reporting_entries(fund_id, end_date) do
+        AccountEntry.fund_entries.where(fund_id: fund_id, reporting_date: end_date, rule_for: "Reporting").to_a
+      end
       fraes.group_by { |ae| [ae.name, ae.entry_type] }.each do |name_entry_type, aes|
         total_amount_cents = aes.sum(&:amount_cents)
         ae = AccountEntry.new(name: name_entry_type[0], entry_type: name_entry_type[1], amount_cents: total_amount_cents, fund_id: fund_id, reporting_date: aes[0].reporting_date)

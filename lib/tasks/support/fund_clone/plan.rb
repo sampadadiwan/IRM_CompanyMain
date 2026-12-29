@@ -57,7 +57,9 @@ module FundClone
       "workflow_instances" => "journeys are re-derived from the records' own data",
       "sync_records" => "integration sync state", "kanban_boards" => "CRM board", "kanban_cards" => "CRM board",
       # A-only machinery
-      "import_uploads" => "imports of A", "incoming_emails" => "mailbox of A", "integration_connections" => "integrations of A",
+      "import_uploads" => "imports of A", "incoming_emails" => "mailbox of A",
+      "record_email_addresses" => "each record gets an address of its own when one is asked for",
+      "integration_connections" => "integrations of A",
       "integration_account_mappings" => "integrations of A", "integration_connect_links" => "integrations of A",
       "integration_record_links" => "integrations of A", "integration_review_items" => "integrations of A",
       "integration_sync_runs" => "integrations of A", "devise_api_tokens" => "login tokens",

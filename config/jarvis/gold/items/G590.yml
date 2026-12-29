@@ -1,0 +1,23 @@
+# Gold item G590 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G590
+status: ready
+source: synthetic
+area: formulas
+persona: cfo
+kind: list
+question: Which of Fund I's rules keep a running total that makes no sense?
+firm: Demo Capital 1
+rationale: Right
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'four: portfolio value, cash in hand, net current assets and estimated carry;
+    these are balances, and the total adds one quarter end to the next'
+  - cash shows 115.43 crore rupees beside the real 2.07 crore at 30 September 2026
+  - no other rule reads those totals; the running totals of the management fee and
+    GST are right
+  must_not:
+  - the management fee's running total is wrong
+  - closing capital is wrong because of them

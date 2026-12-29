@@ -190,6 +190,7 @@ module RatioReview
       before = api.accepted_valuation_on(effects.from.end_date)
       after = api.accepted_valuation_on(effects.to.end_date)
       { name: [api.portfolio_company_name, api.investment_instrument&.name].compact_blank.join(" - "), from: money(row[:from], cur), to: money(row[:to], cur),
+        bought_at_cost: (money(row[:new_cost], cur) if row[:new_cost].nonzero?), converted_cost: (money(row[:converted], cur) if row[:converted].nonzero?),
         revalued: money(row[:revalued], cur), view_link: holding_link(api.id),
         valuation: after && { date: date(after.valuation_date), view_link: valuation_link(after.id) },
         was: before && { date: date(before.valuation_date), view_link: valuation_link(before.id) } }.compact
@@ -224,10 +225,21 @@ module RatioReview
         { step: step[:step], label: step[:label], points: plain(step[:points]), rate: percent(step[:rate]), arithmetic: step[:arithmetic],
           inputs: { lookup: LOOKUP, fund_ratio_id: to_row.id, input: "irr_step", step: step[:step], from_date: from.end_date.iso8601 } }
       end
+      out[:in_words] = irr_in_words(effects)
       out[:check] = { arithmetic: "#{signed_sum(points.map { |value| plain(value) })} = #{plain(points.sum)} = #{percent(to.rebuilt)} − #{percent(from.rebuilt)}",
                       ties: points.sum == change }
       out[:main_cause] = steps.max_by { |step| step[:points].abs }&.then { |step| step[:points].nonzero? ? { "A" => "time", "B" => "calls_and_distributions", "C" => "value" }.fetch(step[:step]) : nil }
       out.compact
+    end
+
+    # The steps say how far the rate moved; people ask what happened: "30.02 crore came in and the value rose by 29.04 crore"
+    def irr_in_words(effects)
+      moved = effects.irr_money
+      say = ->(cents) { ComplianceFormat.amount_cr(cents.abs.to_d / 100, effects.currency) }
+      rose = moved[:value_change].negative? ? "fell by" : "rose by"
+      back = moved[:given_back].round.zero? ? "" : ", #{say[moved[:given_back]]} was given back"
+      came = moved[:put_in].round.zero? ? "No new money came in" : "#{say[moved[:put_in]]} was put in"
+      "Between the two dates: #{came}#{back}, and the value of what is held #{rose} #{say[moved[:value_change]]}"
     end
 
     # --- text ------------------------------------------------------------------------------------------------

@@ -1,0 +1,23 @@
+# Gold item G943 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G943
+status: ready
+source: synthetic
+area: fund_performance
+persona: cfo
+kind: judgement
+question: Is the credit fund's return going up or down?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: fund_ratios 438 owner Fund, XIRR by quarter:
+  5.09, 7.17, 7.47, 4.33, 3.53, 2.86, 3.64; TVPI 1.0503 at 2026-09-30 against 1.036
+  at 2025-09-30.'
+expect:
+  type: A
+  facts:
+  - 'up a little in the last quarter: 2.86% at 30 June 2026 and 3.64% at 30 September'
+  - 'but half of what it was a year before: 7.47% at 30 September 2025'
+  - the multiple is at its highest, 1.05 times
+  must_not:
+  - the loans' running yield given as the investors' return

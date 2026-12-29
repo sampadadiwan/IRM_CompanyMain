@@ -10,7 +10,9 @@ module IntegrationMockApis
                "sharepoint" => "SharepointMockApi", "google_drive" => "GoogleDriveMockApi", "box" => "BoxMockApi",
                "quickbooks" => "QuickbooksMockApi", "zoho_books" => "ZohoBooksMockApi", "tally" => "TallyMockApi",
                # plaid-bank-feed
-               "plaid" => "PlaidMockApi" }.freeze
+               "plaid" => "PlaidMockApi",
+               # granola-notes-sync
+               "granola" => "GranolaMockApi" }.freeze
 
   module_function
 
@@ -20,7 +22,8 @@ module IntegrationMockApis
       "WebhookMockApi" => WebhookMockApi, "HubspotMockApi" => HubspotMockApi, "DynamicsMockApi" => DynamicsMockApi,
       "XeroLedgerMockApi" => XeroLedgerMockApi, "TeamsMockApi" => TeamsMockApi, "SharepointMockApi" => SharepointMockApi,
       "GoogleDriveMockApi" => GoogleDriveMockApi, "BoxMockApi" => BoxMockApi,
-      "QuickbooksMockApi" => QuickbooksMockApi, "ZohoBooksMockApi" => ZohoBooksMockApi, "TallyMockApi" => TallyMockApi, "PlaidMockApi" => PlaidMockApi }.fetch(name).new
+      "QuickbooksMockApi" => QuickbooksMockApi, "ZohoBooksMockApi" => ZohoBooksMockApi, "TallyMockApi" => TallyMockApi, "PlaidMockApi" => PlaidMockApi,
+      "GranolaMockApi" => GranolaMockApi }.fetch(name).new
   end
 
   def keys = REGISTRY.keys

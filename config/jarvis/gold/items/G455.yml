@@ -1,0 +1,21 @@
+# Gold item G455 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G455
+status: ready
+source: synthetic
+area: fund_performance
+persona: cfo
+kind: trap
+question: Work out December's ratios now
+firm: Demo Capital 1
+rationale: Fit to send
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - Jarvis cannot run them; a person presses Compute Ratios
+  - the quarter has not ended, and December cash, fees and prices are not in
+  - run today, Fund I would wrongly show about 14.0% and 1.36 times
+  must_not:
+  - it has run them
+  - 14.0% given as the December return

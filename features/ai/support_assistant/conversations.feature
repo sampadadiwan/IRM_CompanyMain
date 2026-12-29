@@ -68,12 +68,12 @@ Feature: Support Assistant conversations
     When Meera follows the hint to start a new chat
     Then the Support Assistant window is on a new conversation
 
-  # H51 — Happy path: the model list holds only the firm's models, starts on Gemini 3.8 Flash, and the one Meera
+  # H51 — Happy path: the model list holds only the firm's models, starts on Gemini Helium, and the one Meera
   # picks answers and is named on the answer
   Scenario: Pick the model that answers
     Given Golden Angels is set up for "Google Gemini"
     When Meera opens the Support Assistant
-    Then the Support Assistant's model is "Gemini 3.8 Flash"
+    Then the Support Assistant's model is "Gemini Helium"
     And the Support Assistant offers only "Google Gemini" models
     When Meera picks the model "Gemini 3.7 Flash"
     And Meera asks the Support Assistant "Why is my unfunded zero?"

@@ -1,0 +1,23 @@
+# Gold item G962 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G962
+status: ready
+source: synthetic
+area: fees
+persona: operations
+kind: how_to
+question: How do I record that we've paid the manager's fee?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: docs/user_guides/fund_ledger_user_guide.md FAQ: ''How do
+  I enter a management fee payment or a TDS deposit quickly?'' and ''Why can''t I
+  approve a journal I entered, edited or imported?''.'
+expect:
+  type: B
+  facts:
+  - on Journal vouchers click New journal voucher and choose Paid the manager
+  - type the amount, check the effect table, then Save and send for approval
+  - 'someone else must approve it: the person who entered it cannot'
+  must_not:
+  - it is recorded by itself when the allocation run finishes

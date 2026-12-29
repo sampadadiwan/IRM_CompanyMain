@@ -50,6 +50,8 @@ module AllocationReview
 
       pass("a run covered the period")
       if named_entries.exists?
+        # Asked about the fund, and only what was typed is there: a cost no investor has a share of is not "found"
+        return typed_and_not_shared if @commitment.nil? && folio_entries.none? && typed_types.any? && formula_of_fund.nil?
         return existing_entry unless only_a_total?
 
         @running_total = "Only a since-inception total is there, #{latest_total}: it is written for every folio, whether or not the period has an entry" if @commitment
@@ -126,11 +128,32 @@ module AllocationReview
       # In this run after all, but its entries have other names than its own (other_names says which)
       @formula = other && @facts.formulas.find { |formula| formula.id == other.id }
       return known_formula_gates if @formula
+      return typed_and_not_shared if !other && typed_types.any?
       return stop("No formula of this fund writes an entry with this name", "Check the name, or add a formula", view_link: "/funds/#{@fund.id}") unless other
       return stop("The formula is switched off", "Enable it, then run the period again", formula: @facts.formula_ref(other)) unless other.enabled?
 
       stop("The run did not include this formula: it was limited to #{[@run.rule_for, @run.tag_list].compact_blank.join(', ')}",
            "Run the period again without that limit, or tag the formula", formula: @facts.formula_ref(other))
+    end
+
+    # The types of what was typed for the fund itself in the period under this name
+    def typed_types
+      @typed_types ||= entries_named(@name).not_cumulative.where(capital_commitment_id: nil, generated: [false, nil]).unscope(:order).distinct.pluck(:entry_type).compact_blank
+    end
+
+    # The name is right: it is its type that no rule shares out, or the run came before the entry
+    def typed_and_not_shared
+      sharers = @facts.formulas.select { |formula| formula.rule_type.to_s.match?(/\AAllocateAccountEntry(?:Individual)?-EntryType\z/) }
+      typed = "#{@name} was typed for the fund as #{typed_types.to_sentence}"
+      if (sharer = sharers.find { |formula| typed_types.any? { |type| type.casecmp?(formula.name) } })
+        return stop("#{typed}, which a formula shares out, and this run gave nobody a share. It was probably typed after the run", "Run the period again", formula: @facts.formula_ref(sharer), run: run_ref)
+      end
+
+      types = sharers.map(&:name).uniq
+      add = "ask CapHive support for a formula that shares out its type"
+      stop("#{typed}, and no formula shares out entries of that type. The name is right",
+           "#{types.any? ? "Type it as #{types.to_sentence(two_words_connector: ' or ', last_word_connector: ' or ')}, which a formula does share out, or #{add}" : add.upcase_first}; then run the period again",
+           types_shared_out: types.presence, view_link: "/funds/#{@fund.id}")
     end
 
     # The fund's formula that writes this name, picked by this run or not: by its own name, by a name inside it, or

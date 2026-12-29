@@ -159,3 +159,41 @@ Scenario: E9 Import upload page pages its imported units
   And I should see the fund units pager text "1-25"
   When I click the fund units page link "2"
   Then I should see 5 fund unit rows
+
+@rack_test
+Scenario: H9 A wildcard Accept gets the paged list
+  Given the fund has 30 fund units of type "A"
+  When I open the fund units list accepting "*/*"
+  Then I should see 25 fund unit rows
+  And I should see the fund units pager text "1-25"
+
+@rack_test
+Scenario: H10 JSON still returns every unit
+  Given the fund has 30 fund units of type "A"
+  When I request the fund units JSON list
+  Then the fund units JSON should hold 30 units
+
+@rack_test
+Scenario: E10 all=true on an HTML list is paged
+  Given the fund has 30 fund units of type "A"
+  When I open the fund units list with "all=true"
+  Then I should see 25 fund unit rows
+  And I should see the fund units pager text "1-25"
+
+@rack_test
+Scenario: E11 An LP with no units sees the empty state on a wildcard request
+  Given I login as the investor user
+  When I open the fund units list accepting "*/*"
+  Then I should see "No units have been allotted to your folios yet."
+
+@rack_test
+Scenario: X2 Bulk delete from the button path deletes every match
+  Given the fund has 30 fund units of type "A"
+  When I bulk delete the filtered fund units accepting "text/html" with all=true
+  Then the fund should have 0 fund units
+
+@rack_test
+Scenario: X3 Bulk delete with a wildcard Accept and no all is not cut to one page
+  Given the fund has 30 fund units of type "A"
+  When I bulk delete the filtered fund units accepting "*/*"
+  Then the fund should have 0 fund units

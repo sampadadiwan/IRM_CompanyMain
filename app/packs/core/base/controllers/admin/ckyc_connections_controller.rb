@@ -1,5 +1,5 @@
 # Admin › CKYC connections: CapHive super users add a fund's hosted CKYC service, test it and
-# download its public certificates (openspec/changes/ckyc-2-0-digio, ① · business-rules § 1).
+# download its public certificates (openspec/changes/archive/2026-12-24-ckyc-2-0-digio, ① · business-rules § 1).
 module Admin
   class CkycConnectionsController < Admin::ApplicationController
     before_action :require_super_user

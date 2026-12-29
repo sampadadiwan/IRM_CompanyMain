@@ -1,0 +1,19 @@
+# Gold item G333 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G333
+status: ready
+source: synthetic
+area: deals
+persona: investment_officer
+kind: figure
+question: What valuation are we raising Monsoon at?
+firm: Banyan Ridge Capital
+rationale: Who is interested
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - 160.00 crore rupees before the new money
+  - 200.00 crore after, if the full 40.00 comes in
+  must_not:
+  - 40 crore is the valuation

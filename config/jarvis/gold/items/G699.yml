@@ -1,0 +1,23 @@
+# Gold item G699 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G699
+status: ready
+source: synthetic
+area: deals
+persona: operations
+kind: list
+question: Which Monsoon investors don't have outside lawyers on it?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: deal_investors.investor_advisor on deal 83:
+  Bharat Deodar Legal, Silverline In-house legal, Ganga None appointed, Iyer Tamarind
+  Law, Vridhi In-house legal.'
+expect:
+  type: A
+  facts:
+  - Ganga has no adviser appointed
+  - Silverline and Vridhi use in-house legal
+  - Bharat has Deodar Legal and Iyer has Tamarind Law
+  must_not:
+  - says every investor has an outside law firm

@@ -2,7 +2,7 @@
 
 **Fund units** are how the system tracks each investor's ownership stake in a fund — the fund's equivalent of shares. As investors pay into capital calls they receive units; as the fund returns capital they redeem units; and investors can transfer units to one another. The running unit balance gives you a live, auditable cap table where every unit ties back to the cash transaction that created it.
 
-> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Actions** dropdown → **Fund Units** or **Fund Unit Settings**. New unit types (unit classes) are added to the fund's **Unit types** field on **Actions → Edit Fund** and set up on **Fund Unit Settings → New**. Units are issued with **Actions → Allocate Units** on an approved capital call and redeemed with **Actions → Redeem Units** on a distribution. Needs the Units feature enabled for your company and update access on the fund.
+> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Financials ▾ → Units** for the units, or **Actions → Fund Setup → Fund Unit Settings** for the classes. New unit types (unit classes) are added to the fund's **Unit types** field on **Actions → Edit Fund** and set up on **Fund Unit Settings → New**. Units are issued with **Actions → Allocate Units** on an approved capital call and redeemed with **Actions → Redeem Units** on a distribution. Needs the Units feature enabled for your company and update access on the fund.
 
 This guide covers the whole picture: defining unit classes, issuing units on capital calls, redeeming them on distributions, transferring them between investors, and reporting on the result.
 
@@ -259,16 +259,16 @@ A distribution returns capital and prices **Class A at $1,300**, redeeming $260,
 ### Navigation and getting there
 
 **Where do I find a fund's units?**
-Sidebar → [**Funds → Funds**](/funds), open the fund, click **Actions** and choose **Fund Units**. The list shows every unit record with unit type, folio, issue date, quantity, price, premium and reason. See [Viewing and Filtering Units](#viewing-and-filtering-units).
+Sidebar → [**Funds → Funds**](/funds), open the fund and choose **Financials ▾ → Units**. The list shows every unit record with unit type, folio, issue date, quantity, price, premium and reason. It is no longer in the fund's **Actions** menu. See [Viewing and Filtering Units](#viewing-and-filtering-units).
 
 **Where do I set up a new unit type (unit class)?**
 On the fund page choose **Actions → Fund Setup → Fund Unit Settings**; the fund cards on the [Funds list](/funds) also have **Fund Unit Settings** in their Actions menu. The class names themselves come from the fund's **Unit types** field (fund **Actions → Edit Fund**). See [Step 1 — Defining Unit Classes](#step-1--defining-unit-classes).
 
 **Where do I see one investor's units?**
-Open the commitment (fund → **Commitments** tab → the folio) and click its **Units** tab, or open the stakeholder (investor) from Sidebar → **Stakeholders → View Stakeholders** and click **Units** for all their folios. Units from one call or distribution show on the remittance's and the distribution payment's **Units** tab.
+Open the commitment (fund → **Commitments** tab → the folio) and choose **Accounting ▾ → Units**, or open the stakeholder (investor) from Sidebar → **Stakeholders → View Stakeholders** and click **Units** for all their folios. Units from one call or distribution show on the remittance's and the distribution payment's **Units** tab.
 
-**I don't see Fund Units or Fund Unit Settings in the fund's Actions menu - why?**
-Both entries (and the commitment's **Units** tab) only appear when the Units feature is enabled for your company. Ask CapHive support to switch it on.
+**I don't see the fund's Units tab or Fund Unit Settings - why?**
+The unit list is under **Financials ▾ → Units** and the classes under **Actions → Fund Setup → Fund Unit Settings**. Both (and the commitment's **Units** tab) only appear when the Units feature is enabled for your company. Ask CapHive support to switch it on.
 
 **Where are the bulk actions for fund units?**
 On the Fund Units list, a **Bulk Actions** dropdown with **Delete** appears next to **Download** once the list shows filter results (the **Filter** card is visible). See [Bulk Actions on the Fund Units List](#bulk-actions-on-the-fund-units-list).
@@ -309,7 +309,7 @@ One record: open it and click **Delete** (destroy access needed). Many: bring up
 Units: on the Fund Units list use **Upload** (columns Fund, Folio No, Call / Distribution Name, Unit Type, Quantity, Price, Reason, Premium, Issue Date, Update Only) and **Download** (Excel). Unit classes: on Fund Unit Settings use **Upload** and **Download**. See [Importing Unit Classes and Units](#importing-unit-classes-and-units).
 
 **How do I transfer units from one folio to another?**
-Open the selling commitment, click its **Units** tab and then **Transfer**. See the [Fund Unit Transfers User Guide](fund_unit_transfers_user_guide) for the form and its effects.
+Open the selling commitment, choose **Accounting ▾ → Units** and click **Transfer**. See the [Fund Unit Transfers User Guide](fund_unit_transfers_user_guide) for the form and its effects.
 
 **What permission do I need?**
 The Units feature must be enabled for your company and the **Funds** module for your login. On the fund you need update access to allocate, redeem, transfer and edit units, create access to add unit class settings, and destroy access to delete; company admins have all of these automatically.
@@ -334,7 +334,7 @@ Fund operations or the fund's registrar team set up classes, price calls and dis
 A background job goes through every verified remittance on the call. For each folio with a unit type and a price for that class it issues units for the call amount if fully paid, otherwise for the amount collected so far, less any amount already covered by units, at quantity = amount ÷ (price + premium). Each run adds a new unit record linked to the remittance. You get in-app alerts and an email listing skipped folios; investors are not notified.
 
 **What happens when I click Redeem Units on a distribution?**
-A background job creates one negative unit record for each completed payment that has a face value for redemption, a folio unit type and no units yet: quantity = −(face value for redemption with adjustments ÷ unit price), dated the payment date. Re-running skips payments already redeemed. You get an in-app alert and an error email for skipped payments; investors are not notified.
+A background job creates one negative unit record for each completed payment that has a face value for redemption, a folio unit type and no units yet: quantity = −(face value for redemption with adjustments ÷ unit price), dated the payment date. Payments already redeemed, or whose class has no price on the distribution, are skipped. You get an in-app alert and an error email for skipped payments; investors are not notified.
 
 **What happens when I save a unit class setting?**
 The setting is stored for the fund and appears on the Fund Unit Settings list. It must be one of the fund's unit types and unique in the fund, otherwise saving fails. Nothing else changes: no unit is issued, repriced or re-fee'd, and no one is notified.
@@ -362,11 +362,14 @@ Nothing harmful. Each run only issues units for money not already covered by uni
 **An investor paid but didn't receive units - why?**
 Check that the remittance is **verified** and has a collected amount, the folio has a **unit type**, and the call has a **price for that class**. The error email from the allocation run lists the exact reason per folio.
 
+**Redeem Units ran but an investor's units did not go down - why?**
+The payment must be **completed** with a face value for redemption, the folio needs a **unit type**, and the distribution needs a **price for that class**. The error email from the run gives the reason per payment. Add a missing price with **Edit** on the distribution and run **Actions → Redeem Units** again; units already redeemed are not touched.
+
 **Allocate Units is missing on the call - why?**
 It only appears on an **approved** call that has unit prices, for users with update access on the fund. On a single remittance, **Allocate Fund Units** additionally needs the remittance to be verified.
 
 **A fund units bulk delete finished but some units are still there — why?**
-Units you may not delete are skipped: a unit created by a remittance or distribution payment needs destroy access on that record, and other units need destroy access on the fund. Each skipped unit is listed in the email with "Not authorized to delete" and its owner. Ask a company admin for destroy access on the fund's **Access** tab and run it again.
+Units you may not delete are skipped: a unit created by a remittance or distribution payment needs destroy access on that record, and other units need destroy access on the fund. Each skipped unit is listed in the email with "Not authorized to delete" and its owner. Ask a company admin for destroy access on the fund's **Manage ▾ → Access** tab and run it again.
 
 **Does a bulk action on fund units apply to rows on other pages?**
 Yes. Fund units **Bulk Actions → Delete** covers every unit matching the filter on all pages, within the fund, folio or investor the list was opened for. Narrowing by import batch, and text typed in the table's search box, is not carried over, so check the filter conditions before confirming.
@@ -386,8 +389,8 @@ Yes. A full transfer moves all units (and the related payment and fee history) t
 **Can I transfer units between different funds?**
 No - both folios must be in the same fund.
 
-**Can I transfer between investors holding different classes?**
-No - both folios must hold the same unit class, or the transfer is rejected.
+**Can I transfer between investors holding different classes or currencies?**
+No - both folios must hold the same unit class and be in the same folio currency, or the transfer is rejected.
 
 **Do transfers affect performance metrics?**
 Yes. Because a transfer splits the underlying call payments and distributions, the buyer's XIRR and DPI/RVPI/TVPI will reflect the transferred history. Regenerate fund ratios after a transfer to see updated figures.

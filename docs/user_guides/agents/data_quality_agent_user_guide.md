@@ -26,7 +26,7 @@ The agent always checks every fund that belongs to your entity. You run it from 
 
 1. **Gets started** — sets up trackers to collect both the overall results and each fund's individual results.
 2. **Checks for commitment overflows** — for each fund, looks for any commitment whose collected amount is greater than its committed amount.
-3. **Checks for stale valuations** — for each fund, looks at every portfolio company and flags any that don't have a valuation dated within your configured freshness window.
+3. **Checks for stale valuations** — for each fund, looks at every portfolio company the fund still holds and flags any that don't have a valuation dated within your configured freshness window.
 4. **Checks for stale FX rates** — looks at the entity's exchange rates (these are shared across all funds, not specific to one) and flags any whose latest record hasn't been updated (by record update time, not rate date) within your configured window. Because FX rates aren't tracked per fund, the same result shows up on every fund's report.
 5. **Calculates a health score** — this always runs, with no on/off switch; it's a simple calculation based on the results of the checks above.
 6. **Sends the report** — if this option is turned on and recipients are configured, sends one quality report email per fund. With no recipients the step is skipped.
@@ -242,6 +242,9 @@ Check that **Email quality report after each run** is Yes and **Report recipient
 
 **A portfolio company's valuation is from yesterday but it's still flagged as stale. Is that a bug?**
 Check that the valuation is recorded against the portfolio company with a **valuation date** inside **Stale valuation threshold (days)**; the check reads the valuation date, not when the record was entered. Also make sure the threshold field is not blank, which means 0 days.
+
+**Does a company we have sold still need a valuation?**
+No. The check looks only at companies the fund still holds. A company sold in full, or a loan that has been repaid, is left out and doesn't lower the health score.
 
 **Every valuation and FX rate is flagged as stale. Why?**
 A threshold field is present but empty, which counts as 0 days. Enter a number of days on the **Edit** page; the yellow banner names the blank field.

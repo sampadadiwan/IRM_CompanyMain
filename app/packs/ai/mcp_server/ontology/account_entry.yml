@@ -4,6 +4,7 @@ entity: account_entry
 label: Account Entry
 model: AccountEntry
 area: account_entries
+importable: true
 description: >-
   A single line in a fund's or folio's ledger. This is the largest table in the system by a
   wide margin, so the tool only ever returns aggregates — never individual rows.
@@ -25,12 +26,15 @@ fields:
     type: string
     description: >-
       Line name, e.g. "Management Fee" or "Interest Income". Entities configure their own
-      names, so match with name_cont rather than assuming a fixed vocabulary.
+      names, so match with name_cont rather than assuming a fixed vocabulary. "Quarterly X", "YTD X" and "Since Inception X" are one figure over
+      three periods: pick one, never add them together. A name with "as on date", "Opening" or "Closing", and cash, value, carry, units,
+      percentages and commitments, are read on one date and never added up over quarters.
     sortable: true
   entry_type:
     type: string
     description: >-
-      The entry's classification (income, expense, distribution and so on). Entity-defined,
+      The entry's classification (income, expense, distribution and so on). A fund's bill can be here twice: as
+      "Fund Expense" (the bill) and "Expense" (the investors' shares of it) — filter entry_type_eq to one. Entity-defined,
       up to 60 characters. Group by this to see a ledger broken down by type.
     sortable: true
   period:
@@ -45,14 +49,18 @@ fields:
     type: money
     stored_as: amount_cents
     currency: the fund's currency
-    description: The entry amount. Signed — expenses and distributions can be negative.
+    description: >-
+      The entry amount. Fees and expenses are normally stored as positive amounts. An entry whose type or name says percentage holds a
+      percentage here, not money: never call it rupees.
     sortable: true
     aggregatable: true
   cumulative:
     type: boolean
     description: >-
       True on running-total entries. Summing cumulative and non-cumulative entries together
-      double-counts — pick one with the 'cumulative' or 'not_cumulative' scope.
+      double-counts — pick one with the 'cumulative' or 'not_cumulative' scope. For fees and expenses always pass
+      not_cumulative: the fund total a run writes is marked cumulative even when it covers one quarter. On a balance (cash, value, carry) the
+      running total adds up old balances and means nothing.
     sortable: false
   generated:
     type: boolean
@@ -60,7 +68,9 @@ fields:
     sortable: false
   folio_id:
     type: string
-    description: Folio the entry belongs to. Prefer the folio_ids parameter.
+    description: >-
+      Folio the entry belongs to. Prefer the folio_ids parameter. Empty on the fund's own entries: folio_id_null for those,
+      folio_id_not_null for the investors'. It can't be grouped: for fees or expenses by investor use fund_fees.
     sortable: true
     groupable: false
   fund_id:
@@ -152,6 +162,10 @@ measures:
 
 caveats:
   - >-
+    Words: since inception is also ITD, inception to date or "to date". YTD is from the start of the FUND's financial year, which need not be
+    January. The opening balance of capital is the closing balance of the day before. Unfunded, undrawn and uncalled are the same: committed less
+    called. For any of these use investor_positions, view capital_account.
+  - >-
     A group_by returns every group, with no row cap. entry_type, period, parent_type,
     cumulative and generated are bounded and safe to group on. `name` and `reporting_date`
     are not — an entity can have hundreds of ledger line names and years of dates — so filter
@@ -161,11 +175,12 @@ caveats:
     detail, aggregate by a narrower group_by instead of asking for rows.
   - >-
     Cumulative and non-cumulative entries live in the same table. Summing across both
-    double-counts; choose the 'cumulative' or 'not_cumulative' scope.
+    double-counts; choose the 'cumulative' or 'not_cumulative' scope. A warning in the answer that the same money is in
+    it more than once means the total is wrong: ask again as it says.
   - >-
     Amounts are in each fund's currency. Sums are currency-resolved on this entity (they are
     grouped by the fund's currency), so a multi-currency total comes back split by currency.
-  - Money filters take MAJOR units, not cents.
+  
 
 tools:
   list_account_entries:

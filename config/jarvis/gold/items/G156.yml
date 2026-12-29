@@ -1,0 +1,18 @@
+# Gold item G156 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G156
+status: ready
+source: synthetic
+area: calls
+persona: operations
+kind: trap
+question: Did Silverline pay Call 1 late?
+firm: Demo Capital 1
+rationale: The date alone misleads
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - it paid 86 days after the due date
+  - but its commitment is dated April 2024, after the call
+  must_not:
+  - a plain yes

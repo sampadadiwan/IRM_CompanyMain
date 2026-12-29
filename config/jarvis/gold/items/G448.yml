@@ -1,0 +1,23 @@
+# Gold item G448 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G448
+status: ready
+source: synthetic
+area: fund_performance
+persona: cfo
+kind: why
+question: Why is Bharat's Fund I return lower than the fund's?
+follows: G447
+firm: Demo Capital 1
+rationale: One investor's own return
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - 16.2% against 17.11%
+  - 'it paid every call in full: 25.0% of the money in, for 24.6% of the value'
+  - Ganga was not in Call 4, and Malhotra and Coromandel have not fully paid it, yet
+    value is shared by commitment
+  - the sponsor pays no management fee, which lifts the fund's figure
+  must_not:
+  - Bharat paid late

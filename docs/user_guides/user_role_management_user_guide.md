@@ -14,20 +14,21 @@ It's written for administrators.
 2. [The Roles at a Glance](#the-roles-at-a-glance)
 3. [Which Role a New User Gets](#which-role-a-new-user-gets)
 4. [Creating a User](#creating-a-user)
-5. [Staff (Employee) Roles](#staff-employee-roles)
-6. [The Investor Role](#the-investor-role)
-7. [The Investor Advisor Role (Dual Access)](#the-investor-advisor-role-dual-access)
-8. [The Relationship Manager (RM) Role](#the-relationship-manager-rm-role)
-9. [Support and Super Roles](#support-and-super-roles)
-10. [Per-User Feature Access](#per-user-feature-access)
-11. [Giving an Employee Access to Funds](#giving-an-employee-access-to-funds)
-12. [Joining and Password Setup](#joining-and-password-setup)
-13. [Impersonation (Support)](#impersonation-support)
-14. [Active and Inactive Users](#active-and-inactive-users)
-15. [WhatsApp Notifications](#whatsapp-notifications)
-16. [Worked Example](#worked-example)
-17. [Frequently Asked Questions](#frequently-asked-questions)
-18. [Related Guides](#related-guides)
+5. [Importing Employees from Excel](#importing-employees-from-excel)
+6. [Staff (Employee) Roles](#staff-employee-roles)
+7. [The Investor Role](#the-investor-role)
+8. [The Investor Advisor Role (Dual Access)](#the-investor-advisor-role-dual-access)
+9. [The Relationship Manager (RM) Role](#the-relationship-manager-rm-role)
+10. [Support and Super Roles](#support-and-super-roles)
+11. [Per-User Feature Access](#per-user-feature-access)
+12. [Giving an Employee Access to Funds](#giving-an-employee-access-to-funds)
+13. [Joining and Password Setup](#joining-and-password-setup)
+14. [Impersonation (Support)](#impersonation-support)
+15. [Active and Inactive Users](#active-and-inactive-users)
+16. [WhatsApp Notifications](#whatsapp-notifications)
+17. [Worked Example](#worked-example)
+18. [Frequently Asked Questions](#frequently-asked-questions)
+19. [Related Guides](#related-guides)
 
 ---
 
@@ -67,7 +68,7 @@ graph TD
 | **Investor Advisor** | Users of Investor Advisor entities | Switch between advisor and investor views. |
 | **Relationship Manager (RM)** | Investor users with access on a stakeholder whose category is RM | A relationship-manager view of their assigned investors. |
 | **Company Admin** | Designated admins within a company | Administrative operations. |
-| **Approver** | Users in approval workflows | Approve/activate approvals. |
+| **Approver** | Staff trusted to sign off | Approve capital calls, distributions, documents, NAVs, loan terms and more — see [What an approver can approve](#what-an-approver-can-approve). |
 | **Signatory** | Users who sign documents | E-signing (not assignable from the user **Edit** page). |
 | **Support** | CapHive support staff | Can log in as a client user through an enabled support mapping. |
 | **Super** | CapHive super admins | Full system access. |
@@ -114,6 +115,24 @@ On creation, the system assigns the right role, activates the account, and links
 
 ---
 
+## Importing Employees from Excel
+
+Company admins can create logins for a whole team from one sheet: Company menu → [**User / Company Employees**](/users) → **Upload** (beside **New User**).
+
+| Column | Needed | What to enter |
+|---|---|---|
+| **First Name**, **Last Name**, **Email** | Yes | One person per row. The email must not belong to an existing CapHive login |
+| **Country Code**, **Phone** | No | The code as `91`, `+91` or `IN` |
+| **Department**, **Tags** | No | As on the user form |
+| **Roles** | No | `company_admin`, `approver` or `employee`, separated by commas. Every new user is an employee anyway |
+| **WhatsApp Enabled** | No | `Yes` to send WhatsApp messages too |
+
+- New users are given the modules **you** have switched on, not every module of the firm.
+- No invitation email is sent and no password is shown. Each person signs in with **Log in with an email link instead** or **Reset Password**.
+- A row for an email that already has a login fails, and that login is not changed. The other rows are still created.
+
+---
+
 ## Staff (Employee) Roles
 
 Employees are staff of a Company, Fund, or Holding entity, with back-office access to the entity's investors, calls, commitments, distributions, documents, tasks, reports, and approvals. Company admins see every fund; other employees see only the funds they have been given access to — see [Giving an Employee Access to Funds](#giving-an-employee-access-to-funds).
@@ -121,10 +140,24 @@ Employees are staff of a Company, Fund, or Holding entity, with back-office acce
 Within the employee role, a company admin can add or remove these roles in the **Roles** box on an existing user's **Edit** page (these three are the only roles editable there):
 
 - **Company Admin** — administrative operations (managing settings, creating users).
-- **Approver** — can act in approval workflows.
+- **Approver** — can approve calls, distributions, documents, loan terms and other records (see [below](#what-an-approver-can-approve)).
 - **Employee** — the base back-office role.
 
 The **Signatory** role cannot be assigned from this page.
+
+### What an approver can approve
+
+The role is needed on top of access to the record itself: an approver who can't open a fund can't approve anything in it.
+
+| Area | What needs the Approver role |
+|---|---|
+| Funds | Capital calls, distributions, fund ledger journals (never one's own) |
+| Open-ended funds | NAVs, late fees and dealing orders |
+| Debt funds | Loan terms, credit decisions (such as a write-off, restructure or waiver) and period closes |
+| Deals and secondaries | Expressions of interest, offers and secondary sales |
+| Documents and others | Documents marked for approval, approvals, shareholder positions. KPI reports can be approved by an approver or a company admin |
+
+Verifying a KYC is different: it needs the **Investor Kyc Approve** permission (or company admin), not this role.
 
 ---
 
@@ -184,7 +217,7 @@ A company admin sees these toggles on a user's **Edit** page. Together they deci
 | Toggle | What it gives |
 |---|---|
 | **Enable Kycs** | Required for everything below; with it off an employee sees no KYCs and gets no KYC emails |
-| **Investor Kyc Read** | Every KYC in your organisation, whatever the fund, plus their **KYC Submitted**, **KYC Updated** and **Updates Requested** emails |
+| **Investor Kyc Read** | Every KYC in your organisation, whatever the fund, plus their **KYC Submitted** and **KYC Updated** emails |
 | **Investor Kyc Update** | The same as **Investor Kyc Read**, plus editing those KYCs |
 | **Investor Kyc Create** / **Delete** / **Approve** | Creating KYCs, and deleting or verifying the KYCs the user can see |
 
@@ -277,7 +310,7 @@ Onboarding a new analyst to a fund, and giving them approval rights:
 Click the **house icon** at the top right (tooltip "Company menu") to open the Company menu, then [**User / Company Employees**](/users). The list shows every login account in your entity with **Show** and **Edit** buttons; company admins also see **New User**.
 
 **Where do I see or edit my own account?**
-Click your avatar in the top bar → **My Profile / Account Settings**, then **Edit**. Any user can edit their own name, phone, department, WhatsApp and two-factor settings; roles and feature toggles are only shown to company admins.
+Click your avatar in the top bar → **My Profile / Account Settings**, then **Edit**. You can edit your own name, department, WhatsApp and two-factor settings there, and change your mobile number with **Change phone** on the page itself. Your email can't be changed, and roles and feature toggles are shown only to company admins.
 
 **Where are a user's roles and permissions set?**
 Company menu → [**User / Company Employees**](/users) → **Edit** on the user. Company admins see a **Roles** box (on existing users only), the feature toggles and, for users who are not company admins, the extended permission toggles such as *Investor Kyc Approve*.
@@ -290,6 +323,12 @@ Company menu → [**User / Company Employees**](/users) → **Show** on the empl
 
 **Why don't I see the Fund Access button on a user?**
 It shows only to company admins with funds enabled, and only on employees of your own entity. Investor advisors don't get it: their fund access is set up from the fund's **Access** tab or the commitment's **Add Investor Advisor**.
+
+**Where do I add many employees from a spreadsheet?**
+Company menu → [**User / Company Employees**](/users) → **Upload**, beside **New User**. Only company admins see it. It opens the import form with a sample sheet to download. See [Importing Employees from Excel](#importing-employees-from-excel).
+
+**Where are my API tokens and passkeys?**
+Click your avatar → **My Profile / Account Settings**. On your own page only, buttons at the bottom open **API tokens** and **Passkeys**, and **Mobile Devices** once a phone has signed in to the CapHive app. Nobody else sees these buttons on your page, not even a company admin.
 
 **Where do I switch between my company view and my investments?**
 If your account holds both the employee and investor roles, a persona dropdown in the top bar offers **My Company** and **My Investments**. Investor advisors get their own persona dropdown listing the investors they act for.
@@ -308,6 +347,15 @@ Company menu → [**User / Company Employees**](/users) → the user → **Edit*
 **How do I create a staff user?**
 Company menu → [**User / Company Employees**](/users) → **New User**. Enter **First Name**, **Last Name**, **Email**, optionally country code, **Mobile Phone** and **Department**, set a **Password** and **Password Confirmation**, and click **Save**. The user is always created in your own entity. See [Creating a User](#creating-a-user).
 
+**How do I bulk import employees (create many user logins at once)?**
+Company menu → [**User / Company Employees**](/users) → **Upload**, fill the sample sheet and upload it. **First Name**, **Last Name** and **Email** are required; **Country Code**, **Phone**, **Department**, **Roles**, **Tags** and **WhatsApp Enabled** are optional. You must be a company admin. See [Importing Employees from Excel](#importing-employees-from-excel).
+
+**How do I change a user's mobile number?**
+Open the user (or your own profile) and click **Change phone** next to **Mobile Phone**, enter the new number and click **Send Code**. A 6-digit code is emailed to that user, who must give it to you if you are changing it for them. The number changes only when the code is entered, within 10 minutes. A user with no number yet can have the first one added on **Edit**.
+
+**How do I create an API token for a script or integration?**
+Avatar → **My Profile / Account Settings** → **API tokens**. Type a name, click **New token** and copy it straight away, because it is shown only once. The token acts as you, with exactly your access, and lasts 90 days. You can hold up to 10 live tokens and revoke any of them on the same page.
+
 **How do I make someone a company admin or approver?**
 Open the user → **Edit**, and in **Roles** add `company_admin`, `approver` or `employee` (or remove them), then **Save**. The Roles box appears only on existing users and only to company admins; other roles such as investor, investor advisor, RM, support and super cannot be changed here.
 
@@ -318,7 +366,7 @@ On the user's **Edit** page, switch off the feature toggles (for example **Enabl
 On the user's **Edit** page turn on the extended permissions they need: **Investor Create/Read/Update/Destroy** and **Investor Kyc Create/Read/Update/Delete/Approve** (and **Investor Kyc Onboarding**). These toggles are hidden for company admins, who already have every right.
 
 **How do I edit a user?**
-Company menu → **User / Company Employees** → **Edit** on the row, change the fields and **Save**. Company admins can edit anyone in their entity; everyone else can edit only their own account.
+Company menu → **User / Company Employees** → **Edit** on the row, change the fields and **Save**. The email can't be changed, and an existing mobile number is changed with **Change phone** on the user's page. Company admins can edit anyone in their entity; everyone else can edit only their own account.
 
 **How do I deactivate or delete a user?**
 Users cannot be deleted from CapHive screens, to preserve their history. Company admins have no deactivate switch on the user form; ask CapHive support to set the user inactive in the Admin panel. Deactivating the whole entity also deactivates every user in it. See [Active and Inactive Users](#active-and-inactive-users).
@@ -335,7 +383,16 @@ Creating users and changing roles, features or extended permissions needs the co
 Company admins can see every stakeholder, KYC and access list and change entity settings. Employees with narrower toggles and extended permissions see only the funds and stakeholders they need, which limits mistakes and keeps sensitive investor data on a need-to-know basis.
 
 **What does the approver role let someone do?**
-Approvers can approve pending approvals, approve or unapprove documents marked for approval, approve KPI reports and approve shareholder positions. Without the role those buttons do not appear, even for staff who can edit the record.
+Approvers can approve capital calls, distributions, documents, NAVs, offers, expressions of interest and, on debt funds, loan terms, credit decisions and period closes. They also need access to the fund or record itself. Without the role the approve buttons are missing or greyed out, even for staff who can edit the record. Full list: [What an approver can approve](#what-an-approver-can-approve).
+
+**Does approving a loan's terms, a credit decision or a period close need the approver role?**
+Yes, on a debt fund all three do, together with edit access to the fund. Anyone with edit access can prepare them and send them for approval. The person who prepared them may also approve them if they hold the role; the page shows both names. See [Managing Loans](managing_loans_user_guide).
+
+**Does an approver automatically get to verify KYCs?**
+No. Verifying a KYC needs the **Investor Kyc Approve** permission on the user's **Edit** page, or the company admin role. Give both if one person should do both jobs.
+
+**Why import employees instead of adding them one by one?**
+One sheet creates the whole team with their roles and departments, and every row that fails is listed with its reason. It suits a new firm setting up CapHive or a team joining together. For one or two people **New User** is quicker.
 
 **What happens if I don't set extended permissions for an employee?**
 They can open stakeholder and KYC screens they have been given access to, but cannot create, edit, delete, verify or approve those records, and buttons such as **New Stakeholder**, **Edit** and **Verify** are missing for them.
@@ -352,19 +409,25 @@ One access entry is created per ticked fund, recorded as granted by you, with **
 Nothing. They are shown ticked and locked, and their permissions are left as they are, even if you pick different permissions for the new funds. Change them on the fund's **Access** tab.
 
 **What happens when I turn on Investor Kyc Read for a user?**
-They see every KYC in your organisation on the KYCs list and can open each one, whatever the fund and even without fund access. They also start getting the **KYC Submitted**, **KYC Updated** and **Updates Requested** emails for all of them. It does not let them change a KYC; that needs **Investor Kyc Update**.
+They see every KYC in your organisation on the KYCs list and can open each one, whatever the fund and even without fund access. They also start getting the **KYC Submitted** and **KYC Updated** emails for all of them. It does not let them change a KYC; that needs **Investor Kyc Update**.
 
 **What happens when I create a user?**
 The account is created in your entity, marked active, given a role from the entity type (employee for companies and funds, investor for investor entities, investor advisor for advisor entities) and all features switched on. Any Stakeholder User records already added for that email are linked to the new account. No invitation email is sent, so share the password or ask them to use **Log in with an email link instead** on the login page.
 
 **What happens when I change a user's roles?**
-The selected roles among `company_admin`, `approver` and `employee` are added and any unselected ones removed as soon as you save. The change applies on the user's next page load; nobody is notified.
+The selected roles among `company_admin`, `approver` and `employee` are added and any unselected ones removed as soon as you save. The change applies on the user's next page load. Company admins are emailed when someone gains or loses the company admin or approver role, and the change is listed in [Security Events](security_events_user_guide).
 
 **What happens when I turn off a feature for a user?**
 The matching sidebar menu and screens disappear for that user only; the entity's data is untouched and other users are unaffected. Turning **Enable Deals** on also turns on kanban boards for the user.
 
 **What happens when I change a user's email or phone?**
-The login email changes immediately, and the copies of the email and phone held on that person's Stakeholder User (Investor Access) records are updated to match, so investor notifications follow the new address.
+The email can't be changed once the user is created; create a new user for a new address. A mobile number changes only after the 6-digit code emailed to the user is entered. The user then gets an email saying who changed it, and their Stakeholder User records take the new number too.
+
+**What happens when I import a sheet of employees?**
+One login is created per row, in your own firm, as an employee plus any **Roles** on the row, with the modules you have yourself. No invitation email is sent. A row whose email already has a CapHive login fails and that login is left as it is. Deleting the import's data later does not remove the logins.
+
+**What happens to my API tokens when I change my password or leave?**
+A password change leaves them working, so revoke them yourself if you think one has leaked. They stop working when your account is made inactive, and each one ends 90 days after it was created.
 
 **What happens when a user is deactivated?**
 They can no longer sign in; their records, notes, tasks and audit history are kept. If the entity is later re-activated, the user stays inactive until support switches them back on.
@@ -385,6 +448,24 @@ If any selected fund can't be granted, nothing is granted, so you never end up w
 
 **Why does a user see only some KYCs?**
 They have neither **Investor Kyc Read** nor **Investor Kyc Update**, so they see only KYCs committed to funds they have access to — not KYCs with no commitment yet (common during onboarding). Turn one of those toggles on from their **Edit** page, or add them on the fund's **Access** tab. If they see no KYCs at all, check **Enable Kycs**.
+
+**Why did rows of my employee import fail?**
+The usual reasons are an email that already has a CapHive login ("A user with the email … already exists"), a missing name or email, or a role that isn't `company_admin`, `approver` or `employee`. Fix those rows and upload only them; the rows that worked are already logins.
+
+**An imported employee doesn't know their password. How do they sign in?**
+Imports never show or email a password. The person opens the login page, enters their email and uses **Log in with an email link instead** or **Reset Password**, and is then offered to set a password of their own.
+
+**An imported employee can't see a menu that the rest of the team has.**
+Imported users start with only the modules the person who uploaded the sheet had. A company admin can switch more on from the user's **Edit** page. For funds, also give them access with **Fund Access**.
+
+**Why is the email field greyed out on a user's Edit page?**
+An email can't be changed after the user is created, because it is the login and is linked to the person's records. Create a new user with the new address and ask CapHive support to make the old one inactive.
+
+**CapHive says I already have 10 live tokens. What do I do?**
+Ten is the most you can hold at once. Open **API tokens** on your profile, revoke one you no longer use and create the new one.
+
+**My fund's outside advisor behaves like one of our staff. Is that right?**
+Yes, for an advisor your firm added under **Advisors** who is working in your company: they see your funds with the permissions you gave them, as an employee would. Change what they can do on their advisor record, not on the user list. See the [Investor Advisor guide](investor_advisor_user_guide).
 
 **Can a user belong to multiple entities?**
 Not directly — a user has one home entity. Investor advisors can act for several investors through their advisor persona. For genuine multi-entity staff, create a separate account per entity.
@@ -424,5 +505,6 @@ Roles are assigned automatically only for Company, Investment Fund, Angel Fund, 
 - [Investors (Stakeholders)](investors_user_guide) — what the Investor Create/Read/Update/Destroy permissions control.
 - [Investor KYC](investor_kyc_user_guide) — what the KYC extended permissions control.
 - [Two-Factor Authentication](two_factor_authentication_user_guide) — enabling and resetting 2FA for a user.
-- [Approvals](approvals_user_guide) — what the approver role unlocks.
+- [Approvals](approvals_user_guide) — approvals an approver sends out and closes.
+- [Managing Loans](managing_loans_user_guide) — the loan terms, credit decisions and period closes an approver signs off.
 - [Security Events](security_events_user_guide) — the log of every role granted or removed, and the admin alerts for admin and approver changes.

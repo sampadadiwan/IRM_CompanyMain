@@ -138,6 +138,7 @@ class KpisController < ApplicationController
   def approve
     entity_id = @kpi.entity_id
     portfolio_company_id = @kpi.portfolio_company_id
+    kpi_id = @kpi.id
     kpi_report = @kpi.kpi_report
     @kpi = KpiApproveService.call([@kpi.id], current_user.id)
     # Approvals only move KPI report journeys forward, on every report of the portfolio company (H10)
@@ -145,16 +146,35 @@ class KpisController < ApplicationController
     # FM flow: auto-review when no pending KPIs remain (no separate Close Report step)
     auto_review_fm_flow_report(kpi_report)
     respond_to do |format|
+      format.turbo_stream do
+        # Scope the stats partial to this portfolio company (it reads params[:portfolio_company_id])
+        params[:portfolio_company_id] = portfolio_company_id
+        render turbo_stream: [
+          *approved_cell_streams(kpi_id, @kpi.first.reload),
+          turbo_stream.replace("kpi_unapproved_stats", partial: "kpi_reports/unapproved_stats")
+        ]
+      end
       format.html { redirect_back_or_to(kpi_reports_path, notice: "KPI approved. Cumulative values are being computed — refresh the page in a few seconds.") }
       format.json { render :show, status: :ok, location: @kpi }
     end
   end
 
   def reject
+    kpi_id = @kpi.id
+    portfolio_company_id = @kpi.portfolio_company_id
     @kpi.destroy
     # A rejection is a decision too: forward only (an emptied report waits on "Import workbook" — E5)
     KpiReport.journey_progress_for_portco(@kpi.entity_id, @kpi.portfolio_company_id, actor: current_user)
     respond_to do |format|
+      format.turbo_stream do
+        # Scope the stats partial to this portfolio company (it reads params[:portfolio_company_id])
+        params[:portfolio_company_id] = portfolio_company_id
+        render turbo_stream: [
+          # Replace the entire cell div (clears pending styles) with a plain N/A
+          turbo_stream.replace("kpi_cell_#{kpi_id}", html: "<div id=\"kpi_cell_#{kpi_id}\">N/A</div>".html_safe),
+          turbo_stream.replace("kpi_unapproved_stats", partial: "kpi_reports/unapproved_stats")
+        ]
+      end
       format.html { redirect_back_or_to(kpi_reports_path) }
       format.json { head :no_content }
     end
@@ -302,6 +322,23 @@ class KpisController < ApplicationController
   def set_kpi
     @kpi = Kpi.find(params[:id])
     authorize @kpi
+  end
+
+  # Shows the approved value where the pending one was. Approving over an existing approved value updates that
+  # row and deletes the pending one (KpiApprover), so the old value's cell goes, along with the line between them.
+  # @param pending_id [Integer] the KPI the user approved
+  # @param approved [Kpi] the row that now holds its value: the same one, or the approved row it overwrote
+  def approved_cell_streams(pending_id, approved)
+    overwritten = if approved.id == pending_id
+                    []
+                  else
+                    # Before the replace below, which puts a cell with this same id in the pending one's place
+                    ["kpi_cell_#{approved.id}", "kpi_separator_#{approved.id}", "kpi_separator_#{pending_id}"]
+                  end
+    overwritten.map { |id| turbo_stream.remove(id) } <<
+      turbo_stream.replace("kpi_cell_#{pending_id}", partial: "kpi_reports/grid_view_kpi_cell",
+                                                     locals: { kpi: approved, ikm: approved.investor_kpi_mapping,
+                                                               portfolio_company: approved.portfolio_company })
   end
 
   # Destroys KPI reports that have zero remaining KPIs (approved or staged)

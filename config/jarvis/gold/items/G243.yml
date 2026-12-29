@@ -1,0 +1,15 @@
+# Gold item G243 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G243
+status: ready
+source: synthetic
+area: holdings
+persona: fund_manager
+kind: figure
+question: What's the portfolio worth against what it cost?
+firm: Demo Capital 1
+rationale: The headline
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - 224.42 crore rupees against a cost of 150.77

@@ -1,0 +1,24 @@
+# Gold item G240 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G240
+status: ready
+source: synthetic
+area: holdings
+persona: cfo
+kind: figure
+question: How much of what we called is invested?
+firm: Demo Capital 1
+rationale: Cash put to work
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - Fund I 145.33 of 172.83 crore rupees on approved calls, 84%
+  - Fund II 13.78 of 16.00 crore rupees, 86%
+  must_not:
+  - 78%, which counts Call 6 as called although it is not approved
+truth:
+  calls.called Fund I: '172.83'
+  holdings.invested Fund I: '145.33'
+  calls.called Fund II: '16.00'
+  holdings.invested Fund II: '13.78'

@@ -37,7 +37,8 @@ module UnitOfWorkCache
   end
 
   # The cached value for [namespace, *key], computing it once; without an active cache, the block's value
-  def self.memo(namespace, *key)
+  # ttl: seconds to reuse it for, for a read that is too slow to repeat every TTL seconds
+  def self.memo(namespace, *key, ttl: TTL)
     cache = ActiveSupport::IsolatedExecutionState[KEY]
     return yield unless cache
 
@@ -48,7 +49,7 @@ module UnitOfWorkCache
     return value if expires_at && now < expires_at
 
     value = yield
-    cache[full_key] = [value, now + TTL]
+    cache[full_key] = [value, now + ttl]
     value
   end
 

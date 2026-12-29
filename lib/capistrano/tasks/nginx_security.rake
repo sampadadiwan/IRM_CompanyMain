@@ -115,8 +115,13 @@ namespace :nginx do
                      "-o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef #{packages}"
 
       execute :sudo, "nginx -t"
-      execute :sudo, "systemctl restart nginx"
-      execute :sudo, "systemctl is-active nginx"
+      # Where irm-rs serves, nginx stays stopped: the patch is for the day it takes over again
+      if test("[ -f /home/ubuntu/irm-rs/nginx_off ]")
+        info "[#{label}] nginx is stopped (irm-rs serves): patched, not restarted"
+      else
+        execute :sudo, "systemctl restart nginx"
+        execute :sudo, "systemctl is-active nginx"
+      end
 
       # Any HTTP answer below 500 proves nginx → puma is serving (the default
       # server may 301/403/404 for Host: localhost; 000 or 5xx is a failure).

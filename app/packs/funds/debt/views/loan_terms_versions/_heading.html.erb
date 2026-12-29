@@ -1,0 +1,2 @@
+<h1 class="h3 mb-3"><%= version.version_no == 1 ? "Add loan" : "Change terms" %>: <%= loan.borrower_name %>, <%= loan.name %></h1>
+<%= render StepPills.new(steps: LoansHelper::LOAN_STEPS, current:, testid: "loan-steps", label: "Add loan steps", variant: :tabs) %>

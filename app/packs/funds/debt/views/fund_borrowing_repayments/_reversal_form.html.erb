@@ -1,0 +1,5 @@
+<%# Locals: repayment, reason, errors %>
+<% currency = repayment.fund_borrowing.currency %>
+<%= render "fund_facilities/reversal", url: reverse_fund_borrowing_repayment_path(repayment), what: "#{loan_money(repayment.amount_cents + repayment.interest_cents, currency)} paid on #{l(repayment.paid_on)}",
+           summary: fund_repayment_reversal_summary(repayment), note: "Reverse only a repayment that was typed wrongly or never happened. If only the amount is wrong, reverse it and record it again.",
+           button: "Reverse repayment", reason:, errors: %>

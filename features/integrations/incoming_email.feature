@@ -1,9 +1,10 @@
-@notification @integrations
+@notification @integrations @email_filing
 Feature: Incoming Email
   Can receive incoming emails via SendGrid and log them to the DB,
-  linking them to the correct owner by address pattern or entity mailbox
+  linking them to the correct owner by the record's address or the entity mailbox
 
   Background:
+    Given incoming email is verified on this site
     Given Im logged in as a user "" for an entity ""
     Given the user has role "company_admin"
     Given there is an existing investor "name=Investor 1"
@@ -17,20 +18,11 @@ Feature: Incoming Email
 
   # ─── Routing by entity mailbox ───────────────────────────────────────────────
 
-  Scenario: Email to entity mailbox with matching subject links to investor
-    Given the entity_setting has "mailbox=incoming@myentity.com"
+  # A subject is anyone's to write, so it no longer files an email: see features/integrations/email_filing
+  Scenario: Email to an entity mailbox set before filing names existed is kept for a person to file
+    Given the entity_setting has an old mailbox "incoming@myentity.com"
     Given there is an incoming email sent for this investor "to=incoming@myentity.com;from=sender@example.com;subject=Investor 1"
-    Then the email should be "true" to the investor
-
-  Scenario: Email to entity mailbox with non-matching subject creates email without owner
-    Given the entity_setting has "mailbox=incoming@myentity.com"
-    Given there is an incoming email sent for this investor "to=incoming@myentity.com;from=sender@example.com;subject=Unknown Fund"
     Then the email should be "false" to the investor
-
-  Scenario: Email to entity mailbox matches investor regardless of subject capitalisation
-    Given the entity_setting has "mailbox=incoming@myentity.com"
-    Given there is an incoming email sent for this investor "to=incoming@myentity.com;from=sender@example.com;subject=investor 1"
-    Then the email should be "true" to the investor
 
   # ─── Attachments ─────────────────────────────────────────────────────────────
 

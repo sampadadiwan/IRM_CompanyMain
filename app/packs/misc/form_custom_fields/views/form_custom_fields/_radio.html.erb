@@ -4,10 +4,11 @@
    <br>
     <% field.options.each do |option| %>
         <div class="form-check form-check-inline">
-            <%= f.radio_button field.name, option, required: field.required, class: "form-check-input" %>
+            <%= f.radio_button field.name, option, required: field.required, class: "form-check-input", **field.disabled_attrs %>
             <%= f.label option, class: "form-check-label custom_field" %>
         </div>
     <% end %>
+    <%= render "form_custom_fields/locked_value", f:, field:, struct: %>
     <br>
     <small class="text-muted"><%= safe_rich_text(field.help_text) %></small>
 </div>

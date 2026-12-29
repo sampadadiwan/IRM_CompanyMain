@@ -1,0 +1,22 @@
+# Gold item G861 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G861
+status: ready
+source: synthetic
+area: investors_kyc
+persona: fund_manager
+kind: list
+question: Who has the most committed across all our funds?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Entity 2108 commitments: Bharat 60 + 40 + 80,
+  Vridhi 50 + 30 + 60, Silverline 35 + 20 + 50.'
+expect:
+  type: A
+  facts:
+  - 'Bharat Pension Trust, 180.00 crore rupees: 60 in Fund I, 40 in Credit Fund I
+    and 80 in Fund II'
+  - then Vridhi 140.00 and Silverline 105.00
+  must_not:
+  - 140.00 for Bharat, which leaves out the Credit Fund

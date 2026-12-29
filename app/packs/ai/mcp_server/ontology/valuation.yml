@@ -4,8 +4,9 @@ entity: valuation
 label: Valuation
 model: Valuation
 area: funds
+importable: true
 description: >-
-  A per-share valuation struck for a portfolio company on a date. Valuations drive the FMV of
+  A per-share valuation (a mark, fair value or FMV price) struck for a portfolio company on a date. Valuations drive the FMV of
   every holding in that company, so a stale valuation quietly makes every derived number stale.
 
 relationships:
@@ -44,7 +45,7 @@ fields:
     type: string
     description: >-
       Where the price came from: manual (typed or uploaded), market (price feed) or cost
-      (recorded by a purchase). Several sources can exist for the same date; when asking for
+      (what was paid in a purchase, or the agreed price a note was turned into shares at: neither is a valuation). Several sources can exist for the same date; when asking for
       "the current valuation" filter to one source, or sort by valuation_date desc and prefer
       manual, then market, then cost.
     sortable: true
@@ -61,6 +62,13 @@ fields:
     description: Company name, computed in SQL from the owner association.
     sortable: true
     groupable: false
+  investment_instrument_currency:
+    type: string
+    description: >-
+      Currency of the valued instrument — the currency per_share_value is in. Filter on it for "valuations in USD".
+      Every row also carries it as `currency`.
+    sortable: true
+    groupable: false
 
 returned_only:
   entity:
@@ -75,8 +83,23 @@ returned_only:
   currency:
     type: string
     description: >-
-      Currency of per_share_value. Returned but NOT ransackable, despite what the old tool
-      description claimed — a currency_eq condition was silently ignored.
+      Currency of per_share_value: the valued instrument's currency (a valuation normally belongs to an
+      instrument), falling back to the company's, then the firm's currency only when there is no instrument.
+      Filter with investment_instrument_currency.
+  company_valuation:
+    type: money
+    description: >-
+      The whole company's value recorded with this price, in the row's `currency`. Empty when none was recorded. It is not the fund's share.
+  change_percent:
+    type: number
+    description: Change since the valuation before it of the same instrument, or since the purchase price when it is the first. Empty for a
+      purchase price (source cost). Never work out your own.
+  note:
+    type: string
+    description: Set when the price is not a valuation but the price a note was turned into shares at. Say so, and never call it a fall or a rise.
+  investment_instrument_id:
+    type: reference
+    description: Id of the valued instrument. Not filterable.
   view_link:
     type: string
     description: Relative CapHive URL for the valuation.
@@ -84,6 +107,7 @@ returned_only:
 unavailable:
   currency:
     reason: Returned on each row but not ransackable, so a condition on it is silently ignored.
+    use_instead: investment_instrument_currency
   per_share_value_cents:
     reason: >-
       The physical column, not a queryable attribute. The old tool description offered it as
@@ -111,21 +135,24 @@ measures:
 
 caveats:
   - >-
-    Synthetic valuations are hidden by a model-level default scope. Filtering synthetic_true
-    without scope 'with_synthetic' returns an empty list, not the synthetic rows.
+    per_share_value is in the row's `currency` — the instrument's own currency, which can differ from the fund's. Never
+    compare or add valuations in different currencies, and never read a per-share value as being in the fund's currency;
+    the holding's FMV in the fund's currency is on list_portfolio_holdings.
+  
   - >-
     per_share_value is per share of one instrument. Averaging it across instruments or
     companies produces a number with no meaning.
   - >-
     There is no "latest" flag — the current valuation is whichever has the greatest
-    valuation_date, so always sort and limit rather than assuming order.
+    valuation_date. Rows come newest first unless you sort. No approver or sign-off is recorded for a valuation: say so when asked who approved one.
 
 tools:
   list_valuations:
     kind: list
     summary: >-
-      Use it for a company's valuation history, and to check how stale the current valuation is.
+      Use it for one company's valuation history. For the current price of every holding, its age, or which are old, use view marks of
+      compare_portfolio_holdings where it is available.
     params:
       portfolio_company_id:
-        required: true
       scope:
+    require_one_of: [portfolio_company_id, scope, query, aggregate]

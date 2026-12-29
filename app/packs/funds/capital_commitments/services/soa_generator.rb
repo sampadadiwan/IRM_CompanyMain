@@ -187,10 +187,11 @@ class SoaGenerator
   # This method is used to generate the portfolio allocation related data by portfolio company
   def portfolio_company_allocations(capital_commitment, _start_date, end_date, entry_types: ["Portfolio Allocation"])
     fund = capital_commitment.fund
+    # :fund - each entry's amount reads its fund for the currency (one reload per entry without it)
     entries = capital_commitment.account_entries
                                 .where(parent_type: %w[AggregatePortfolioInvestment PortfolioInvestment],
                                        entry_type: entry_types, reporting_date: end_date)
-                                .includes(parent: :portfolio_company)
+                                .includes(:fund, parent: :portfolio_company)
 
     # This is used to group the entries by portfolio company
     # The entry.name is in the format "#{orig_api.portfolio_company_name}-#{orig_api.investment_instrument}: #{fund_formula.name}" see AllocateAggregatePortfolios. Extract the formula name from the ae name, as we want to group by that
@@ -220,7 +221,7 @@ class SoaGenerator
                                 .where(parent_type: %w[Investor],
                                        entry_type: entry_types,
                                        reporting_date: end_date)
-                                .includes(parent: :portfolio_company)
+                                .includes(:fund, parent: :portfolio_company)
 
     portfolio_company_entries_map = {}
 
@@ -239,7 +240,7 @@ class SoaGenerator
                                      .where(parent_type: %w[Investor],
                                             entry_type: entry_types,
                                             reporting_date: end_date, capital_commitment_id: nil, folio_id: nil)
-                                     .includes(parent: :portfolio_company)
+                                     .includes(:fund, parent: :portfolio_company)
 
     fund_entries.each do |entry|
       portfolio_company_name = entry.parent.investor_name
@@ -336,9 +337,12 @@ class SoaGenerator
   end
 
   def fund_units(capital_commitment, start_date, end_date)
-    transfer_in_amount = Money.new(0)
-    transfer_amount = Money.new(0)
-    transfer_out_amount = Money.new(0)
+    # Start in the fund's currency: a bare Money.new(0) is in the server's default currency, and
+    # adding another currency's unit amounts to it raises Money::Bank::UnknownRate
+    fund_currency = capital_commitment.fund.currency
+    transfer_in_amount = Money.new(0, fund_currency)
+    transfer_amount = Money.new(0, fund_currency)
+    transfer_out_amount = Money.new(0, fund_currency)
     capital_commitment.fund_units.where(issue_date: ..end_date, transfer: %w[out in]).order(issue_date: :asc).find_each do |fu|
       transfer_amount += fu.amount
       if fu.transfer == "in"
@@ -358,12 +362,17 @@ class SoaGenerator
   end
 
   def add_reporting_entries(context, capital_commitment, _start_date, end_date)
-    raes = capital_commitment.account_entries.where(reporting_date: end_date, rule_for: "Reporting")
+    # :fund - each entry's amount reads its fund for the currency
+    raes = capital_commitment.account_entries.where(reporting_date: end_date, rule_for: "Reporting").includes(:fund)
     raes.each do |ae|
       context["reporting_#{ae.template_field_name}"] = TemplateDecorator.decorate(ae)
     end
-    raes = capital_commitment.fund.account_entries.where(reporting_date: end_date, rule_for: "Reporting", folio_id: nil)
+    raes = fund_reporting_entries(capital_commitment.fund_id, end_date) do
+      capital_commitment.fund.account_entries.where(reporting_date: end_date, rule_for: "Reporting", folio_id: nil).to_a
+    end
     raes.each do |ae|
+      # Kept entries belong to this document's fund object, not to the one of the document that read them
+      ae.association(:fund).target = capital_commitment.fund
       context["reporting_fund_#{ae.template_field_name}"] = TemplateDecorator.decorate(ae)
     end
   end
@@ -396,8 +405,12 @@ class SoaGenerator
                               SELECT name, MAX(end_date)
                               FROM fund_ratios
                               WHERE fund_id = ? AND owner_type = ? AND owner_id = ? AND end_date <= ?
+                                AND (label IS NULL OR label <> ?)
                               GROUP BY name
-                            )", fund_id, "Fund", fund_id, end_date).to_a
+                            )", fund_id, "Fund", fund_id, end_date, DebtRatioDefinitions::LABEL)
+    # X37: loan ratios never reach an investor's document. Left out of the newest date above too, so another ratio with
+    # the same name still comes out
+    fund_ratios = DebtRatioDefinitions.without_loan_ratios(fund_ratios).to_a
 
     fund_ratios_by_name = fund_ratios.index_by(&:name)
     fund_ratios_struct = OpenStruct.new

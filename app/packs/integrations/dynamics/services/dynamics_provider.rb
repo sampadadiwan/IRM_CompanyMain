@@ -94,7 +94,7 @@ class DynamicsProvider < IntegrationProvider
   # ── Sign-in ─────────────────────────────────────────────────────────────────────────────────────
 
   # X7, S3 — the org URL from the Connect form (or the connection's own, on reconnect), checked before any redirect
-  def sign_in_extra(params, connection)
+  def sign_in_extra(params, connection, **)
     return { "org_url" => connection.settings_hash["instance_url"] } if connection
 
     { "org_url" => self.class.org_url!(params[:org_url]) }

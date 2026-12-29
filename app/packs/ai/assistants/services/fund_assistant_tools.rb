@@ -31,7 +31,7 @@ class FundAssistantTools < BaseAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @assistant.list_funds(scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@assistant.list_funds(scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -74,7 +74,7 @@ class FundAssistantTools < BaseAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @assistant.list_capital_calls(fund_ids: fund_ids, query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@assistant.list_capital_calls(fund_ids: fund_ids, query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -101,7 +101,7 @@ class FundAssistantTools < BaseAssistantTools
 
       q = (query || {}).with_indifferent_access
       q[:group_by] ||= group_by_field if group_by_field.present?
-      @assistant.list_fund_events(fund_ids:, query: q, sort:, limit:, aggregate:).to_json
+      CutList.text(@assistant.list_fund_events(fund_ids:, query: q, sort:, limit:, aggregate:))
     end
   end
 
@@ -124,7 +124,7 @@ class FundAssistantTools < BaseAssistantTools
         return { error: message }.to_json
       end
 
-      @assistant.list_fund_deadlines(fund_ids:, query: query || {}, sort:, limit:).to_json
+      CutList.text(@assistant.list_fund_deadlines(fund_ids:, query: query || {}, sort:, limit:))
     end
   end
 
@@ -155,7 +155,7 @@ class FundAssistantTools < BaseAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @assistant.list_capital_commitments(fund_ids: fund_ids, folio_ids: folio_ids, scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@assistant.list_capital_commitments(fund_ids: fund_ids, folio_ids: folio_ids, scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -186,7 +186,7 @@ class FundAssistantTools < BaseAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @assistant.list_capital_remittances(fund_ids: fund_ids, folio_ids: folio_ids, scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@assistant.list_capital_remittances(fund_ids: fund_ids, folio_ids: folio_ids, scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -214,7 +214,7 @@ class FundAssistantTools < BaseAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @assistant.list_capital_distributions(fund_ids: fund_ids, query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@assistant.list_capital_distributions(fund_ids: fund_ids, query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -242,7 +242,7 @@ class FundAssistantTools < BaseAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @assistant.list_capital_remittance_payments(fund_ids: fund_ids, folio_ids: folio_ids, query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@assistant.list_capital_remittance_payments(fund_ids: fund_ids, folio_ids: folio_ids, query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -273,7 +273,7 @@ class FundAssistantTools < BaseAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @assistant.list_capital_distribution_payments(fund_ids: fund_ids, folio_ids: folio_ids, scope: scope, sort: sort, limit: limit, aggregate: aggregate, query: q).to_json
+      CutList.text(@assistant.list_capital_distribution_payments(fund_ids: fund_ids, folio_ids: folio_ids, scope: scope, sort: sort, limit: limit, aggregate: aggregate, query: q))
     end
   end
 
@@ -302,7 +302,7 @@ class FundAssistantTools < BaseAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @assistant.list_portfolio_investments(fund_ids: fund_ids, scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@assistant.list_portfolio_investments(fund_ids: fund_ids, scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -331,7 +331,7 @@ class FundAssistantTools < BaseAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @assistant.list_fund_ratios(fund_ids: fund_ids, query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@assistant.list_fund_ratios(fund_ids: fund_ids, query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 
@@ -362,7 +362,7 @@ class FundAssistantTools < BaseAssistantTools
       q[:aggregate_field] ||= aggregate_field if aggregate_field.present?
       q[:group_by] ||= group_by_field if group_by_field.present?
 
-      @assistant.list_account_entries(fund_ids: fund_ids, folio_ids: folio_ids, scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate).to_json
+      CutList.text(@assistant.list_account_entries(fund_ids: fund_ids, folio_ids: folio_ids, scope: scope, query: q, sort: sort, limit: limit, aggregate: aggregate))
     end
   end
 

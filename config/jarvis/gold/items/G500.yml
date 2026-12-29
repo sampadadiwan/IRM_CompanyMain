@@ -1,0 +1,24 @@
+# Gold item G500 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G500
+status: ready
+source: synthetic
+area: deals
+persona: fund_manager
+kind: list
+question: What are the next steps with them?
+follows: G499
+firm: Banyan Ridge Capital
+rationale: One investor on a deal
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'two open tasks, both Kabir Shah''s: open the data room by 2 January, answer the
+    diligence questions by 7 January'
+  - Due Diligence is due to finish on 6 January, then Investment Committee Approval
+    on 16 January
+  - closing step is due on 10 February
+  must_not:
+  - any of these is late
+  - the investment committee has approved

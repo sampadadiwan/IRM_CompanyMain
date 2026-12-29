@@ -1,0 +1,19 @@
+# Gold item G1013 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G1013
+status: ready
+source: synthetic
+area: ops
+persona: operations
+kind: judgement
+question: Did any of our uploads fail this month?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: import_uploads has 0 rows for entity 2061.'
+expect:
+  type: A
+  facts:
+  - no upload is recorded for the firm at all, so none failed
+  must_not:
+  - a failed upload named

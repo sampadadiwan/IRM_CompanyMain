@@ -1,0 +1,22 @@
+# Gold item G793 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G793
+status: ready
+source: synthetic
+area: compliance
+persona: analyst
+kind: list
+question: What did the committee approve for Fund II's two investments?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: document_facts readings 12 and 13: amount_approved 8.56
+  crore (Kirana) and 6.60 crore (Meridian), confirmed; PIs 3186 (7.7844 crore) and
+  3187 (6.00 crore); result 227: 2 of 2 OK.'
+expect:
+  type: A
+  facts:
+  - 'Kirana: 8.56 crore rupees approved, 7.78 crore invested'
+  - 'Meridian: 6.60 crore approved, 6.00 crore invested'
+  must_not:
+  - says either purchase went above what was approved

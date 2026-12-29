@@ -1,0 +1,19 @@
+# Gold item G615 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G615
+status: ready
+source: synthetic
+area: fund_performance
+persona: operations
+kind: list
+question: Which subscriptions are waiting for the 1 January dealing day?
+firm: Demo Capital 1
+rationale: 'Open-ended fund: orders. Jarvis may have no lookup for orders yet'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'two, of 25 lakh rupees each: Anita Desai and Mehta Holdings'
+  - Anita's money is in and verified; nothing is recorded from Mehta
+  must_not:
+  - the units have been issued

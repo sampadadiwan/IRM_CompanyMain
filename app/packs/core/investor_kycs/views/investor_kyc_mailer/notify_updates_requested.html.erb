@@ -2,6 +2,9 @@
 
     <%= render "/custom_notifications/mail" %>
 
+    <%# The popup promises the message is in the email: the firm's own wording has no place for it, so it goes below %>
+    <%= simple_format(h(@message)) if @message.present? %>
+
 <% else %>
 
     <p>Dear <%= @investor_kyc.full_name.present? ? @investor_kyc.full_name : "Investor" %>,</p>

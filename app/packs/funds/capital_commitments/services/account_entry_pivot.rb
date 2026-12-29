@@ -67,9 +67,10 @@ class AccountEntryPivot
       # ReportBuilderController.
       total_pages = all_rows.empty? ? 1 : (all_rows.size.to_f / per_page_num).ceil
       page_num = page_num.clamp(1, total_pages)
-      @pagy = Pagy.new(count: all_rows.size, page: page_num, items: per_page_num)
-      limit = @pagy.respond_to?(:limit) ? @pagy.limit : @pagy.vars[:items]
-      @rows = all_rows[@pagy.offset, limit] || []
+      # `limit:`, not `items:`: Pagy 9 ignores the old name and showed 10 rows a page, while the clamp above counted
+      # pages of per_page_num, so the later pages could not be opened
+      @pagy = Pagy.new(count: all_rows.size, page: page_num, limit: per_page_num)
+      @rows = all_rows[@pagy.offset, @pagy.limit] || []
     else
       # page=0 means "no pagination – return all rows" (used by background XLSX export)
       @pagy = nil

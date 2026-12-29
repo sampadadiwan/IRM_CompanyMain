@@ -1,0 +1,18 @@
+# Gold item G241 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G241
+status: ready
+source: synthetic
+area: holdings
+persona: investment_officer
+kind: figure
+question: What happened to CareFirst's bridge note?
+firm: Demo Capital 1
+rationale: A conversion, not a sale
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - 3.00 crore rupees converted into 113,567 equity shares on 3 September 2026
+  must_not:
+  - it was sold
+  - it was repaid

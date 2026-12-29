@@ -11,6 +11,8 @@ module AccountEntryAllocation
   #                  corrected starting values would double count) — and turn the flag off
   #   describe_plan  add the description to formulas edited before descriptions were written
   #   reseed_plan    recompute tracking formulas' stored since-inception entries on a date from full history
+  #   tracking_plan  only the tracking formulas' fix, and every stored total they have, without moving the
+  #                  fund onto incremental allocation (rake allocation:fix_tracking_totals)
   #
   # Callers:
   #   - the fund formula operations page (FundFormulaOperationJob) previews a plan, stores it, and later
@@ -29,6 +31,7 @@ module AccountEntryAllocation
     AUDIT_COMMENT = "incremental allocation migration".freeze
     ROLLBACK_COMMENT = "incremental allocation rollback".freeze
     DESCRIBE_COMMENT = "incremental allocation description".freeze
+    TRACKING_COMMENT = "tracking totals fix".freeze
     # Present in every description this migration writes, so it is never added twice
     DESCRIPTION_MARKER = "Changed by the incremental allocation migration".freeze
 
@@ -151,6 +154,27 @@ module AccountEntryAllocation
                "params" => { "formula_ids" => formulas.map(&:id), "date" => date&.iso8601 })
     end
 
+    # Tracking totals only (design D4): the :tracking edits of enable_plan, with no blockers, because the
+    # fund keeps its full copy. Every stored date is recomputed, not just the latest: a re-run of a period
+    # carries forward from the period before it.
+    # Worked examples H4, H5 - docs/modules/allocation/tracking_amounts_in_run_design.md
+    def tracking_plan
+      raise NotApplicable, "Tracking currency is not turned on for this fund" unless TrackingAmounts.applicable?(fund)
+
+      formulas = planned_formulas.reject { |ff| multiple?(ff) }.select { |ff| rewrite(ff.formula.to_s).first == :tracking }
+      edits = formulas.map do |ff|
+        new_text = rewrite(ff.formula).last
+        edit_for(ff, pattern: :tracking, formula_after: new_text,
+                     description_after: describe(ff, :tracking, new_text, ff.formula, task: "fix_tracking_totals"))
+      end
+      reseeds = formulas.flat_map do |ff|
+        stored_dates(ff).map { |date| reseed_for(ff, rewrite(ff.formula).last, date) }
+      end
+      compute_reseed_values(reseeds) if reseeds.any?
+      Plan.new("operation" => "fix_tracking_totals", "formula_count" => fund.fund_formulas.count, "edits" => edits,
+               "reseeds" => reseeds, "values_computed" => reseeds.any?)
+    end
+
     # Builds the plan for an operation from its stored params, as the preview did
     def plan_for(operation, params = {})
       params = params.to_h.stringify_keys
@@ -221,6 +245,25 @@ module AccountEntryAllocation
       :described
     end
 
+    # The rake fix_tracking_totals task
+    def fix_tracking!(apply:)
+      # R4 - a corrected total adds only its own period, and without the flag that period's tracking amounts
+      # are still 0 while the run adds them up: every later total would silently miss its period
+      raise NotApplicable, "#{TrackingAmounts::FLAG} is not on: corrected totals would miss every new period" if apply && !TrackingAmounts.enabled?
+
+      report = TextReport.new(fund, @out)
+      report.loading_full_copy
+      plan = tracking_plan
+      report.enable(plan)
+      report.reseed_values(plan)
+      return :nothing_to_do unless plan.changes?
+      return :dry_run unless apply
+
+      written = write!(plan)
+      @out.puts "[fund #{fund.id}] FIXED: #{written['formulas']} formula(s), #{written['starting_values']} stored total(s)"
+      :fixed
+    end
+
     # The rake reseed_carry_forward task: explicit formulas and date
     def reseed!(formulas:, date:, apply:)
       report = TextReport.new(fund, @out)
@@ -283,7 +326,7 @@ module AccountEntryAllocation
       raise NotApplicable, "Starting values were not computed for this plan" if plan.reseeds.any? && !plan.values_computed?
 
       comment = { "enable_incremental" => AUDIT_COMMENT, "disable_incremental" => ROLLBACK_COMMENT,
-                  "describe_incremental" => DESCRIBE_COMMENT }[plan.operation]
+                  "describe_incremental" => DESCRIBE_COMMENT, "fix_tracking_totals" => TRACKING_COMMENT }[plan.operation]
       written = { "formulas" => 0, "starting_values" => 0, "flag" => plan.flag }
       ActiveRecord::Base.transaction do
         plan.edits.each do |edit|
@@ -313,8 +356,16 @@ module AccountEntryAllocation
     end
 
     def latest_stored_date(fund_formula)
+      stored_folio_entries(fund_formula).maximum(:reporting_date)
+    end
+
+    def stored_dates(fund_formula)
+      stored_folio_entries(fund_formula).distinct.pluck(:reporting_date).sort
+    end
+
+    def stored_folio_entries(fund_formula)
       fund.account_entries.where(fund_formula_id: fund_formula.id, cumulative: false, generated: true, deleted_at: nil)
-          .where.not(capital_commitment_id: nil).maximum(:reporting_date)
+          .where.not(capital_commitment_id: nil)
     end
 
     # Fills each reseed's values: the recomputed total per commitment, and the amount stored today (nil
@@ -433,7 +484,7 @@ module AccountEntryAllocation
     # The description an edited formula gets: what it computes and why the migration changed it. A
     # formula with no description gets all of it; an existing description is kept and the rest appended.
     # before is the text the migration started from, new_text what it wrote.
-    def describe(fund_formula, pattern, new_text, before)
+    def describe(fund_formula, pattern, new_text, before, task: "enable_incremental")
       existing = fund_formula.description.to_s.strip
       return existing if existing.include?(DESCRIPTION_MARKER)
 
@@ -444,7 +495,7 @@ module AccountEntryAllocation
                        end
 
       skip = new_text.include?("SkipRule") && new_text.include?("feeder_fund_id") ? " Folios that belong to a feeder fund are skipped." : ""
-      change = "#{how}#{skip}\n\n#{DESCRIPTION_MARKER} (rake allocation:enable_incremental): #{why}"
+      change = "#{how}#{skip}\n\n#{DESCRIPTION_MARKER} (rake allocation:#{task}): #{why}"
       existing.empty? ? "#{what}\n\n#{change}" : "#{existing}\n\n#{change}"
     end
 

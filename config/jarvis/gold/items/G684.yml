@@ -1,0 +1,26 @@
+# Gold item G684 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G684
+status: ready
+source: synthetic
+area: loans
+persona: fund_manager
+kind: list
+question: What's still open on Palar's terms?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: loan_terms_drafts id 1 (loan 10, Palar): status
+  ready, questions list has 4 of kind question and 3 of kind assumption, all open;
+  loan status draft, terms version status draft.'
+expect:
+  type: A
+  facts:
+  - 'four questions are unanswered: what happens to interest in the first-year pause,
+    how interest days are counted, days of grace before the penal rate, and what happens
+    when a date falls on a weekend'
+  - three assumptions are unconfirmed, among them that the pause ends on 10 February
+    2028
+  - the terms are still a draft and have not been sent for approval
+  must_not:
+  - says Palar's terms are waiting for approval

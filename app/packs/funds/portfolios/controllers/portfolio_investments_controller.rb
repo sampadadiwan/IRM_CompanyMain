@@ -105,6 +105,8 @@ class PortfolioInvestmentsController < ApplicationController
   # POST /portfolio_investments or /portfolio_investments.json
   def create
     @portfolio_investment = PortfolioInvestment.new(portfolio_investment_params)
+    return refuse_loan_entry(:new) if policy(@portfolio_investment).loan_entry?
+
     authorize @portfolio_investment
 
     respond_to do |format|
@@ -121,6 +123,9 @@ class PortfolioInvestmentsController < ApplicationController
   # PATCH/PUT /portfolio_investments/1 or /portfolio_investments/1.json
   def update
     @portfolio_investment.assign_attributes(portfolio_investment_params)
+    # Asked again with the new values, which could move an ordinary entry onto a loan's holding (X20 — debt-fund-management)
+    return refuse_loan_entry(:edit) if policy(@portfolio_investment).loan_entry?
+
     respond_to do |format|
       if PortfolioInvestmentUpdate.call(portfolio_investment: @portfolio_investment).success?
         format.html { redirect_to portfolio_investment_url(@portfolio_investment), notice: "Portfolio investment was successfully updated." }
@@ -143,6 +148,16 @@ class PortfolioInvestmentsController < ApplicationController
   end
 
   private
+
+  # The form again, saying why and where to go instead, rather than a bare "Access Denied" (X20 — debt-fund-management)
+  def refuse_loan_entry(template)
+    authorize @portfolio_investment, :check_duplicate_sell?
+    @portfolio_investment.errors.add(:base, @portfolio_investment.quantity.to_d.negative? ? LoanMadeRows::SALE_REFUSED : LoanMadeRows::PURCHASE_REFUSED)
+    respond_to do |format|
+      format.html { render template, status: :unprocessable_entity }
+      format.json { render json: @portfolio_investment.errors, status: :unprocessable_entity }
+    end
+  end
 
   # Use callbacks to share common setup or constraints between actions.
   def set_portfolio_investment

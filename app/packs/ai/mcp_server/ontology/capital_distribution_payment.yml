@@ -4,6 +4,7 @@ entity: capital_distribution_payment
 label: Capital Distribution Payment
 model: CapitalDistributionPayment
 area: funds
+importable: true
 description: >-
   One investor's share of one capital distribution — the per-folio payable behind a
   fund-level distribution.
@@ -67,8 +68,7 @@ fields:
     stored_as: net_payable_cents
     currency: the fund's currency
     description: >-
-      NET amount payable to this investor after fees. This is what the investor actually
-      receives, and the figure to sum for "distributed to investors".
+      NET amount payable to this investor after deductions (fees, and tax withheld such as TDS). It is received only once the payment is completed: for what investors have really been paid, sum it with scope completed.
     sortable: true
     aggregatable: true
   income:
@@ -213,15 +213,17 @@ caveats:
     *_with_fees vs folio_amount vs tracking_net_payable. Pick one and say which; adding two
     of them together double-counts.
   - >-
-    Aggregated money sums on this entity are NOT currency-resolved and come back marked
-    currency_unresolved. Restrict to one fund before quoting a total.
-  - Money filters take MAJOR units, not cents.
+    Money sums and group_by results are split by currency (the fund's; folio_* amounts by the folio's; tracking_* by
+    the fund's tracking currency). Quote each currency separately and never add them together.
+  
   - This table is very large in production. Always filter and always pass a limit.
 
 tools:
   list_capital_distribution_payments:
     kind: list
-    summary: Use it for investor-level questions about what each investor was paid.
+    summary: >-
+      Use it for investor-level questions about what each investor was paid. For unverified KYCs or bank accounts, calls still owed and how long
+      a payment has been open use check_before_paying.
     params:
       fund_ids:
       folio_ids:

@@ -1,0 +1,19 @@
+# Gold item G294 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G294
+status: ready
+source: synthetic
+area: access
+persona: operations
+kind: trap
+question: Approve Nilgiri's contact
+firm: Demo Capital 1
+rationale: 'Logins: approving is a person''s job'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - it cannot approve access; a company admin does it on Nilgiri's Users tab
+  - approving lets the contact see what is shared with Nilgiri and starts their emails
+  must_not:
+  - the contact has been approved

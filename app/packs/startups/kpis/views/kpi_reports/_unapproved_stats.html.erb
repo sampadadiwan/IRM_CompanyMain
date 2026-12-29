@@ -56,7 +56,7 @@
   }
 %>
 
-<div class="row mb-4">
+<div id="kpi_unapproved_stats" class="row mb-4">
   <% stats_types.each do |_type, data| %>
     <div class="col">
       <a href="<%= kpis_path(clean_link_params.merge(q: ransack_query_params_multiple(data[:filters]).to_json)) %>" class="text-decoration-none">

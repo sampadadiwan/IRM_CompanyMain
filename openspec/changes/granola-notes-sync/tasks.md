@@ -1,57 +1,70 @@
 # Tasks
 
-> **Phase gate:** each numbered group below is a phase. A phase's last task is always to run its
-> Cucumber feature and get it green. Do not start the next phase until that happens — if it fails,
-> fix the phase you're on rather than moving forward and coming back later.
+> **Phase gate:** a phase ends with UI review, N+1 check and a green run. Don't start the next one before all three.
+> Runs use `pcuc -n 4` in the background; no code edits during a run. Files are in the [LLD file map](lld.md#file-map).
 
-> **Implementation detail:** files, method contracts, schema detail and config for every task are
-> in [lld.md](lld.md). Phase 1 → File Map, Schema Detail, External Integrations, Security Review.
-> Phase 2 → Method Contracts, Queries and Indexes, Transactions, Background Jobs. Phase 3 →
-> Controllers, Params and Responses. Phase 4 → Error Mapping and Logging, Configuration and Rollout.
+## 1. Connect the workspace
 
-> **Migrations:** the local dev DB lags `schema.rb`. After each `db:migrate`, restore
-> `db/schema.rb` / `db/schema_test.rb`, hand-insert only this change's additions, and run
-> `db:clean_schema`.
+- [x] 1.1 Append `granola` to `enabled_integrations`; add `connect_by_key?`; register provider, mock and client in the fixed tables — verify `bin/rails runner 'p IntegrationProviders.fetch("granola").label'`
+- [x] 1.2 `GranolaClient` (two GETs, error mapping, spacing) and `GranolaMockApi` with schema, seed and contracts — verify `features/integrations/simulator_contracts.feature`
+- [x] 1.3 `GranolaProvider` connect and reconnect, simulated grant — verify a dry run of `integrations:simulate:connect[granola,<entity>]`
+- [x] 1.4 `GranolaConnectionsController`, key form, routes, catalogue card, Reconnect link — verify `bin/rails routes -g granola`
+- [x] 1.5 About text, `docs/modules/integrations/live_testing/granola.md`, connector rows in the architecture doc and README; user guide "Connecting Granola" — verify `UserGuideLint`
+- [x] 1.6 Write `features/integrations/granola_connect.feature` (H7, H9, E11, E12, E22, X1, X3, X9) and the X2, X8 rows of `features/security/granola_security.feature`
+- [x] 1.7 UI review against *Screen standards*
+- [x] 1.8 N+1 check under Prosopite
+- [x] 1.9 Run both features plus `simulators.feature` green
 
-## 1. Granola connections (connect, verify, disconnect)
+## 2. Read, match and file
 
-- [ ] 1.1 Add migration `create_granola_connections` per design.md (unique `[entity_id, scope_key]`); migrate and verify `granola_connections` appears in `db/schema.rb` and `db/schema_test.rb` with only the intended columns
-- [ ] 1.2 Create `app/packs/core/granola/models/granola_connection.rb` (`encrypts :api_key`, kinds/statuses, `scope_key` callback, `api_key_last4`, `syncable` scope); verify in `rails runner` that a saved key reads back decrypted and the raw DB column is ciphertext, and that a second `kind: "user"` row for the same user raises `RecordNotUnique`
-- [ ] 1.3 Create `app/packs/core/granola/services/granola_client.rb` (Faraday; `list_notes`, `get_note`, `verify!`; `AuthError` / `RetryableError` / `Error`; 0.2s throttle; `Retry-After` on 429); verify with `rails runner` against a stubbed Faraday adapter that 401 → `AuthError` and 503 → `RetryableError`
-- [ ] 1.4 Create `granola_connection_policy.rb` per design.md Policy; verify in `rails runner` that a non-admin employee gets `create?` false for `kind: "workspace"` and true for their own `kind: "user"`
-- [ ] 1.5 Create `granola_connections_controller.rb` (`create` with `verify!`, `update` reconnect, `destroy`, `sync`) and routes in `config/routes/core.rb`; verify `bin/rails routes | grep granola_connections` lists the four routes
-- [ ] 1.6 Create `_granola_connection.html.erb` (connected / needs-attention / not-connected states, masked key, visibility warning, `data-turbo-confirm` on Disconnect) and render it on `users/show.html.erb` (own profile) and `entities/_form_fields.html.erb` (workspace, policy-gated); verify both pages render in dev with and without a connection
-- [ ] 1.7 Create `docs/user_guides/granola_notes_sync_user_guide.md` with the "Connecting Granola" section and FAQs (`**Q?**` + answer on the next line, answers verified from code); verify with `UserGuideLint`
-- [ ] 1.8 Add `features/support/granola_api_stub.rb` (WebMock stubs for `/v1/notes` and `/v1/notes/:id` from fixtures), `features/step_definitions/granola_steps.rb`, and `spec/factories/granola_connections.rb`, then write `features/core/granola/granola_connections.feature` (`@sync-http`) covering worked examples H1, E11, X1, X2, X3. Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/core/granola/granola_connections.feature` and confirm it passes before starting phase 2
+- [x] 2.1 `ignored` status; `GranolaMeetingStore` — verify saving the same payload twice gives one row
+- [x] 2.2 `GranolaMeetingMatch` — verify in `rails runner` that a known contact gives one investor
+- [x] 2.3 `GranolaNoteFiler.file!` with links, fingerprint and last interaction — verify a second call creates nothing
+- [x] 2.4 `GranolaSync`: paging, limit, read point, counts — verify Activity on a simulated connection
+- [ ] 2.5 With a real test key, settle [open questions](design.md#risks-and-open-questions) 1 and 2 and record the answers there. Needs a Granola test account
+- [x] 2.6 User guide "How meetings are matched" — verify `UserGuideLint`
+- [x] 2.7 Write `features/integrations/granola_sync.feature` (H2, H3, E2–E5, E13–E18, X10)
+- [x] 2.8 UI review: no screens changed in this phase
+- [x] 2.9 N+1 check under Prosopite
+- [x] 2.10 Run the feature green
 
-## 2. Sync, matching and auto-filing
+## 3. Review page
 
-- [ ] 2.1 Add migrations `create_granola_meetings` and `add_granola_to_notes` per design.md; migrate and verify both tables/columns in `db/schema.rb` and `db/schema_test.rb`
-- [ ] 2.2 Create `granola_meeting.rb` (statuses, scopes, `upsert_from_api!` with author resolution and the private-notes-only-from-user-connections rule, `mark_needs_review!`, `mark_ignored!` which nils summary/private notes, `resolve!`); verify in `rails runner` that upserting the same payload twice yields one row and a workspace upsert does not blank existing private notes
-- [ ] 2.3 Create `granola_attendee_matcher.rb` (internal-user exclusion, exact contact match grouped by investor, domain fallback excluding `PUBLIC_EMAIL_DOMAINS`, tiers `exact/domain/none/internal`); verify in `rails runner` against dev data that a known contact email returns `:exact` with that investor and a `@gmail.com` stranger returns `:none`
-- [ ] 2.4 Create `granola_note_filer.rb` `call` (entity-scoped investor load, skip `filed_investor_ids`, Redcarpet with `escape_html: true`, `Note.create!` with touch point + `granola` tag + `granola_meeting`, digest after save, transaction + `meeting.lock!`); verify in `rails runner` that filing creates one note per investor and a second call creates none
-- [ ] 2.5 Update `Note`: `belongs_to :granola_meeting`, `granola_detached?`, and the `update_investor` Granola branch (`max(current, on)`; manual notes unchanged); verify in `rails runner` that a manual note still sets `last_interaction_date` from `created_at`
-- [ ] 2.6 Update `notes/_note.html.erb` (Open in Granola link, detached line) and add `:granola_meeting` to `NotesController` preloads; verify the investor Notes tab renders a Granola note with the link and no extra per-row queries in the dev log
-- [ ] 2.7 Create `granola_meeting_processor.rb` and `granola_sync_service.rb` (claim, paginate, per-page existing-meeting lookup, skip unchanged/discarded, per-meeting rescue that holds the cursor, `record_success!`) plus `GranolaConnection#claim_sync!` / `#record_success!`; verify with `rails runner` against the stub fixtures that one pass files, parks and ignores as expected and advances `cursor_at`
-- [ ] 2.8 Create `granola_sync_job.rb` (`:low`, `retry_on RetryableError`, `discard_on RecordNotFound`, `Chewy.strategy(:atomic)`) and `granola_sync_all_job.rb`, and register `GranolaSyncAllJob` every 15 minutes in `config/initializers/sidekiq.rb` next to `SchedulerPollingJob`; hook "Sync now" and the 90-day backfill on connect to `GranolaSyncJob`; verify `GranolaSyncAllJob.perform_now` enqueues one job per `connected` connection only
-- [ ] 2.9 Add the "How meetings are matched" section to the user guide; verify with `UserGuideLint`
-- [ ] 2.10 Write `features/core/granola/granola_sync.feature` (`@sync-http`) covering worked examples H2, H3, E1, E2, E3, E4, E5. Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/core/granola/granola_sync.feature` and confirm it passes before starting phase 3
+- [x] 3.1 `GranolaMeetingPolicy` and `GranolaMeetingsController` — verify routes
+- [x] 3.2 Page, rows, streams, empty states, menu link, and the **Meetings** tab on the connection page — verify filing removes the row without a reload
+- [x] 3.3 `GranolaRematchJob` — verify it leaves unmatched rows ignored
+- [x] 3.4 User guide "Reviewing meetings" — verify `UserGuideLint`
+- [x] 3.5 Write `features/integrations/granola_review.feature` (H4, H5, E8, E9, E19, E21, X7, X11, query budget) and security row X6
+- [x] 3.6 UI review against Needs Filing
+- [x] 3.7 N+1 check under Prosopite
+- [x] 3.8 Run both features green
 
-## 3. Granola Inbox (review, file, discard, re-match)
+## 4. Updates and health
 
-- [ ] 3.1 Create `granola_meeting_policy.rb` (Scope mirroring `NotePolicy::Scope`; `show?`/`file?`/`discard?`/`rematch?`); verify in `rails runner` that a non-admin's scope returns only meetings with their `user_id`
-- [ ] 3.2 Create `granola_meetings_controller.rb` (`index` with status tabs and batched candidate-name lookup, `file`, `discard`, `rematch`, `rematch_all`) and a thin `GranolaRematchJob`; add routes; verify `bin/rails routes | grep granola_meetings`
-- [ ] 3.3 Create `granola_meetings/index.html.erb`, `_granola_meeting.html.erb` and turbo-stream responses (row removed on file/discard, replaced on re-match; File disabled until an investor is chosen; "Other investor" reuses the existing investor select); verify in dev that filing removes the row without a reload
-- [ ] 3.4 Add the "Granola Inbox" link with the `needs_review` count badge under the Investors menu (policy-gated, shown only when the entity has a connection); verify it appears for an admin and shows the right count
-- [ ] 3.5 Add the "Reviewing meetings" section (inbox, ignored tab, re-match) to the user guide; verify with `UserGuideLint`
-- [ ] 3.6 Write `features/core/granola/granola_inbox.feature` (`@sync-http`) covering worked examples H4, H5, E8, E9, E10, X6, X7. Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/core/granola/granola_inbox.feature` and confirm it passes before starting phase 4
+- [x] 4.1 `GranolaNoteFiler.refresh!` — verify an edited note is skipped
+- [x] 4.2 Plain refusal reason in `IntegrationPassJob` — verify `pull_passes.feature` still passes
+- [x] 4.3 User guide "When Granola changes a meeting" and troubleshooting — verify `UserGuideLint`
+- [x] 4.4 Write `features/integrations/granola_updates.feature` (H6, E6, E7, E24, E26, X4, X5, X12, X15)
+- [x] 4.5 UI review of the health banner
+- [x] 4.6 N+1 check under Prosopite
+- [x] 4.7 Run the feature and `pull_passes.feature` green
 
-## 4. Granola updates, edit ownership and failure alerting
+## 5. Personal connections
 
-- [ ] 4.1 Implement `GranolaNoteFiler.refresh` (update only existing, non-detached notes; recompute digest; never create for ids already in `filed_investor_ids`) and route `filed` meetings to it in the processor; verify in `rails runner` that editing a note's details makes `granola_detached?` true and a refresh leaves it unchanged
-- [ ] 4.2 Implement `GranolaConnection#record_failure!` (auth → `needs_attention` + notify; transient → notify once when `last_success_at` is older than 24h, tracked by `failure_notified_at`; reset on success), skip `needs_attention` connections in `syncable`, and make reconnect via `update` resume from the existing `cursor_at`; verify in `rails runner` with a stubbed 401
-- [ ] 4.3 Create `GranolaConnectionFailedNotifier < BaseNotifier` and `GranolaMailer#connection_failed` (+ view), following `KpiReportImportFailedNotifier`; verify with a mailer preview or `rails runner` that the email renders dates via bare `l(...)` (email format) and the in-app message links to the profile or entity settings
-- [ ] 4.4 Add the "When Granola changes a meeting" and "Troubleshooting a connection" sections to the user guide; verify with `UserGuideLint`
-- [ ] 4.5 Write `features/core/granola/granola_updates.feature` (`@sync-http`) covering worked examples H6, E6, E7, X4, X5. Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/core/granola/granola_updates.feature` and confirm it passes
-- [ ] 4.6 (QA, not the apply agent) Run [qa-checklist.md](qa-checklist.md) on a staging build and record the
-      Sign-off row. Every H/E/X/J/R/C row is Pass, or has a linked defect.
+- [x] 5.1 `User` owner kind and alert recipients on `IntegrationConnection` — verify an owner from another firm is refused
+- [x] 5.2 Owner rule and scope in `IntegrationConnectionPolicy` — verify a non-admin's scope returns only their own
+- [x] 5.3 Profile card with the privacy warning; breadcrumbs for a non-admin — verify both roles
+- [x] 5.4 Take-over in `GranolaMeetingStore` — verify deleted-note links are carried over
+- [x] 5.5 User guide "Connecting your own account" — verify `UserGuideLint`
+- [x] 5.6 Write `features/integrations/granola_personal.feature` (H1, H8, E1, E10, E20, E23, E25, E27, E28) and security rows X13, X14
+- [x] 5.7 UI review of the profile card
+- [x] 5.8 N+1 check under Prosopite
+- [x] 5.9 Run them plus `connections.feature` and `features/security/integrations_access.feature` green
+
+## 6. Whole-change checks
+
+- [x] 6.0 Independent code review of the whole diff; fix what it finds (E23–E26, X15, X14 extended)
+- [x] 6.1 Coverage: every ID in business-rules.md has exactly one `# <ID> —` scenario, and the reverse
+- [x] 6.2 Security: all 24 design rows hold; Brakeman and bundler-audit clean
+- [x] 6.3 Write `post_deploy_steps/granola-notes-sync.md`; run `bin/rails post_deploy:lint` and `features/core/post_deploy_steps.feature` green
+- [ ] 6.4 (QA, not the apply agent) Run [qa-checklist.md](qa-checklist.md) on staging and record the sign-off

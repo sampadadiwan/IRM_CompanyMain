@@ -1,0 +1,23 @@
+# Gold item G517 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G517
+status: ready
+source: synthetic
+area: account_entries
+persona: operations
+kind: list
+question: What's Bharat's share of each company in Fund I, at cost and at value?
+firm: Demo Capital 1
+rationale: One investor's companies
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 46.34 crore rupees in all against a cost of 29.28 crore, at 30 September 2026
+  - 'above cost: Kirana 20.35 against 8.20, CareFirst 7.77 against 4.49, Aster 7.46
+    against 3.41, Sahaay 4.13 against 2.77'
+  - 'below cost: Tandoor 4.48 against 5.14, Urban Loom 2.15 against 2.20, SkillSprout
+    nothing against 3.07'
+  must_not:
+  - 194.63 crore, which is the whole fund
+  - 'SwiftRoute as a holding: it was sold in February'

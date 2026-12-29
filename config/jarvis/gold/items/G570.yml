@@ -1,0 +1,21 @@
+# Gold item G570 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G570
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: judgement
+question: Are the September statements ready for our auditor?
+firm: Demo Capital 1
+rationale: Sharing
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'Fund II''s are ready to lock: nothing is left to place and every check agrees'
+  - 'Fund I''s aren''t: 75,000 rupees is on no line and the bank is 12,500 apart'
+  - lock first; a draft PDF is marked not for distribution
+  must_not:
+  - both are ready
+  - the auditor has already approved them

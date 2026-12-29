@@ -1,0 +1,21 @@
+# Gold item G520 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G520
+status: ready
+source: synthetic
+area: account_entries
+persona: cfo
+kind: judgement
+question: If I quote Bharat's closing balance, is the carry already out of it?
+firm: Demo Capital 1
+rationale: Carry
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'no: 48.05 crore rupees at 30 September 2026 is before carry'
+  - the estimated carry is 3.11 crore, which would leave 44.95 crore
+  - say before carry when you quote it
+  must_not:
+  - the balance is after carry
+  - the carry has been paid

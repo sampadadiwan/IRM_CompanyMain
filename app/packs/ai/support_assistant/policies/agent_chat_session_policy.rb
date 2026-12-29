@@ -18,7 +18,9 @@ class AgentChatSessionPolicy < ApplicationPolicy
     return false if record.deleted?
     # The same gate as asking: this firm's Support Assistant, on for this user (X76 included)
     return false unless SupportAgentPolicy.new(user, record.support_agent).support_assistant?
-    return true if record.analyst_id == user.id
+    return true if record.owned_by?(user)
+    # "Login as" — support's conversations are never shown to the client's firm, nor the firm's to support
+    return false if record.support_user_id.present? || user.support_user_id.present?
 
     SupportAssistantSharedRecords.new(record).all_viewable_by?(user)
   end

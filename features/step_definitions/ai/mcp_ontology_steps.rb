@@ -104,6 +104,20 @@ Then("every filter the ontology advertises works against its model") do
   expect(failures).to be_empty, "Ontology advertises filters that do not work:\n#{failures.join("\n")}"
 end
 
+Then("every filter read from a model works and none names personal data") do
+  checked = McpOntology.entity_names.flat_map do |name|
+    entity = McpOntology[name]
+    McpModelFilters.for(entity).map { |field, type| [entity.model_name.constantize, field, type] }
+  end
+  failures = checked.flat_map do |model, field, type|
+    spec = { "type" => type }
+    McpOntology::PREDICATES_BY_TYPE.fetch(type).filter_map { |pred| broken_condition(model, field, spec, pred) }
+  end
+  expect(checked).not_to be_empty
+  expect(checked.map { |_, field, _| field }.grep(McpModelFilters::BLOCKED)).to be_empty
+  expect(failures).to be_empty, "Filters read from models that do not work:\n#{failures.join("\n")}"
+end
+
 Then("every sort option the ontology advertises is honoured by Ransack") do
   failures = McpOntology.entity_names.flat_map do |name|
     entity = McpOntology[name]
@@ -123,12 +137,16 @@ Then("every aggregate and group_by field the ontology advertises resolves to a c
     columns = model.column_names
     aggregate_failures = entity.aggregatable_fields.filter_map do |field|
       next if columns.include?("#{field}_cents") || columns.include?(field)
+      # a difference of two columns the data manager sums by expression (FundAssistantDataManager::DERIVED_MONEY_FIELDS)
+      next if FundAssistantDataManager::DERIVED_MONEY_FIELDS.dig(model.name, field)
 
       "#{model}: aggregate_field #{field.inspect} is neither #{field}_cents nor a column — " \
         "perform_aggregation would build invalid SQL"
     end
     group_failures = entity.groupable_fields.filter_map do |field|
-      next if columns.include?(field)
+      spec = entity.fields.fetch(field)
+      # group_via: an expression the tool's own aggregation groups by (a joined column of the instrument or fund)
+      next if columns.include?(field) || spec["group_via"]
 
       "#{model}: group_by_field #{field.inspect} is not a column — perform_aggregation groups by the raw name"
     end
@@ -174,4 +192,9 @@ end
 Then("the answer should be an error mentioning {string}") do |fragment|
   expect(@fund_assistant_answer).to be_a(Hash)
   expect(@fund_assistant_answer[:error]).to include(fragment)
+end
+
+# E356: the two rebuild tools' YAML files are really part of what the drift guards walk.
+Then("the ontology includes {string} and {string}") do |a, b|
+  expect(McpOntology.entity_names).to include(a, b)
 end

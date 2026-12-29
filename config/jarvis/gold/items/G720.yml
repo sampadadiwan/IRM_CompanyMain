@@ -1,0 +1,23 @@
+# Gold item G720 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G720
+status: ready
+source: synthetic
+area: kpis
+persona: analyst
+kind: figure
+question: Is Tandoor's net worth shrinking?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Tandoor''s Total Equity KPI: Dec 2024 61.63, Dec 2025 60.83,
+  Mar 2026 59.69, Jun 2026 58.82, Sep 2026 57.54 crore (all approved).'
+expect:
+  type: A
+  facts:
+  - 'yes: total equity is 57.54 crore rupees at September 2026, down from a peak of
+    61.63 crore at December 2024'
+  - it has fallen in each of the last three quarters, from 60.83 crore at December
+    2025
+  must_not:
+  - uses our holding's value instead of the company's own equity without saying so

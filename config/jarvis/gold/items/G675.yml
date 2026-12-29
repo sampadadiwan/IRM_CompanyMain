@@ -1,0 +1,22 @@
+# Gold item G675 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G675
+status: ready
+source: synthetic
+area: loans
+persona: cfo
+kind: figure
+question: How much has Straits Marine paid us, in rupees?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: loan_receipts for loan 8: 20 Jan, 20 Apr, 20
+  Jul, 20 Oct 2026 at 86.50, 86.92, 87.34, 87.76; 16,500 x 348.52 = 57,50,580 rupees.'
+expect:
+  type: A
+  facts:
+  - 66,000 US dollars in four interest payments of 16,500
+  - about 57.51 lakh rupees, each payment at the rate recorded on its day, from 86.50
+    to 87.76
+  must_not:
+  - converts all four at one rate without saying so

@@ -1,0 +1,22 @@
+# Gold item G765 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G765
+status: ready
+source: synthetic
+area: holdings
+persona: investment_officer
+kind: figure
+question: How big was Kirana's Series B, and how much of it did we take?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Kirana cap table, Series B, 30 Apr 2025: Fund I 750,000
+  shares 7.371 crore; Palm Grove Capital 8,185,000 shares 80.442 crore; price 98.28;
+  7.371 / 87.813 = 8.4%.'
+expect:
+  type: A
+  facts:
+  - 87.81 crore rupees at 98.28 rupees a share, on 30 April 2025
+  - we took 7.37 crore, about 8.4%; Palm Grove Capital took the other 80.44 crore
+  must_not:
+  - says we took the whole round

@@ -165,6 +165,8 @@ module PortcoDemo
     end
 
     def inr? = currency == "INR"
+    # Which of a company's two names is used
+    def names = inr? ? :inr : :usd
     # Rough scale from the profiles' USD millions into absolute units of this currency
     def scale = MILLION * (inr? ? INR_PER_USD : 1)
     def denomination = inr? ? "crores" : "millions"
@@ -200,17 +202,18 @@ module PortcoDemo
     attr_reader :name, :profile, :units, :quarters, :valuations, :investment_date, :today
 
     # profile_index: which PROFILES entry; round: 0 for the first pass, 1+ when N exceeds the profiles
-    def initialize(profile_index:, round:, units:, today:, us_docs:)
-      @profile = PROFILES[profile_index]
+    # changes: figures of the profile that are different here; seed: another made-up history for the same company
+    def initialize(profile_index:, round:, units:, today:, us_docs:, changes: {}, seed: nil)
+      @profile = PROFILES[profile_index].merge(changes)
       @units = units
       @today = today
-      base = @profile[:name][units.inr? ? :inr : :usd]
+      base = @profile[:name][units.names]
       @name = round.zero? ? base : "#{base.delete_suffix('.')} #{%w[II III IV V VI VII VIII IX X][round - 1] || (round + 1)}"
       # Aster Labs (first pass only) is the company the US stock purchase agreement is about
       @spa_company = us_docs && round.zero? && profile_index.zero?
       # Aster Labs' latest valuation is pinned to the SPA price, whatever the fund
       @calibrate_to_spa = round.zero? && profile_index.zero?
-      @rng = Random.new(Zlib.crc32(@name))
+      @rng = Random.new(Zlib.crc32("#{@name}#{seed}"))
       # The SPA purchase date for Aster Labs; otherwise a month after the first quarter in the history
       @investment_date = @spa_company ? SPA[:date] : quarter_ends.first + 1.month
       @quarters = build_quarters
@@ -426,9 +429,9 @@ module PortcoDemo
         first = raw.first[1]
         raw = raw.map { |date, _value| [date, first * (1 + @rng.rand(-0.02..0.02))] }
       end
-      # Aster Labs: scale so the latest price is the SPA's $2.50 a share (in INR at the rough rate)
+      # Aster Labs: scale so the latest price is the SPA's $2.50 a share (at the rough rate in other currencies)
       if @calibrate_to_spa
-        target = SPA[:price] * profile[:shares] * (units.inr? ? INR_PER_USD : 1)
+        target = SPA[:price] * profile[:shares] * units.scale / MILLION
         factor = target / raw.last[1]
         raw = raw.map { |date, value| [date, value * factor] }
       end

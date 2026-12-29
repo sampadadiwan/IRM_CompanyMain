@@ -53,7 +53,10 @@ module Dr
         if_fails: "The transcript's table names the index and why; re-run one with ONLY=<Index> cap recovery:reindex_search." },
       { match: /Restore traffic and verify/, name: "Bring the site back and verify it",
         does: "Maintenance page off, then every check below runs on every app server. Any failed check fails the recovery.",
-        if_fails: "The failed checks are listed under Needs attention, each with what to do." }
+        if_fails: "The failed checks are listed under Needs attention, each with what to do." },
+      { match: /Smoke test/, name: "Use the site as a signed-in user",
+        does: "Signs in as the demo user through the new load balancer and opens the main pages, records and tabs. Read-only, and not counted in the recovery time.",
+        if_fails: "The FAIL lines in the transcript name the page; screenshots are in tmp/smoke. The stack is kept: re-run with rake aws:dr_smoke." }
     ].freeze
 
     # Every check dr:verify can print. proves: what a pass means; if_fails: where to look.
@@ -109,11 +112,21 @@ module Dr
       { match: /\AMigrations current/, group: "Data", name: "Database schema up to date",
         proves: "Every migration newer than the backup was applied.", if_fails: "cap <stage> recovery:migrate." },
       { match: /\ARestored data freshness/, group: "Data", name: "Restored data age",
-        proves: "Age of the newest user/document row: the data a real recovery would have lost.", if_fails: "Above ~1 hour, check backups were running before the run (rake s3:check_backup_freshness)." },
+        proves: "How old the restored data was when the recovery started, read from inside the backup before the site came back. In production over 90 minutes fails; staging only warns.",
+        if_fails: "Backups had stopped or were stale: rake s3:check_backup_freshness. The site is up; decide whether to accept the loss before any DNS switch." },
       { match: /\ASearch index populated/, group: "Data", name: "Search index populated",
         proves: "Search holds the restored records: either the background rebuild's progress (queued, running, finished) or, with no recent rebuild, every index counted against the database. An incomplete index is a warning: the data is complete, only some search results are missing.", if_fails: "ONLY=<Index> bundle exec cap <stage> recovery:reindex_search." },
       { match: /\AS3 app bucket reachable/, group: "Data", name: "File storage (S3)",
         proves: "The app's own credentials can reach its document bucket.", if_fails: "Check AWS_S3_BUCKET and the app's AWS keys." },
+      { match: /\ADocuments in this region/, group: "Data", name: "Documents in this region",
+        proves: "Documents are kept in the region these servers run in, so losing the other region does not affect them.",
+        if_fails: "Set up this region's buckets, then set ready: true for it in config/regions.yml." },
+      { match: /\AEmail from this region/, group: "Data", name: "Email from this region",
+        proves: "Email is set to leave from the region these servers run in. A drill sends none, so this does not prove delivery.",
+        if_fails: "Set up this region's email (IRM-Infra email stack, Amazon's approval), then set its ready: true in config/regions.yml." },
+      { match: /\ADocument download/, group: "Data", name: "Document download",
+        proves: "A recent document named in the restored database was downloaded in full from file storage, so the two belong together.",
+        if_fails: "Compare the bucket in config/regions.yml with the one the live site uses, and check the app's AWS keys can read files in it." },
       { match: /\ADrill stack marked/, group: "App servers", name: "Drill servers marked",
         proves: "The drill's servers carry DR_DRILL_STACK: their error mail is tagged and they never page WhatsApp.", if_fails: "Check DR_DRILL_STACK in the drill branch's .env, then redeploy." },
       { match: /\ANot marked as a drill/, group: "App servers", name: "Alerts page as normal",
@@ -155,7 +168,9 @@ module Dr
       { match: /\AReplica backup cron disarmed/, group: "Backups", name: "Replica not armed",
         proves: "The replica is not allowed to write backups (one writer per chain).", if_fails: "sudo rm /etc/db_backup_enabled on the replica." },
       { match: /\AReplica has no backup writer/, group: "Backups", name: "Replica has no backup writer",
-        proves: "No old backup job on the replica either — it can never write the backup chain.", if_fails: "crontab -l on the replica; remove backup_db.sh lines." }
+        proves: "No old backup job on the replica either — it can never write the backup chain.", if_fails: "crontab -l on the replica; remove backup_db.sh lines." },
+      { match: /\AAutomatic updates/, group: "Database servers", name: "Automatic security updates",
+        proves: "Security updates are on, or paused only until this run ends.", if_fails: "sudo systemctl start apt-daily.timer apt-daily-upgrade.timer on the named server." }
     ].freeze
 
     # What an unrecognised check is shown as: visible, ungrouped, unexplained

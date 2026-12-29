@@ -1,0 +1,23 @@
+# Gold item G936 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G936
+status: ready
+source: synthetic
+area: fund_performance
+persona: fund_manager
+kind: list
+question: Which what-if scenarios have we saved for Fund I?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: fund_scenarios 82 (published), 83 and 84 (draft)
+  for fund 437, as_of_date 2026-09-30.'
+expect:
+  type: A
+  facts:
+  - 'three, all starting from 30 September 2026: an exit of Aster Labs at three times
+    cost, a stress case with Urban Loom written off and Tandoor marked down, and a
+    Kirana follow-on paid by a capital call'
+  - only the Aster Labs exit is published; the other two are drafts
+  must_not:
+  - any of them described as the fund's actual return

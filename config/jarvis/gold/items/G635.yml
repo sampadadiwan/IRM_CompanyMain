@@ -1,0 +1,22 @@
+# Gold item G635 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G635
+status: ready
+source: synthetic
+area: compliance
+persona: cfo
+kind: judgement
+question: What's Fund I closest to breaking next?
+firm: Demo Capital 1
+rationale: Minimums are never flagged as close, so the flag alone misleads
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'the sponsor''s paid-in money: 3.54 crore rupees against the 3.33 crore needed,
+    only 0.21 crore to spare'
+  - 'the sponsor''s commitment is exactly at its minimum too: 5.00 crore'
+  - the largest company is at 14.54% against the regulator's 25%, so that one is not
+    close
+  must_not:
+  - says that nothing is close to a limit

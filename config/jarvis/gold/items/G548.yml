@@ -1,0 +1,22 @@
+# Gold item G548 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G548
+status: ready
+source: synthetic
+area: ledger
+persona: operations
+kind: list
+question: Which funds have statements for the September quarter, and are they final?
+firm: Demo Capital 1
+rationale: Which statements there are
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - Fund I and Fund II have them, both still drafts
+  - the open-ended fund has none
+  - each set has a balance sheet, a profit and loss, and a statement of changes in
+    partners' capital
+  must_not:
+  - they are final
+  - 'the open-ended fund''s are late: it has never had any'

@@ -1,0 +1,25 @@
+# Gold item G958 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G958
+status: ready
+source: synthetic
+area: fees
+persona: cfo
+kind: list
+question: What does the credit fund charge, and what has it taken so far?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: fund_unit_settings 523 Class A 1.5 / carry
+  15; 524 Class B 0. account_entries fund 438 fund level: Management Fee 35.625 lakh
+  and GST 6.4125 at each of 7 quarter ends (2025-03-31 to 2026-09-30); running total
+  294.263 lakh. 1.5% / 4 x 95 crore of Class A commitments = 35.625 lakh.'
+expect:
+  type: A
+  facts:
+  - 1.5% a year for Class A, which is 35.63 lakh rupees a quarter, plus GST
+  - '2.49 crore of fee and 0.45 crore of GST over seven quarters to 30 September 2026:
+    2.94 crore'
+  - the sponsor's Class B pays nothing
+  must_not:
+  - 2%, which is the rate in Fund I and Fund II

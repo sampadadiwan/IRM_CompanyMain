@@ -1,0 +1,416 @@
+# What each dashboard widget is, in a fund manager's words. Shown on the widget form under Widget Type as soon as a type is
+# picked (dashboard_widgets/_explanation), so nobody has to add a widget to find out what it does.
+#
+# Keyed by the widget's partial path in DashboardWidget::WIDGETS, not its name: "Fund Ratios" and "Funds" are different widgets
+# on different dashboards, while the same partial on two dashboards is one explanation.
+#   shows: what appears on the dashboard
+#   data:  where the figures come from
+#   tips:  settings worth knowing, and why it can be empty (optional)
+# A new widget needs an entry here: features/core/dashboard_widget_explanations.feature fails without one.
+
+# --- Fund Dashboard: the fund -------------------------------------------------------------------------------
+funds/fund_stats:
+  shows: "A row of cards: Committed, Called, Collected, Distributed and the number of folios."
+  data: "The fund's own totals, in the fund's default units. Folios counts only commitments above zero."
+funds/card:
+  shows: "The fund's summary card: a chart of Committed, Called, Collected and Distributed beside its main figures."
+  data: "The fund's own totals, in the fund's default units."
+funds/widgets/fund_ratios:
+  shows: "The fund's performance ratios, such as XIRR, TVPI and DPI, as a list, a chart or both."
+  data: "Ratios already calculated for the fund. It does not calculate them itself."
+  tips:
+    - "Use Ratio names to show only the ones you want, and Scenarios to compare, for example, Actual with Budget."
+    - "Empty until fund ratios have been generated for this fund."
+funds/widgets/commitment_breakup:
+  shows: "A step chart from the original commitment to today's total: original, top-ups, exchange rate adjustments, any other adjustments, total."
+  data: "All commitments in the fund and their adjustments. Shown in crores for INR funds, millions for others."
+funds/widgets/fund_cashflows:
+  shows: "Money in and out of the fund over time: collected capital, capital distributions, portfolio investments and expenses."
+  data: "Capital calls (the amount collected), distributions (gross), portfolio investments, and expense and fee entries on folios."
+  tips:
+    - "Use Series to show only some of the four. Months sets how far back it goes (36 by default)."
+    - "Viewers can switch between month, quarter and year, and change the chart type, on the widget itself."
+funds/widgets/fund_distributions:
+  shows: "A column chart of the fund's distributions by quarter."
+  data: "Gross amount of distributions dated in the last 12 months."
+funds/widgets/fund_account_entries:
+  shows: "A monthly line chart of the fund's account entries, one line per entry type."
+  data: "Account entries of the types you choose (Expense and Fee by default) over the last 12 months, leaving out cumulative entries."
+  tips:
+    - "Use entries: folio_only adds up entries on investors' folios; fund_only adds up entries booked on the fund itself."
+funds/widgets/fund_report:
+  shows: "One of your saved reports, placed on the dashboard."
+  data: "The report you name in Report ID, narrowed to the fund or company whose dashboard is open where the report allows it."
+  tips:
+    - "Nothing appears until Report ID is filled in."
+funds/widgets/embedded_doc:
+  shows: "A document from the fund, open on the dashboard."
+  data: "The fund's latest document with exactly the Name you enter. Uploading a newer one with the same name replaces it here."
+  tips:
+    - "Nothing appears if the fund has no document with that name."
+
+# --- Fund Dashboard: commitments ----------------------------------------------------------------------------
+capital_commitments/widgets/deployment:
+  shows: "A donut of commitments split into called and not yet called (dry powder)."
+  data: "Total committed and total called across all the fund's commitments."
+capital_commitments/widgets/investor_concentration:
+  shows: "How much of the fund each of the largest investors holds, with the rest grouped as Others."
+  data: "Committed amount per investor."
+  tips:
+    - "Top N sets how many investors are named (10 by default)."
+capital_commitments/widgets/gp_lp_commitment:
+  shows: "Commitments split between the GP and the LPs."
+  data: "Committed amount of GP commitments and of LP commitments in the fund."
+capital_commitments/widgets/unit_type_distribution:
+  shows: "A bar for each unit type, showing how much is committed to it."
+  data: "Committed amount per unit type on the fund's commitments."
+capital_commitments/widgets/onboarding_status:
+  shows: "How many commitments have finished onboarding and how many are pending."
+  data: "The Onboarding completed flag on each commitment. It counts commitments, not money."
+capital_commitments/widgets/fundraising_timeline:
+  shows: "How total commitments have built up over time."
+  data: "Committed amount added up by commitment date. Commitments with no date are left out."
+capital_commitments/widgets/currency_exposure:
+  shows: "Commitments split by folio currency."
+  data: "Committed amount per folio currency."
+capital_commitments/widgets/account_entries_chart:
+  shows: "A chart of the account entries you name, such as Management Fee, per month, quarter or year, or as one total each."
+  data: "The fund's account entries with those names, leaving out cumulative entries."
+  tips:
+    - "Enter at least one account entry name, spelled as it is in the fund. Without one there is no chart."
+    - "Use entries: folio_only adds up entries on investors' folios; fund_only adds up entries booked on the fund itself."
+
+# --- Fund Dashboard: calls, distributions, remittances ------------------------------------------------------
+capital_calls/widgets/collection_status:
+  shows: "A donut of capital called, split into collected and outstanding."
+  data: "All of the fund's capital calls added together."
+capital_calls/widgets/call_history:
+  shows: "A column for every capital call, oldest first, showing its size."
+  data: "The call amount of each of the fund's capital calls."
+capital_calls/widgets/collection_efficiency:
+  shows: "Called and collected side by side for the last 10 capital calls, so a slow call stands out."
+  data: "The call amount and collected amount of each call."
+capital_calls/widgets/fee_breakdown:
+  shows: "Money called, split into investment, capital fees and other fees."
+  data: "All of the fund's capital calls added together."
+capital_calls/widgets/investor_dues:
+  shows: "The investors who owe the most on capital calls, largest first."
+  data: "Amount due less amount collected, on remittances that are Pending or Overdue."
+  tips:
+    - "Top N sets how many investors are listed (10 by default)."
+capital_distributions/widgets/distribution_status:
+  shows: "A donut of distributions, split into completed and pending."
+  data: "Gross amount of all the fund's distributions, and how much of it has been paid."
+capital_distributions/widgets/distribution_history:
+  shows: "A column for every distribution, oldest first, showing its size."
+  data: "The gross amount of each of the fund's distributions."
+capital_distributions/widgets/component_breakdown:
+  shows: "Distributions split into principal (cost), income (gains) and fees."
+  data: "All of the fund's distributions added together."
+capital_distributions/widgets/investor_distributions:
+  shows: "The investors who have been paid the most in distributions, largest first."
+  data: "Net amount of completed distribution payments per investor."
+  tips:
+    - "Top N sets how many investors are listed (10 by default)."
+capital_distributions/widgets/cumulative_distributions:
+  shows: "How total distributions have built up over time."
+  data: "Gross amount of each distribution, added up by distribution date."
+capital_remittances/widgets/status:
+  shows: "Remittances split by status: Paid, Pending, Overdue and Overpaid."
+  data: "The number of remittances in each status. It counts remittances, not money."
+capital_remittances/widgets/collection_progress:
+  shows: "A donut of what investors were asked for, split into collected and outstanding."
+  data: "All remittances added together, including other fees."
+capital_remittances/widgets/delinquent_investors:
+  shows: "The investors with the most money outstanding, largest first."
+  data: "Amount due less amount collected, on remittances that are Pending or Overdue. Pending ones may not be late yet."
+  tips:
+    - "Top N sets how many investors are listed (10 by default)."
+capital_remittances/widgets/fee_breakdown:
+  shows: "Remittances split into investment, capital fees and other fees."
+  data: "All remittances added together."
+capital_remittances/widgets/payment_timeline:
+  shows: "When investors' money arrived, per month, quarter or year."
+  data: "Payments recorded against remittances, by payment date."
+  tips:
+    - "Viewers can switch the period and chart type on the widget itself."
+capital_remittances/widgets/ageing:
+  shows: "Unpaid remittances grouped by how long ago the call's due date passed, with the number and amount in each group."
+  data: "The fund's Pending and Overdue remittances. Each group opens the same rows in the remittances list."
+
+# --- Fund Dashboard: portfolio, evergreen, hedging ----------------------------------------------------------
+aggregate_portfolio_investments/widgets/allocation:
+  shows: "The fund's current value split by portfolio company: the 10 largest, with the rest as Others."
+  data: "Fair market value (FMV) of the fund's holdings."
+aggregate_portfolio_investments/widgets/performance:
+  shows: "Cost, FMV and realized amount side by side for the fund's 10 largest holdings."
+  data: "Cost of what is still held, its fair market value, and the amount received from sales."
+aggregate_portfolio_investments/widgets/gain_breakdown:
+  shows: "The fund's gains split into realized (from sales) and unrealized (on paper)."
+  data: "All of the fund's portfolio holdings added together."
+aggregate_portfolio_investments/widgets/instrument_exposure:
+  shows: "The fund's portfolio split by investment instrument, such as equity or preference shares."
+  data: "The fund's portfolio holdings, grouped by instrument."
+aggregate_portfolio_investments/widgets/income_by_company:
+  shows: "Income received from each portfolio company, largest first."
+  data: "Portfolio income recorded against the fund's holdings. Companies with no income are left out."
+evergreen/widgets/nav_per_unit_trend:
+  shows: "NAV per unit for each unit class over time, as a chart and a table."
+  data: "Approved NAVs only; drafts are left out. Covers 12 months by default."
+  tips:
+    - "For evergreen funds. A closed-end fund has no NAVs, so it stays empty."
+derivative_contracts/widgets/hedge_expiries:
+  shows: "Open derivative contracts that expire soon, and any past expiry but still open, soonest first."
+  data: "The fund's open derivative contracts expiring in the next 90 days by default."
+
+# --- Portfolio Dashboard (one fund) -------------------------------------------------------------------------
+aggregate_portfolio_investments/widgets/stats:
+  shows: "Cards with the portfolio's totals: bought amount, sold amount, FMV, cost of what is still held, income, and sold plus FMV."
+  data: "Holdings for whatever the dashboard covers: one fund, one company across your funds, or every company on the aggregated page."
+  tips:
+    - "Use Fields to choose the cards and their order. Leave it empty to show them all."
+aggregate_portfolio_investments/widgets/portfolio_investments:
+  shows: "A table of portfolio investments."
+  data: "The fund's investments on a fund's dashboard, or this company's investments across your funds on a company's dashboard."
+  tips:
+    - "Group by column groups the rows, for example by instrument, and always uses the grid."
+aggregate_portfolio_investments/widgets/fmv_percentage:
+  shows: "A chart of the share of the fund's current value held in each company: the 10 largest, with the rest as Others."
+  data: "Fair market value (FMV) of the fund's holdings."
+aggregate_portfolio_investments/widgets/holding_costs_percentage:
+  shows: "A chart of the share of the fund's remaining cost in each company."
+  data: "What the fund paid for the holdings it still has."
+aggregate_portfolio_investments/widgets/bought_percentage:
+  shows: "A chart of the share of everything the fund has bought, by company."
+  data: "Bought amount per company, including holdings since sold."
+aggregate_portfolio_investments/widgets/sold_percentage:
+  shows: "A chart of the share of the fund's sales proceeds, by company."
+  data: "Sold amount per company."
+aggregate_portfolio_investments/widgets/irr:
+  shows: "IRR and MOIC for each portfolio company in the fund, as a table and a chart."
+  data: "The latest ratios already calculated for each company in this fund."
+  tips:
+    - "Empty until fund ratios have been generated. Show table and Show chart turn each part off."
+aggregate_portfolio_investments/widgets/valuation_freshness:
+  shows: "How old each company's latest valuation is: Current, Due, Stale or Never valued, oldest first."
+  data: "Valuation dates of the companies the fund still holds, or of every company on the aggregated page."
+  tips:
+    - "By default Current is up to 90 days and Due up to 180. Change the limits to match your valuation policy."
+aggregate_portfolio_investments/widgets/winners_losers:
+  shows: "Two lists: the companies furthest above cost and those furthest below."
+  data: "Unrealized gain: fair value less the cost of what the fund still holds, per company across all its instruments."
+aggregate_portfolio_investments/widgets/sector_exposure:
+  shows: "The fund's money split by the portfolio companies' sectors."
+  data: "Fair value, or cost if you set Measure to cost. Companies with no sector show as Unassigned."
+
+# --- Aggregated Portfolio Dashboard (all funds) -------------------------------------------------------------
+aggregate_portfolio_investments/widgets/multicompany_portfolio_investments:
+  shows: "One grid of every portfolio investment, across all the companies and funds picked in the page's filter. Use it to compare holdings side by side, or to see one company held by several funds."
+  data: "Portfolio investments you are allowed to see. Each row is one investment, not a company total, unless you group the rows."
+  tips:
+    - "Show grouped: ON groups the rows by portfolio company. Default and OFF show a plain list."
+    - "Group by column: groups by another column instead, using its field name, for example portfolio_company_name. Filling this in groups the rows even if Show grouped is left at Default."
+    - "Decimals: how many decimal places the figures show."
+    - "It is a wide table, so XL size suits it best."
+aggregate_portfolio_investments/widgets/portfolio_company_charts:
+  shows: "A chart and a table of your portfolio by company, by sector, or both."
+  data: "FMV by default, or bought or sold amount if you change Plot, for the companies and funds picked on the page."
+  tips:
+    - "Table limit sets how many rows the table shows (10 by default)."
+aggregate_portfolio_investments/widgets/fund_ratio_aggregate:
+  shows: "Ratios such as XIRR, MOIC and TVPI for the funds and companies picked on the page: all together, per company, or both."
+  data: "Ratios calculated for that exact selection. If there are none yet, the widget offers to generate them."
+aggregate_portfolio_investments/widgets/company_ratios_aggregate:
+  shows: "IRR and MOIC for each company on the page, as a chart and a table."
+  data: "The latest ratios already calculated per company and fund. A ratio that could not be worked out is left off the chart."
+aggregate_portfolio_investments/widgets/peer_kpi_comparison:
+  shows: "One KPI, such as Revenue, side by side for the companies on the page, biggest change first."
+  data: "Each company's latest KPI report with the tag and period you choose."
+  tips:
+    - "KPI name is required; the widget asks for it until it is set."
+
+# --- Investor Dashboard -------------------------------------------------------------------------------------
+investors/widgets/documents:
+  shows: "Documents, as cards or a list."
+  data: "The stakeholder's own document folder, unless the settings name another folder or owner."
+  tips:
+    - "Include sub folders is needed to see documents kept in folders below it."
+dashboard_widgets/widgets/my_tasks:
+  shows: "A list of tasks."
+  data: "Tasks assigned to the person looking. Company admins see everyone's."
+dashboard_widgets/widgets/events:
+  shows: "The next 10 events, soonest first."
+  data: "Events on your calendar that the viewer may see. An event under way stays until it ends."
+dashboard_widgets/widgets/notes:
+  shows: "Notes, in a short list."
+  data: "Notes the viewer may see for this stakeholder."
+investors/widgets/kycs:
+  shows: "This investor's KYCs."
+  data: "The investor's KYC records."
+investors/widgets/commitments:
+  shows: "This investor's commitments."
+  data: "The investor's commitments across your funds."
+investors/widgets/embedded_doc:
+  shows: "A document from this stakeholder, open on the dashboard."
+  data: "Their latest document with exactly the Name you enter. An Excel file can be shown as a grid."
+  tips:
+    - "Upload a document with the same name to each stakeholder, such as Founder Video. Where there is none, nothing appears."
+investors/widgets/fund_ratios:
+  shows: "Performance ratios for this stakeholder, as a list, a chart or both."
+  data: "Ratios already calculated for the stakeholder, or for an investor's commitments if For commitments is ON."
+  tips:
+    - "Empty until fund ratios have been generated."
+dashboard_widgets/widgets/note_summaries:
+  shows: "AI summaries of the notes on this stakeholder."
+  data: "Written by the Note Summariser from the notes of each period."
+  tips:
+    - "Needs the Note Summarisation Agent to be enabled for your firm."
+funds/widgets/investor_pending_actions:
+  shows: "What is still outstanding with this investor, in sections, each with a count that opens the full list."
+  data: "The investor's open items. A verified KYC is listed when it expires within 60 days by default."
+side_letter_obligations/widgets/due:
+  shows: "Side-letter obligations due soon or overdue, earliest first."
+  data: "Approved, active obligations due in the next 30 days by default: this investor's on the Investor Dashboard, every investor's on the Ops Dashboard."
+
+# --- Portfolio Company Dashboard ----------------------------------------------------------------------------
+investors/widgets/valuations:
+  shows: "The company's valuations over time."
+  data: "Valuations recorded for this company."
+investors/widgets/kpis_grid_view:
+  shows: "The company's KPIs in a grid, one column per period, with charts."
+  data: "The company's KPI reports."
+  tips:
+    - "Tag list chooses which reports to show, for example Actual or Budget. The filter and chart buttons are hidden unless Show action buttons is ON."
+investors/widgets/performance_table:
+  shows: "The company's performance for one month, with a drop-down to pick the month."
+  data: "The company's KPI reports. It opens on the latest month the viewer may see."
+investors/widgets/kpis_budget_vs_actual:
+  shows: "The company's actual KPIs against budget, period by period."
+  data: "The company's KPI reports tagged Actual and Budget. Covers 2 periods by default."
+  tips:
+    - "Both an Actual and a Budget report are needed for a comparison."
+investors/widgets/data_card:
+  shows: "A small card of company details you choose, such as category, city and sector."
+  data: "Fields on the company's record, including custom fields."
+  tips:
+    - "In Fields, write a label, a colon and the field name, separated by commas: Sector:sector, City:city."
+investments/widgets/captable:
+  shows: "The company's cap table: who holds what, with optional ownership charts."
+  data: "Shareholdings recorded for this company."
+investors/widgets/value_bridge:
+  shows: "What drove the change in value between two valuations, as a step chart for each instrument."
+  data: "The company's first and last valuations, or the last two, depending on Across."
+  tips:
+    - "Set Instruments to All, or list them in the company's value_bridge_instruments custom field. An instrument needs two valuations."
+investors/widgets/portfolio_report:
+  shows: "The sections of the company's portfolio report, in tabs."
+  data: "The latest portfolio report for this company that has content."
+  tips:
+    - "Tabs chooses the sections and their order."
+investors/widgets/kpi_key_numbers:
+  shows: "A card for each of the company's key KPIs."
+  data: "The latest KPI report, limited to KPIs marked Show in report in the company's KPI mappings."
+  tips:
+    - "Nothing appears until at least one KPI mapping is marked Show in report."
+investors/widgets/agent_chart:
+  shows: "An AI-built chart for this company."
+  data: "The Agent Chart whose title matches the Title you enter."
+investors/widgets/scoring_report:
+  shows: "The company's latest AI score."
+  data: "The latest run of the scoring agent named in Agent type (the Portfolio Scoring Agent by default)."
+investors/widgets/presentation_analyst:
+  shows: "The latest AI reviews of the company's investor presentations: score, grade, questions and status."
+  data: "Runs of the Presentation Analyst agent. Shows the last 6 by default."
+investors/widgets/kpi_movers:
+  shows: "The KPIs that changed most since the previous report, up or down, biggest move first."
+  data: "The latest KPI report with the tag and period you choose (Actual and Quarter by default)."
+investors/widgets/kpi_threshold_watch:
+  shows: "KPIs that need a look: rated red or amber, or past the threshold set for them."
+  data: "The latest KPI report, checked against the limits in the company's KPI mappings."
+investors/widgets/monitoring_status:
+  shows: "The result of the latest check on this company: KPIs submitted, documents received, valuation up to date, and any open problems."
+  data: "The portfolio company agent, which checks each company once a period."
+  tips:
+    - "Not shown if your firm does not have the portfolio company agent."
+investors/widgets/investment_timeline:
+  shows: "Money your funds put into this company and took out, per quarter or year."
+  data: "Buys and sells in the funds the viewer can open, in your firm's currency."
+investors/widgets/ownership_trend:
+  shows: "Who owns the company over time, fully diluted, by holder group: founders, your funds, employees and others."
+  data: "Approved cap tables, by their as-of date."
+
+# --- Ops Dashboard (the IR Dashboard) -----------------------------------------------------------------------
+dashboard_widgets/widgets/relationship_overview:
+  shows: "Four counts of investor relationships that need a touch: not contacted, pending portal access, approvals awaiting LPs, and email bounces."
+  data: "Your whole firm. Each card opens the list it counts."
+dashboard_widgets/widgets/who_to_contact:
+  shows: "Investors nobody has been in touch with lately, longest silence first."
+  data: "The date of the last note on each investor; more than 30 days by default. Portfolio companies are left out unless you name them in Categories."
+dashboard_widgets/widgets/coming_up:
+  shows: "A month calendar, and the meetings and fund deadlines in the next 30 days."
+  data: "Your calendar, plus calls due, distributions, side-letter and compliance dates."
+dashboard_widgets/widgets/lp_follow_ups:
+  shows: "Open tasks, earliest due first, with overdue ones flagged."
+  data: "Tasks assigned to the person looking. They can switch to Everyone."
+dashboard_widgets/widgets/recent_interactions:
+  shows: "The latest notes your team logged: when, with whom, what was said and by whom."
+  data: "Notes the viewer may see, newest first."
+dashboard_widgets/widgets/lp_approvals:
+  shows: "Published approvals that at least one LP has not answered, with how many have replied."
+  data: "Your firm's approvals, earliest reply date first."
+funds/widgets/needs_attention:
+  shows: "Counts of stuck work: overdue tasks, KYCs to verify, overdue remittances and open e-sign requests."
+  data: "Everything the viewer may see across the firm. Each card opens the list it counts."
+dashboard_widgets/widgets/overdue_tasks_by_assignee:
+  shows: "A bar for each person, showing how many of their tasks are overdue."
+  data: "Open tasks past their due date. Shows the top 10 people by default, with the rest as Others."
+dashboard_widgets/widgets/email_bounces:
+  shows: "Emails that did not reach an investor or were marked as spam, newest first."
+  data: "Bounces from the last 30 days by default. A permanent bounce means that person is not getting your notices."
+
+# --- FM Landing Page (your team's home page) ----------------------------------------------------------------
+entities/widgets/fm_menus:
+  shows: "Shortcut cards to Reports, Portfolio Dashboard, Quick Links and KYCs, plus any links you add."
+  data: "No figures. Add your own links in Items as Label:/path, separated by commas."
+  tips:
+    - "Card type changes only the look. New fund companies start with card5."
+entities/widgets/fm_stats:
+  shows: "Four counts: funds, LPs, portfolio companies and opportunities. Each opens its list."
+  data: "Records in your firm that the viewer may see."
+  tips:
+    - "Card type changes only the look. New fund companies start with card5."
+entities/widgets/funds:
+  shows: "A card for each of your funds, with its main figures."
+  data: "The funds the viewer may open."
+  tips:
+    - "Card type changes the layout: card2 is compact, two per row; card4 is one row per fund; card5 has a donut and ratio tiles."
+entities/widgets/investment_opportunities:
+  shows: "A card for each of your investment opportunities."
+  data: "Opportunities the viewer may open. Nothing appears if there are none."
+
+# --- LP Landing Page (your investors' home page) ------------------------------------------------------------
+funds/widgets/lp_advisor_kyc_status:
+  shows: "The KYC status of an advisor's clients."
+  data: "KYCs the advisor handles in the fund company picked on the dashboard."
+  tips:
+    - "Only investor advisors see it. It draws nothing for other investors."
+entities/widgets/lp_funds:
+  shows: "Shortcuts to data rooms, commitments, KYCs and statements, then a card for each of the investor's commitments."
+  data: "The investor's own commitments."
+  tips:
+    - "Card type stats_card shows each commitment as figures, including its next due date."
+entities/widgets/lp_offers:
+  shows: "The investor's offers to sell in secondary sales."
+  data: "Offers in active secondary sales. Nothing appears if there are none."
+entities/widgets/lp_interests:
+  shows: "The investor's interests to buy in secondary sales."
+  data: "Interests in active secondary sales. Nothing appears if there are none."
+entities/widgets/lp_deals:
+  shows: "The deals the investor has been invited to."
+  data: "Deals the investor may see. Nothing appears if there are none."
+entities/widgets/lp_investment_opportunities:
+  shows: "A card for each investment opportunity open to the investor."
+  data: "Opportunities shared with them. Nothing appears if there are none."
+entities/widgets/lp_entities:
+  shows: "The companies the investor has access to."
+  data: "Companies the investor may see. Nothing appears if there are none."

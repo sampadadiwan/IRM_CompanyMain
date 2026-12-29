@@ -165,6 +165,21 @@ class ImportUtil < Trailblazer::Operation
     (@row_warnings ||= []) << message
   end
 
+  # Skip the row currently being imported, from inside save_row (`return skip_row("...")`): nothing is saved for it, and
+  # the results sheet says "Skipped" and why. It counts as processed, because an upload with rows neither processed nor
+  # failed is taken for one that crashed (ImportUpload#failed?). So the importer should put skipped_rows_count in
+  # import_upload.status, as ImportInvestorOnboarding#skipped_rows_message does.
+  # @return [true] so save_row reports the row as handled
+  def skip_row(message)
+    @row_skipped = message
+    @skipped_rows_count = skipped_rows_count + 1
+    true
+  end
+
+  def skipped_rows_count
+    @skipped_rows_count || 0
+  end
+
   private
 
   def process_rows(import_upload, headers, data, ctx)
@@ -239,12 +254,16 @@ class ImportUtil < Trailblazer::Operation
     Rails.logger.debug { "#### user_data = #{user_data}" }
     # Reset the buffer warn_row appends to, so warnings never leak from the previous row
     @row_warnings = []
+    @row_skipped = nil
     begin
       if save_row(user_data, import_upload, custom_field_headers, ctx)
         import_upload.processed_row_count += 1
         # A warned row is still a success: it is counted as processed and does not stop a
         # fail_fast importer. Only the results sheet distinguishes it.
-        if @row_warnings.any?
+        if @row_skipped
+          row << "Skipped"
+          row << @row_skipped
+        elsif @row_warnings.any?
           row << "Success with warnings"
           row << @row_warnings.join("; ")
         else

@@ -27,7 +27,7 @@ class AttributionService
 
     allocatable_quantity = @portfolio_investment.quantity.abs
     all_investments = @portfolio_investment.aggregate_portfolio_investment.portfolio_investments
-    buys = all_investments.allocatable_buys(@portfolio_investment.portfolio_company_id, @portfolio_investment.investment_instrument_id)
+    buys = all_investments.allocatable_buys(@portfolio_investment.portfolio_company_id, @portfolio_investment.investment_instrument_id).held_on(@portfolio_investment.investment_date)
 
     ActiveRecord::Base.transaction do
       buys.each do |buy|
@@ -66,7 +66,7 @@ class AttributionService
 
     sell_quantity = @portfolio_investment.quantity.abs
     all_investments = @portfolio_investment.aggregate_portfolio_investment.portfolio_investments
-    buys = all_investments.allocatable_buys(@portfolio_investment.portfolio_company_id, @portfolio_investment.investment_instrument_id)
+    buys = all_investments.allocatable_buys(@portfolio_investment.portfolio_company_id, @portfolio_investment.investment_instrument_id).held_on(@portfolio_investment.investment_date)
 
     ActiveRecord::Base.transaction do
       # Lock every eligible buy up front, in the same investment_date order the scope

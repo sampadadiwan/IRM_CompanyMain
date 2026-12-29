@@ -25,8 +25,13 @@
   <div class="tab-content" data-controller="datatable">
     <div id="docs-tab" class="tab-pane fade show active">
       <div id="docs" class="associated_entity">
-        <%= render "/documents/index", documents: portfolio_investment.documents, owner: portfolio_investment,
-                entity: portfolio_investment.entity %>
+        <%# Its own frame: a document added from Quick add redraws just this list (custom/refresh_open_lists.js) %>
+        <%= turbo_frame_tag "record_documents_frame", target: "_top" do %>
+          <div data-controller="datatable">
+            <%= render "/documents/index", documents: portfolio_investment.documents, owner: portfolio_investment,
+                    entity: portfolio_investment.entity %>
+          </div>
+        <% end %>
       </div>
     </div>
 

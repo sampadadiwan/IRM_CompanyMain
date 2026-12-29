@@ -1,0 +1,21 @@
+# Gold item G849 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G849
+status: ready
+source: synthetic
+area: investors_kyc
+persona: fund_manager
+kind: list
+question: Who is the biggest investor in the open-ended fund?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Commitment 4660: 7.0, 32.558%, unit type I; next is Rao
+  Family Office at 5.0.'
+expect:
+  type: A
+  facts:
+  - 'Sundaram Investments LLP: 7.00 of 21.50 crore rupees, about 33%'
+  - in Class I
+  must_not:
+  - names Bharat, who is not in this fund

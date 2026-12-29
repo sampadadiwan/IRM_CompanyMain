@@ -1,0 +1,21 @@
+# Gold item G383 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G383
+status: ready
+source: synthetic
+area: investors_kyc
+persona: cfo
+kind: list
+question: Who is it sitting with?
+follows: G382
+firm: Demo Capital 1
+rationale: Undrawn money
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'Bharat Pension Trust 88.14 crore rupees, Vridhi 67.31, Silverline 54.48: together
+    84% of it'
+  - Then Ganga 12.95 and the sponsor 10.41
+  must_not:
+  - Fund II only

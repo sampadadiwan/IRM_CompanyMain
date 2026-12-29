@@ -1,0 +1,24 @@
+# Gold item G597 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G597
+status: ready
+source: synthetic
+area: formulas
+persona: cfo
+kind: judgement
+question: If we ran Fund I's January to March 2024 again, would we get the same figures?
+firm: Demo Capital 1
+rationale: Changing a rule
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'no, so don''t: the rules use today''s shares and commitments, not those of the
+    quarter'
+  - Silverline, 13.89% today, was not in that quarter, so only 86.11% of the costs
+    and values would be shared
+  - Priya Raman's fee would be on 7 crore rupees, not 5; that quarter is not locked,
+    so nothing prevents it
+  must_not:
+  - yes, the same rules give the same figures
+  - it is locked

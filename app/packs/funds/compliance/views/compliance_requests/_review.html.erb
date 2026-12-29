@@ -1,0 +1,28 @@
+<%# One request and what approving it would change. In the review popup and on the request's own page. Local: request %>
+<% effect = ComplianceRequestEffect.new(request) %>
+<% fund = request.fund_compliance_pack&.fund %>
+<% if request.pending? && request.requested_by_id == current_user.id && policy(request).decide? %>
+  <%# E17: the only approver decides their own request, and it is labelled so everywhere %>
+  <div class="alert alert-info d-flex align-items-start gap-2" id="self_approval_note"><%= cmp_icon(:user, "fs-5 flex-shrink-0") %>
+    <div>You asked for this. You are the only approver, so your approval is labelled Self-approved.</div></div>
+<% end %>
+<p class="mb-1"><strong><%= fund&.name %></strong> · <%= effect.subject %></p>
+<p class="fs-5 mb-3" id="request_change"><%= effect.change %></p>
+<% if request.pending? && request.still_needed? %>
+  <div class="action-summary__list" id="request_effect">
+    <% effect.cards.each do |card| %>
+      <div class="action-summary__item action-summary__item--<%= card.tone %>">
+        <span class="action-summary__icon"><i class="ti ti-<%= card.icon %>"></i></span>
+        <div><div class="action-summary__title"><%= card.title %></div><div class="action-summary__desc"><%= card.text %></div></div>
+      </div>
+    <% end %>
+  </div>
+<% elsif !request.pending? %>
+  <p id="request_decision"><%= cmp_request_decision(request) %></p>
+  <% if request.decision_note.present? %><p class="mb-1"><strong>Reason for the decision</strong></p><p><%= request.decision_note %></p><% end %>
+<% end %>
+<p class="mb-1"><strong>Why <%= request.requested_by.full_name %> asked</strong></p>
+<p id="request_reason"><%= request.reason %></p>
+<% if request.pending? && !policy(request).decide? %>
+  <p class="text-muted mb-0" id="request_waiting"><%= cmp_waiting_for(request) %>. You’ll be told the decision.</p>
+<% end %>

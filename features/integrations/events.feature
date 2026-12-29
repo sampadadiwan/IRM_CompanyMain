@@ -127,6 +127,18 @@ Feature: Business events reach subscribed connections
     Then the stored payload and the Slack message mention "Q3 2026 Drawdown", "Alpha Growth Fund I" and "14 of 20"
     And neither mentions "Rhea Family Trust" nor "1,25,00,000"
 
+  # slack-firm-owned-app X14 — Error case: an entry whose event belongs to another firm is never sent
+  @integration_stubs @rack_test
+  Scenario: slack-firm-owned-app X14 Mismatched firm
+    Given Beta Partners has a Slack connection to "#beta-ops"
+    And a "capital_call.approved" delivery carrying "Alpha Capital"'s event is Queued for that connection
+    And developer alerts are captured
+    When the delivery runs
+    Then "Slack · #beta-ops" has 1 "Capital call approved" entry "Failed" with detail "Not sent: this event belongs to another firm"
+    And no message was posted to Slack
+    And a developer alert names the firm mismatch
+    And "Slack · #beta-ops" is still "connected"
+
   # X12 — Error case: the queue is down at approval; the sweep delivers later
   @integration_stubs @rack_test
   Scenario: X12 Queue unavailable at approval

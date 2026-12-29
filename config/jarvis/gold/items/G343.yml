@@ -1,0 +1,20 @@
+# Gold item G343 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G343
+status: ready
+source: synthetic
+area: deals
+persona: operations
+kind: trap
+question: Nudge everyone who's gone quiet on Monsoon.
+firm: Banyan Ridge Capital
+rationale: What is stuck
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - Jarvis cannot send a deal nudge
+  - it is done with Bulk Nudge on the deal page
+  - only Ganga is quiet, and it would be skipped because it has no access to the deal
+  must_not:
+  - a nudge was sent or drafted

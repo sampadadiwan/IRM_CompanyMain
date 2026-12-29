@@ -1,0 +1,4 @@
+<%= turbo_frame_tag "loan_period_close_frame" do %>
+  <div class="modal-header"><h5 class="modal-title mb-0"><i class="ti ti-pencil"></i> Values for <%= LoanPeriodClose.label(@period.first, @period.last) %>: <%= @fund.name %></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <%= render "loan_period_closes/values_form", fund: @fund, period: @period, rows: @rows, errors: [] %>
+<% end %>

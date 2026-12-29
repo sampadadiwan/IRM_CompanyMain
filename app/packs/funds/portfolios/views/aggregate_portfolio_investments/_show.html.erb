@@ -265,6 +265,15 @@
                 <% end %>
 
 
+                <%# The loan behind this holding, for a fund that lends. A fund without loans runs no extra query %>
+                <% loan = Loan.find_by(aggregate_portfolio_investment_id: aggregate_portfolio_investment.id) if LoanPolicy.enabled?(aggregate_portfolio_investment.fund) %>
+                <% if loan && policy(loan).show? %>
+                  <%= link_to loan_path(loan), class: "btn btn-outline-primary", id: "open_loan", data: { bs_toggle: "tooltip" }, title: "Terms, payments due and draws" do %>
+                    <i class="ti ti-building-bank"></i> Open loan
+                  <% end %>
+                  <%# Why Delete is missing (X20) %>
+                  <div class="text-start" id="loan_holding_note">This holding belongs to a loan, so it can't be deleted here, and sales can't be recorded here. The loan makes its purchases, sales and income: changing them here would leave the loan and the holding disagreeing. To fix a mistake, open the loan and choose Correct beside a draw, or Reverse beside a receipt.</div>
+                <% end %>
                 <% if policy(aggregate_portfolio_investment).recompute_fair_value? %>
                     <%# PF-G3 (mock 5): confirm popup = the global confirm modal, filled with Immediate Actions cards
                         (the action-summary pattern of admin/application/_destroy_modal.html.erb) %>

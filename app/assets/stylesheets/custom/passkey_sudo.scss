@@ -1,0 +1,13 @@
+// "Confirmed · M:SS left" pill of the passkey sudo window (docs/security/passkey_sudo_window.md). Fixed beside the topbar because the
+// topbar is fragment-cached for days and the window is not. Sits above the sticky header, below modals.
+.passkey-sudo-pill {
+  position: fixed;
+  top: 0.75rem;
+  right: 20rem;
+  z-index: 1040;
+}
+
+// In the header's own slot it flows with the other topbar items
+#topbar_passkey_sudo_slot .passkey-sudo-pill {
+  position: static;
+}

@@ -1,0 +1,19 @@
+# Gold item G76 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G76
+status: ready
+source: synthetic
+area: portfolio
+persona: analyst
+kind: figure
+question: What's total revenue across the portfolio?
+firm: Demo Capital 1
+rationale: A total is only as good as the list of who is in it
+notes: "Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1."
+expect:
+  type: A
+  facts:
+  - 173.11 crore for September 2026, from five companies
+  - Aster is left out for its unit, Sahaay because its figure is not approved, SkillSprout because it sent none
+  must_not:
+  - Aster's 1.15 million added to crores
+  - a total given without saying who is left out

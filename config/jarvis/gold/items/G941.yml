@@ -1,0 +1,25 @@
+# Gold item G941 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G941
+status: ready
+source: synthetic
+area: fund_performance
+persona: analyst
+kind: how_to
+question: How do I model selling a company in a what-if?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: docs/user_guides/scenario_studio_user_guide.md
+  FAQ: ''How do I create a scenario?'', ''How do I model an exit in Scenario Studio?'',
+  ''How do I show exit money being paid out to investors?''.'
+expect:
+  type: B
+  facts:
+  - in Scenario Studio pick the fund and click New scenario, with a name and the date
+    to start from
+  - 'add an Exit assumption: the company, the sale date, the share sold and the price,
+    as a multiple of cost, a price per share or total proceeds'
+  - add a Distribute assumption below it to show the money paid out
+  must_not:
+  - it changes the fund's reported ratios

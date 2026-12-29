@@ -109,7 +109,7 @@ class ComplianceCheckDrafter
   # What is sent — recorded on the draft (design › Record what was sent)
   def sent_context
     {
-      "sources" => ComplianceDataCatalog::SOURCES.transform_values { |s| { "fields" => s.fields.keys, "groups" => s.groups.keys, "custom_fields" => s.json_fields } },
+      "sources" => ComplianceDataCatalog.offered_to(@entity).transform_values { |s| { "fields" => s.fields.keys, "groups" => s.groups.keys, "custom_fields" => s.json_fields } },
       "measures" => @version.measures.map { |m| { "key" => m["key"], "label" => m["label"] } },
       "inputs" => @version.inputs.map { |i| { "key" => i["key"], "label" => i["label"], "type" => i["type"] } },
       "filter_ops" => ComplianceDataCatalog::FILTER_OPS,

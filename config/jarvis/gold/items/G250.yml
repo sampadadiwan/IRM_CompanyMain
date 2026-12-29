@@ -1,0 +1,15 @@
+# Gold item G250 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G250
+status: ready
+source: synthetic
+area: holdings
+persona: fund_manager
+kind: figure
+question: Where do most of our gains come from?
+firm: Demo Capital 1
+rationale: One winner or several
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - Kirana in Fund I, 51.03 crore rupees of unrealised gain

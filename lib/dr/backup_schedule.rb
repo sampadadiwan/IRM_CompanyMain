@@ -24,6 +24,8 @@ module Dr
     CRON_PATH = "/etc/cron.d/irm-db-backup"
     LOGROTATE_PATH = "/etc/logrotate.d/irm-db-backup"
     ARMED_MARKER = "/etc/db_backup_enabled"
+    # Held by db_backup_xtra.sh for the whole of every backup and restore (its WRITER_LOCK)
+    WRITER_LOCK = "/var/lock/db_backup_xtra_writer.lock"
 
     # The schedule, line for line as config/deploy/templates/packer/db_redis_es.ami.pkr.hcl bakes
     # it (features/ops/dr_backup_schedule.feature H4 fails if the two drift apart). PATH is
@@ -136,6 +138,15 @@ module Dr
     # cap recovery tasks forward it to the rake tasks they run on the app servers.
     def drill?(env = ENV)
       env["DR_DRILL"] == "true"
+    end
+
+    # Must a restore run here leave backups OFF? Yes in a drill run (DR_DRILL), and also on any
+    # server marked as a drill copy (DR_DRILL_STACK in its .env) - so a restore started by hand on
+    # a drill server, without the flag, cannot arm a second writer on the live chain.
+    # Separate from drill? on purpose: dr:verify must still FAIL a real recovery that carries the
+    # mark (DrillStack.grade_mark), which it could not if the mark alone made the run a drill.
+    def never_arm?(env = ENV)
+      drill?(env) || DrillStack.drill?(env)
     end
 
     # Is the box's backup checkpoint safe to take the next incremental against?

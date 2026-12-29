@@ -29,8 +29,13 @@
 
         <div id="docs-tab" class="tab-pane fade in fade">
           <div id="docs" class="associated_entity">
-            <%= render "/documents/index", documents: kpi_report.documents,
-                owner: kpi_report, entity: kpi_report.entity %>
+            <%# Its own frame: a document added from Quick add redraws just this list (custom/refresh_open_lists.js) %>
+            <%= turbo_frame_tag "record_documents_frame", target: "_top" do %>
+              <div data-controller="datatable">
+                <%= render "/documents/index", documents: kpi_report.documents,
+                    owner: kpi_report, entity: kpi_report.entity %>
+              </div>
+            <% end %>
           </div>
         </div>
 

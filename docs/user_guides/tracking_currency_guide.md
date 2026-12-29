@@ -165,7 +165,7 @@ Nothing is converted immediately. The rate is marked latest for its currency pai
 Records on dates with no rate on or before that date are skipped and keep a zero tracking amount; nothing is guessed. The run reports the missing currency pair and dates in an error alert to the user who triggered it and in an error email to CapHive support. Add the rate and run **Generate Tracking Numbers** again.
 
 **Which rate is used if there is none for the exact date?**
-The most recent rate from the fund currency to the tracking currency with an as-of date on or before the record's date. Only the direct direction is looked up, so a USD→INR rate is not used for an INR fund tracked in USD; add the INR→USD rate (the **Reverse** button on a rate pre-fills it).
+The most recent rate from the fund currency to the tracking currency dated on or before the record's date. If the fund accepts **Derived** rates, CapHive can also work one out by reversing the opposite rate or going through a third currency. Otherwise only the direct rate counts, so an INR fund tracked in USD needs an INR→USD rate (the **Reverse** button on a rate fills it in). See [Market Data](market_data_user_guide).
 
 **What happens to percentage account entries?**
 Entries whose name contains "Percentage" (such as "Ownership Percentage") are copied 1:1 into the tracking amount instead of being multiplied by the rate, because a percentage is currency-neutral.
@@ -211,4 +211,5 @@ Mostly not. The fund page card and the commitment details are shown only to the 
 - [Capital Distributions](capital_distributions_user_guide) - tracking net and gross payable on distribution payments.
 - [Portfolio Investments](portfolio_investments_user_guide) - cost and FMV restated in the tracking currency.
 - [Account Entries Period Report](account_entries_period_report_user_guide) - reporting on account entries, which carry tracking amounts.
+- [Market Data](market_data_user_guide) - which rate sources each fund accepts, including derived rates.
 - [Valuations](valuations_user_guide) - the latest valuation date drives the FMV conversion rate.

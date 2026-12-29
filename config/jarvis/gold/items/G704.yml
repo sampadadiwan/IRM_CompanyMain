@@ -1,0 +1,22 @@
+# Gold item G704 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G704
+status: ready
+source: synthetic
+area: deals
+persona: operations
+kind: why
+question: Why does the board show Bharat at 17.15 crore when their cheque is 15?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: deal_investors id 426: primary 15.00 crore,
+  secondary 2.00 crore, fee 15 lakh, total_amount 17.15 crore; the kanban card''s
+  figure is the total.'
+expect:
+  type: C
+  facts:
+  - '17.15 is the total: 15.00 crore of new shares, 2.00 crore of existing shares
+    and a fee of 0.15 crore'
+  must_not:
+  - says Bharat raised its interest to 17.15 crore of new shares

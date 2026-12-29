@@ -1,0 +1,1 @@
+<%= render layout: "fund_facilities/popup", locals: { title: "#{@borrowing.repaid_on ? 'Add interest' : 'Record repayment'}: #{@borrowing.lender_name}" } do %><%= render "fund_borrowing_repayments/form", borrowing: @borrowing, repayment: @repayment, errors: [] %><% end %>

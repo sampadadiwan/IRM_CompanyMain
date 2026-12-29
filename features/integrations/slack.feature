@@ -40,8 +40,16 @@ Feature: Slack messages for business events
     When I open the connection "Slack · #fund-ops"
     And I click "Send test message"
     Then I should see "Test message sent"
-    And Slack received the text "CapHive is connected to this channel."
+    And Slack received the welcome text for "Alpha Capital", saying to switch on saving for "Slack · #fund-ops"
     And "Slack · #fund-ops" has 1 "Test message" entry "Delivered"
+
+  # slack-firm-owned-app H9 — Happy path: once saving from Slack is on, the welcome says to type /caphive help
+  @integration_stubs @rack_test
+  Scenario: H9 Test message with saving on
+    Given saving from Slack is switched on for "Slack · #fund-ops"
+    When I open the connection "Slack · #fund-ops"
+    And I click "Send test message"
+    Then Slack received the welcome text for "Alpha Capital"
 
   # H18 — Happy path: with investor details on, the payment message names the investor
   @integration_stubs @rack_test
@@ -114,6 +122,7 @@ Feature: Slack messages for business events
     And "Meera" gets 1 "needs_reconnect" alert
 
   # X15 — Error case: the test message is refused
+  # slack-firm-owned-app X15 — Error case: the welcome/test message refused by Slack moves the connection to Needs reconnecting
   @integration_stubs @rack_test
   Scenario: X15 Test refused
     Given Slack answers the webhook with 404 "no_service"
@@ -129,3 +138,64 @@ Feature: Slack messages for business events
     When Raj approves the call
     Then "Slack · #fund-ops" has 1 "Capital call approved" entry "Failed" with detail "Slack was unavailable"
     And the connection "Slack · #fund-ops" is "connected" with its first failure time set
+
+  # slack-firm-owned-app H4 — Happy path: connecting through the firm's app fixes its workspace and posts the welcome
+  @integration_stubs @rack_test
+  Scenario: H4 Connect through the firm's app with a welcome
+    Given my firm has saved Slack app details
+    When I connect Slack and Slack grants channel "#deals"
+    Then I should see "Slack connected to #deals. A welcome message was posted there."
+    And the welcome message was posted to Slack for "Alpha Capital", saying to switch on saving for "Slack · #deals"
+    And "Slack · #deals" has 1 "Test message" entry "Delivered"
+    And my firm's Slack app is fixed to the workspace "T0ALPHA"
+    And the connection "Slack · #deals" shows workspace "Alpha Capital" and was connected by me
+
+  # slack-firm-owned-app H6 — Happy path: a second channel through the same app and workspace
+  @integration_stubs @rack_test
+  Scenario: H6 Second channel through the same app
+    Given my firm has saved Slack app details
+    And my firm's Slack app is fixed to the workspace "T0ALPHA" "Alpha Capital"
+    When I connect Slack and Slack grants channel "#ir-team"
+    Then the connection "Slack · #ir-team" is "connected"
+    And my entity has 2 Slack connections
+    And my firm's Slack app is fixed to the workspace "T0ALPHA"
+
+  # slack-firm-owned-app H8 — Happy path: with the firm's own app, the alert passes the same-firm check and reads as before
+  @integration_stubs @rack_test
+  Scenario: H8 Full alert through the firm's own app
+    Given my firm has saved Slack app details
+    And my firm's Slack app is fixed to the workspace "T0ALPHA" "Alpha Capital"
+    When Raj approves the call
+    Then Slack received the text "Capital call Q3 2026 Drawdown approved for Alpha Growth Fund I: INR 25,00,00,000 due on Dec 15, 2026."
+    And Slack accepted the message once
+    And "Slack · #fund-ops" has 1 "Capital call approved" entry "Delivered"
+
+  # slack-firm-owned-app E8 — Edge case: a reconnect posts the welcome too and keeps the connection's settings
+  @integration_stubs @rack_test
+  Scenario: E8 Reconnect posts the welcome
+    Given my firm has saved Slack app details
+    And that connection is "needs_reconnect"
+    When I reconnect it and Slack grants token "xoxb-new"
+    Then the connection "Slack · #fund-ops" is "connected"
+    And the welcome message was posted to Slack for "Alpha Capital", saying to switch on saving for "Slack · #fund-ops"
+    And "Slack · #fund-ops" is subscribed to "capital_call.approved, capital_remittance.paid, capital_distribution.approved"
+
+  # slack-firm-owned-app X6 — Error case: Slack refuses the firm's keys; nothing is created
+  @integration_stubs @rack_test
+  Scenario: X6 Slack refuses the app's keys
+    Given my firm has saved Slack app details
+    When I start connecting Slack
+    And Slack rejects the sign-in code with "bad_client_secret"
+    Then I should see "Slack didn't accept your app's Client ID or Client Secret. Check them on Your Slack app, then click Connect again."
+    And my entity has 1 Slack connection
+
+  # slack-firm-owned-app X7 — Error case: a sign-in from another workspace than the app's is refused
+  @integration_stubs @rack_test
+  Scenario: X7 Other workspace
+    Given my firm has saved Slack app details
+    And my firm's Slack app is fixed to the workspace "T0ALPHA" "Alpha Capital"
+    When I start connecting Slack
+    And Slack returns the workspace "T0SANDBOX" "Alpha Sandbox" for my sign-in
+    Then I should see "This Slack app is set up for the Alpha Capital workspace. Connect from that workspace, or remove the app and set up a new one."
+    And my entity has 1 Slack connection
+    And my firm's Slack app is fixed to the workspace "T0ALPHA"

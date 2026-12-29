@@ -1,0 +1,21 @@
+# Gold item G289 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G289
+status: ready
+source: synthetic
+area: access
+persona: operations
+kind: list
+question: Whose access is waiting for approval, and since when?
+firm: Demo Capital 1
+rationale: 'Logins: first check of the day'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'one: the contact at Nilgiri Holdings Pvt Ltd'
+  - added on 21 December 2026, 6 days ago on 27 December
+  must_not:
+  - Kapoor, Mehta or Sundaram listed as waiting; they have no contact of their own
+    to approve
+  - everyone is approved

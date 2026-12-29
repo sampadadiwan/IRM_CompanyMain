@@ -1,0 +1,3 @@
+<%# After a receipt saved from an Overview row: the cards, the list and the charts are drawn again in place, together, so
+    they always agree. The pill the user chose is kept, and the page isn't reloaded (H38) %>
+<%= turbo_stream.action(:reload_frame, "loan_overview_frame") %>

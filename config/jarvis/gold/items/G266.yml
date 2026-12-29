@@ -1,0 +1,16 @@
+# Gold item G266 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G266
+status: ready
+source: synthetic
+area: holdings
+persona: cfo
+kind: figure
+question: What have we sold, and what did we make?
+firm: Demo Capital 1
+rationale: Realised gains
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - SwiftRoute 22.06 crore rupees, a gain of 7.46
+  - part of Sahaay 10.64, a gain of 2.88

@@ -5,7 +5,7 @@
 # calculators' own rules are reported as FACTS with their evidence (plan §3.4), never as a guess at "the" cause:
 #
 #   timing, distribution_basis, value_source, value_older_than_ratio / no_value_entries, paid_in_basis, kyc_level,
-#   formulas, computed_at_different_times, currency.
+#   formulas, computed_at_different_times, currency; then the reasons in the records themselves (FolioReasons).
 #
 # Every `side_by_side` value carries `inputs` for the folio and for the fund (list_ratio_inputs on each side's own
 # ratio), so any figure can be opened and ties to its records (§3.0).
@@ -222,7 +222,15 @@ module RatioReview
       list << formulas
       list << computed_at_different_times
       list << currency
-      list.compact
+      # The calculators' rules above say how the two figures are worked out; these say why this investor is ahead or behind
+      list.concat(reasons).compact
+    end
+
+    # Facts about the records of this fund: shares of money and value, unpaid calls, a raised commitment, an unfinished payment, a class with no fee
+    def reasons
+      commitments = @folio.level == :kyc ? @fund_parts.fund.capital_commitments.where(investor_kyc_id: @folio_parts.commitment.investor_kyc_id).order(:id).to_a : [@folio_parts.commitment]
+      FolioReasons.new(user: @user, fund: @fund_parts.fund, commitments:, end_date: @folio_row.end_date,
+                       paid_in: [@folio_parts.collected_cents, @fund_parts.collected_cents], companies: [@folio_parts.fmv_cents, @fund_parts.fmv_cents]).call
     end
 
     # H14 — when each side's first and last money came in

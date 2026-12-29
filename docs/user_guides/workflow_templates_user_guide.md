@@ -1,8 +1,8 @@
 # Workflow Templates & Workflows User Guide
 
-The **Workflow** feature lets you define reusable multi-step review and approval processes ("templates") and run them against any supported object in the platform — folders, stakeholders (investors and portfolio companies), investor KYC records, capital commitments, capital calls, and approvals. Actors assigned to each step respond via an email magic link or directly in the app, and the system advances through the steps automatically based on the quorum rule you configured. Every action is captured in an immutable audit trail.
+The **Workflow** feature lets you define reusable multi-step review and approval processes ("templates") and run them against any supported object in the platform — folders, stakeholders (investors and portfolio companies), investor KYC records, capital commitments, capital calls, capital distributions, KPI reports, and approvals. Actors assigned to each step respond via an email magic link or directly in the app, and the system advances through the steps automatically based on the quorum rule you configured. Every action is captured in an immutable audit trail.
 
-> **Where to find it:** Templates live on the [**Workflow Templates**](/workflow_templates) page (no sidebar item: open it from this link, or via **Manage templates** in an object's **Launch Workflow** dialog) with **New Template** at the top. Workflows are launched from the **Workflow** tab of a folder, stakeholder, KYC, commitment, capital call or approval. Needs the *Workflow Templates* feature (`enable_workflow_templates`) on your company and the company admin role.
+> **Where to find it:** Company menu (the house icon at the top right) → [**Workflows**](/workflow_templates), with **New Template** at the top. Workflows are launched from the **Workflow** tab of a folder, KYC, commitment, capital call, capital distribution or approval; on a stakeholder's page use **Misc → Launch Workflow**. Needs the *Workflow Templates* feature (`enable_workflow_templates`) on your company and the company admin role.
 
 ---
 
@@ -42,7 +42,7 @@ The **Workflow** feature lets you define reusable multi-step review and approval
 | **Quorum rule** | How many actors must respond before the step resolves: Any One, All, or Majority. |
 | **Workflow Instance** | A single run of a template on a specific object. The template is snapshotted at launch so future edits do not affect the running workflow. |
 | **Magic link** | A personalised, signed URL emailed to each actor so they can respond without logging in. It never expires by time; it stops accepting responses once the step is no longer current. |
-| **Object type** | The kind of record a template applies to — Folder, Stakeholder (Investor), Investor KYC, Capital Commitment, Capital Call, or Approval. |
+| **Object type** | The kind of record a template applies to — Folder, Stakeholder (Investor), Investor KYC, Capital Commitment, Capital Call, Capital Distribution, KPI Report, or Approval. |
 | **Auto-assignment rule** | A rule that automatically assigns a template (and optionally launches it) when a matching object is created or updated. |
 | **Locked button** | A button on an object's page (identified by its label, e.g. "Approve") that a template disables while the object's workflow is incomplete or has failed. |
 
@@ -59,16 +59,18 @@ The **Workflow** feature lets you define reusable multi-step review and approval
 
 ## Creating a Workflow Template
 
-1. Open [**Workflow Templates**](/workflow_templates) — there is no sidebar or menu item; you can also reach it from an object's **Workflow** tab → **Launch Workflow** → **Manage templates**.
+1. Open Company menu → [**Workflows**](/workflow_templates); you can also reach it from an object's **Workflow** tab → **Launch Workflow** → **Manage templates**.
 2. Click **New Template**.
 3. Fill in the template fields:
 
 | Field | Description |
 |-------|-------------|
 | **Name** | Required. Must be unique within your organisation. |
-| **Applies to** | Restricts this template to a specific object type (Folder, Investor, Investor KYC, Capital Commitment, Capital Call, or Approval). Leave blank to allow it on any type. **Cannot be changed once it has been set.** |
+| **Applies to** | Restricts this template to a specific object type (Folder, Investor, Investor KYC, Capital Commitment, Capital Call, Capital Distribution, KPI Report, or Approval; companies with open-ended funds also see Dealing order and Dealing date). Leave blank to allow it on any type. **Cannot be changed once it has been set.** |
 | **Description** | Optional free text describing when to use this template. |
 | **Auto-reminder interval (days)** | If set, actors who haven't responded will receive an automatic reminder email every N days. Leave blank to disable auto-reminders (individual steps can override this). |
+| **Send email** | On by default. Emails approvers and step owners when a step needs them, sends reminders, and sends a note when a journey completes. Turning it off also silences workflows already running. |
+| **Send WhatsApp** | Sends the same messages on WhatsApp, to your organisation's employees only and never to investors. Needs WhatsApp switched on for your organisation and on the employee's profile, with a phone number. |
 | **Attach document to notification emails** | When enabled, the object's files are attached to step-activation emails (for folders and KYCs). |
 | **Locked buttons** | Optional. A comma-separated list of button labels (e.g. `Approve, Edit`) to disable on the object's page while its workflow is incomplete or has failed. See [Locking Buttons Until a Workflow Resolves](#locking-buttons-until-a-workflow-resolves). |
 
@@ -81,7 +83,7 @@ The **Workflow** feature lets you define reusable multi-step review and approval
 
 ## Configuring Steps
 
-Each step in the template represents a sequential gate. Steps run in position order (1, 2, 3, …). You can add, edit, reorder, and delete steps from the template form.
+Each step in the template represents a sequential gate. Steps run in position order (1, 2, 3, …). You can add, edit, reorder, and delete steps from the template form. To reorder, change a step's number and save.
 
 ### Step fields
 
@@ -107,7 +109,7 @@ A step can be completed in one of three ways, chosen with **Kind** at the top of
 | **System** | its **Check** finds the data in place, e.g. "every call notice is approved". Nobody votes | Check, Skip when, Owner (and **Actors** for the KPI report's *Send completion email* check — they are who it emails) |
 | **Acknowledge** | one person with edit rights on the record clicks **Mark reviewed** | Check, Skip when, Owner |
 
-A template that contains a system or acknowledge step is a **journey**: CapHive works out which step it is on from the record's data every time the record is opened, every 15 minutes, and when someone undoes earlier work, so it can move forwards and backwards on its own. The two capital call journeys are seeded for fund managers; see the [Capital Calls guide](capital_calls_user_guide). The KPI report journey (**KPI Report Review**) is seeded from **Set up journeys** for funds that use KPIs; see [KPI Management & Workbook Upload](kpi_upload_user_guide#-tracking-a-report-the-journey-step-bar).
+A template that contains a system or acknowledge step is a **journey**: CapHive works out which step it is on from the record's data every time the record is opened, every 15 minutes, and when someone undoes earlier work, so it can move forwards and backwards on its own. Journeys exist for capital calls, capital distributions, investor KYCs and KPI reports, and are added from **Set up journeys** on the Workflow Templates page; see the [Capital Calls guide](capital_calls_user_guide). The KPI report journey (**KPI Report Review**) is seeded from **Set up journeys** for funds that use KPIs; see [KPI Management & Workbook Upload](kpi_upload_user_guide#-tracking-a-report-the-journey-step-bar).
 
 | Field | Description |
 |---|---|
@@ -184,6 +186,7 @@ Workflows can be run on any of the following record types:
 | **Investor KYC** | KYC records under the Investors section. |
 | **Capital Commitment** | Commitment records under a fund's investor list. |
 | **Capital Call** | Capital call records under a fund's Capital Calls tab. |
+| **Capital Distribution** | Capital distribution records of a fund. |
 | **Approval** | Approval items in the Approvals section. |
 | **KPI Report** | KPI reports of portfolio companies. Only requested reports get one (the reports an upload creates for other periods never do) — see [KPI Management & Workbook Upload](kpi_upload_user_guide#-tracking-a-report-the-journey-step-bar). |
 
@@ -197,7 +200,7 @@ An object gets a workflow template assigned when a workflow is launched on it or
 
 ### 1. Manually at launch time
 
-Open the object, go to its **Workflow** tab, and click **Launch Workflow**. The launch dialog's **Select Review Template** dropdown lists templates that apply to this object's type (or to any type); a template that has auto-assignment rules for the type is listed only if at least one rule matches this record. Selecting a template here both assigns it and immediately launches the workflow.
+Open the object, go to its **Workflow** tab, and click **Launch Workflow** (on a stakeholder's page, **Misc → Launch Workflow**). The launch dialog's **Select Review Template** dropdown lists templates that apply to this object's type (or to any type); a template that has auto-assignment rules for the type is listed only if at least one rule matches this record. Selecting a template here both assigns it and immediately launches the workflow.
 
 ### 2. No separate assign screen
 
@@ -211,8 +214,8 @@ Admins can configure rules on a template that automatically assign it (and optio
 
 ## Launching a Workflow
 
-1. Open the object (folder, stakeholder, KYC, commitment, capital call, or approval).
-2. Go to the **Workflow** tab (company admins only).
+1. Open the object (folder, stakeholder, KYC, commitment, capital call, capital distribution, or approval).
+2. Go to the **Workflow** tab (company admins only). On a stakeholder's page there is no tab: use **Misc → Launch Workflow**.
 3. Click **Launch Workflow** (visible only when no workflow is currently active on this object and at least one template fits it).
 4. Select the template in **Select Review Template**.
 5. Click **Launch Workflow**.
@@ -598,13 +601,13 @@ Someone undid earlier work on the record, so sign-offs on later steps given befo
 ### Navigation and getting there
 
 **Where do I find Workflow Templates in CapHive?**
-There is no sidebar or menu item. Open [**Workflow Templates**](/workflow_templates) directly, or open any supported object's **Workflow** tab and click **Launch Workflow** → **Manage templates** (or **Create a template** when none exist yet). See [Creating a Workflow Template](#creating-a-workflow-template).
+Company menu (the house icon at the top right) → [**Workflows**](/workflow_templates). You can also open any supported object's **Workflow** tab and click **Launch Workflow** → **Manage templates** (or **Create a template** when none exist yet). See [Creating a Workflow Template](#creating-a-workflow-template).
 
 **Where is the Workflow tab on an object?**
-It is a tab on the object's page: a folder, a stakeholder (investor, also portfolio companies), an investor KYC, a capital commitment, a capital call or an approval. Only company admins see it, and only when workflow templates are enabled for your company.
+It is a tab on the page of a folder, an investor KYC, a capital commitment, a capital call, a capital distribution or an approval. A stakeholder's page has no tab: its running workflow shows at the top of the page, and **Misc** has **Launch Workflow** and **Workflow History**. Only company admins see it, and only when workflow templates are enabled for your company.
 
 **Where do I see a running workflow's progress?**
-On the object's **Workflow** tab click **View Full Workflow Timeline**, or the workflow icon in the breadcrumb bar; the workflow's timeline opens. Past runs are listed on the same tab with a **View** link. All runs of your company are also listed on [**Workflow Instances**](/workflow_instances) (no menu link). See [Tracking Progress — the Timeline View](#tracking-progress--the-timeline-view).
+On the object's **Workflow** tab click **View Full Workflow Timeline**, or the workflow icon in the breadcrumb bar; the workflow's timeline opens. Past runs are listed on the same tab with a **View** link. All runs of your company, each with its current task, are listed on [**Workflow Instances**](/workflow_instances) (no menu link). See [Tracking Progress — the Timeline View](#tracking-progress--the-timeline-view).
 
 **How does an actor find the step they need to respond to?**
 From the "Action Required: <template> – <step>" email, whose link opens a response page without login. Logged-in actors also get a highlighted step button in the breadcrumb bar of the object's page, and a **Your Response** card on the timeline page.
@@ -615,13 +618,19 @@ Company admins of a company with *Workflow Templates* enabled create, edit and d
 **The Workflow tab or Launch Workflow button is missing. Why?**
 The tab needs the company admin role and the *Workflow Templates* feature (ask CapHive support). **Launch Workflow** also hides while a workflow is active on the object, and when no template fits: templates must apply to this object type (or to any type) and, if they have auto-assignment rules for the type, at least one rule must match this record.
 
+**Where do I see everything that happened on a journey?**
+Open the record, click **View** on its journey card, and read **Journey History** on the workflow page. Each event shows what happened, who did it and when. Repeated reminders about the same step are folded into one row; click **show each one** to open it.
+
+**My journey card has disappeared from the record. Where is it?**
+A journey that has been complete for a day or more folds itself away. Click the journey icon in the breadcrumb bar at the top of the page to show it again.
+
 ### Creating, updating and managing workflows
 
 **How do I create a workflow template?**
-On [**Workflow Templates**](/workflow_templates) click [**New Template**](/workflow_templates/new), enter **Name**, **Applies to**, **Description**, **Auto-reminder interval (days)**, **Attach document to notification emails** and **Locked buttons**, add one or more steps, and save. See [Creating a Workflow Template](#creating-a-workflow-template).
+On [**Workflow Templates**](/workflow_templates) click [**New Template**](/workflow_templates/new), enter **Name**, **Applies to**, **Description**, **Auto-reminder interval (days)**, **Attach document to notification emails** and **Locked buttons**, choose **Send email** and **Send WhatsApp**, add one or more steps, and save. See [Creating a Workflow Template](#creating-a-workflow-template).
 
 **How do I add or change steps?**
-Steps can be added on the template form, or from the template page with **Add Step**. Each step has a **Name**, **Description**, **Allowable states (comma-separated)** (the first is the passing state), **Quorum rule**, **On reject** (with **Go to step #**), **Reminder interval override (days)**, **Email actors when this step becomes active** and **Actors (entity employees)**. See [Configuring Steps](#configuring-steps).
+Steps can be added on the template form, or from the template page with **Add Step**. Each step has a **Name**, **Description**, **Allowable states (comma-separated)** (the first is the passing state), **Quorum rule**, **On reject** (with **Go to step #**), **Reminder interval override (days)**, **Email actors when this step becomes active** and **Actors**. To reorder steps, change their numbers on the template form and save. See [Configuring Steps](#configuring-steps).
 
 **How do I edit a template?**
 Open it from [**Workflow Templates**](/workflow_templates) and click **Edit Template**. Everything can change except **Applies to** once it has been set. Running workflows keep the steps, actors and rules they were launched with. See [Editing a template](#editing-a-template).
@@ -634,6 +643,15 @@ Open it and click **Delete**. It is refused while the template is assigned to an
 
 **Why disable a template rather than delete it or empty its steps?**
 Deleting is refused once a template has ever been assigned or launched, because its runs are part of the audit trail. Disabling is the supported way to retire one: nothing new starts on it, everything it has already done stays readable, and you can reverse it with one click. Deleting its rules instead would lose how it was targeted, and emptying its steps would leave live workflows pointing at a template that no longer makes sense.
+
+**How do I set up the standard journeys for calls, distributions, KYCs and KPI reports?**
+On [**Workflow Templates**](/workflow_templates) open **Set up journeys**, choose the kind and confirm. This adds the ready-made template and the rule that gives it to new records; existing records are not changed. Then open the template and pick an approver on its sign-off step, because until someone is picked that step is skipped.
+
+**How do I copy a workflow template?**
+Open the template and click **Duplicate**. You get a copy with all its steps, which you can rename and change, for example to give one KYC form type its own journey.
+
+**How do I resend a sign-off email to an approver?**
+Open the record. When its journey is waiting on a sign-off, the journey card shows **Resend email**. Check the popup and proceed: each approver on that step who has not answered is emailed a fresh link, and it is recorded in the history. **Remind** on the workflow page does the same.
 
 **How do I launch a workflow on an object?**
 Open the object → **Workflow** tab → **Launch Workflow**, choose a template in **Select Review Template** and click **Launch Workflow**. The chosen template becomes the object's assigned template. See [Launching a Workflow](#launching-a-workflow).
@@ -670,6 +688,9 @@ They turn an internal review (legal, compliance, IC sign-off) into a defined seq
 **What can I do with a workflow that I cannot do otherwise?**
 Require several reviewers in order before a capital call is approved or a KYC is edited, let reviewers answer from an email link without logging in, send a rejected item back one step or to a chosen step, auto-start reviews on new or updated records, and export a per-response audit trail.
 
+**What is the difference between a journey and a workflow I launch?**
+A workflow you launch moves forward when its reviewers respond. A journey also reads the record itself: approving notices, sending emails or receiving money completes a step without anyone ticking it, and undoing that work moves the journey back. Journeys start on new records by themselves. See [Step kinds (journeys)](#step-kinds-journeys).
+
 **Who typically uses workflows?**
 Company admins design templates and launch or supervise runs; compliance officers, legal counsel, CFOs and investment-committee members act as step reviewers. Auditors use the timeline and the CSV export as evidence of who approved what and when.
 
@@ -694,7 +715,7 @@ The template is assigned to the object, a copy of its steps, actors and rules is
 The response is saved and the step is re-evaluated. **Any one** resolves on the first response; **All** waits for every actor and resolves if they agree; **Majority** resolves once one state has more than half of the actors. If the resolved state is the first allowed state the workflow moves to the next step (or completes); otherwise the step's **On reject** rule runs.
 
 **What happens when a step passes?**
-The run moves to the next step and that step's actors get the "Action Required" email, or, after the last step, the run is marked **Complete** and locked buttons on the object are released. No one is emailed when the workflow completes.
+The run moves to the next step and that step's actors get the "Action Required" email, or, after the last step, the run is marked **Complete** and locked buttons on the object are released. When a journey completes, the owners of its last step get a "Complete" email; other workflows send no email at the end.
 
 **What happens when a step is rejected?**
 **Stop** marks the run **Rejected** (locked buttons stay locked). **Previous step** archives that step's responses and goes back one step (or rejects at step 1). **Restart** archives all responses and returns to step 1. **Go to step N** archives the step's responses and jumps to step N (or rejects if N does not exist). Actors of the step it moves to are emailed.
@@ -710,6 +731,15 @@ The run is marked **Archived** and stops; its history stays on the timeline and 
 
 **What happens when auto-reminders are due?**
 A job at 06:00 each day checks every active run. When the current step's interval (the step override, or the template default) has passed since the last automatic reminder or the run's last change, each actor who has not responded gets a reminder email and an audit-trail entry. An interval of 0 or blank sends none.
+
+**How many reminders will one person get about a step?**
+At most 3 for the same step of the same record. The count starts again if the step becomes current again, for example after an undo. A step owner with several records waiting gets one "Needs attention" email listing them all. See [Auto-Reminders](#auto-reminders).
+
+**What happens when I click a step in the journey bar?**
+A popup explains that step: what to do, what happens when it completes, including whether investors are emailed, why it matters and who gets reminders. It changes nothing.
+
+**What happens when I turn off Send email on a template?**
+No one is emailed about its steps, reminders or completion, including on workflows already running. Approvers can still respond on the workflow page. If **Send WhatsApp** is on, those messages still go out.
 
 **What happens when an auto-assignment rule matches?**
 When an object without an assigned template is created, or updated while rules exist for its type, the lowest-priority-number matching rule assigns its template. With auto-launch on, the workflow launches immediately and step 1 actors are emailed; otherwise the template just becomes the default choice in **Launch Workflow**.
@@ -759,7 +789,7 @@ Nothing — the object simply has no template assigned. An admin can still launc
 No. Only one active workflow instance per object at a time. Archive or complete the current one before launching another.
 
 **Can I assign actors from a different organisation?**
-No. Actors must be employees of the same organisation. External reviewers can only respond if they are first added as a user in your organisation.
+Only your Fund Advisors: people from another firm to whom you gave a staff role under Company menu → **Advisors**. They are listed with **(Fund Advisor)** after their name. Anyone else must first be added as a user of your organisation.
 
 **How do I know if a step needs a tiebreaker?**
 A yellow "Tiebreaker needed" alert appears on the timeline view once every actor has responded without a single agreed (All) or majority (Majority) state. Company admins use the form in that alert to set the final state, which then passes or rejects the step as usual.
@@ -774,10 +804,16 @@ Yes. Capital Call is a supported object type — you can assign a template to a 
 It is most likely a locked button — the object has a workflow assigned that lists this button in its Locked buttons field, and that workflow hasn't completed successfully yet. Hover over the button to see the explanation, or check the object's Workflow tab to see the instance's current status. See [Locking Buttons Until a Workflow Resolves](#locking-buttons-until-a-workflow-resolves).
 
 **Which button labels can be locked?**
-Only buttons the page has marked as lockable. On a capital call: **Edit**, **Delete**, **Generate Documents**, **Approve**, **Unapprove**, **Send Notification**, **Allocate Units** and **Recompute Call**. On an investor KYC: **Edit**, **Delete**, **Updates Required**, **Request Updates**, **Generate Docs**, **Validate Document Data** and **Generate AML Report**. Other labels are ignored.
+Only buttons the page has marked as lockable. On a capital call: **Edit**, **Delete**, **Generate Documents**, **Generate Remittances**, **Approve**, **Unapprove**, **Send Notification**, **Allocate Units** and **Recompute Call**. On an investor KYC: **Edit**, **Delete**, **Verify**, **UnVerify**, **Updates Required**, **Request Updates**, **Re-open KYC**, **Generate Docs**, **Check documents**, **Re-extract Documents** and **Generate AML Report**. Other labels are ignored.
 
 **The actors of a step were not emailed. Why?**
 Either **Email actors when this step becomes active** is unticked on that step, or the actor list was empty or changed after launch (runs use the actors captured at launch). Use **Remind** to email pending actors, or share the timeline link with them.
+
+**The journey card says "Owner unavailable". What does that mean?**
+Nobody is being reminded about the current task, because the step has no owner who is still active. Edit the step in the workflow template and choose an **Owner**. Records already on the journey use the new owner too.
+
+**Can a loan or a fund's period close use a workflow?**
+No. Loan terms, credit decisions and period closes have their own approval, given by a user with the **Approver** role on the loan screens. See [Managing Loans](managing_loans_user_guide).
 
 **Why can't I pick Call amount, or a KYC's Committed amount, in a rule's conditions?**
 Those totals are added up from remittances, commitments or payments after the record is created, so they are always 0 at the moment the rule is checked and a rule on them would never fire. The same applies to a call's fees and collected amount and a distribution's distribution and gross amounts. A commitment's **Committed amount** is entered when it is created, so commitment rules offer it.

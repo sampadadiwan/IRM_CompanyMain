@@ -159,7 +159,9 @@ Sidekiq.configure_server do |config|
     Sidekiq::Cron::Job.create(name: 'WorkflowEvaluateJob', cron: '*/15 * * * *', class: 'WorkflowEvaluateJob')
     # integration-connections D6: requeue lost event deliveries, move 24h-failing connections to Sync failing
     Sidekiq::Cron::Job.create(name: 'IntegrationSweepJob', cron: '*/5 * * * *', class: 'IntegrationSweepJob')
-    # CKYC 2.0 (openspec/changes/ckyc-2-0-digio): India only, and only with CKYC_VERSION=2 (the rule of Ckyc.v2?,
+    # add-jarvis-outbox card ⑧: hourly at :07 - expire, withdraw what no longer applies, expire proposals, re-queue stuck approvals
+    Sidekiq::Cron::Job.create(name: 'AgentOutboxUpkeepJob', cron: '7 * * * *', class: 'AgentOutboxUpkeepJob')
+    # CKYC 2.0 (openspec/changes/archive/2026-12-24-ckyc-2-0-digio): India only, and only with CKYC_VERSION=2 (the rule of Ckyc.v2?,
     # repeated as the app isn't loaded yet). Otherwise their entries are removed, so a server switched back
     # to CKYC 1.0 (restore-ckyc-1-0) stops scheduling them. Registrations: send retries + registry status (⑧);
     # decision expiry at 03:15 IST.
@@ -250,6 +252,9 @@ Sidekiq.configure_server do |config|
     Sidekiq::Cron::Job.create(name: 'PriceFeedJob', cron: '0 16 * * 1-5', class: 'PriceFeedJob')
     # fund-market-data: one reminder 5 business days before an open derivative contract expires
     Sidekiq::Cron::Job.create(name: 'DerivativeExpiryJob', cron: '30 3 * * *', class: 'DerivativeExpiryJob')
+    # debt-fund-management: refresh every loan's position (overdue, accrued) and send the morning summary, 07:00 LOCAL:
+    # in -> 01:30 UTC; us -> 11:00 UTC (06:00 in winter)
+    Sidekiq::Cron::Job.create(name: 'LoanDailyJob', cron: in_region ? '30 1 * * *' : '0 11 * * *', class: 'LoanDailyJob')
     # support-console: purge conversations 90 days after their last message (and their machine
     # transcripts), and close turns left running by a restart.
     Sidekiq::Cron::Job.create(name: 'SupportConsoleRetentionJob', cron: '0 21 * * *', class: 'SupportConsoleRetentionJob')
@@ -261,6 +266,12 @@ Sidekiq.configure_server do |config|
     # ...and close Support Assistant turns a restart left running, so the chat's question box works again
     Sidekiq::Cron::Job.create(name: 'SupportAssistantStaleTurnsJob', cron: 'every 10 minutes', class: 'SupportAssistantReadRetentionJob',
                               args: ['stale_turns'])
+    # add-jarvis-voice-spike: delete Jarvis turn and lookup records past each firm's retention (default 90 days), once a day
+    Sidekiq::Cron::Job.create(name: 'JarvisRetentionJob', cron: '30 21 * * *', class: 'JarvisRetentionJob')
+    # add-jarvis-slow-brain: fail deep runs a dead worker left running for over 6 minutes (the user sees the failure card)
+    Sidekiq::Cron::Job.create(name: 'JarvisDeepRunSweepJob', cron: 'every 10 minutes', class: 'JarvisDeepRunSweepJob')
+    # add-jarvis-wow: every 15 minutes note overdue calls, expired KYCs, large payments and new documents for the Jarvis briefing
+    Sidekiq::Cron::Job.create(name: 'JarvisBriefingSweepJob', cron: '*/15 * * * *', class: 'JarvisBriefingSweepJob')
 
     # Used to cleanup various models in the DB
     Sidekiq::Cron::Job.create(name: 'DailyMorningJob', cron: daily_morning_cron, class: 'DailyMorningJob')

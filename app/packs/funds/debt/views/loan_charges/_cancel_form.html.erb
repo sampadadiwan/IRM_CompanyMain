@@ -1,0 +1,15 @@
+<%# Cancel an unpaid charge (H28), redrawn in place when refused (X24) %>
+<%= form_with url: cancel_loan_charge_path(due), method: :post, id: "cancel_form_#{due.id}" do %>
+  <div class="modal-body">
+    <% if errors.any? %><div class="alert alert-danger" id="cancel_errors"><ul class="mb-0"><% errors.each do |e| %><li><%= e %></li><% end %></ul></div><% end %>
+    <div class="mb-3"><%= fs_action_summary([
+          ["amber", "ti-ban", "#{loan_money(due.total_cents, loan.currency)} is no longer owed", "It leaves the loan's payments and what is overdue"],
+          ["grey", "ti-list-details", "It stays in History", "With who cancelled it, and your reason"],
+          ["blue", "ti-receipt", "The other payments don't change", (due.charged_to ? "Its days can be charged again in a new penal interest charge" : "Add a new charge if the amount or date was wrong")]
+        ], intro_action: "Cancel charge") %></div>
+    <%= label_tag "cancel_reason_#{due.id}", "Reason", class: "form-label" %>
+    <%= text_area_tag :cancel_reason, reason, id: "cancel_reason_#{due.id}", rows: 2, maxlength: 500, class: "form-control", placeholder: "e.g. Waived as goodwill" %>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Keep the charge</button>
+    <%= button_tag type: "submit", class: "btn btn-outline-danger" do %><i class="ti ti-ban"></i> Cancel charge<% end %></div>
+<% end %>

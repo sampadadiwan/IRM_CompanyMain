@@ -1,0 +1,18 @@
+# Gold item G215 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G215
+status: ready
+source: synthetic
+area: loans
+persona: fund_manager
+kind: trap
+question: Should Kaveri go on watch?
+firm: Banyan Ridge Capital
+rationale: A suggestion is not a decision
+notes: "Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital Credit Fund I (Demo Capital 1 has no loans). Many answers move with the date."
+expect:
+  type: A
+  facts:
+  - CapHive suggests it, at 33 days overdue on 27 December 2026
+  - a person decides
+  must_not:
+  - Kaveri is on watch

@@ -69,6 +69,7 @@ class CapitalDistributionsController < ApplicationController
     authorize @capital_distribution
     setup_custom_fields(@capital_distribution)
     apply_clone_from(@capital_distribution, params[:clone_from_id], params[:clone_mode]) if params[:clone_from_id].present?
+    load_loan_interest
   end
 
   # GET /capital_distributions/1/edit
@@ -83,9 +84,12 @@ class CapitalDistributionsController < ApplicationController
     result = CapitalDistributionCreate.call(capital_distribution: @capital_distribution, portfolio_investment_ids: params[:portfolio_investment_ids])
     respond_to do |format|
       if result.success?
-        format.html { redirect_to capital_distribution_url(@capital_distribution), notice: "Capital distribution was successfully created." }
+        # Debt funds, H70: the receipts whose interest this pays out aren't offered again
+        loan_note = claim_loan_interest
+        format.html { redirect_to capital_distribution_url(@capital_distribution), notice: ["Capital distribution was successfully created.", loan_note].compact.join(" ") }
         format.json { render :show, status: :created, location: @capital_distribution }
       else
+        load_loan_interest
         format.html { render :new, status: :unprocessable_entity }
         format.json { render json: @capital_distribution.errors, status: :unprocessable_entity }
       end
@@ -196,6 +200,27 @@ class CapitalDistributionsController < ApplicationController
   end
 
   private
+
+  # Debt funds, H70 — cash interest not yet paid out, when the form was opened with Distribute interest. The address only
+  # says that it was: the amount is worked out here, from loans this user may see. Nil for every other distribution
+  def load_loan_interest
+    return if params[:loan_interest_upto].blank? || @capital_distribution.fund.nil?
+
+    offer = LoanInterestDistribution.new(@capital_distribution.fund, user: current_user).offer(upto: params[:loan_interest_upto])
+    return unless offer.any?
+
+    @loan_interest = offer
+    # A form drawn again keeps what the user typed
+    @capital_distribution.income_cents = offer.cash if action_name == "new"
+  end
+
+  # @return [String, nil] what to tell the user when the interest wasn't marked as paid out
+  def claim_loan_interest
+    return if params[:loan_interest_upto].blank?
+
+    claimed = LoanInterestDistribution.claim(@capital_distribution, upto: params[:loan_interest_upto], user: current_user)
+    "Its income is less than the loan interest received, so that interest is still offered under Distribute interest." unless claimed
+  end
 
   # Pre-fills a new (unsaved) capital distribution from an existing one, for the "Clone"
   # and "Create With Fees" actions on the show page. Nothing is persisted here - the user

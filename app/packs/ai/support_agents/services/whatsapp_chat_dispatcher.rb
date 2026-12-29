@@ -519,7 +519,7 @@ class WhatsappChatDispatcher
       limit_reached = SupportAssistantLimits.daily_limit_reached?(@user, support_agent)
       SupportAssistantLimits.count_question(@user, support_agent) unless limit_reached
     end
-    send_message(SupportAssistantLimits::DAILY_LIMIT_REACHED) if limit_reached
+    send_message(SupportAssistantLimits.daily_limit_message(support_agent.entity)) if limit_reached
     limit_reached
   end
 

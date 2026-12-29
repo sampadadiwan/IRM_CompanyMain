@@ -1,0 +1,35 @@
+<%# The part of the Document tab that depends on the linked record (QuickCapturesController#document_target):
+    the folder picker (only when the record has subfolders), who will see the file, and suggested names.
+    Inside the tab's form, so its inputs are submitted with it. %>
+<%= turbo_frame_tag "quick_capture_document_target" do %>
+  <% if @target.accepted? %>
+    <%# For "More options": the full form needs the record's firm. The quick save ignores it. %>
+    <%= hidden_field_tag "document[entity_id]", @target.owner.entity_id, id: nil %>
+    <datalist id="quick_capture_document_names">
+      <% @target.names.each do |name| %><option value="<%= name %>"></option><% end %>
+    </datalist>
+
+    <% if @target.choice? %>
+      <div class="mt-4">
+        <label class="form-label" for="quick_document_folder"><%= t("quick_capture.document.folder") %></label>
+        <%= select_tag "document[folder_id]", options_for_select(quick_capture_folder_options(@target)),
+                       id: "quick_document_folder", class: "form-select",
+                       data: { quick_capture_target: "folder", action: "quick-capture#folderChanged" } %>
+      </div>
+    <% end %>
+
+    <%# Who else will see it: said before saving, as an upload takes its folder's access %>
+    <% if (investor = @target.shared_with_investor) %>
+      <div class="small text-muted mt-3" id="quick_document_investor_note">
+        <i class="ti ti-eye me-1" aria-hidden="true"></i><%= t("quick_capture.document.investor_sees", name: investor.investor_name) %>
+      </div>
+    <% end %>
+    <div class="small text-muted mt-3 <%= 'd-none' unless @target.main_folder_shared? %>" id="quick_document_shared_note" data-quick-capture-target="sharedNote">
+      <i class="ti ti-users me-1" aria-hidden="true"></i><%= t("quick_capture.document.folder_shared") %>
+    </div>
+  <% else %>
+    <div class="text-muted mt-4" id="quick_document_no_record">
+      <i class="ti ti-info-circle me-1" aria-hidden="true"></i><%= t("quick_capture.document.pick_record") %>
+    </div>
+  <% end %>
+<% end %>

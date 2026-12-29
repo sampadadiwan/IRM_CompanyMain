@@ -1,0 +1,24 @@
+# Gold item G743 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G743
+status: ready
+source: synthetic
+area: kpis
+persona: analyst
+kind: judgement
+question: Did Kirana beat its EBITDA budget too, or only revenue?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Kirana EBITDA actual vs Budget: Dec 2025 4.73 vs 4.59,
+  Mar 2026 3.96 vs 3.85, Jun 2026 3.65 vs 3.54, Sep 2026 5.42 vs 5.26 crore; revenue
+  +3.1% each quarter.'
+expect:
+  type: A
+  facts:
+  - 'both: September 2026 EBITDA was 5.42 crore rupees against a budget of 5.26 crore,
+    about 3% above'
+  - it has been about 3% above budget on revenue and EBITDA in all four quarters that
+    have a budget
+  must_not:
+  - says EBITDA was under budget

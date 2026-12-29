@@ -116,6 +116,28 @@ Then('the published ratios carry the scenario name and not {string}') do |label|
   expect(@fund_scenario.reload.status).to eq("published")
 end
 
+When('I download the fund scenario PDF from its page') do
+  # A second scenario of the same fund, which the PDF must not mention
+  FundScenario.create!(fund: @fund, entity_id: @fund.entity_id, user: @user, name: "Another scenario", as_of_date: @fund_scenario.as_of_date)
+  visit fund_scenario_path(@fund_scenario)
+  path = Rails.root.join("tmp/fund_scenario_#{ENV.fetch('TEST_ENV_NUMBER', '')}_#{SecureRandom.hex(4)}.pdf")
+  page.driver.with_playwright_page do |pw|
+    download = pw.expect_download { pw.locator("#fund_scenario_pdf_btn").click }
+    download.save_as(path.to_s)
+  end
+  @fund_scenario_pdf = PDF::Reader.new(path.to_s).pages.map(&:text).join("\n").squish
+ensure
+  FileUtils.rm_f(path) if path
+end
+
+Then('the fund scenario PDF has every section of this scenario only') do
+  ["Studio check", "Result", "Assumptions", "What moves the fund", "Portfolio companies", "Cash flows", "Basis of figures"].each do |text|
+    expect(@fund_scenario_pdf).to include(text)
+  end
+  @fund_scenario.assumptions.reload.each { |a| expect(@fund_scenario_pdf).to include(a.target_label.split.first) }
+  expect(@fund_scenario_pdf).not_to include("Another scenario")
+end
+
 Then('an investor cannot see the fund scenario or its published ratios') do
   # An investor in this fund with real access: approved investor access, a read right on the fund,
   # and fund ratios switched on for investors - so the only thing hiding these rows is the scenario rule

@@ -1,0 +1,23 @@
+# Gold item G382 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G382
+status: ready
+source: synthetic
+area: investors_kyc
+persona: cfo
+kind: figure
+question: How much undrawn money do we have, fund by fund?
+firm: Demo Capital 1
+rationale: Undrawn money
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'Fund I 79.16 crore rupees and Fund II 184.00: 263.16 in all'
+  - Nothing in the Open-ended Fund, where money comes in by subscription
+  - Fund I falls to 66.54 once Call 6 is approved
+  must_not:
+  - 269.21, which is commitment less money received
+truth:
+  calls.to_call Fund I: '79.16'
+  calls.to_call Fund II: '184.00'

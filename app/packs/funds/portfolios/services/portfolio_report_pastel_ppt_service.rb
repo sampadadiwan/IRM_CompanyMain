@@ -345,8 +345,8 @@ class PortfolioReportPastelPptService
 
     data_rows = @mappings.each_with_index.map do |ikm, row_idx|
       fill = row_idx.even? ? ROW_EVEN : ROW_ODD
-      name_cell = kpi_cell(e(ikm.reported_kpi_name), fill: fill, color: HEADING_CLR,
-                                                     bold: false, w: metric_col_w, h: row_h, align: "l")
+      name_cell = kpi_cell(e(@draft.kpi_row_label(ikm)), fill: fill, color: HEADING_CLR,
+                                                         bold: false, w: metric_col_w, h: row_h, align: "l")
       val_cells = @period_labels.map do |lbl|
         val = @draft.effective_kpi_table.dig(ikm.id.to_s, lbl)&.to_s || "—"
         kpi_cell(e(val), fill: fill, color: BODY_CLR, bold: false,

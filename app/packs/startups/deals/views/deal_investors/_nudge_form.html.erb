@@ -1,0 +1,78 @@
+<%# Bulk Nudge popup body, loaded into #bulkNudgeModal by deals_list_ag_grid_controller.js. nudge: DealInvestorNudge %>
+<% sending = nudge.recipients.size %>
+<form class="modal-content" data-action="submit->deals-list-ag-grid#sendNudges">
+  <div class="modal-header">
+    <h5 class="modal-title" id="bulkNudgeModalLabel"><i class="ti ti-send me-2"></i>Nudge <%= pluralize(sending, "investor") %></h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+  </div>
+  <div class="modal-body">
+    <div class="table-responsive mb-3" style="max-height: 260px;">
+      <table class="table table-bordered align-middle mb-0">
+        <thead><tr><th>Investor</th><th>Will be emailed</th><th>Last nudged</th></tr></thead>
+        <tbody>
+          <% nudge.rows.each do |row| %>
+            <tr data-nudge-investor="<%= row.deal_investor.id %>">
+              <td><%= row.deal_investor.investor_name %></td>
+              <td class="text-break">
+                <% if row.skipped? %>
+                  <span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-mail-off"></i> Skipped</span>
+                  <span class="text-muted"><%= row.skip_reason %></span>
+                  <%# Where that is fixed: the panel's Users tab, for whoever may open it %>
+                  <% if !row.deal_investor.declined? && policy(row.deal_investor.investor).show? %>
+                    <a href="#" data-id="<%= row.deal_investor.id %>" data-action="click->deals-list-ag-grid#openUsers">Open Users</a>
+                  <% end %>
+                <% else %>
+                  <%= row.emails.join(", ") %>
+                  <% if row.ccs.any? %><div class="text-muted small">Cc: <%= row.ccs.join(", ") %></div><% end %>
+                <% end %>
+              </td>
+              <td><%= row.last_nudged_at ? l(row.last_nudged_at.to_date) : "Never" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <% if sending.positive? %>
+      <div class="form-group">
+        <label for="nudge_subject">Subject</label>
+        <input type="text" name="subject" id="nudge_subject" class="form-control" required value="<%= nudge.default_subject %>">
+      </div>
+      <div class="form-group">
+        <label for="nudge_message">Message</label>
+        <textarea name="message" id="nudge_message" class="form-control" rows="6" required><%= nudge.default_message %></textarea>
+        <small class="text-muted"><%= DealInvestorNudge::NAME_PLACEHOLDER %> becomes each investor's own name.</small>
+      </div>
+
+      <div class="action-summary__intro mt-3">
+        <div class="fw-bold">Immediate Actions</div>
+        <div class="text-muted">The following will happen when you click <strong>Send Nudge</strong>:</div>
+      </div>
+      <div class="action-summary__list mb-0">
+        <div class="action-summary__item action-summary__item--blue">
+          <span class="action-summary__icon"><i class="ti ti-mail"></i></span>
+          <div>
+            <div class="action-summary__title"><%= pluralize(sending, "email") %> sent, one per investor</div>
+            <div class="action-summary__desc">Investors never see each other. This cannot be undone.</div>
+          </div>
+        </div>
+        <div class="action-summary__item action-summary__item--green">
+          <span class="action-summary__icon"><i class="ti ti-history"></i></span>
+          <div>
+            <div class="action-summary__title">Each nudge is saved</div>
+            <div class="action-summary__desc">"Last nudged" updates. Status and Last Interaction stay the same, as the investor has not replied.</div>
+          </div>
+        </div>
+      </div>
+    <% else %>
+      <p class="text-muted mb-0">None of the selected investors can be emailed. Check their Users tab.</p>
+    <% end %>
+    <div class="alert alert-danger mt-3 mb-0 d-none" data-nudge-error></div>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal">Cancel</button>
+    <% if sending.positive? %>
+      <button type="submit" class="btn btn-outline-primary"><i class="ti ti-send me-1"></i>Send Nudge</button>
+    <% end %>
+  </div>
+</form>

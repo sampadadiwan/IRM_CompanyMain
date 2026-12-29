@@ -46,13 +46,22 @@ class FundFeatureGuard
     @entity.permissions.enable_fund_portfolios? ? PORTFOLIO_FLAGS : []
   end
 
-  # Market-data flags whose entity feature is on (these are shown on the form)
+  # Market-data and loan flags whose entity feature is on (these are shown on the form)
   def entity_gated_flags_available
-    FundEnabled::MARKET_DATA_FLAGS.filter_map do |flag, entity_flag|
+    FundEnabled::ENTITY_GATED_FLAGS.filter_map do |flag, entity_flag|
       next if entity_flag.nil?
+      # X7: loans are for closed-ended funds, so an open-ended fund is refused like any unavailable switch
+      next if flag == :enable_loans && @fund.evergreen_fund_setting.present?
 
       flag if @entity.permissions.send(:"#{entity_flag}?")
     end
+  end
+
+  # Why the switches were refused. An open-ended fund is told the reason (debt-fund-management X7)
+  def self.refusal(fund, flags)
+    return "Loans are for closed-ended funds" if flags == [:enable_loans] && fund.evergreen_fund_setting.present?
+
+    "#{flags.map { |f| label(f) }.to_sentence} is not available for this fund"
   end
 
   # Labels used for the refusal message

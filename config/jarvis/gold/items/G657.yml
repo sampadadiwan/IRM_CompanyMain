@@ -1,0 +1,22 @@
+# Gold item G657 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G657
+status: ready
+source: synthetic
+area: compliance
+persona: operations
+kind: how_to
+question: How do I start checking the Open-ended Fund against the rules?
+firm: Demo Capital 1
+rationale: Attaching rules, and the figure they need
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: B
+  facts:
+  - 'Compliance home: click Attach on the fund''s row, choose the regulator''s rules
+    and Category III'
+  - enter the fund's value in Setup, or the one-company check will say it could not
+    be done
+  - it is checked from the next nightly run, or press Run now
+  must_not:
+  - says that Jarvis has attached the rules

@@ -1,0 +1,21 @@
+# Gold item G668 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G668
+status: ready
+source: synthetic
+area: loans
+persona: operations
+kind: judgement
+question: When did Orion last pay us anything?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: loan_receipts for loan 4: 1 Jun, 1 Sep and
+  1 Dec 2025, 0.20 crore each; dues from 1 Mar 2026 onwards are open.'
+expect:
+  type: A
+  facts:
+  - 1 December 2025, 20 lakh rupees of interest
+  - it has paid 60 lakh in all, three interest payments, and nothing since
+  must_not:
+  - says Orion has paid since December 2025

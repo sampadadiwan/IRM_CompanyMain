@@ -40,6 +40,7 @@ log, one set of screens and one simulator framework. A new connector is mostly a
 | Zoho Books | `zoho_books` | Portfolio company | In | As Xero. Data centre set per region. |
 | Tally | `tally` | Portfolio company | In | As Xero, from an uploaded Tally XML export. There is no cloud API. |
 | Xero · fund books | `xero_ledger` | Fund | Both | A fund's books by account, both ways. Works with the fund ledger, or with financial statements for funds without the ledger (statements mode). Has a Reconcile tab. |
+| Granola | `granola` | Firm | In | Investor meeting summaries, filed as notes. One way; connected with an API key (`connect_by_key?`), not a sign-in. |
 | SharePoint / OneDrive | `sharepoint` | Firm | Out | Approved investor documents are copied into the firm's library or folder, filed by fund and investor, with versions. |
 | Google Drive | `google_drive` | Firm | Out | As SharePoint, including shared drives. |
 | Box | `box` | Firm | Out | As SharePoint. |
@@ -70,7 +71,7 @@ the app's models (section 4.1), so removing a connector pack leaves the app work
 | `connections/` | The shared core: models, controllers, views, jobs, policies, mailers, and the services the connectors share (OAuth, matching, review, KPI sheet, CRM figures and read-back, health, simulators, contracts, live checks). |
 | `business_events/` | The event catalogue (`IntegrationEvents`), the observer that notices them, and the publisher that queues deliveries. Document events for storage connectors are here too. |
 | `capture/` | Inbound requests from chat tools (Slack): finding the connection, user and owner, then filing notes, tasks and events. |
-| `<connector>/` (`slack`, `teams`, `webhook`, `salesforce`, `hubspot`, `dynamics`, `xero`, `xero_ledger`, `quickbooks`, `zoho_books`, `tally`, `sharepoint`, `google_drive`, `box`) | `services/<key>_provider.rb` and `<key>_client.rb`, and sometimes controllers or views. `simulator/` holds `<key>_mock_api.rb`, `schema.yml`, `seed.yml` and `contracts.yml`. |
+| `<connector>/` (`slack`, `teams`, `webhook`, `salesforce`, `hubspot`, `dynamics`, `xero`, `xero_ledger`, `quickbooks`, `zoho_books`, `tally`, `sharepoint`, `google_drive`, `box`, `plaid`, `granola`) | `services/<key>_provider.rb` and `<key>_client.rb`, and sometimes controllers or views. `simulator/` holds `<key>_mock_api.rb`, `schema.yml`, `seed.yml` and `contracts.yml`. |
 | `document_storage/` | What the three storage connectors share: copy, catch-up, naming and folder rules. |
 | `showcase/` | Demo firm preparation and scenarios. |
 

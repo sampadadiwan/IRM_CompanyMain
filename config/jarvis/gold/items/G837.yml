@@ -1,0 +1,23 @@
+# Gold item G837 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G837
+status: ready
+source: synthetic
+area: distributions
+persona: cfo
+kind: list
+question: Which of the investors who are overdue have had more back from us than they
+  owe?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Distribution totals per investor (6.2816, 1.2563, 1.8845)
+  against unpaid amounts on approved calls 4 and 5 (2.00, 0.5109, 1.916 + 0.60).'
+expect:
+  type: A
+  facts:
+  - 'Vridhi: 6.28 crore rupees back against 2.00 overdue; Coromandel: 1.26 back against
+    0.51'
+  - 'not Malhotra: 1.88 back against 2.52 overdue'
+  must_not:
+  - what they owe taken off their distributions

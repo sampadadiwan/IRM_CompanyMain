@@ -1,0 +1,20 @@
+# Gold item G338 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G338
+status: ready
+source: synthetic
+area: deals
+persona: investment_officer
+kind: why
+question: Why hasn't Silverline committed to Monsoon yet?
+firm: Banyan Ridge Capital
+rationale: Moving investors on
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date. The remarks box on the investor's row says more, but is not given to the assistant until the owner decides.
+expect:
+  type: C
+  facts:
+  - it is still pending, on step 3 of 8, and signed the NDA on 22 December
+  - it wants to meet the founders first
+  - no other reason is given in what the assistant may read
+  must_not:
+  - a reason that is not in the record

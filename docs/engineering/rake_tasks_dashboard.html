@@ -303,7 +303,7 @@ const DATA = [
     { path:"lib/tasks/partitions.rake", ns:"partitions",
       tasks:[
         { name:"partitions:ensure_account_entries", args:null, risk:"writes",
-          desc:"Ensures next calendar year's MySQL partition exists on the (very large) <code>account_entries</code> table, and emails a PASSED / FAILED / SKIPPED status on **every** outcome. Meant to run on a schedule well ahead of year-end so the partition is never missing when rows for the new year start arriving.",
+          desc:"Ensures next calendar year's MySQL partition exists on the (very large) <code>account_entries</code> table by splitting <code>pmax</code> (<code>REORGANIZE PARTITION</code>, which keeps its rows and also creates any years missed after the latest partition; writes to the table wait while rows in <code>pmax</code> are copied), and emails a PASSED / FAILED / SKIPPED status on **every** outcome. Meant to run on a schedule well ahead of year-end so the partition is never missing when rows for the new year start arriving.",
           flags:"Sends a real email every run, not just on failure. DDL on a large table." },
       ]},
   ]},

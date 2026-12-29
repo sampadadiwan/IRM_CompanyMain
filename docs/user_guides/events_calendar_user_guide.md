@@ -2,7 +2,7 @@
 
 The **Events** calendar keeps your fund's meetings, calls and reminders in one place, next to the deadlines the fund already holds - capital call due dates, distribution dates, side letter obligations and compliance duties - so the whole team sees what is coming up without retyping dates.
 
-> **Where to find it:** Sidebar → [**Events**](/events) for every event in your company. For one fund: open the fund and use the **Manage → Calendar** tab, or the **+** (**Quick add**) button at the top right of the page → **Quick view** → **Upcoming events** → **See all**. Add one by pressing **E** on any page. Available to employees of a fund or company account.
+> **Where to find it:** Sidebar → [**Events**](/events) for every event in your company. For one fund: open the fund and use the **Manage → Calendar** tab, or the **+** (**Quick add**) button at the top right of the page → **Quick view** → **Upcoming events** → **See all**. Add one by pressing **Alt+E** on any page. Available to employees of a fund or company account.
 
 This guide covers adding and changing events, fund deadlines, invitations and reminders, and seeing fund events in Outlook, Google or Apple Calendar.
 
@@ -38,7 +38,7 @@ Click any day (Month) or hour slot (Week, Day), or use **New event**. A popup op
 
 You can also add an event from:
 
-- any page: press **E**, or the **+** (**Quick add**) button at the top right → **Add event**. A small window opens on its **Event** tab, linked to the page's record; its **More options** opens this full event popup (see [Quick Capture](quick_capture_user_guide));
+- any page: press **Alt+E**, or the **+** (**Quick add**) button at the top right → **Add event**. A small window opens on its **Event** tab, linked to the page's record; its **More options** opens this full event popup (see [Quick Capture](quick_capture_user_guide));
 - a capital call's **Due Date**, a distribution's **Distribution Date**, a side letter obligation's **Next Due**, a compliance duty's row on the duties list, or a register item's **Fix by**: the small calendar icon next to the date adds an all-day reminder for that date to the fund's calendar.
 
 ## Viewing, Editing and Deleting
@@ -58,7 +58,7 @@ Fund deadlines appear on fund calendars and the company calendar with a dashed o
 - **Capital calls** - each call's due date.
 - **Distributions** - each distribution's date.
 - **Obligations (side letters & investments)** - approved, active obligations from side letters and from portfolio investment agreements, on their next due date and every later date of a recurring obligation (for example each quarter), with the investor or portfolio company concerned. Shown when your company uses obligation tracking.
-- **Compliance duties & register** - compliance duties not yet done, on their due date, and open register items on their fix-by date. Shown to users with compliance access.
+- **Compliance duties & register** - compliance duties not yet done, on their due date, and open register items on their fix-by date. A breach an approver has accepted (**Explained**) is left out until it comes back. Shown to users with compliance access.
 
 Click a deadline to open its record and change the date there; deadlines cannot be dragged or deleted from the calendar. Overdue obligations, duties and register items are red. Done duties, closed items and fulfilled or waived obligations are not shown. Use **Deadlines** above the calendar to choose which kinds to show.
 
@@ -105,7 +105,7 @@ Click **Today** between the arrows at the top left of the calendar.
 ### Creating, updating and managing events
 
 **How do I add an event or schedule a meeting for a fund?**
-Open the fund's calendar and click the day or hour slot, or click **New event**. You can also press **E** on the fund page for the quick **Event** window. Fill in the **Title**, times and anything else, then click **Save**.
+Open the fund's calendar and click the day or hour slot, or click **New event**. You can also press **Alt+E** on the fund page for the quick **Event** window. Fill in the **Title**, times and anything else, then click **Save**.
 
 **How do I add an all-day event?**
 In the event popup switch on **All day**. The start and end times disappear; pick the first and last day with **Starts** and **Ends**. A multi-day all-day event shows as a bar across those days.
@@ -194,6 +194,9 @@ Fund deadlines come from their own record - the capital call, distribution, side
 **Why don't I see capital call or distribution dates on the calendar?**
 Open **Deadlines** above the calendar and check that **Capital calls** and **Distributions** are ticked. Deadlines are hidden while **Search titles** is in use, and they show only on fund calendars and the company calendar - not on a deal's or a stakeholder's calendar.
 
+**Why don't loan payment dates show on the calendar?**
+The calendar's deadlines come from capital calls, distributions, obligations and compliance. Loan payments have their own list: open the fund, choose **Portfolio ▾ → Loans → Dues**, and use **Next 30 days** or **This quarter**. Add an event yourself if you want a date on the calendar. See [Managing Loans](managing_loans_user_guide).
+
 **Why is the Deadlines menu missing?**
 It appears only on a fund's calendar and on the company calendar. Deal and stakeholder calendars have no fund deadlines.
 
@@ -204,7 +207,7 @@ Open **Deadlines** above the calendar and tick the kinds you want: **Capital cal
 Obligations appear only when your company uses obligation tracking, and only approved, active obligations with a due date - from side letters and from portfolio investment agreements. Compliance duties and register items appear only for users with compliance access. Check also that they are ticked under **Deadlines**.
 
 **Why is a deadline red?**
-It is overdue: a side letter obligation, compliance duty or register item whose date has passed and that is still not fulfilled, done or closed. Open it to deal with it; once it is done it disappears from the calendar.
+It is overdue: a side letter obligation, compliance duty or register item whose date has passed and that is still not fulfilled, done, closed or accepted by an approver. Open it to deal with it; once it is done it disappears from the calendar.
 
 **Why does a quarterly side letter obligation appear several times?**
 A recurring obligation shows on its next due date and on every later date of its schedule in the period you are looking at, so you can see the coming quarters. Only the next date is the one currently due.
@@ -248,5 +251,5 @@ No. The calendar, the subscription and the reminders are for your own company's 
 - [Side Letter Obligations](agents/side_letter_obligation_agent_user_guide) — the obligations whose due dates show on the calendar.
 - [Compliance Monitoring](compliance_monitoring_user_guide) — compliance duties and register items shown as deadlines.
 - [Tasks](tasks_user_guide) — follow-up tasks created from events and the weekly digest email.
-- [Quick Capture](quick_capture_user_guide) — add an event, task or note from any page with E, T or N.
+- [Quick Capture](quick_capture_user_guide) — add an event, task or note from any page with Alt+E, Alt+T or Alt+N.
 - [AI Features](ai_features_user_guide) — asking the Fund Assistant about scheduled fund events.

@@ -1,0 +1,19 @@
+<%#
+  "Confirm it's you" popup for an approve or delete held by the passkey sudo window (docs/security/passkey_sudo_window.md).
+  Appended to <body> by a turbo-stream; passkey_sudo_controller.js shows it and, after the passkey check, re-submits the
+  hidden replay form (the original request).
+  Locals: verb, subject, replay, method, path, turbo, has_passkey, login_as, bulk (see WithPasskeySudo#passkey_sudo_locals)
+%>
+<div class="modal fade" id="passkey_sudo_modal" tabindex="-1" aria-labelledby="passkey_sudo_label" aria-hidden="true"
+     data-controller="passkey-sudo" data-passkey-sudo-mode-value="modal"
+     data-passkey-sudo-options-url-value="<%= options_passkey_sudo_path %>" data-passkey-sudo-create-url-value="<%= passkey_sudo_path %>">
+  <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="passkey_sudo_label"><i class="ti ti-fingerprint me-1"></i><%= render "passkey_sudo/title", verb:, has_passkey:, login_as: %></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <%= render "passkey_sudo/content", verb:, subject:, replay:, method:, path:, turbo:, has_passkey:, login_as:, bulk:, page: false %>
+    </div>
+  </div>
+</div>

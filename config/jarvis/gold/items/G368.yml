@@ -1,0 +1,20 @@
+# Gold item G368 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G368
+status: ready
+source: synthetic
+area: investors_kyc
+persona: cfo
+kind: figure
+question: Is Malhotra up or down on its money with us?
+firm: Demo Capital 1
+rationale: One investor's position
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'Up: it paid in 8.10 crore rupees, has had 1.88 back and holds 10.10 at 30 September
+    2026'
+  - 11.98 in all, or 1.48 times its money
+  must_not:
+  - 12.01 as its value, which counts Call 4 as if it had been paid

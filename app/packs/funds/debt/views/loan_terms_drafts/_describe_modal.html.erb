@@ -1,0 +1,22 @@
+<%# The popup on step "terms", and Edit on the draft's own page. Locals: loan, description %>
+<div class="modal fade" id="describe_modal" tabindex="-1" aria-labelledby="describe_modal_title" aria-hidden="true"><div class="modal-dialog modal-lg"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title mb-0" id="describe_modal_title"><i class="ti ti-sparkles"></i> Describe in words: <%= loan.borrower_name %></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <%= form_with scope: :loan_terms_draft, url: loan_loan_terms_drafts_path(loan), method: :post, multipart: true, id: "describe_form", data: { turbo_frame: "_top" } do |form| %>
+    <div class="modal-body">
+      <div class="mb-3">
+        <%= form.label :description, class: "form-label" do %>What was agreed?<%= loan_tip("Write it as you would to a colleague: the amount, the dates, the rate, how often it is paid and how it is repaid") %><% end %>
+        <%= form.text_area :description, value: description, rows: 7, maxlength: LoanTermsDraft::MAX_DESCRIPTION, class: "form-control",
+                           placeholder: "₹10 crore NCD issued 1 Apr 2026 for 3 years. 12% a year paid quarterly." %>
+      </div>
+      <%= form.label :file, class: "form-label" do %>Or upload a term sheet (PDF or Word)<%= loan_tip("It is saved to the loan's documents. Up to #{LoanTermSheetText::MAX_PAGES} pages. A scanned copy can't be read") %><% end %>
+      <%= form.file_field :file, class: "form-control mb-4", accept: LoanTermSheetText::EXTENSIONS.join(",") %>
+      <%= fs_action_summary([
+            ["blue", "ti-sparkles", "The text is sent to your firm's AI provider", "With up to #{LoanTermsAi::EXAMPLES} of your firm's own loans as examples, without names, amounts or dates"],
+            ["green", "ti-list-check", "You see each term and the sentence it came from", "What isn't clear is asked, not guessed"],
+            ["grey", "ti-file-text", "The loan's terms don't change", "They change only when you choose Use these terms"]
+          ], intro_action: "Draft terms") %>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+      <%= form.button type: "submit", class: "btn btn-outline-primary", id: "draft_terms" do %><i class="ti ti-sparkles"></i> Draft terms<% end %></div>
+  <% end %>
+</div></div></div>

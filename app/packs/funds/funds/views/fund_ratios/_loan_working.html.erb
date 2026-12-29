@@ -1,0 +1,62 @@
+<%# locals: (fund_ratio:, working:) -%>
+<%# H61: how one loan ratio was worked out, from the working saved with it. Nothing here is worked out again.
+    Worked examples H61, E53, E54: openspec/changes/debt-fund-management/business-rules.md#5-credit-covenants-and-ratios--phase-4 %>
+<% top, bottom, definition = working.top, working.bottom, working.definition %>
+<div class="card shadow mb-4" id="loan_ratio_working">
+  <div class="card-header py-3">
+    <h6 class="m-0 text-primary">How it's worked out<%= loan_tip(definition.help) if definition %></h6>
+    <% if definition %><small class="text-muted d-block mt-1"><%= definition.question %></small><% end %>
+  </div>
+  <div class="card-body">
+    <%# A loan deleted since has no page to open %>
+    <% open_loans = policy_scope(Loan).where(id: working.rows.map(&:loan_id)).pluck(:id) %>
+    <% working.missing.each do |loan_id, what, fix| %>
+      <div class="alert alert-danger py-2 px-3 mb-3"><i class="ti ti-alert-triangle me-1"></i> <%= what %> <%= fix %><% if open_loans.include?(loan_id) %> <%= link_to "Open the loan", loan_path(loan_id), class: "alert-link" %><% end %></div>
+    <% end %>
+    <% if fund_ratio.display_value == DebtRatioCalcs::NOTHING %>
+      <div class="alert alert-info py-2 px-3 mb-3"><i class="ti ti-info-circle me-1"></i> <%= bottom.label %> is zero, so there is nothing to measure.</div>
+    <% end %>
+    <div class="table-responsive mb-4">
+      <table class="table table-bordered align-middle mb-0" id="loan_ratio_sum">
+        <tbody>
+          <%# With a figure missing, a total would be too low, so it isn't shown %>
+          <tr><td><%= top.label %></td><td class="text-end"><%= working.missing.any? ? "Not known" : loan_money(top.cents, working.currency) %></td></tr>
+          <tr><td>÷ <%= bottom.label %></td><td class="text-end"><%= working.missing.any? ? "Not known" : loan_money(bottom.cents, working.currency) %></td></tr>
+          <tr class="fw-bold"><td><%= fund_ratio.name %></td><td class="text-end"><%= loan_ratio_result(fund_ratio) %></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <% if working.by_loan? && working.rows.any? %>
+      <h6 class="mb-3">The loans behind it<%= loan_tip("Every loan with a figure in this ratio, in #{working.currency}, as it was on #{l(working.as_of)}. A loan that is not counted is left out of the total under its column") %></h6>
+      <div class="table-responsive">
+        <table class="table table-bordered align-middle mb-0" id="loan_ratio_loans">
+          <thead><tr>
+            <th>Loan</th>
+            <th class="text-end"><%= top.column %></th>
+            <% unless working.one_figure? %><th class="text-end"><%= bottom.column %></th><% end %>
+            <th><%= top.column == "Yearly interest" ? "Interest counted?" : "Counted?" %></th>
+          </tr></thead>
+          <tbody>
+            <% working.rows.each do |row| %>
+              <tr>
+                <td><%= open_loans.include?(row.loan_id) ? link_to(row.borrower, loan_path(row.loan_id)) : row.borrower %></td>
+                <td class="text-end"><%= loan_ratio_amount(row.top, working.currency) %></td>
+                <% unless working.one_figure? %><td class="text-end"><%= loan_ratio_amount(row.bottom, working.currency) %></td><% end %>
+                <td><%= loan_ratio_counted(row) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+          <% if working.missing.none? %>
+            <tfoot><tr class="fw-bold">
+              <td>Total counted</td>
+              <td class="text-end"><%= loan_money(top.cents, working.currency) %></td>
+              <% unless working.one_figure? %><td class="text-end"><%= loan_money(bottom.cents, working.currency) %></td><% end %>
+              <td></td>
+            </tr></tfoot>
+          <% end %>
+        </table>
+      </div>
+    <% end %>
+    <p class="text-muted mt-3 mb-0">CapHive standard definition, version <%= working.version %>. Computed on <%= l(fund_ratio.created_at.to_date) %> from the figures at <%= l(working.as_of) %>, as recorded that day.</p>
+  </div>
+</div>

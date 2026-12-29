@@ -61,9 +61,12 @@ class RecurringTaskGeneratorJob < ApplicationJob
     occurrences = schedule.occurrences(horizon).select { |o| o > effective_start }
     Rails.logger.info "[RecurringTaskGeneratorJob] Found #{occurrences.count} occurrences between #{effective_start} and #{horizon}"
 
+    # The rule's existing instance times, read once instead of one exists? per occurrence
+    existing_times = occurrences.empty? ? Set.new : Task.where(task_recurrence_rule_id: rule.id).pluck(:original_start_date).compact.to_set { |time| time_key(time) }
+
     occurrences.each do |occurrence_time|
-      # Skip if an instance already exists for this exact time
-      if Task.exists?(task_recurrence_rule_id: rule.id, original_start_date: occurrence_time)
+      # Skip if an instance already exists for this exact time (add? also catches a time repeated in this run)
+      unless existing_times.add?(time_key(occurrence_time))
         Rails.logger.info "[RecurringTaskGeneratorJob] Task already exists for Rule #{rule.id} at #{occurrence_time}. Skipping."
         next
       end
@@ -75,7 +78,8 @@ class RecurringTaskGeneratorJob < ApplicationJob
         "task_recurrence_rule_id" => rule.id,
         "original_start_date" => occurrence_time,
         "due_date" => occurrence_time.to_date,
-        "entity_id" => rule.entity_id
+        # The rule's loaded entity, not its id: with the id each create! read the same entity again to validate it
+        "entity" => rule.entity
       )
 
       # ActionText fields (details) need to be handled if they are in the payload
@@ -83,5 +87,10 @@ class RecurringTaskGeneratorJob < ApplicationJob
     end
 
     rule.update!(generated_until: horizon)
+  end
+
+  # A time as whole microseconds, the precision original_start_date is stored with
+  def time_key(time)
+    (time.to_time.to_r * 1_000_000).to_i
   end
 end

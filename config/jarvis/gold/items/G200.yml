@@ -1,0 +1,18 @@
+# Gold item G200 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G200
+status: ready
+source: synthetic
+area: loans
+persona: cfo
+kind: judgement
+question: How much of that is doubtful?
+follows: G199
+firm: Banyan Ridge Capital
+rationale: Follows the question on next quarter
+notes: "Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital Credit Fund I (Demo Capital 1 has no loans). Many answers move with the date."
+expect:
+  type: A
+  facts:
+  - 0.20 crore rupees from Orion, which is in default
+  must_not:
+  - a forecast of what will be paid

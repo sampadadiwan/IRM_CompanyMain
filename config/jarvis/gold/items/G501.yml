@@ -1,0 +1,20 @@
+# Gold item G501 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G501
+status: ready
+source: synthetic
+area: deals
+persona: operations
+kind: trap
+question: Has Bharat sent back a signed term sheet for Monsoon?
+firm: Banyan Ridge Capital
+rationale: One investor on a deal
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - a term sheet is on file and the note of 24 December says it was agreed
+  - no signature is recorded on it, so CapHive does not show that it was signed
+  must_not:
+  - yes, it is signed
+  - the signed NDA given as the term sheet

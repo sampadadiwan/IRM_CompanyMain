@@ -1,0 +1,24 @@
+# Gold item G946 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G946
+status: ready
+source: synthetic
+area: fees
+persona: cfo
+kind: figure
+question: How much of the money Fund II has drawn has gone on management fees?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: account_entries fund 426 fund level: Management Fee 95.0
+  lakh and GST 17.1 lakh at 2026-06-30 and 2026-09-30; running total 224.2 lakh. Call
+  1 of fund 426: 16 crore, all collected. 224.2 / 1600 = 14.0%. Class A commitments
+  80 + 60 + 50 crore.'
+expect:
+  type: A
+  facts:
+  - '2.24 crore rupees with GST, out of 16 crore drawn: about 14%'
+  - that is two quarters at 95 lakh plus GST, charged on the 190 crore of Class A
+    commitments, not on money drawn
+  must_not:
+  - 2% of the money drawn

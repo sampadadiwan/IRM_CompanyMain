@@ -17,6 +17,9 @@ class ImportFundRatio < ImportUtil
   def save_row(user_data, import_upload, _custom_field_headers, _ctx)
     Rails.logger.debug { "Processing Fund Ratio #{user_data}" }
 
+    # X37: before anything is looked up or saved
+    refuse_loan_label(user_data)
+
     fund   = find_fund(import_upload, user_data["Fund"])
     entity = import_upload.entity
     # Owner determines what the ratio is attached to: fund, investor, instrument, or commitment
@@ -70,6 +73,14 @@ class ImportFundRatio < ImportUtil
   end
 
   private
+
+  # X37: the label marks the ratios CapHive works out from loans, and hides them from investors
+  # Worked example X37 — openspec/changes/debt-fund-management/business-rules.md#5-credit-covenants-and-ratios--phase-4
+  def refuse_loan_label(user_data)
+    return unless user_data["Label"].to_s.strip.casecmp?(DebtRatioDefinitions::LABEL)
+
+    raise "The label '#{DebtRatioDefinitions::LABEL}' is kept for ratios CapHive works out from loans. Remove this row, or use another label"
+  end
 
   # Looks up the fund by name, scoped to the entity that owns the import
   def find_fund(import_upload, fund_name)
@@ -155,6 +166,8 @@ class ImportFundRatio < ImportUtil
       name: attrs[:user_data]["Ratio Name"]
     )
 
+    # X37: worked out from the loans. A new label would show it to investors, and "n/a" would become 0
+    raise "'#{fund_ratio.name}' is a loan ratio. CapHive works it out when you compute ratios, so a file can't change it" if fund_ratio && DebtRatioDefinitions.loan_ratio?(fund_ratio)
     raise "No fund ratio named '#{attrs[:user_data]['Ratio Name']}' found to update for #{attrs[:owner]}" if fund_ratio.nil?
 
     fund_ratio.assign_attributes(

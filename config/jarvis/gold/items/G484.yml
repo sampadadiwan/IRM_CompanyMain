@@ -1,0 +1,21 @@
+# Gold item G484 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G484
+status: ready
+source: synthetic
+area: fees
+persona: operations
+kind: why
+question: Why did Mehta Holdings get less than its units were worth?
+firm: Demo Capital 1
+rationale: Fees inside a payout
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - a 1% early redemption fee, because the units were inside the 12-month lock-up
+  - 30,171 rupees taken from 30.17 lakh
+  - 29.87 lakh rupees paid on 17 August 2026
+  must_not:
+  - tax was deducted
+  - the price fell

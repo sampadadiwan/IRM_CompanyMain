@@ -72,7 +72,8 @@ When('{string} approves the latest request') do |user|
 end
 
 When('{string} rejects the latest request') do |user|
-  @decision = ComplianceRequestDecide.call(request: ComplianceRequest.order(:id).last, decider: cmp_user(user), decision: "reject")
+  @decision = ComplianceRequestDecide.call(request: ComplianceRequest.order(:id).last, decider: cmp_user(user), decision: "reject",
+                                           note: "Not agreed by the board")
 end
 
 Then('the latest request is labelled {string}') do |label|

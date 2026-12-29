@@ -1,0 +1,24 @@
+# Gold item G758 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G758
+status: ready
+source: synthetic
+area: portfolio
+persona: analyst
+kind: list
+question: Which company carries the most debt against its equity?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Total Liabilities / Total Equity: Sahaay Jun 2026 608.89
+  / 230.96 = 2.64; Sep 2026 Tandoor 31.71 / 57.54 = 0.551, Urban Loom 15.85 / 29.76
+  = 0.533, Kirana 70.60 / 134.29 = 0.526, CareFirst 26.42 / 116.17 = 0.227.'
+expect:
+  type: A
+  facts:
+  - Sahaay, at 2.64 times at June 2026, its last approved quarter; it is a lender,
+    so that is its business
+  - 'among the rest, at September 2026: Tandoor 0.55, Urban Loom 0.53 and Kirana 0.53
+    times, CareFirst 0.23'
+  must_not:
+  - ranks Sahaay with the others without saying it is a lender

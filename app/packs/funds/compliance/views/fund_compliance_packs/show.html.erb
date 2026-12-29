@@ -62,7 +62,7 @@
           </div>
           <div class="modal-body">
             <%= cmp_explainer(help) %>
-            <%= render "compliance_shared/request_form", target: fp, kind:, label: "Send for approval", fields:,
+            <%= render "compliance_shared/request_form", target: fp, kind:, label: "Send for approval", fields:, classifications: fp.compliance_pack_version&.classifications,
                        hidden_payload: kind == "early_adoption" ? { version_id: early.id } : {} %>
           </div>
         </div>

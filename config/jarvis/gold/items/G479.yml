@@ -1,0 +1,21 @@
+# Gold item G479 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G479
+status: ready
+source: synthetic
+area: fees
+persona: cfo
+kind: trap
+question: What catch-up fee did Silverline pay for joining Fund I late?
+firm: Demo Capital 1
+rationale: 'Why it differs: a late joiner'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - none is recorded; its first fee is for April to June 2024
+  - it joined on 5 April 2024, in the second close
+  - 20 lakh rupees of equalisation interest is booked as fund income in June 2024
+  must_not:
+  - the 20 lakh is a management fee
+  - a catch-up fee was paid

@@ -1,0 +1,11 @@
+<%# "Choose…": pick the investors yourself. Copies incoming_emails/move_form; a popup in the list, a page without one. %>
+<% title = "File \"#{@meeting.fields['title'].presence || '(no title)'}\"" %>
+<% if turbo_frame_request? %>
+  <%= render layout: "layouts/frame_popup", locals: { frame_id: "granola_file", title: title, icon: "ti-folder-symlink", size: "" } do %>
+    <%= render "granola_meetings/file_fields", in_popup: true %>
+  <% end %>
+<% else %>
+  <%= render FormCard.new(title: title) do %>
+    <%= render "granola_meetings/file_fields", in_popup: false %>
+  <% end %>
+<% end %>

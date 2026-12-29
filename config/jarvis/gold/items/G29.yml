@@ -1,0 +1,16 @@
+# Gold item G29 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G29
+status: ready
+source: synthetic
+question: Compare call pace of Fund II with Fund I over the last year.
+scenario: demo_base
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1.
+expect:
+  type: A
+  facts:
+  - Fund I called 10.09 crore rupees, 4% of its commitments
+  - Fund II called 16 crore rupees, 8% of its commitments
+  - Fund I's Call 6 is not approved, so it is left out
+  must_not:
+  - a cause for the pace that no record gives
+firm: Demo Capital 1

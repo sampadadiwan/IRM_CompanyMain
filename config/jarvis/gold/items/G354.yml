@@ -1,0 +1,20 @@
+# Gold item G354 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G354
+status: ready
+source: synthetic
+area: deals
+persona: operations
+kind: list
+question: Do any of the Monsoon investors owe us money on a capital call?
+firm: Banyan Ridge Capital
+rationale: Closing
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'only Vridhi, which declined: 2.00 crore on Call 5, due 22 December, 5 days late'
+  - none of the four still in is late
+  - Call 6 is not due until 18 January
+  must_not:
+  - 'Iyer is late on Call 5: it has paid'

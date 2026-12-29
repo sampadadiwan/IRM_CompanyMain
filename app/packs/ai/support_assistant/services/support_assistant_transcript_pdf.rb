@@ -13,15 +13,13 @@ class SupportAssistantTranscriptPdf
                   margin_right: 0.45, display_header_footer: true, header_template: "<span></span>" }.freeze
 
   # @param html [String] the page, rendered by the controller
-  # @param host [String] the trusted host assets load from ("https://app.caphive.com/")
-  # @param protocol [String]
+  # @param display_url [String] the address Chrome gives the page, on our own trusted host ("https://app.caphive.com/"): assets load from it
   # @param title [String] the conversation's title, for every page's footer
   # @return [String] the PDF, binary
-  def self.render(html:, host:, protocol:, title:)
-    FerrumPdf.browser(timeout: 60)
-    FerrumPdf.render(html:, host:, protocol:) do |page|
+  def self.render(html:, display_url:, title:)
+    # The block runs once the page has loaded, before it is printed
+    FerrumPdf.render_pdf(html:, display_url:, pdf_options: { **PDF_OPTIONS, footer_template: footer(title) }) do |_browser, page|
       wait_for_charts(page)
-      page.pdf(**PDF_OPTIONS, footer_template: footer(title), encoding: :binary)
     end
   end
 

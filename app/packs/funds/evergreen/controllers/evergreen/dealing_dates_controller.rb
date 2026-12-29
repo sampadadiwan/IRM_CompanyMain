@@ -31,6 +31,8 @@ module Evergreen
       fills = DealingFill.where(dealing_date_id: ids).group(:dealing_date_id, :kind)
       @counts = { open: orders.sum(:amount_cents), dealt: fills.sum(:amount_cents) }
       @order_counts = { open: orders.count, dealt: fills.count }
+      # What each date has on it, for the Step column (two queries for the list, not two per date)
+      @kinds = DealingProgress.kinds_by_date(@dealing_dates)
     end
 
     def show

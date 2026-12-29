@@ -1,0 +1,23 @@
+# Gold item G754 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G754
+status: ready
+source: synthetic
+area: portfolio
+persona: analyst
+kind: list
+question: Who grew fastest against the previous quarter?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Revenue Sep 2026 vs Jun 2026: Urban Loom 20.82 vs 17.57,
+  Kirana 96.63 vs 85.53, CareFirst 27.02 vs 26.13, Tandoor 28.64 vs 29.31; Aster 1,149,900
+  vs 1,096,111.'
+expect:
+  type: A
+  facts:
+  - Urban Loom, up 18.5% on June 2026, then Kirana up 13.0%
+  - CareFirst was up 3.4% and Tandoor fell 2.3%
+  - Aster rose 4.9% in its own unit
+  must_not:
+  - uses year-on-year growth without saying so

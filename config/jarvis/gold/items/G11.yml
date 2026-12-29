@@ -1,0 +1,17 @@
+# Gold item G11 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G11
+status: draft
+source: synthetic
+question: The Call 4 email to Iyer Ventures bounced — why?
+page:
+  type: CapitalRemittance
+  record: iyer_call_4
+scenario: iyer_bounce
+expect:
+  type: C
+  playbook: notice_not_received
+  facts:
+  - bounce event
+  - mailbox full
+notes: 'Retired 27 December 2026: about Demo Capital, the firm the scenario task builds,
+  not a standing demo firm.'

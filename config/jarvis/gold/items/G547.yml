@@ -1,0 +1,21 @@
+# Gold item G547 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G547
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: figure
+question: How much has Fund I paid the manager since April 2025?
+firm: Demo Capital 1
+rationale: Payments made
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 8.74 crore rupees with GST, in six payments of 1.46 crore
+  - the last was on 10 July 2026
+  - July to September is not paid
+  must_not:
+  - 7.29 crore or 10.20 crore, one quarter too few or too many
+  - 15.78 crore, the fee and GST charged since the fund started

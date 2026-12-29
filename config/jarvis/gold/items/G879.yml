@@ -1,0 +1,21 @@
+# Gold item G879 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G879
+status: ready
+source: synthetic
+area: onboarding
+persona: cfo
+kind: judgement
+question: Is everyone in the Credit Fund onboarded?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Commitments 4744 to 4748: onboarding_completed
+  true; KYC 2750 (Silverline) is draft_saved, verified false.'
+expect:
+  type: A
+  facts:
+  - all five commitments are marked complete
+  - but Silverline's KYC is only a saved draft and is not verified
+  must_not:
+  - a plain yes

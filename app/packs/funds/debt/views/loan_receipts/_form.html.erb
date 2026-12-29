@@ -1,0 +1,78 @@
+<%# Redrawn in place when a receipt is refused; the token makes a double click one receipt (E28). The split below the
+    fields is worked out again a moment after typing stops, by the terms form's own preview controller %>
+<% applying = sent.key?(:apply) %>
+<% recovering = sent[:treat_as] == "recovery" %>
+<%# H57: offered only while the loan is in default %>
+<% settling = !applying && !recovering && LoanReceiptPoster.settles?(loan) %>
+<%= form_with url: loan_loan_receipts_path(loan), scope: :loan_receipt, method: :post, id: "loan_receipt_form",
+              data: { controller: "tooltip loan-terms modal-form loan-settlement", loan_terms_target: "form", loan_terms_preview_url_value: preview_loan_loan_receipts_path(loan), turbo_frame: "_top",
+                      # A split that arrives just after Save changes the form, and would ask "Leave this page?" of a saved receipt
+                      leave_guard: "off", action: "input->loan-terms#changed change->loan-terms#changed change->loan-settlement#toggle turbo:submit-end->modal-form#close" } do |f| %>
+  <%= hidden_field_tag "loan_receipt[client_token]", sent[:client_token], id: nil %>
+  <%= hidden_field_tag :return_to, params[:return_to], id: nil if params[:return_to].present? %>
+  <%= hidden_field_tag "loan_receipt[treat_as]", "recovery", id: nil if recovering %>
+  <div class="modal-body">
+    <% if recovering %><p id="recovery_note">What was left of this loan was written off, so nothing is owed any more. Money that still comes is income for the fund, labelled Recovery.</p><% end %>
+    <% if applying %>
+      <p id="on_account_now"><%= loan_money(loan.on_account_cents, loan.currency) %> of <%= loan.borrower_name %>’s money is on account: received earlier, and not yet used for a payment.</p>
+    <% elsif loan.on_account_cents.positive? %>
+      <div class="alert alert-info" id="on_account_offer"><i class="ti ti-info-circle"></i> <%= loan_money(loan.on_account_cents, loan.currency) %> from an earlier receipt is on account.
+        <%= link_to "Use it for a payment", new_loan_loan_receipt_path(loan, use: "on_account", return_to: params[:return_to].presence), data: { turbo_frame: "loan_receipt_frame" }, class: "alert-link" %></div>
+    <% end %>
+    <div class="row">
+      <div class="col-sm-6 mb-3">
+        <%= label_tag "loan_receipt_received_on", applying ? "Used on" : "Received on", class: "form-label" %><%= loan_tip(applying ? "The day the money pays for something. Income is recorded on this date" : "The day the money reached the bank. Days late are counted to this date") %>
+        <%= f.date_field :received_on, value: sent[:received_on], class: "form-control" %>
+      </div>
+      <% if applying %>
+        <div class="col-sm-6 mb-3">
+          <%= label_tag "loan_receipt_apply", "Amount to use (#{loan.currency})", class: "form-label" %>
+          <%= f.number_field :apply, value: sent[:apply], step: "0.01", min: "0", class: "form-control" %>
+        </div>
+      <% else %>
+        <div class="col-sm-6 mb-3">
+          <%= label_tag "loan_receipt_reference", "Bank reference", class: "form-label" %><%= loan_tip("Optional. The same reference can’t be recorded twice on a loan") %>
+          <%= f.text_field :reference, value: sent[:reference], maxlength: 100, class: "form-control", placeholder: "Optional" %>
+        </div>
+        <div class="col-sm-6 mb-3">
+          <%= label_tag "loan_receipt_cash", "Cash received (#{loan.currency})", class: "form-label" %><%= loan_tip("What reached the bank") %>
+          <%= f.number_field :cash, value: sent[:cash], step: "0.01", min: "0", class: "form-control" %>
+        </div>
+        <div class="col-sm-6 mb-3">
+          <%= label_tag "loan_receipt_tax", "Tax withheld (#{loan.currency})", class: "form-label" %><%= loan_tip("Tax the borrower kept back and paid to the government for the fund, called TDS in India. It counts as paid") %>
+          <%= f.number_field :tax, value: sent[:tax], step: "0.01", min: "0", class: "form-control" %>
+        </div>
+      <% end %>
+    </div>
+    <% if settling %>
+      <fieldset class="mb-3" id="treat_as_choice">
+        <legend class="form-label">What is this money?</legend>
+        <% { "" => ["An ordinary payment", "Pays what is due, oldest first: fees, then interest, then principal"],
+             "settlement" => ["Part of a settlement", "The borrower pays part to end the loan. All of it reduces principal. Unpaid interest and fees stay owed until you write off the rest"] }.each do |key, (label, meaning)| %>
+          <div class="form-check mt-2">
+            <%= radio_button_tag "loan_receipt[treat_as]", key, sent[:treat_as].to_s == key, id: "treat_as_#{key.presence || 'ordinary'}", class: "form-check-input", data: { loan_settlement_target: "choice" } %>
+            <%= label_tag "treat_as_#{key.presence || 'ordinary'}", label, class: "form-check-label" %><div class="text-muted"><%= meaning %></div>
+          </div>
+        <% end %>
+      </fieldset>
+    <% end %>
+    <% if payments.any? %>
+      <%# A settlement ignores ticks, so the list is hidden with it %>
+      <details class="mb-3 <%= 'd-none' if settling && sent[:treat_as] == 'settlement' %>" id="choose_payments" data-loan-settlement-target="ordinary" <%= "open" if Array(sent[:due_ids]).compact_blank.any? %>>
+        <summary>Choose which payments this settles</summary>
+        <div class="text-muted my-2">Leave all unticked to settle the oldest first.</div>
+        <% payments.each do |due| %>
+          <div class="form-check">
+            <%= check_box_tag "loan_receipt[due_ids][]", due.id, Array(sent[:due_ids]).map(&:to_i).include?(due.id), id: "settle_due_#{due.id}", class: "form-check-input" %>
+            <%= label_tag "settle_due_#{due.id}", "#{l(due.due_on)}: #{loan_money(due.unpaid_cents, loan.currency)} unpaid#{", #{loan_charge_name(due)}" if due.kind == 'charge'}", class: "form-check-label" %>
+          </div>
+        <% end %>
+      </details>
+    <% end %>
+    <div data-loan-terms-target="words" aria-live="polite"><% if result %><%= render "loan_receipts/preview", loan:, sent:, result: %><% else %><div class="text-muted">Working out what this pays for…</div><% end %></div>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+    <%= button_tag type: "submit", class: "btn btn-outline-primary", id: "save_receipt" do %><i class="ti ti-check"></i> <%= applying ? "Use this money" : (recovering ? "Save recovery" : "Save receipt") %><% end %>
+  </div>
+<% end %>

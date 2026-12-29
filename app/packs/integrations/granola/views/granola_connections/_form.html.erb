@@ -1,0 +1,62 @@
+<%# Paste a Granola API key (granola-notes-sync H7, X1) — same layout as integration_webhooks/new. The key is never
+    written back into the page, not even after an error. %>
+<div class="container-fluid mw-100 p-3">
+  <div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">
+      <%= title %>
+      <i class="ti ti-info-circle text-muted fs-5" data-bs-toggle="tooltip"
+         title="CapHive reads meeting summaries with this key. It never changes anything in Granola."></i>
+    </h1>
+    <%= link_to (@personal ? user_path(current_user) : integration_connections_path), class: "btn btn-outline-secondary" do %>
+      <i class="ti ti-arrow-left"></i> Back to <%= @personal ? "My profile" : "Integrations" %>
+    <% end %>
+  </div>
+
+  <div class="row">
+    <div class="col-lg-7">
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+          <% if @error %>
+            <div class="alert alert-danger" id="granola_error"><%= @error %></div>
+          <% end %>
+          <%= form_with url: url, method: method, data: { turbo: false }, id: "granola_form" do %>
+            <div class="mb-3">
+              <%= hidden_field_tag :personal, "1", id: nil if @personal %>
+              <%= label_tag :granola_api_key, "#{@personal ? 'Personal' : 'Workspace'} API key", class: "form-label" %>
+              <%= password_field_tag :api_key, nil, class: "form-control", required: true, maxlength: 204, placeholder: "grn_…",
+                    autocomplete: "off", id: "granola_api_key" %>
+              <% if @personal %>
+                <div class="form-text">In Granola: Connect › API keys › create a key. You need a Business or Enterprise plan.</div>
+              <% else %>
+                <div class="form-text">In Granola: Connect › Workspace API keys › create a key. You need to be a Granola workspace admin on a Business or Enterprise plan.</div>
+              <% end %>
+            </div>
+            <%= button_tag type: "submit", class: "btn btn-outline-primary", id: "granola_submit" do %>
+              <i class="ti ti-plug"></i> <%= button %>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body small">
+          <h6 class="fw-bold">What happens next</h6>
+          <ol class="mb-0 ps-3">
+            <li>CapHive checks the key with Granola. Nothing is saved if Granola refuses it.</li>
+            <li>The key is stored encrypted. Only its last 4 characters are shown again.</li>
+            <li>Your meetings of the last 90 days are read, then new ones every 15 minutes. One with a single investor on it becomes a note.</li>
+            <% if @personal %>
+              <li>The connection appears on <strong>My profile</strong>. Company admins see it in Settings › Integrations.</li>
+            <% else %>
+              <li>The connection appears in <strong>Settings › Integrations</strong>, with its meetings, health and Activity.</li>
+            <% end %>
+          </ol>
+        </div>
+      </div>
+      <% if @personal %>
+        <%= render "granola/privacy" %>
+      <% end %>
+    </div>
+  </div>
+</div>

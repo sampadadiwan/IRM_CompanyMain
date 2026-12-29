@@ -1,0 +1,20 @@
+# Gold item G302 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G302
+status: ready
+source: synthetic
+area: access
+persona: operations
+kind: list
+question: Which open-ended fund investors would get nothing if we emailed them?
+firm: Demo Capital 1
+rationale: 'Before a notice: who is missed'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'Rao Family Office, Anita Desai and Vardhan Capital: no contact and no advisor
+    on record'
+  must_not:
+  - Kapoor, Mehta or Sundaram; their advisors get it
+  - all six

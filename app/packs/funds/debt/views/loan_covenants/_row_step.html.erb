@@ -1,0 +1,7 @@
+<%# One change of the limit, from a date. Locals: index, row %>
+<div class="row g-2 mb-2" data-covenant-row>
+  <div class="col-4"><%= date_field_tag "loan_covenant[limit_steps][#{index}][from]", row[:from], class: "form-control", "aria-label": "Applies from" %></div>
+  <div class="col-3"><%= number_field_tag "loan_covenant[limit_steps][#{index}][limit]", row[:limit], step: "0.0001", class: "form-control", "aria-label": "New limit", placeholder: "New limit" %></div>
+  <div class="col-3"><%= number_field_tag "loan_covenant[limit_steps][#{index}][warning]", row[:warning], step: "0.0001", class: "form-control", "aria-label": "Warn from", placeholder: "Warn from" %></div>
+  <div class="col-2"><button type="button" class="btn btn-outline-danger" data-action="loan-covenant#removeRow" aria-label="Remove"><i class="ti ti-trash"></i></button></div>
+</div>

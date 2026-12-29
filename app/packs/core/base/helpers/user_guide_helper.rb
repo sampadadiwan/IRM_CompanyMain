@@ -1,5 +1,26 @@
 module UserGuideHelper
   USER_GUIDE_MAPPING = {
+    # Loans (openspec/changes/debt-fund-management)
+    'loans' => 'managing_loans_user_guide.md',
+    'loan_overviews' => 'managing_loans_user_guide.md',
+    'loan_dues' => 'managing_loans_user_guide.md',
+    'loan_receipts' => 'managing_loans_user_guide.md',
+    'loan_receipt_uploads' => 'managing_loans_user_guide.md',
+    'loan_incomes' => 'managing_loans_user_guide.md',
+    'loan_credits' => 'managing_loans_user_guide.md',
+    'loan_credit_decisions' => 'managing_loans_user_guide.md',
+    'loan_covenants' => 'managing_loans_user_guide.md',
+    'loan_period_closes' => 'managing_loans_user_guide.md',
+    'loan_agent_reports' => 'managing_loans_user_guide.md',
+    'loan_statement_readings' => 'managing_loans_user_guide.md',
+    'loan_document_readings' => 'managing_loans_user_guide.md',
+    'loan_settings' => 'managing_loans_user_guide.md',
+    'loan_terms_versions' => 'managing_loans_user_guide.md',
+    'loan_terms_drafts' => 'managing_loans_user_guide.md',
+    'fund_borrowings' => 'managing_loans_user_guide.md',
+    'fund_facilities' => 'managing_loans_user_guide.md',
+    'benchmark_rates' => 'managing_loans_user_guide.md',
+
     # Fundraising & Opportunities
     'investment_opportunities' => 'investment_opportunity_user_guide.md',
     'expression_of_interests' => 'investment_opportunity_user_guide.md',
@@ -59,6 +80,9 @@ module UserGuideHelper
     'aggregate_portfolio_investments' => 'portfolio_investments_user_guide.md',
     'portfolio_cashflows' => 'portfolio_investments_user_guide.md',
     'portfolio_scenarios' => 'portfolio_investments_user_guide.md',
+    # Scenario Studio: the newer what-if tool, separate from the portfolio scenarios above
+    'fund_scenarios' => 'scenario_studio_user_guide.md',
+    'fund_scenario_assumptions' => 'scenario_studio_user_guide.md',
     'stock_conversions' => 'portfolio_investments_user_guide.md',
     'stock_adjustments' => 'portfolio_investments_user_guide.md',
     'investment_instruments' => 'portfolio_investments_user_guide.md',
@@ -138,9 +162,17 @@ module UserGuideHelper
     'security_events' => 'security_events_user_guide.md',
 
     # Settings & Utilities
+    # What works the same on every screen: favorites, imports, tables, shortcuts
+    'favorites' => 'getting_around_caphive_user_guide.md',
+    'import_uploads' => 'getting_around_caphive_user_guide.md',
     'exchange_rates' => 'tracking_currency_guide.md',
     'db_dumps' => 'db_dumps_user_guide.md',
     'outlook_addin' => 'outlook_setup_user_guide.md',
+    # Smart email filing (openspec/changes/smart-email-filing)
+    'needs_filing' => 'email_filing_user_guide.md',
+    'granola_meetings' => 'integrations/granola_user_guide.md',
+    'incoming_emails' => 'email_filing_user_guide.md',
+    'record_email_addresses' => 'email_filing_user_guide.md',
 
     # Support Agents — keyed by SupportAgent#agent_type so each agent's show page can
     # link straight to its own dedicated guide instead of the generic overview guide.
@@ -155,12 +187,21 @@ module UserGuideHelper
     'DealManagementAgent' => 'agents/deal_management_agent_user_guide.md',
     'DealsReportAgent' => 'agents/deals_report_agent_user_guide.md',
     'PresentationAnalystAgent' => 'agents/presentation_analyst_agent_user_guide.md',
+    'KpiReportAnalystAgent' => 'agents/kpi_report_analyst_agent_user_guide.md',
     'RtaReconciliationAgent' => 'agents/rta_reconciliation_agent_user_guide.md',
     'CallNoticeAgent' => 'agents/call_notice_agent_user_guide.md',
     'CashFlowAssistantAgent' => 'agents/cash_flow_assistant_agent_user_guide.md',
     'PortfolioReportAgent' => 'agents/portfolio_report_agent_user_guide.md',
     'CustomerSupportAgent' => 'customer_support_agent_user_guide.md',
     'SideLetterObligationAgent' => 'agents/side_letter_obligation_agent_user_guide.md',
+    'CpCsExtractionAgent' => 'agents/cp_cs_extraction_agent_user_guide.md',
+    'RemittanceReconciliationAgent' => 'agents/remittance_reconciliation_agent_user_guide.md',
+    'TemplateFixAgent' => 'agents/template_fix_agent_user_guide.md',
+    # The four loan agents are explained in the loans guide
+    'LoanSetupAgent' => 'managing_loans_user_guide.md',
+    'LoanReceiptsAgent' => 'managing_loans_user_guide.md',
+    'LoanCovenantsAgent' => 'managing_loans_user_guide.md',
+    'LoanReviewAgent' => 'managing_loans_user_guide.md',
     # Side letter obligation pages share the agent's guide (extraction, review
     # gate, tasks, alerts are all explained there)
     'side_letters' => 'agents/side_letter_obligation_agent_user_guide.md',
@@ -193,8 +234,37 @@ module UserGuideHelper
     'financial_statement_accounts#show' => 'fund_ledger_user_guide.md'
   }.freeze
 
+  # The section of a long guide a page's icon opens at: "controller#action" first, then the controller. A page not listed
+  # opens the guide at the top. The anchor is the heading's id on the guide page
+  USER_GUIDE_ANCHORS = {
+    'loan_overviews' => 'the-screens',
+    'loans' => 'the-screens',
+    'loans#new' => 'adding-a-loan-and-getting-its-terms-approved',
+    'loans#create' => 'adding-a-loan-and-getting-its-terms-approved',
+    'loan_terms_versions' => 'adding-a-loan-and-getting-its-terms-approved',
+    'loan_terms_drafts' => 'describing-a-loan-in-words',
+    'loan_dues' => 'receiving-money-receipts',
+    'loan_receipts' => 'receiving-money-receipts',
+    'loan_receipt_uploads' => 'receiving-money-receipts',
+    'loan_incomes' => 'the-income-tab',
+    'loan_credits' => 'when-a-loan-is-in-trouble',
+    'loan_credit_decisions' => 'when-a-loan-is-in-trouble',
+    'loan_settings' => 'when-a-loan-is-in-trouble',
+    'loan_covenants' => 'covenants-and-waivers',
+    'loan_period_closes' => 'period-close',
+    'fund_facilities' => 'the-funds-own-borrowing',
+    'fund_borrowings' => 'the-funds-own-borrowing',
+    'benchmark_rates' => 'floating-rates',
+    'loan_agent_reports' => 'loan-agents',
+    'loan_statement_readings' => 'loan-agents',
+    'loan_document_readings' => 'loan-agents'
+  }.freeze
+
   def current_user_guide_path
+    anchor = USER_GUIDE_ANCHORS["#{controller_name}##{action_name}"] || USER_GUIDE_ANCHORS[controller_name]
     guide_file = if action_name == 'show_deleted'
+                   # Another guide, so the page's own section isn't in it
+                   anchor = nil
                    "data_recovery_user_guide"
                  else
                    (USER_GUIDE_ACTION_MAPPING["#{controller_name}##{action_name}"] || USER_GUIDE_MAPPING[controller_name])&.gsub('.md', '')
@@ -203,7 +273,17 @@ module UserGuideHelper
     return nil unless guide_file
 
     # Use the internal route instead of direct file link
-    Rails.application.routes.url_helpers.user_guide_path(guide_file)
+    Rails.application.routes.url_helpers.user_guide_path(guide_file, anchor:)
+  end
+
+  # A link to one section of the loans guide, in a new tab, as fl_guide_link is for the fund ledger's. Investors never open
+  # a loan screen, so they get no link to its guide
+  def loan_guide_link(anchor, label = "Read more in the user guide", **)
+    return nil if current_user&.curr_role == "investor"
+
+    link_to(Rails.application.routes.url_helpers.user_guide_path("managing_loans_user_guide", anchor:), target: "_blank", rel: "noopener", **) do
+      safe_join([tag.i(class: "ti ti-book-2"), " ", label, " ", tag.i(class: "ti ti-external-link small")])
+    end
   end
 
   def user_guide_info_icon

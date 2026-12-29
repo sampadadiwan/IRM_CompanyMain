@@ -1,0 +1,21 @@
+# Gold item G884 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G884
+status: ready
+source: synthetic
+area: access
+persona: cfo
+kind: figure
+question: How many documents have we shared directly with an investor?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: access_rights of entity 2061: 2 with owner Document, 22
+  with owner Fund and 22 with owner Folder, one for each commitment.'
+expect:
+  type: A
+  facts:
+  - 'two: the side letters, one with Bharat Pension Trust and one with Vridhi'
+  - everything else is shared through the fund and its data room
+  must_not:
+  - what the side letters say

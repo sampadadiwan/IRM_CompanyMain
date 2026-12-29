@@ -1,0 +1,15 @@
+# Gold item G232 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G232
+status: ready
+source: synthetic
+area: holdings
+persona: investment_officer
+kind: list
+question: What's in the deal pipeline?
+firm: Demo Capital 1
+rationale: New money
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - Project Monsoon, 40.00 crore rupees, open

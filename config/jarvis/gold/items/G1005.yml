@@ -1,0 +1,24 @@
+# Gold item G1005 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G1005
+status: ready
+source: synthetic
+area: formulas
+persona: cfo
+kind: trap
+question: What does the credit fund's catch-up rule work out?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: fund_formulas fund 438: ''Catch up'' formula
+  text is 0 (the only constant rule); ''Carry'' is capital_commitment.on_date(''Estimated
+  Carry'', ''NAV'', @end_date). account_entries fund 438 Reporting ''Catch up'' and
+  ''Carry'' sum to 0.0 over seven quarters.'
+expect:
+  type: A
+  facts:
+  - 'nothing: the rule is a fixed zero, so every catch-up entry is nil'
+  - the carry line beside it just copies the estimated carry, which is also nil so
+    far
+  must_not:
+  - a catch-up amount for the manager

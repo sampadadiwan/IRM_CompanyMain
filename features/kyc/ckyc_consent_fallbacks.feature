@@ -7,7 +7,7 @@
 #   a consent form to e-sign (or uses a signed form it uploaded), or the investor takes a live photo on
 #   their own KYC. The hosted service is faked over HTTP by CkycFake; e-signing is stubbed and its
 #   completion simulated.
-#   openspec/changes/ckyc-2-0-digio/business-rules.md › 3. Consent fallbacks
+#   openspec/changes/archive/2026-12-24-ckyc-2-0-digio/business-rules.md › 3. Consent fallbacks
 #
 #   Background:
 #     Given Acme Capital has a Live, Connected CKYC connection and Meera is signed in

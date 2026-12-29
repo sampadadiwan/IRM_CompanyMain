@@ -30,6 +30,9 @@
       <%= form.date_field :valuation_date, class: "form-control"  %>
     </div>
 
+    <%# One note, only where an instrument is a loan's: nothing else on this form changes (debt-fund-management, H56) %>
+    <%= render "loan_credit_decisions/valuation_note", valuation: %>
+
     <% if valuation.owner %>
 
       <% investment_instruments = valuation.owner.investment_instruments %>

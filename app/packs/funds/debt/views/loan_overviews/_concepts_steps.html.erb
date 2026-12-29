@@ -1,0 +1,13 @@
+<%# Key concepts, slide 2: a loan from terms to closed, with the screen for each step, and how one payment is worked out %>
+<%= kc_chain(kc_step(:loans, :agree, "file-text", :blue), kc_step(:loans, :lend, "send", :blue), kc_step(:loans, :fall_due, "calendar", :blue),
+             kc_step(:loans, :collect, "cash", :green), kc_step(:loans, :close, "circle-check", :green)) %>
+<div class="border rounded p-3 bg-body-tertiary mt-3" data-concept="example">
+  <div class="fw-semibold mb-2"><%= kc_words(:loans, :example) %><%= kc_tip(kc_item(:loans, :example)[:tip]) %></div>
+  <div class="key-concepts__sum">
+    <span><strong>₹6.00 cr</strong><%= kc_words(:loans, :principal_lent) %></span><span class="fs-5">×</span>
+    <span><strong>16%</strong><%= kc_words(:loans, :a_year) %></span><span class="fs-5">÷</span>
+    <span><strong>4</strong><%= kc_words(:loans, :quarters) %></span><span class="fs-5">=</span>
+    <span class="text-success"><strong>₹24.00 lakh</strong><%= kc_words(:loans, :due_each) %></span>
+  </div>
+</div>
+<%= kc_note(:loans, :earned_html, :earned) %>

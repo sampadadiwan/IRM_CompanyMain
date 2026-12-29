@@ -1,0 +1,20 @@
+# Gold item G372 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G372
+status: ready
+source: synthetic
+area: investors_kyc
+persona: operations
+kind: list
+question: Has any investor sold its stake to another?
+firm: Demo Capital 1
+rationale: Transfers
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'One: Seshadri Family Trust sold half its Fund I holding to Nilgiri Holdings on
+    12 October 2025'
+  - 333,866 Class A units at 100 rupees, 3.34 crore rupees
+  must_not:
+  - Seshadri sold everything

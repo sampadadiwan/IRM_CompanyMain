@@ -1,0 +1,18 @@
+# Gold item G252 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G252
+status: ready
+source: synthetic
+area: holdings
+persona: cfo
+kind: list
+question: Which holdings still need a December value?
+firm: Demo Capital 1
+rationale: The quarter-end list
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - all of them
+  - the open-ended fund's four were last valued on 30 November 2026
+  must_not:
+  - none

@@ -1,0 +1,11 @@
+<%# Edit and Delete are missing because a loan made this row, but this person can't open the loan: say what they can do (X20) %>
+<div class="alert alert-info" id="loan_row_note">
+  <strong><i class="ti ti-lock"></i> This entry was added automatically, so it can't be edited or deleted here</strong>
+  <div class="mt-1">
+    <% if LoanPolicy.enabled?(fund) %>
+      Ask someone who manages this fund if it needs to change.
+    <% else %>
+      It was made by a loan, and loans are switched off for this fund. To change it, switch Loans back on in the fund's Features, then correct it on the loan.
+    <% end %>
+  </div>
+</div>

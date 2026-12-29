@@ -13,6 +13,8 @@ pin "@rails/activestorage", to: "activestorage.esm.js"
 pin "@client-side-validations/client-side-validations/src", to: "/js/client_side_validations.js"
 pin "@nathanvda/cocoon", to: "cocoon.min.js"
 pin_all_from "app/javascript/custom", under: "custom"
+# Jarvis voice panel's scripted Gemini stand-in: pinned in the test environment only, so dev and production never serve or load it
+pin "jarvis_test/fake_live_client", to: "jarvis_test/fake_live_client.js" if Rails.env.test?
 pin "@rails/request.js", to: "request.js"
 pin "turbo_progress_bar"
 pin "countup.js" # @2.10.1

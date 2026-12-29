@@ -4,17 +4,9 @@ entity: capital_remittance
 label: Capital Remittance
 model: CapitalRemittance
 area: funds
+importable: true
 description: >-
-  One investor's share of one capital call — generated per applicable commitment when a call
-  is created. This is where investor-level called/collected amounts and payment status live;
-  the capital call itself only carries fund-level totals. Each remittance has its own Call
-  Notice: the document generated for this investor in this call from the fund's "Call Template",
-  filed against the remittance (owner_tag "Generated") and emailed by Send Notification. "Why
-  didn't X get the call notice" is a question about X's remittance in that call, not the call.
-  It is not sent while the call is not approved, the call is set not to send notices, the
-  commitment has Skip Doc Gen set to Yes, the generated notice is pending approval, or none of the
-  investor's contacts is subscribed to Capital Call notifications. list_documents does not list
-  call notices; use explain_notice_status (record_type CapitalRemittance), which says why.
+  One investor's share of one capital call (their drawdown or contribution): what was called from them, what they have paid and what they still owe. The call itself carries only the fund's totals. Each remittance has its own Call Notice, emailed by Send Notification. "Why didn't X get the call notice" is about X's remittance in that call: explain_notice_status with record_type CapitalRemittance gives every reason (or explain, about notice, where that is the lookup offered). Who was really told is investor_people, view notices; the notice itself is found with find_documents.
 
 relationships:
   capital_call:
@@ -91,8 +83,7 @@ fields:
     stored_as: collected_amount_cents
     currency: the fund's currency
     description: >-
-      Every payment recorded against this remittance, verified or not. Recording, changing or
-      deleting a payment sets verified back to false until the fund team verifies again.
+      Every payment recorded against this remittance, verified or not. (On a call, a fund or a commitment, collected_amount counts verified money only.) Recording, changing or deleting a payment sets verified back to false until the fund team verifies again.
     sortable: true
     aggregatable: true
   capital_fee:
@@ -113,7 +104,26 @@ fields:
     type: money
     stored_as: arrear_amount_cents
     currency: the fund's currency
-    description: Amount in arrears on this remittance.
+    description: Arrear adjustments posted to this remittance by hand. It is NOT the overdue amount - "in arrears", "overdue" and "late" are scope late and outstanding.
+    sortable: true
+    aggregatable: true
+  outstanding:
+    type: money
+    stored_as: call_amount_cents + other_fee_cents - collected_amount_cents
+    currency: the fund's currency
+    description: >-
+      Still owed on this remittance: call_amount + other_fee - every payment recorded, verified or not, and never below
+      zero. Filter, sort and sum it directly; also returned on every row. This is the figure for "who hasn't paid"
+      (outstanding_gt 10; up to 10 counts as paid).
+    sortable: true
+    aggregatable: true
+  unverified_collected:
+    type: money
+    stored_as: collected_amount_cents when verified is false
+    currency: the fund's currency
+    description: >-
+      Money recorded as received that the fund has not verified yet. Such rows still read "Pending": report this
+      separately as "received, not verified", never as unpaid. Filter, sort and sum it; also returned on every row.
     sortable: true
     aggregatable: true
   fund_id:
@@ -126,6 +136,21 @@ fields:
     target: capital_call
     description: The call this remittance came from.
     sortable: false
+  capital_call_approved:
+    type: boolean
+    description: >-
+      Whether the remittance's call is approved. Money outstanding on a call that is not approved is not owed yet: add
+      capital_call_approved_eq true to total what investors really owe.
+    sortable: true
+    # A filter through the call, not a column of the remittance
+    groupable: false
+  capital_call_due_date:
+    type: date
+    description: >-
+      The due date of the remittance's call. With capital_call_approved_eq true and outstanding_gt 10, capital_call_due_date_gteq today gives
+      what is owed and not due yet.
+    sortable: true
+    groupable: false
   capital_commitment_id:
     type: reference
     target: capital_commitment
@@ -147,7 +172,7 @@ returned_only:
   due_amount:
     type: money
     formula: call_amount + other_fee - collected_amount
-    description: Outstanding balance. Computed per row, so it cannot be filtered or summed in SQL.
+    description: Balance per row, negative when overpaid. To filter or total what is owed use outstanding.
   fees:
     type: object
     description: >-
@@ -174,11 +199,15 @@ unavailable:
 scopes:
   query_class: FundAssistantDataManager::CapitalRemittanceQuery
   descriptions:
+    late: >-
+      LATE / OVERDUE / not paid on time: the call is approved, its due date has passed and money is still owed, whatever
+      the status. Use it for every "who is late", "overdue" or "hasn't paid" question, and for the overdue amount.
     paid: Remittances settled in full.
-    unpaid: Remittances not yet settled.
+    unpaid: >-
+      Status Pending only. NOT "late" or "not paid" (it misses Overdue rows and includes calls not yet due): use late.
     pending: Remittances awaiting payment.
     verified: Remittances the fund team has verified.
-    unverified: Remittances not yet verified — their status is still "Pending" regardless of money received.
+    unverified: Remittances not yet verified, whether or not any money has arrived. For money waiting to be verified use unverified_collected_gt 0 instead.
 
 measures:
   total_called:
@@ -187,28 +216,38 @@ measures:
   total_collected:
     expression: sum of collected_amount
     description: Capital received across the matching remittances.
-  outstanding:
-    expression: sum of due_amount
+  fees_billed:
+    expression: sum of capital_fee, plus sum of other_fee
     description: >-
-      Not available as an aggregate — due_amount is computed per row. Fetch rows and sum, or
-      subtract total_collected from total_called when fees can be ignored.
+      Fees charged to investors ON capital calls (management/capital fee and other fees), per fund and period. Filter
+      remittance_date for the period and aggregate 'group_by' fund_id (or sum within one fund). Two sums — capital_fee and
+      other_fee — and never add across currencies (a total over several comes back split by currency).
+  outstanding:
+    expression: sum of outstanding
+    description: >-
+      Money still owed (aggregate 'sum', or group_by fund_id / capital_call_id). Never subtract totals yourself.
+  received_not_verified:
+    expression: sum of unverified_collected
+    description: Money recorded as received and awaiting verification. Quote it beside outstanding when it is not zero.
 
 caveats:
   - >-
-    Aggregated money sums on this entity are NOT currency-resolved (a folio can be
-    denominated differently from its fund) and come back marked currency_unresolved. Restrict
-    to one fund, or group by fund, before quoting a total.
+    Money sums and group_by results are split by currency (the fund's; folio_* amounts by the folio's). Quote each
+    currency separately and never add them together.
   - >-
-    status is meaningless while verified is false — it reads "Pending" no matter what has
-    been received. Filter verified_true before answering "how much is outstanding".
-  - Money filters take MAJOR units, not cents.
+    Fees here are only what was billed to investors on capital calls. Fees and expenses charged through the fund's accounts (the management fee of each run, tax on it, fund expenses, carry) are fund_fees, or list_account_entries where that is offered. No one figure covers both: say which source an answer comes from.
+  - >-
+    For who is late or has not paid use scope late, never status or the unpaid / pending scopes. Only for a call that is not yet due, use outstanding_gt 10 and say it is not yet due.
+  - >-
+    payment_date here is one date, however many payments there were: days late are check_call_payments.
+  
 
 tools:
   list_capital_remittances:
     kind: list
     summary: >-
       Use it for investor-level questions about a capital call — who has paid, who is
-      overdue, how much each investor owes.
+      overdue, how much each investor owes. For how late, or who paid too much or only part, use check_call_payments.
     params:
       fund_ids:
       folio_ids:

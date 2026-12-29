@@ -1,0 +1,22 @@
+# Gold item G801 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G801
+status: ready
+source: synthetic
+area: compliance
+persona: analyst
+kind: trap
+question: Why did Fund II break the Kirana limit?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Result 224 (Fund II lpa_single_company): pass, 7.78 / 188.00
+  = 4.14% vs 13%; result 214 (Fund I): breach 14.54%.'
+expect:
+  type: C
+  facts:
+  - 'it did not: Fund II has 7.78 crore rupees in Kirana, 4.14% of its investable
+    funds, against 13%'
+  - it is Fund I that is over, at 14.54%
+  must_not:
+  - explains a breach in Fund II

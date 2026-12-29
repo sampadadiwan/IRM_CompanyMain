@@ -14,7 +14,7 @@ Feature: Integration connections — connect, health and actions
   @integration_stubs @rack_test
   Scenario: H1 Integrations page
     When I open the Integrations page
-    Then I see the "slack" system with a Connect button
+    Then the Slack card shows "Set up your Slack app"
     And I see the "dynamics" system with a Connect button
     And I see the "hubspot" system with a Connect button
     And I see the "salesforce" system with a Connect button
@@ -68,7 +68,7 @@ Feature: Integration connections — connect, health and actions
     Given my entity has a Slack connection to "#fund-ops" that is "needs_reconnect"
     And the connection is subscribed to "capital_call.approved, capital_remittance.paid" and has 4 activity entries
     When I reconnect it and Slack grants token "xoxb-test-2"
-    Then the same connection is connected with token "xoxb-test-2", 2 subscribed events and 4 activity entries
+    Then the same connection is connected with token "xoxb-test-2", 2 subscribed events and 5 activity entries
     And a security event "integration.reconnected" is recorded
 
   # E1 — Edge case: cancelled on Slack's page; nothing saved
@@ -140,14 +140,17 @@ Feature: Integration connections — connect, health and actions
     Then the connection "Slack · #fund-ops" is "connected"
     And no integration alert is sent
 
-  # E9 — Edge case: Slack without region credentials says so, offers no real Connect, and refuses one
+  # E9 — Edge case (slack-firm-owned-app X5): no region Slack keys; until the firm sets up its own app the card
+  # offers that, and a direct Connect is refused
   @integration_stubs @rack_test
-  Scenario: E9 Slack not configured in this region
+  Scenario: E9 Slack before the firm's app is set up
     Given Slack is not configured for this region
     When I open the Integrations page
-    Then I see the "slack" system as not set up in this region
+    Then the Slack card shows "Set up your Slack app"
+    And the Slack card does not show "Not set up in this region"
     When I post to "/integrations/slack/connect"
-    Then my entity has 0 Slack connections
+    Then I should see "Set up your Slack app first: Integrations › Slack › Set up."
+    And my entity has 0 Slack connections
     And no sign-in was started
 
   # E50 — Edge case: an unconfigured connector with a simulator offers a simulated connection instead

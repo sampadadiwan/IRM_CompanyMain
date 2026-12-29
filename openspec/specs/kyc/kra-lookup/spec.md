@@ -1,50 +1,12 @@
 # kyc/kra-lookup Specification
 
 ## Purpose
-Looks up an investor's existing KYC record in KRA (through Digio) from a KYC's PAN and date of birth, so a
+Looks up an investor's existing KYC record in KRA, at CVL through the fund's own KRA connection, from a KYC's
+PAN and date of birth, so a
 fund user or the investor can pre-fill the KYC's name and addresses from a Validated record without
 repeating paid lookups or creating duplicate KYCs.
 
 ## Requirements
-
-### Requirement: KRA request carries day-first date of birth
-A KRA lookup SHALL send the KYC's PAN and its date of birth formatted day-first (DD/MM/YYYY). For a
-non-individual KYC the date of incorporation SHALL be sent in the same field and format. The lookup SHALL ask
-for data only (no images or documents). The lookup SHALL call Digio's download_pan endpoint. Where Digio's live
-account keys are configured (staging), KRA lookups SHALL use the live account; production SHALL always use its own
-account, and an environment without the live keys SHALL use its own account.
-
-#### Scenario: Day greater than 12
-- **WHEN** a KRA lookup runs for PAN ABCDE1234F with date of birth 16 August 1985
-- **THEN** the request carries date of birth "16/08/1985"
-
-#### Scenario: Day 12 or less
-- **WHEN** a KRA lookup runs with date of birth 5 March 1990
-- **THEN** the request carries "05/03/1990", not "03/05/1990"
-
-#### Scenario: Live Digio only where its keys are set
-- **WHEN** a KRA lookup runs in an environment with the live Digio keys configured (staging)
-- **THEN** it calls live Digio, and KRA calls the download_pan endpoint
-- **WHEN** it runs without those keys, or in production
-- **THEN** it calls the environment's own Digio account
-
-#### Scenario: KRA service provider required
-- **WHEN** KRA is turned on for an entity with no KRA service provider
-- **THEN** it is refused with "KRA service provider (NDML, CDSL or CAMS) is required to enable KRA"; only NDML, CDSL or CAMS are accepted
-- **WHEN** an entity that already had KRA on has no provider and a KRA lookup runs
-- **THEN** no call is made and the user is told the provider isn't set
-- **WHEN** a KRA lookup runs for an entity with provider CDSL
-- **THEN** the request carries service_provider "CDSL"
-
-#### Scenario: FI code required for CKYC only
-- **WHEN** an entity with no FI code turns on KRA
-- **THEN** it saves, because KRA never sends the FI code
-- **WHEN** it turns on CKYC without an FI code
-- **THEN** it is refused with "FI code is required to enable CKYC"
-
-#### Scenario: Company KYC
-- **WHEN** a KRA lookup runs for a non-individual KYC incorporated on 14 June 2011
-- **THEN** the request carries "14/06/2011" as the date
 
 ### Requirement: KRA addresses are complete and readable
 Addresses read from a KRA answer SHALL include address lines 1 to 3, city, state, country and pincode, with
@@ -74,28 +36,6 @@ SHALL be shown with its status name and code, and SHALL NOT offer field selectio
 #### Scenario: On Hold
 - **WHEN** KRA returns status "On Hold", code "003"
 - **THEN** the user sees "KRA has a record for PAN ABCDE1234F, but its status is On Hold, code 003" and no values can be copied
-
-### Requirement: KRA failures are explained by cause
-A failed KRA lookup SHALL show a plain message naming the cause and the next action, with KRA's own text
-kept in brackets. Causes SHALL be distinguished at least as: registry not responding; PAN not found with this
-date of birth; date of birth does not match; PAN rejected as invalid; record not shareable by this KRA; and a
-record in a non-Validated status.
-
-#### Scenario: Date of birth error code
-- **WHEN** KRA answers with error "ERR-90013 INVALID DATE OF BIRTH / INCORPORATION DATE"
-- **THEN** the user sees that the date of birth doesn't match and to check it with the investor, followed by "(KRA said: ERR-90013 INVALID DATE OF BIRTH / INCORPORATION DATE)"
-
-#### Scenario: Request rejected
-- **WHEN** KRA answers HTTP 400 with code "REQUEST_VALIDATION_FAILED"
-- **THEN** the user does not see "No KRA record was found", and sees that KRA rejected the details with KRA's text in brackets
-
-#### Scenario: Digio account not set up
-- **WHEN** Digio answers HTTP 403 with code "CREDENTIALS_NOT_CONFIGURED" (or "API_DEPRECATED")
-- **THEN** the user sees that KRA isn't set up on our Digio account, not to check the PAN or date of birth; the answer is recorded as "Not Configured" and is not reused, so the next lookup calls KRA again
-
-#### Scenario: Registry down
-- **WHEN** the KRA call times out
-- **THEN** the user sees "The KRA registry isn't responding right now. Please try again in a few minutes, or continue without it."
 
 ### Requirement: Date of birth required for a KRA lookup
 When KRA is enabled for the KYC's entity and a PAN is entered, the lookup form SHALL require a date of birth
@@ -241,3 +181,141 @@ each field. The KYC page menu SHALL offer Review KRA data whenever KRA is enable
 #### Scenario: KRA data form wording
 - **WHEN** a fund user opens Fetch KRA Data from the KYC page
 - **THEN** the submit button reads "Fetch KRA data" and a Cancel link returns to the KYC page
+
+### Requirement: KRA lookup at CVL
+A KRA lookup SHALL ask CVL which KRA holds the PAN and fetch the record from it with the KYC's PAN and date of birth
+(date of incorporation for a non-individual), data only. Calls SHALL leave through the configured egress proxy over
+TLS 1.2 or higher with the server certificate verified.
+
+#### Scenario: Record held by CVL
+- **WHEN** a lookup runs for PAN ABCDE1234F, date of birth 16 August 1985, and CVL reports status 007
+- **THEN** the record is fetched from CVLKRA with date of birth "16/08/1985" and offered for review
+
+#### Scenario: Record held by another KRA
+- **WHEN** CVL reports status 107 for the PAN
+- **THEN** the record is fetched from NDML and offered for review as "Validated (held by NDML)"
+
+#### Scenario: No record at any KRA
+- **WHEN** CVL reports the PAN as not available
+- **THEN** no fetch is made and the user sees "No KRA record was found" for the PAN
+
+#### Scenario: Login reused and renewed
+- **WHEN** two lookups run for the same fund on the same day
+- **THEN** CVL is asked for a token once
+- **WHEN** CVL answers a call with "invalid token"
+- **THEN** a new token is fetched and the call is made once more
+
+### Requirement: KRA answers fill the review and are reused
+A CVL record SHALL fill the KYC's name, email, phone, permanent address and correspondence address, and the review,
+match badges and reuse windows SHALL apply to it. The rest of what CVL returned about the investor SHALL be kept
+with the stored answer.
+
+#### Scenario: Fields mapped
+- **WHEN** CVL returns a Validated record with a name, mobile, email and both addresses
+- **THEN** the KRA review shows those values for name and both addresses, and applying them fills the KYC
+
+#### Scenario: Unknown state code
+- **WHEN** CVL returns a state code that is not in the known list
+- **THEN** the address is still shown, with the code as CVL sent it
+
+#### Scenario: Reuse
+- **WHEN** a Validated CVL answer is 5 minutes old and the user re-opens the KRA step with the same PAN and date of birth
+- **THEN** the stored answer is shown and CVL is not called
+
+#### Scenario: Answer for another PAN
+- **WHEN** CVL returns a record whose PAN differs from the one asked for
+- **THEN** nothing from it is stored or shown and the lookup fails as "registry not responding"
+
+### Requirement: A KRA lookup needs the fund's usable KRA connection
+A KRA lookup SHALL run only when the fund has a usable KRA connection. Otherwise the system SHALL NOT make a KRA
+request, SHALL NOT change the KRA record's status or stored answer, and SHALL tell the user "KRA isn't set up for this fund
+yet. Fill the KYC by hand, and ask CapHive support to connect the fund's KRA account." A stored answer SHALL remain
+readable and usable regardless of the fund's connection.
+
+#### Scenario: No connection
+- **WHEN** a user looks up KRA for a fund that has KRA on and no KRA connection
+- **THEN** they see "KRA isn't set up for this fund yet.", no KRA request is made, and no Try again is offered
+
+#### Scenario: Re-fetch without a connection
+- **WHEN** a user re-fetches a KRA record, or support forces a re-fetch, for a fund with no usable connection
+- **THEN** they see the same message and no request is made
+
+#### Scenario: Stored answer inside its reuse window
+- **WHEN** a KRA answer was stored 5 minutes ago and the fund's connection has since become unusable, and the user re-opens the KRA step
+- **THEN** the stored answer is shown
+
+#### Scenario: Record fetched through Digio earlier
+- **WHEN** a KYC has a Validated KRA record that was fetched through Digio before this change
+- **THEN** its values are shown and can be copied into the KYC, with no lookup
+
+#### Scenario: Connected afterwards
+- **WHEN** a lookup was refused as not set up and the fund's connection is then tested successfully
+- **THEN** the next lookup for the same KYC goes to CVL
+
+#### Scenario: API lookup
+- **WHEN** an API client requests a KRA lookup for a fund with no usable connection
+- **THEN** the response is 422 with status "kra_failed" and the not-set-up message
+
+#### Scenario: PAN and bank checks unaffected
+- **WHEN** a KYC's PAN card or bank account is verified
+- **THEN** the verification still goes to Digio
+
+### Requirement: KRA lookup asks CVL with a day-first date of birth
+A KRA lookup SHALL fetch the record from CVL with the KYC's PAN and its date of birth formatted day-first
+(DD/MM/YYYY). For a non-individual KYC the date of incorporation SHALL be sent in the same field and format. The
+lookup SHALL ask for data only (no images or documents). Turning KRA on for a fund SHALL NOT require a KRA service
+provider or an FI code.
+
+#### Scenario: Day greater than 12
+- **WHEN** a KRA lookup runs for PAN ABCDE1234F with date of birth 16 August 1985
+- **THEN** the request carries date of birth "16/08/1985"
+
+#### Scenario: Day 12 or less
+- **WHEN** a KRA lookup runs with date of birth 5 March 1990
+- **THEN** the request carries "05/03/1990", not "03/05/1990"
+
+#### Scenario: No service provider needed
+- **WHEN** KRA is turned on for an entity
+- **THEN** it saves without any KRA service provider, and no such setting is offered
+
+#### Scenario: FI code required for CKYC only
+- **WHEN** an entity with no FI code turns on KRA
+- **THEN** it saves, because KRA never sends the FI code
+- **WHEN** it turns on CKYC without an FI code
+- **THEN** it is refused with "FI code is required to enable CKYC"
+
+#### Scenario: Company KYC
+- **WHEN** a KRA lookup runs for a non-individual KYC incorporated on 14 June 2011
+- **THEN** the request carries "14/06/2011" as the date
+
+### Requirement: KRA lookup failures are explained by cause
+A failed KRA lookup SHALL show a plain message naming the cause and the next action, with KRA's own text
+kept in brackets. Causes SHALL be distinguished at least as: KRA not set up for the fund; the fund's CVL account
+refused; registry not responding; PAN not found with this date of birth; date of birth does not match; PAN rejected
+as invalid; and a record in a non-Validated status. A failure caused by the fund's CVL account SHALL say so without
+asking the user to check the PAN or date of birth, SHALL NOT be reused, and SHALL alert CapHive support at most once
+per fund per day.
+
+#### Scenario: Date of birth does not match
+- **WHEN** CVL answers the fetch with WEBERR-012
+- **THEN** the user sees that the date of birth doesn't match and to check it with the investor
+
+#### Scenario: Invalid PAN
+- **WHEN** CVL answers with WEBERR-027 or status 999
+- **THEN** the user sees that KRA says the PAN isn't valid
+
+#### Scenario: Record not Validated
+- **WHEN** CVL returns a record with status 103
+- **THEN** the user sees "KRA has a record for PAN ABCDE1234F, but its status is On Hold (held by NDML), code 103" and no values can be copied
+
+#### Scenario: Fund's CVL account refused
+- **WHEN** CVL answers WEBERR-001, WEBERR-013, WEBERR-023, WEBERR-026 or WEBERR-029
+- **THEN** the user sees "KRA isn't working for this fund right now because of its KRA account. CapHive support has been told.", the answer is recorded as "Not Configured", and support is emailed with the fund and the error code
+
+#### Scenario: Second refusal the same day
+- **WHEN** a second lookup for the fund is refused for its account on the same day
+- **THEN** no second email is sent
+
+#### Scenario: CVL not responding
+- **WHEN** a CVL call times out, the proxy is down or the answer cannot be decrypted
+- **THEN** the user sees "The KRA registry isn't responding right now. Please try again in a few minutes, or continue without it."

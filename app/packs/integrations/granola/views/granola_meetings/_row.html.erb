@@ -1,0 +1,78 @@
+<%# One meeting. locals: meeting, connection (or nil), status, matched (investors this person can open), notes %>
+<% f = meeting.fields %>
+<% form_id = dom_id(meeting, :file) %>
+<tr id="<%= dom_id(meeting) %>">
+  <td>
+    <%= f["title"].presence || "(no title)" %><%= integration_simulated_badge(meeting.integration_connection) %>
+    <% if f["url"].present? %>
+      <div class="small"><%= link_to f["url"], target: "_blank", rel: "noopener noreferrer" do %><i class="ti ti-external-link"></i> Open in Granola<% end %></div>
+    <% end %>
+  </td>
+  <td class="text-nowrap"><%= granola_meeting_time(meeting) %></td>
+  <td><%= f["owner_name"].presence || f["owner_email"] %></td>
+  <td>
+    <% people = Array(f["attendees"]) %>
+    <% people.first(3).each do |email| %><div class="small"><%= email %></div><% end %>
+    <% more = f["attendee_count"].to_i - 3 %>
+    <% if more.positive? %>
+      <div class="small text-muted" data-bs-toggle="tooltip" data-bs-container="body" title="<%= people.drop(3).join(', ') %>">and <%= more %> more</div>
+    <% end %>
+  </td>
+  <% case status %>
+  <% when "pending" %>
+    <td><%= granola_reason(meeting, matched) %></td>
+    <td>
+      <%= form_with url: file_granola_meeting_path(meeting, connection_id: connection&.id), id: form_id do %>
+        <% matched.each do |investor| %>
+          <div class="form-check">
+            <%= check_box_tag "investor_ids[]", investor.id, matched.one?, class: "form-check-input", id: "#{form_id}_#{investor.id}" %>
+            <%= label_tag "#{form_id}_#{investor.id}", investor.investor_name, class: "form-check-label" %>
+          </div>
+        <% end %>
+      <% end %>
+      <% if matched.empty? %><span class="text-muted">None</span><% end %>
+    </td>
+    <td class="text-nowrap">
+      <div class="d-inline-flex align-items-center gap-1">
+        <% if matched.any? %>
+          <button type="submit" form="<%= form_id %>" class="btn btn-sm btn-outline-success" title="Add a note to each ticked investor"
+                  data-bs-toggle="tooltip" data-bs-container="body"><i class="ti ti-check"></i> File</button>
+        <% end %>
+        <%= link_to file_form_granola_meeting_path(meeting, connection_id: connection&.id), class: "btn btn-sm btn-outline-primary",
+              title: "Choose the investors yourself", data: { turbo_frame: "granola_file", bs_toggle: "tooltip", bs_container: "body" } do %>
+          <i class="ti ti-search"></i> Choose…
+        <% end %>
+        <%= button_to discard_granola_meeting_path(meeting, connection_id: connection&.id), class: "btn btn-sm btn-outline-danger", form_class: "d-inline",
+              "aria-label": "Discard", title: "Don't file this meeting. It stays discarded, even if it changes in Granola",
+              data: { bs_toggle: "tooltip", bs_container: "body" } do %>
+          <i class="ti ti-x"></i> Discard
+        <% end %>
+      </div>
+    </td>
+  <% when "accepted" %>
+    <td>
+      <% matched.each do |investor| %>
+        <% note_id = notes["#{meeting.external_id}/#{investor.id}"] %>
+        <div>
+          <% if note_id %>
+            <%= link_to investor.investor_name, note_path(note_id), data: { turbo_frame: "_top" }, title: "Open the note" %>
+          <% else %>
+            <%= investor.investor_name %> <span class="small text-muted">(note deleted)</span>
+          <% end %>
+        </div>
+      <% end %>
+      <% if matched.empty? %><span class="text-muted">—</span><% end %>
+    </td>
+    <td><%= meeting.reviewed_by&.full_name || "CapHive, by itself" %></td>
+  <% when "ignored" %>
+    <td><%= granola_reason(meeting, matched) %></td>
+    <td class="text-nowrap">
+      <%= button_to rematch_granola_meeting_path(meeting, connection_id: connection&.id), class: "btn btn-sm btn-outline-primary", form_class: "d-inline",
+            title: "Check this meeting again, for example after adding a contact", data: { bs_toggle: "tooltip", bs_container: "body" } do %>
+        <i class="ti ti-refresh"></i> Re-match
+      <% end %>
+    </td>
+  <% else %>
+    <td><%= meeting.reviewed_by&.full_name || "—" %><%= " on #{l(meeting.reviewed_at.to_date)}" if meeting.reviewed_at %></td>
+  <% end %>
+</tr>

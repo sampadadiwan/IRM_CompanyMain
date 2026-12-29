@@ -9,7 +9,7 @@ class SupportAgentsSetupService
   # Written to SupportAgent#llm_model for every newly-created agent (see setup_agent below).
   # Existing agents are never touched by a re-run -- their llm_model is left as whatever the
   # user configured, same as json_fields' merge-without-overwrite behavior.
-  DEFAULT_LLM_MODEL = "gemini-3.8-flash".freeze
+  DEFAULT_LLM_MODEL = "gemini-helium".freeze
 
   # Extraction rule templates for KycDocExtractorAgent.
   # Applied dynamically at setup time, keyed by the entity's actual KYC FormType IDs.
@@ -446,7 +446,7 @@ class SupportAgentsSetupService
           "max_periods" => "8",
           "kpi_tag_list" => "Actual",
           "comparison_strategy" => "all_periods",
-          "llm_model" => "gemini-3.8-flash",
+          "llm_model" => "gemini-helium",
           "chat_config" => { "enabled" => "true" }
         },
         schedule: {
@@ -484,7 +484,7 @@ class SupportAgentsSetupService
           field_type: "TextField", label: "LLM model", meta_data: "", position: 5,
           help_text: "LLM model name used for all extraction, comparison, and question-generation calls. " \
                      "Must support a large context window (≥500K tokens) to process full presentations " \
-                     "without truncation. Default: gemini-3.8-flash." }
+                     "without truncation. Default: gemini-helium." }
       ]
     },
 
@@ -730,6 +730,45 @@ class SupportAgentsSetupService
       ]
     },
 
+    # Reads new KPI report documents each morning; a company with nothing new costs no AI call
+    {
+      tag: "KpiReportAnalystAgent",
+      category: "Portfolio",
+      agent: {
+        name: "KPI Report Analyst",
+        with_steps: true,
+        # A firm that turned the schedule off or changed it keeps its own when the setup runs again
+        keep_schedule: true,
+        json_fields: {
+          "reports_to_read" => "2",
+          "kpi_tag_list" => "Actual",
+          "max_notes_per_report" => "8",
+          "available_tags" => "risk,customers,hiring,fundraising,financials,product,legal,operations"
+        },
+        schedule: {
+          frequency: "daily", run_at_time: "05:00", timezone: "Asia/Kolkata",
+          enabled: true, notify_on_failure: true, notify_on_success: false,
+          notify_on_partial_success: true, notify_caphive_on_error: true
+        }
+      },
+      fields: [
+        { name: "reports_to_read",
+          field_type: "NumberField", label: "KPI reports to read per company", meta_data: "", position: 1,
+          help_text: "How many of each company's latest KPI reports are checked for new documents. Default: 2, " \
+                     "so a document added late to the previous report is still read." },
+        { name: "kpi_tag_list",
+          field_type: "Select", label: "KPI report tag", meta_data: "Actual,Budget,IC", position: 2,
+          help_text: "Which type of KPI report is read. Default: Actual." },
+        { name: "max_notes_per_report",
+          field_type: "NumberField", label: "Most notes per KPI report", meta_data: "", position: 3,
+          help_text: "The most notes one run writes for one KPI report. When there are more findings, the most " \
+                     "important are kept. Default: 8." },
+        { name: "available_tags",
+          field_type: "TextField", label: "Note tags", meta_data: "", position: 4,
+          help_text: "Comma-separated tags the agent may put on its notes. Every note also gets the tag 'ai'." }
+      ]
+    },
+
     # ── CpCsExtractionAgent ─────────────────────────────────────────────────────
     {
       tag: "CpCsExtractionAgent",
@@ -799,13 +838,58 @@ class SupportAgentsSetupService
       enable_entity_flag: true,
       agent: {
         name: "Template Fix Agent",
-        llm_model: "gemini-3.8-flash",
+        llm_model: "gemini-helium",
         with_steps: true, # Fix Me runs show the step progress panel
         json_fields: {}
       },
       fields: []
+    },
+
+    # ── Loan agents (openspec/changes/debt-fund-management/phase9-agents.md) ─────
+    # needs_permission: only offered to, and created for, a firm with debt funds
+    {
+      tag: "LoanSetupAgent",
+      category: "Finance",
+      needs_permission: :enable_debt_funds,
+      agent: { name: "Loan Setup", with_steps: false, enabled: false, json_fields: {} },
+      fields: []
+    },
+    # enabled: false — a company admin switches each one on
+    {
+      tag: "LoanReceiptsAgent",
+      category: "Finance",
+      needs_permission: :enable_debt_funds,
+      agent: { name: "Loan Receipts", with_steps: true, enabled: false, json_fields: {} },
+      fields: []
+    },
+    {
+      tag: "LoanCovenantsAgent",
+      category: "Finance",
+      needs_permission: :enable_debt_funds,
+      agent: { name: "Loan Covenants", with_steps: true, enabled: false, json_fields: {} },
+      fields: []
+    },
+    # Mondays, before the working day. keep: a firm's own changes to the schedule stay when the setup runs again
+    {
+      tag: "LoanReviewAgent",
+      category: "Finance",
+      needs_permission: :enable_debt_funds,
+      agent: {
+        name: "Loan Review", with_steps: true, enabled: false, json_fields: {}, keep_schedule: true,
+        schedule: {
+          frequency: "weekly", run_on_day: 1, run_at_time: "07:00", timezone: "Asia/Kolkata",
+          enabled: false, notify_on_failure: true, notify_on_success: false,
+          notify_on_partial_success: true, notify_caphive_on_error: true
+        }
+      },
+      fields: []
     }
   ].freeze
+
+  # The configs for one firm: those that need a permission are left out until the firm has it
+  def self.configs_for(entity)
+    SUPPORT_AGENT_FORM_CONFIGS.select { |cfg| cfg[:needs_permission].nil? || entity.permissions.set?(cfg[:needs_permission]) }
+  end
 
   # agent_type strings whose support_agents flag name doesn't follow the simple underscore convention.
   AGENT_TYPE_TO_FLAG = {
@@ -831,7 +915,7 @@ class SupportAgentsSetupService
     log "=== Setting up SupportAgents for #{@entity.name} (ID=#{@entity_id}) ==="
     log ""
 
-    SUPPORT_AGENT_FORM_CONFIGS.each { |cfg| setup_config(cfg) }
+    self.class.configs_for(@entity).each { |cfg| setup_config(cfg) }
 
     cleanup_deprecated_deal_management_fields
     backfill_extend_only_json_fields
@@ -914,6 +998,9 @@ class SupportAgentsSetupService
       fcf = ft.form_custom_fields.find_or_initialize_by(name: field_attrs[:name])
       if fcf.new_record?
         fcf.assign_attributes(field_attrs)
+        # The app's own template may name a field after a column (PresentationAnalystAgent's "llm_model"), and firms set up
+        # before that check have it. Without this the whole setup stopped there for every new firm.
+        fcf.skip_column_clash_check = true
         fcf.save!
         log "    [fcf] '#{field_attrs[:name]}' (#{field_attrs[:field_type]}) — created"
       else
@@ -950,7 +1037,7 @@ class SupportAgentsSetupService
         name: agent_cfg[:name],
         form_type_id: ft.id,
         with_steps: agent_cfg[:with_steps],
-        enabled: true,
+        enabled: agent_cfg.fetch(:enabled, true),
         llm_model: DEFAULT_LLM_MODEL,
         category: cfg[:category],
         json_fields: agent_cfg[:json_fields] || {}
@@ -968,7 +1055,7 @@ class SupportAgentsSetupService
       log "    [agent] Updated #{tag} (ID=#{sa.id}) — merged json_fields#{', set category' if updates.key?(:category)}"
     end
 
-    setup_schedule(sa, agent_cfg[:schedule]) if agent_cfg[:schedule]
+    setup_schedule(sa, agent_cfg[:schedule]) if agent_cfg[:schedule] && !(agent_cfg[:keep_schedule] && sa.agent_schedule)
     enable_entity_flag!(tag) if cfg[:enable_entity_flag]
   end
 

@@ -1,0 +1,20 @@
+# Gold item G830 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G830
+status: ready
+source: synthetic
+area: distributions
+persona: fund_manager
+kind: judgement
+question: When did Fund II last pay a distribution?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: No capital_distributions row for fund 426; its distribution_amount
+  is zero.'
+expect:
+  type: A
+  facts:
+  - Fund II has not made any distribution
+  must_not:
+  - a Fund I distribution given as Fund II's

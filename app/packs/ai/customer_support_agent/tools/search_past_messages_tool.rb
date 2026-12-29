@@ -18,8 +18,10 @@ class SearchPastMessagesTool < RubyLLM::Tool
 
   # @param analyst_id [Integer] the current user's id
   # @param support_agent_id [Integer] the current CS agent's id
-  def initialize(analyst_id:, support_agent_id:)
+  # @param support_user_id [Integer, nil] set under "Login as": support's own conversations only, never the client's
+  def initialize(analyst_id:, support_agent_id:, support_user_id: nil)
     super()
+    @support_user_id = support_user_id
     @analyst_id = analyst_id
     @support_agent_id = support_agent_id
   end
@@ -48,7 +50,8 @@ class SearchPastMessagesTool < RubyLLM::Tool
     AgentChatMessage
       .joins(:agent_chat_session)
       # H49 — a conversation the user deleted is not brought back into a new answer
-      .where(agent_chat_sessions: { analyst_id: @analyst_id, support_agent_id: @support_agent_id, deleted_at: nil })
+      .where(agent_chat_sessions: { analyst_id: @analyst_id, support_user_id: @support_user_id,
+                                    support_agent_id: @support_agent_id, deleted_at: nil })
       .where(conditions.join(" OR "), *values)
       .order(created_at: :desc)
       .limit(MAX_RESULTS)

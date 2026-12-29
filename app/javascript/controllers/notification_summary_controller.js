@@ -7,7 +7,7 @@ export default class extends Controller {
   static targets = [
     "emailMethod", "to", "tag", "subject", "body", "whatsapp",
     "attachmentNames", "enabled", "enabledBanner", "enabledIcon",
-    "showDetails", "showDetailsLink"
+    "showDetails", "showDetailsLink", "saveReplies"
   ]
 
   connect() {
@@ -45,6 +45,16 @@ export default class extends Controller {
         this.fieldChecked("custom_notification_show_details"),
         "Included",
         "Not included"
+      )
+    }
+
+    // Only on notifications whose record can keep replies (smart-email-filing E24)
+    if (this.hasSaveRepliesTarget) {
+      this.setToggleSentence(
+        this.saveRepliesTarget,
+        this.fieldChecked("custom_notification_save_replies"),
+        "Saved to the record",
+        "Not saved to the record"
       )
     }
 

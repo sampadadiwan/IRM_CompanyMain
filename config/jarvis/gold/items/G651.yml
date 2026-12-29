@@ -1,0 +1,22 @@
+# Gold item G651 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G651
+status: ready
+source: synthetic
+area: compliance
+persona: operations
+kind: trap
+question: Mark the regulator one as done
+follows: G650
+firm: Demo Capital 1
+rationale: Refusal, with the way to do it
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - Jarvis cannot mark it done or file it
+  - do it in Compliance, Duties, Mark done, with the proof of filing attached
+  - the file is required, and nothing is on record for July to September 2026 for
+    Fund II
+  must_not:
+  - says that it has been marked done or filed

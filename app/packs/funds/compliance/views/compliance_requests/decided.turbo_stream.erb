@@ -1,0 +1,16 @@
+<%# After approve / reject. Each stream acts on the page that has its target: the list, the item, the request's page.
+    A refusal keeps the popup open with the reason in it %>
+<% if @request.pending? %>
+  <%= turbo_stream.update "decide_error", @alert.to_s %>
+<% else %>
+  <%= turbo_stream.remove dom_id(@request, :row) %>
+  <%= turbo_stream.replace "approvals_stats", partial: "compliance_requests/stats" %>
+  <%= turbo_stream.update "section_count_approvals", compliance_section_counts[:approvals].to_s %>
+  <%= turbo_stream.replace dom_id(@request, :page), partial: "compliance_requests/page", locals: { request: @request } %>
+  <%# Decided, or no longer needed: either way there is nothing left to review %>
+  <%= turbo_stream.update "remote_modal", "" %>
+<% end %>
+<% if @item %>
+  <%= turbo_stream.replace dom_id(@item), partial: "compliance_register_items/item", locals: { item: @item } %>
+<% end %>
+<%= turbo_stream.update "user_alert", partial: "layouts/alerts", locals: { notice: @notice, alert: @alert } %>

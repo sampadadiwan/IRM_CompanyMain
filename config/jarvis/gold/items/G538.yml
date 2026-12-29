@@ -1,0 +1,23 @@
+# Gold item G538 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G538
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: figure
+question: Is Fund II's September ready to lock?
+follows: G537
+firm: Demo Capital 1
+rationale: Closing the quarter
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'yes, as far as the checks go: all six passed and the bank agrees at 1.04 crore
+    rupees'
+  - no entry is without an account and no journal is waiting
+  - it is still a draft; a person locks it
+  must_not:
+  - it is already locked
+  - Fund I's sitting fees or bank difference

@@ -57,7 +57,9 @@ Given('Given I upload a fund unit settings {string} for the fund') do |file_name
   # Fund Unit Settings lives in the Actions › Fund Setup submenu
   find("#fund_setup_action_menu").hover
   click_on("Fund Unit Settings")
-  # No sleep(1): click_on waits for the settings page's Upload button
+  # Wait for the settings page itself: the fund page's commitments tab has an "Upload" too, and clicking that
+  # one opens the commitments import, which refuses this file and offers no Save
+  expect(page).to have_css("h1", text: "Fund Unit Settings")
   click_on("Upload")
   #sleep((6)
   fill_in('import_upload_name', with: "Test Fund Unit Settings Upload")
@@ -663,6 +665,37 @@ Then('the fund unit rows should be ordered by quantity ascending') do
   quantities = page.all("table#fund_units tbody tr").map { |row| row.all("td")[3].text.delete(",").to_f }
   expect(quantities).to eq(quantities.sort)
   expect(quantities.first).to eq(FundUnit.minimum(:quantity).to_f)
+end
+
+When('I open the fund units list accepting {string}') do |accept|
+  page.driver.header("Accept", accept)
+  visit(fund_units_url)
+end
+
+When('I request the fund units JSON list') do
+  visit(fund_units_url(format: :json))
+end
+
+Then('the fund units JSON should hold {int} units') do |count|
+  expect(JSON.parse(page.body).size).to eq(count)
+end
+
+When('I bulk delete the filtered fund units accepting {string}') do |accept|
+  bulk_delete_filtered_fund_units(accept)
+end
+
+When('I bulk delete the filtered fund units accepting {string} with all=true') do |accept|
+  bulk_delete_filtered_fund_units(accept, all: true)
+end
+
+Then('the fund should have {int} fund units') do |count|
+  expect(FundUnit.where(fund_id: @fund.id).count).to eq(count)
+end
+
+def bulk_delete_filtered_fund_units(accept, extra = {})
+  params = { bulk_action: "Delete", fund_id: @fund.id, q: { unit_type_eq: "A" } }.merge(extra)
+  page.driver.browser.post(bulk_actions_fund_units_path, params, { "HTTP_ACCEPT" => accept })
+  expect(page.driver.browser.last_response.status).to be_between(200, 399)
 end
 
 def create_fund_units_for_pagination(count, unit_type, reason: nil, issue_date: nil)

@@ -105,7 +105,11 @@
             </div>
             <div class="modal-footer">
                 <button class="btn btn-outline-secondary" type="button"  data-bs-dismiss="modal">Cancel</button>
-                <%= button_to "Accept" , accept_terms_users_path, class: "btn btn-outline-primary" %>
+                <%# On a page opened from an emailed link nobody is signed in: the link says who is accepting.
+                    data-bs-dismiss closes the popup; the form still submits %>
+                <%= button_to "Accept", accept_terms_users_path,
+                      params: { signed_id: params[:signed_id].presence }.compact,
+                      class: "btn btn-outline-primary", data: { bs_dismiss: "modal" } %>
             </div>
         </div>
     </div>

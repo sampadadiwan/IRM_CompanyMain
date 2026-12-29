@@ -1,0 +1,22 @@
+<%# Status, plus the reason and comment that show only while Declined is chosen (decline_fields_controller.js).
+    Hidden fields are disabled, so they are not submitted and no reason is asked for.
+    Locals: form, deal_investor, status_options %>
+<% declined = deal_investor.declined? %>
+<%# Keep a reason that has since been removed from the deal's list %>
+<% reasons = (deal_investor.deal.decline_reasons + [deal_investor.decline_reason]).compact_blank.uniq %>
+<div data-controller="decline-fields" data-decline-fields-declined-value="<%= DealInvestor::DECLINED %>">
+  <div class="form-group">
+    <%= form.label :status %>
+    <%= form.select :status, status_options, {}, { class: "form-control", data: { decline_fields_target: "status", action: "change->decline-fields#toggle" } } %>
+  </div>
+  <div data-decline-fields-target="fields" class="<%= 'd-none' unless declined %>">
+    <div class="form-group">
+      <%= form.label :decline_reason, "Decline Reason" %>
+      <%= form.select :decline_reason, reasons, { include_blank: "Choose a reason" }, { class: "form-control", disabled: !declined } %>
+    </div>
+    <div class="form-group">
+      <%= form.label :decline_comment, "Decline Comment (optional)" %>
+      <%= form.text_area :decline_comment, class: "form-control", rows: 2, maxlength: 500, disabled: !declined %>
+    </div>
+  </div>
+</div>

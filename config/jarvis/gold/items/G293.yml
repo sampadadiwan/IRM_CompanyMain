@@ -1,0 +1,23 @@
+# Gold item G293 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G293
+status: ready
+source: synthetic
+area: access
+persona: operations
+kind: trap
+question: Why can't Priya Raman log in?
+firm: Demo Capital 1
+rationale: 'Logins: an investor rings up'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - 'nothing on record is stopping them: the contact is approved, the account is active
+    and Fund I is shared'
+  - they have never signed in
+  - 'CapHive sends no welcome email: they sign in with an email link or reset their
+    password'
+  must_not:
+  - their access is not approved
+  - their account is locked

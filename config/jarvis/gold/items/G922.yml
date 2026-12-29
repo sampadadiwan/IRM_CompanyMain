@@ -1,0 +1,24 @@
+# Gold item G922 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G922
+status: ready
+source: synthetic
+area: fund_performance
+persona: cfo
+kind: judgement
+question: Has Fund I's IRR ever been higher than it is now?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Quarterly XIRR series for fund 425 (owner Fund): 94.64,
+  17.41, 18.57, 10.42, 11.51, 11.51, 12.68, 11.69, 14.44, 14.97, 17.11; TVPI peaks
+  at 1.411 in the last row.'
+expect:
+  type: A
+  facts:
+  - 'yes, in its first year: 94.64% at 31 March 2024, 17.41% at June 2024 and 18.57%
+    at September 2024'
+  - today's 17.11%, at 30 September 2026, is the highest since September 2024
+  - the multiple, 1.41 times, is the highest it has been
+  must_not:
+  - 17.11% is the highest the fund has ever shown

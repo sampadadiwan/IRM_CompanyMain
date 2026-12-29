@@ -4,6 +4,8 @@
     belongs, until a reload silently dropped it. The flash says where it went. %>
 <% if @task_in_list_scope %>
   <%= turbo_stream.prepend('tasks_body', partial: "tasks/task", locals: { task: @task }) %>
+  <%# The same for a board; whichever of the two is not on screen is ignored %>
+  <%= turbo_stream.prepend("board_column_#{@task.status}", partial: "tasks/board_task", locals: { task: @task }) %>
 <% end %>
 <%= turbo_stream.replace('new_task', partial: "tasks/blank") %>
 <% notice = if @task_in_list_scope

@@ -37,11 +37,15 @@ class StockConverter < Trailblazer::Operation
 
   def create_to_portfolio_investment(ctx, stock_conversion:, **)
     from_portfolio_investment = stock_conversion.from_portfolio_investment
+    # The new holding belongs to the to_instrument's company. For an ordinary conversion that is
+    # ABC itself; for a merger it is XYZ. The name is set too: update_name only fills a blank one,
+    # so copying ABC's name would leave XYZ's row labelled "ABC".
+    to_company = stock_conversion.to_portfolio_company
     to_portfolio_investment = PortfolioInvestment.new(entity_id: from_portfolio_investment.entity_id,
                                                       fund_id: from_portfolio_investment.fund_id,
                                                       form_type_id: from_portfolio_investment.form_type_id,
-                                                      portfolio_company_id: from_portfolio_investment.portfolio_company_id,
-                                                      portfolio_company_name: from_portfolio_investment.portfolio_company_name,
+                                                      portfolio_company_id: to_company.id,
+                                                      portfolio_company_name: to_company.investor_name,
                                                       investment_date: from_portfolio_investment.investment_date,
                                                       quantity: stock_conversion.to_quantity,
                                                       folio_id: from_portfolio_investment.folio_id,
@@ -71,8 +75,16 @@ class StockConverter < Trailblazer::Operation
       from_saved = PortfolioInvestmentUpdate.call(portfolio_investment: from_portfolio_investment).success?
       from_portfolio_investment.aggregate_portfolio_investment.reload.save
 
-      to_saved = PortfolioInvestmentCreate.call(portfolio_investment: to_portfolio_investment).success?
+      # A merger must not write a "cost" price into XYZ's valuation history. The new lot is dated
+      # at ABC's original investment date and priced at ABC's cost, so the price PortfolioInvestmentCreate
+      # records for every buy would overwrite XYZ's own cost price on that date and reprice the
+      # fund's existing XYZ holdings for historic as-of dates (and reverse would never remove it).
+      # XYZ's FMV comes from XYZ's own valuations, which StockConversion requires to exist.
+      to_saved = PortfolioInvestmentCreate.call(portfolio_investment: to_portfolio_investment,
+                                                skip_cost_valuation: stock_conversion.cross_company?).success?
       if to_saved
+        # XYZ's aggregate is a different row from ABC's; recompute it like ABC's above.
+        to_portfolio_investment.aggregate_portfolio_investment&.reload&.save if stock_conversion.cross_company?
         stock_conversion.to_portfolio_investment = to_portfolio_investment
         stock_conversion.save
       else

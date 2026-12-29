@@ -6,7 +6,9 @@ model: SideLetterObligation
 area: side_letters
 description: >-
   One obligation the firm owes an investor under a side letter (a report, a fee term, a notice…): when it
-  is next due, who owns it, whether counsel approved it, and how often it has been fulfilled.
+  is next due, who owns it, whether counsel approved it, and how often it has been fulfilled. A fee term (type fees) is a fee
+  discount, waiver or special deal; type mfn is equal treatment (most favoured nation). An obligation changes no fee by itself:
+  whether the fee charged follows it is fund_fees, view check.
 
 fields:
   title:
@@ -25,7 +27,7 @@ fields:
   review_status:
     type: enum
     values: [pending_review, approved, rejected]
-    description: Whether counsel approved the extracted obligation.
+    description: Whether counsel approved the extracted obligation. pending_review means it is waiting for review and not in force yet.
     sortable: true
   status:
     type: enum
@@ -57,9 +59,18 @@ returned_only:
   side_letter_id:
     type: integer
     description: The side letter it comes from.
+  reviewed_by:
+    type: string
+    description: Who reviewed it. Say who and when with "has it been reviewed". Empty while it waits.
+  reviewed_on:
+    type: date
+    description: The day it was reviewed.
   fulfilments:
     type: integer
     description: How many times it has been recorded as fulfilled.
+  view_link:
+    type: string
+    description: Relative CapHive URL for the obligation.
 
 unavailable:
   description:
@@ -72,8 +83,18 @@ tools:
     kind: list
     summary: >-
       Use it for "what do we owe this investor under their side letter" questions. Pass side_letter_id
-      for one side letter's obligations.
+      for one side letter's obligations. For "which obligations are due" use status_eq active,
+      next_due_date_lteq the date asked about, and sort "next_due_date asc".
     params:
       side_letter_id:
         type: integer
         description: Only this side letter's obligations, from list_side_letters.
+      fund_id:
+        type: integer
+        description: Only this fund's obligations.
+      investor_id:
+        type: integer
+        description: Only obligations to (or about) this investor or portfolio company.
+      side_letter_obligation_id:
+        type: integer
+        description: Only this obligation.

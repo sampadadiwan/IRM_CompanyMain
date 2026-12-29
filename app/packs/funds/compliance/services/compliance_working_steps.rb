@@ -251,14 +251,16 @@ class ComplianceWorkingSteps
     share = @limit.to_d / 100
     cap = share * den
     subject = @group_label.presence || "the figure"
+    # The two amounts behind the percentage, to work out another limit's effect (ComplianceRequestEffect)
+    amounts = { "part" => num.to_d.to_s("F"), "base" => den.to_d.to_s("F") }
     if @ok
       { "kind" => "headroom", "amount" => @ev.explain_fmt_fund_remedy(cap - num),
-        "pts" => "#{format('%.2f', (@limit.to_d - ComplianceFormat.pct_value(@value)).round(2))} pts", "subject" => subject }
+        "pts" => "#{format('%.2f', (@limit.to_d - ComplianceFormat.pct_value(@value)).round(2))} pts", "subject" => subject, **amounts }
     else
       { "kind" => "breach", "subject" => subject, "reduce_to" => @ev.explain_fmt_fund_remedy(cap),
         "reduce_by" => @ev.explain_fmt_fund_remedy(num - cap), "raise_label" => denominator_label,
         "raise_to" => @ev.explain_fmt_fund_remedy(num / share),
-        "over_pts" => "#{format('%.2f', (ComplianceFormat.pct_value(@value) - @limit.to_d).round(2))} pts" }
+        "over_pts" => "#{format('%.2f', (ComplianceFormat.pct_value(@value) - @limit.to_d).round(2))} pts", **amounts }
     end
   end
 

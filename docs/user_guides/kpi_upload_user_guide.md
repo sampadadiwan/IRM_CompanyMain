@@ -30,7 +30,8 @@ This guide provides a comprehensive overview of the Key Performance Indicator (K
 *   **Submit Means Staged**: The fund's "KPIs submitted" email is sent only once the data has actually been imported and staged for approval.
 *   **Template Download**: A pre-filled workbook (your KPI names, units and the requested period) is one click away on the report page.
 *   **Smart Matching**: The system skips identical values to avoid duplicates and flags changes for review.
-*   **Automated Calculations**: Quarterly, YTD, and Annual totals are automatically recalculated upon approval — from monthly Actuals, or from quarterly Actuals if that's all a company reports (never both, so totals aren't duplicated).
+*   **Automated Calculations**: Quarterly, YTD, and Annual totals are filled in when values are approved — for Actual, Budget and IC alike. A quarter is calculated only when all three of its months are there, and a figure you uploaded or typed is never replaced by a calculated one.
+*   **Several Files at Once**: One report can take up to 10 files, for example one each for income statement, balance sheet and cash flow.
 *   **Direct Links**: Portfolio companies should use the link in their reminder email to upload directly to the correct period.
 *   **Save Draft / Submit**: Portfolio companies can save work-in-progress with **Save Draft** and use **Submit Report** when done.
 *   **Status Tracking**: Every report has a visible status badge — fund admins can see which companies have submitted at a glance.
@@ -62,7 +63,7 @@ The process typically begins when a Fund Admin sends a reminder to a Portfolio C
 *   **Reminder Email**: The company receives an email with a direct link to the upload portal. The link is valid for **15 days** — the expiry date is shown in the email.
 *   **Bulk Send**: Fund admins can notify all portfolio companies at once. Companies that have already submitted are automatically skipped.
 *   **No KPI Mappings?** If a portfolio company has no KPI mappings configured yet, the fund sees a warning at send time and a red **No KPI mappings configured** badge on the report — the company's uploads will be refused until mappings are added on the company's **Kpi Mapping** tab.
-*   **Automated Reminders**: The periodic job re-sends reminders only to companies whose status is still **Link Sent** or **Draft Saved** — submitted companies are never nagged.
+*   **Scheduled Requests**: Where CapHive support has switched them on, the scheduled run creates each period's report and sends its request **once**. It does not chase a company that has not answered; use **Actions → Send Reminder** for that.
 
 ```mermaid
 sequenceDiagram
@@ -83,7 +84,8 @@ sequenceDiagram
 ### 2. Portfolio Company Fills Out the Report
 *   The portco user clicks the link in the email (no login required). **Submit Report** is disabled until a workbook has been checked.
 *   Optionally click **Download KPI template** to get a workbook already laid out with the company's KPI names, expected units and the requested period.
-*   Upload the workbook (.xlsx, .xls or .csv). The **Workbook check** panel appears within seconds — see the next section. Fix anything in red and upload again; the panel and buttons update automatically.
+*   Work through the steps: **What to Expect**, **Report Details**, **Upload KPIs** (up to 10 .xlsx, .xls or .csv files), **Validate KPIs** and **Additional Details**. The **Workbook check** panel is on **Validate KPIs** — see the next section. Fix anything in red and upload again; the panel and buttons update automatically.
+*   Tick each amber warning to acknowledge it. **Submit Report** stays disabled until every warning is acknowledged.
 *   **Save Draft** at any point to preserve progress without notifying the fund. Saving a draft returns to the **Edit** page with a success message.
 *   When all data is final, click **Submit Report** and confirm. CapHive re-checks the workbook on the server, imports it, and **only then** notifies the fund team. If the check fails at that moment, nothing is submitted: the changes are kept as a draft and the reasons are shown.
 *   After submission, the report is locked for editing.
@@ -201,9 +203,10 @@ The **Workbook check** panel appears on the report page as soon as a file finish
 
 | Section | What it tells you |
 | :--- | :--- |
-| **Requested period** | "You were asked for **Jun 2026 (Month)** — column present, KPIs filled 9 of 12" (or "column not found in the file"). |
+| **Aggregate coverage** | With more than one file: which KPIs and periods all the files cover together. A KPI or period missing from one file is not an error when another file has it. |
+| **One tab per file** | Each file has its own tab with **File coverage**, **View raw file** and **How we read your file**. |
 | **Errors** (red) | Must be fixed before submitting. Each names the sheet and cell (e.g. `MIS!C7`), the KPI and the period. |
-| **Warnings** (amber) | Worth reviewing; they do not block submission. |
+| **Warnings** (amber) | Worth reviewing. A portfolio company must acknowledge each one before **Submit Report** is enabled; **Save Draft** and the fund's **Save** are not held up by them. |
 | **Summary** | How many of the expected KPIs were found (and which are missing), which periods the file covers, which other periods it will also update, hidden sheets ignored. |
 | **How we read your file** | One row per value: KPI, period, cell, *what was in the file*, *what will be stored*, *how* (e.g. "stripped currency; unit 'Cr' × 10,000,000"), the currently approved figure, and a status (new / same as approved / changed / blank / future — ignored / error). Rows for the requested period are bold; values that differ from approved figures are amber; errors are red. |
 
@@ -216,7 +219,7 @@ The **Workbook check** panel appears on the report page as soon as a file finish
 *   The same KPI on two rows with **different** values for the same period; the same period appearing twice in the header without a distinguishing Actual/Budget label.
 *   The portfolio company has no KPI mappings configured.
 
-**Warnings** (shown, not blocking): a mapped KPI missing from the file; a column header we don't recognise (e.g. *Comments*) or an Actual/Budget-row label we don't recognise (e.g. *Variance*) — the column is ignored; a hidden sheet ignored; a future-dated *Actual* column ignored; other periods that will also be updated and approved figures that would change; monthly columns supplied for a quarterly/annual request; a placeholder like `TBD` treated as blank; a KPI repeated with the same value; and the plausibility hints in the next paragraph.
+**Warnings** (to acknowledge, not to fix): a mapped KPI missing from the file; a column header we don't recognise (e.g. *Comments*) or an Actual/Budget-row label we don't recognise (e.g. *Variance*) — the column is ignored; a hidden sheet ignored; a future-dated *Actual* column ignored; other periods that will also be updated and approved figures that would change; monthly columns supplied for a quarterly/annual request; a placeholder like `TBD` treated as blank; a KPI repeated with the same value; and the plausibility hints in the next paragraph.
 
 **Plausibility hints** compare each value with the company's approved history (last 3 years): a value ~1,000× or more away from the last approved figure ("is the sheet in crores?"), a percentage typed as `42` where history is `0.42`, a change beyond the thresholds set on the KPI mapping, a value in the red or amber **RAG band** the fund defined for that KPI, a sign flip against recent history, or a >200 % swing where no thresholds are set. A brand-new KPI with no history gets none of these. See the [RAG Status User Guide](kpi_rag_status_user_guide) for how a fund sets up RAG bands and what "red"/"amber"/"green" mean for a given KPI.
 
@@ -235,8 +238,8 @@ Each portco self-reporting request moves through these states:
 | **Shell Created** | Report created, link not yet sent | Fund admin |
 | **Link Sent** | Reminder email delivered to portco (also after the fund reopens a report) | Both |
 | **Draft Saved** | Portco saved progress, not yet submitted — also where a report lands if a submission's import failed | Both |
-| **Submitted** | Portco clicked Submit; the workbook is being / has been imported (see the *Workbook import* row: pending → imported) and the fund has been notified | Both |
-| **Reviewed** | Closed with **Close report** on the report page | Both |
+| **Submitted** | Portco clicked Submit; the workbook is being / has been imported (see the *Workbook import* row: pending → imported) and the fund is notified once it is imported. A fund-uploaded report also shows this after it is saved again | Both |
+| **Reviewed** | Closed with **Close report** on the report page. A report the fund uploaded itself also closes on its own once no KPI of that company is pending | Both |
 
 The status badge is visible on the report form for both the fund admin and the portfolio company user.
 
@@ -354,9 +357,9 @@ Funds can map a KPI as a parent with children — *Revenue* with *North / South 
 ## ⚙️ Automated System Actions
 After approval, the system automatically triggers several high-impact tasks:
 1.  **Growth Metrics**: Recalculates Year-on-Year (YoY) and Month-on-Month (MoM) percentage changes. A change from a negative figure follows the direction of the movement: a loss that shrinks from (100) to (80) is +20%, and one that grows to (125) is -25%. A percentage KPI such as EBITDA % follows the same rule (from (63.2)% to (55.7)% is +11.9%). Figures already stored keep their old change until you run **Recompute percentage change** on the company's KPI report.
-2.  **Cumulative Totals**: Recomputes **Quarterly**, **YTD**, and **Annual** sums from monthly Actuals. If a company reports Actuals at Quarter level instead (no monthly data), **YTD** builds up as each quarter comes in and **Annual** is computed once all of Q1–Q4 are in — the system never double-counts a year that already has monthly data.
+2.  **Cumulative Totals**: Fills in **Quarterly**, **YTD**, and **Annual** figures for Actual, Budget and IC. A quarter needs all three of its months, or a quarter figure the company reported; a missing month is never counted as zero. Uploaded and hand-typed figures are kept, never replaced by calculated ones.
 3.  **Audit Trail**: Appends approval details (User, Timestamp) to the KPI notes.
-4.  **Search Indexing**: Updates the search engine so new data is immediately findable.
+4.  **Search**: The new values can be found in search.
 
 ---
 
@@ -434,21 +437,27 @@ On the [**KPI Reports**](/kpi_reports) list click **Grid View**, then [**Actions
 Open the [**Pending KPI Reports**](/kpi_reports/portco_pending) page (there is no menu link to it today, so bookmark it). It lists every outstanding request from any fund with a **Fill Report** button that opens the report's edit page. See [Portco Pending Dashboard](#3-portco-pending-dashboard).
 
 **What permission do I need, and how do I get it?**
-Your user needs the **Enable Kpis** permission toggle and your company must have KPIs enabled. A company admin switches the toggle on at Company menu → [**User**](/users) → edit the user → **Permissions**. Approving, rejecting or unapproving a KPI additionally needs the *company_admin* or *approver* role (`KpiPolicy#approve?`). If KPIs are off for the whole company, contact CapHive support.
+Your user needs the **Enable Kpis** permission toggle and your company must have KPIs enabled. A company admin switches the toggle on at Company menu → [**User**](/users) → edit the user → **Permissions**. Approving, rejecting or unapproving a KPI additionally needs the *company_admin* or *approver* role. If KPIs are off for the whole company, contact CapHive support.
 
 ### Create, update, delete & manage
 
 **How do I create a KPI report as a fund user?**
-On the [**KPI Reports**](/kpi_reports) list click [**New Kpi Report**](/kpi_reports/new), pick the **Portfolio Company**, set **As Of**, **Period** and **Tag** (Actual / Budget / IC), attach the workbook, tick **Upload new KPIs** and click **Save**. The Workbook check panel runs as soon as the file is uploaded. See [The Workbook Check](#-the-workbook-check).
+On the [**KPI Reports**](/kpi_reports) list click [**New Kpi Report**](/kpi_reports/new) and follow the steps: in **Report Details** pick the **Portfolio Company**, **As Of**, **Period** and **Tag** (Actual / Budget / IC); in **Upload KPIs** add up to 10 files; in **Validate KPIs** review the Workbook check; in **Additional Details** add notes and click **Save**. See [The Workbook Check](#-the-workbook-check).
+
+**How do I upload several KPI files on one report?**
+In **Upload KPIs** choose more than one file, or click **Add More Files**, up to 10 (.xlsx, .xls or .csv). Use the arrows to change the order and the bin to remove one. If two files have the same KPI for the same period, the file lower in the list wins. **Validate KPIs** then shows a tab for each file.
 
 **How do I ask a portfolio company to upload its own KPIs?**
 On the [**KPI Reports**](/kpi_reports) list click **Send Portco Notification** (shown for Investment Fund entities), pick one or more companies (or **All Companies**), set **As Of** and **Period** and click **Send Reminders**. The same modal is under Sidebar → **Stakeholders → View Stakeholders** → **Actions → Send KPI Reminder**, and per company via **Actions → Send Reminder** on the grid view. For a report that already exists, open it and click **Send upload request**. See [Notification & Request](#1-notification--request).
 
 **How do I edit an existing KPI report?**
-Open the report and click **Edit**. Fund users can change the company, date, period, tag, notes and workbook; a portfolio company can only change notes and the workbook. A report that is **Submitted** or **Reviewed** can be edited by the fund only.
+Open the report and click **Edit**. Fund users can change the date, period, tag, notes and files; the portfolio company is fixed once the report exists, so create a new report if it was wrong. A portfolio company can only change notes and files. A report that is **Submitted** or **Reviewed** can be edited by the fund only.
+
+**How do I replace or add a file on a report that is already saved?**
+Open the report, click **Edit**, remove or add files in **Upload KPIs**, check them in **Validate KPIs** and save. CapHive reads the changed files again by itself and stages the new values; you don't need to click **Refresh**. Values you have already approved stay as they are until you approve the new ones.
 
 **How do I re-run the import on a report without re-uploading the file?**
-Open the report and click **Refresh** (fund users of the owning entity only). It re-runs `ImportKpiWorkbookJob` on the attached KPIs workbook, creating and updating staged KPIs. Use **Re-check file** on the edit page if you only want the Workbook check verdict refreshed.
+Open the report and click **Refresh** (fund users of the owning entity only). It imports the attached KPI files again, creating and updating staged KPIs. Use **Re-check file** on the edit page if you only want the Workbook check refreshed.
 
 **How do I delete a KPI report?**
 Open the report and click **Delete** (only users of the entity that owns the report see it). This hard-deletes the report together with all of its KPIs, access rights and import-upload records, and there is no restore. Prefer **Reject All Staged** if you only want to discard unapproved values.
@@ -460,16 +469,25 @@ On the [**KPI Reports**](/kpi_reports) list click **Upload**, which opens Compan
 In **Grid View** use **Actions → Download** to export the visible grid as Excel. The [KPI list](/kpis) (**Actions → Reports**) also downloads to Excel from its filter view; large downloads are prepared in the background and you get a notification with a link.
 
 **How do I approve staged KPIs?**
-Open the grid with **View Including Staged** and click **Approve** on an individual value, or **Actions → Approve All Staged** for the whole company. You need the *company_admin* or *approver* role. See [Authorized Approval](#6-authorized-approval).
+Open the grid with **View Including Staged** and click **Approve** on a value; the approved figure shows at once. To bulk approve, use **Actions → Approve All Staged**: it runs in the background and you get a notification when it is done, then refresh the page. You need the *company_admin* or *approver* role. See [Authorized Approval](#6-authorized-approval).
 
 **How do I reject staged values I don't want?**
-In the same staged grid click **Reject** on a value, or **Actions → Reject All Staged**. Rejecting deletes the unapproved row immediately and cannot be undone; the previously approved value is untouched.
+In the same staged grid click **Reject** on a value, or bulk reject with **Actions → Reject All Staged**. Rejecting deletes the unapproved value at once and cannot be undone; the previously approved value is untouched. If the portfolio company uploaded the report itself, **Reject All Staged** asks for a reason and emails it to them.
+
+**How do I tell a portfolio company which KPIs I rejected and why?**
+Reject the values on the staged grid, then click the yellow **review & notify portco** button that appears for a company that uploads its own KPIs. Check the list, type a **Reason for rejection** and click **Notify portco**. The company is emailed the values, your reason and a link, and the report is reopened as **Link Sent**.
 
 **How do I mark a report as Reviewed (close a KPI report)?**
 Open the report and click **Close report** (shown once the report has KPIs and isn't reviewed yet). The popup says how many pending KPIs it will approve across how many periods; confirm and the report becomes **Reviewed**. Reject any wrong values on the grid view first, because closing approves everything still pending for that portfolio company.
 
 **How do I set who manages a portfolio company (Managed by)?**
 Open the stakeholder from Sidebar → [**Stakeholders → View Stakeholders**](/investors), click **Edit** and pick an employee in **Managed by** (shown for stakeholders whose Category is *Portfolio Company*), then save. That person gets the reminders and the completion email for the company's KPI report journeys.
+
+**How do I set a due date for KPI reports?**
+Ask CapHive support: they set how many days after the period end your companies have to report, and can set a different number for one company. After that, new requests show **Due** and, once late, how many days late. It applies only to Actual reports that portfolio companies upload themselves, and only to requests made after it is set.
+
+**How do I see KPIs in the fund's currency when the company reports in another?**
+Set **FX Conversion** on each KPI mapping: **Report Date** or **Average Rate**, or **Not Applicable** for percentages and counts. When the two currencies differ, the grid shows a button to switch between the fund's and the company's currency. After changing rates, use **Actions → Recompute FX Conversion**.
 
 **How do I add the completion email to the KPI report journey?**
 A company admin opens Company menu (house icon) → [**Workflows**](/workflow_templates), opens **KPI Report Review**, clicks **Add Step**, chooses **Kind** *System* and **Check** *Send completion email*, and picks the **Actors** to receive it. Reports requested afterwards include the task; it is optional and not added by default.
@@ -521,7 +539,7 @@ After you confirm the popup, the mapping and all its KPIs are deleted together (
 After the template's reminder interval, CapHive emails the task's owner: the portfolio company's **Managed by** employee if set and active, otherwise the step's owner on the template, otherwise every employee tagged **Kpi**. It repeats each interval while the task stays current. If nobody is found, the panel shows **Owner unavailable**.
 
 **What happens when I click Send Reminders?**
-`SendPortcoNotificationJob` finds or creates the report shell for each company (tag *Actual*, requested period, self-reporting enabled), sets its status to **Link Sent** and emails the company's approved portal users via `KpiReportNotifier` (email plus in-app notification, WhatsApp if enabled). Companies already **Submitted** or **Reviewed** are skipped, and you get an in-app notice per company sent.
+CapHive finds or creates the report for each company (tag *Actual*, the period you chose), sets it to **Link Sent** and emails the magic link to the company's approved portal users, with an in-app notification and WhatsApp if enabled. Companies already **Submitted** or **Reviewed** are skipped, and you get an in-app notice per company sent.
 
 **Where do I end up after sending a reminder to one company?**
 On that company's KPI report for the period. With one company and a date, CapHive creates (or finds) the report shell and starts its journey before the email goes out, then opens the report so you can follow the step bar from **Send upload request** on; the email follows a moment later and moves the report to **Link Sent**. If the period is already **Submitted** or **Reviewed**, no reminder is sent and the report opens with a notice saying so. Sending to several companies keeps you on the page you sent from.
@@ -530,37 +548,46 @@ On that company's KPI report for the period. With one company and a date, CapHiv
 On the company's grid view, **Actions → Send Reminder** is greyed out; hovering it says the company has no approved portal user for KPI requests. Approve or add a user under **Stakeholders** (with no notification tags, or tagged *Kpi*) and reload. From the multi-company modal, no reminder is sent for that company; you receive an in-app alert and an email titled *Errors sending PortCo KPI notifications* listing the reason (for example "No approved portal users found"). Missing mappings do not stop the email but you are warned at send time, the report shows a **No KPI mappings configured** badge and every upload will be refused until mappings exist.
 
 **Who at the portfolio company gets the reminder email?**
-Approved portal users of the company whose **Notification Topics (tag_list)** on their access record is blank, or contains `Kpi`. Users whose access record has other tags but not `Kpi` are skipped. Set the tags on the stakeholder's **Users** tab by editing the access record (`InvestorAccess#tag_list`).
+Approved portal users of the company whose **Notification Topics** on their access record are blank, or contain `Kpi`. Users with other tags but not `Kpi` are skipped. Set the tags on the stakeholder's **Users** tab by editing the access record.
 
 **What happens when a portfolio company clicks Save Draft?**
 The report is saved with status **Draft Saved** (or keeps its current status), the workbook is attached, nothing is imported, and no one at the fund is notified. The Workbook check verdict is stored with the report so it is still there on reload.
 
 **What happens when a portfolio company clicks Submit Report?**
-The workbook is re-checked on the server; if it passes, the status becomes **Submitted**, the import is marked pending and `ImportKpiWorkbookJob` stages every value as unapproved. Only once the import completes cleanly is the fund emailed (`KpiReportSubmittedNotifier` to fund employees tagged `Kpi`, or all employees if none are tagged) and the report locked for the company.
+The files are checked again; if they pass, the status becomes **Submitted**, the report is locked for the company and every value is staged as unapproved. Once the import finishes cleanly the fund is emailed: the company's **Managed by** employee if set and active, otherwise employees tagged `Kpi`, otherwise all employees.
 
 **What happens if the submit-time check fails?**
-Nothing is submitted: the changes are kept as a draft, the status stays (or becomes **Draft Saved**), the fund is not notified and the errors are listed. If the import itself later fails, the report is reopened as **Draft Saved** with *Import failed*, the fund employees get a *KPI import failed* email and the uploader receives the error details by email.
+Nothing is submitted: the changes are kept as a draft, the fund is not notified and the errors are listed. If the import itself later fails, the report goes back to **Draft Saved** with *Import failed*, the fund gets a *KPI import failed* email and the uploader receives the error details by email.
 
 **What happens when a fund user uploads a workbook on a company's behalf?**
-The same import runs and the values are staged, but the fund is notified immediately from the request rather than after the import, and the report is not locked. Values identical to already-approved figures are skipped.
+The same import runs and the values are staged. A new report shows **Draft Saved**; saving it again moves it to **Submitted** and notifies the fund team. The report is not locked for the fund, and it becomes **Reviewed** on its own once no KPI of that company is pending. Values identical to approved figures are skipped.
 
 **What happens when I approve a KPI?**
-`KpiApprover` copies the staged value over the existing approved row (or marks the staged row approved if there is none), records who approved and when, then `KpiCumulateJob` recomputes Quarter/YTD/Annual totals and MoM/YoY changes and the RAG status refreshes. Dashboards and charts show the new value straight away; no one is emailed.
+The staged value becomes the approved one, replacing the old approved figure, and CapHive records who approved it and when. Quarter, YTD and Year totals and the MoM/YoY changes are then recalculated in the background, and the RAG status refreshes. Dashboards and charts use the new value; no one is emailed.
+
+**What happens to Quarter, YTD and Year figures when I approve monthly KPIs?**
+CapHive fills them in for KPIs whose mapping has **Auto Fill** set: **Cumulate** adds the months up and **Forward fill** takes the latest one. A quarter is calculated only when all three months are there. Figures you uploaded or typed are kept. Years follow the company's own financial-year start. Refresh the grid after a few seconds to see them.
+
+**What happens when I click Approve All Staged?**
+Every pending KPI of that company is approved in the background, so you can leave the page. A notice says how many are being approved, and a notification tells you when it finishes; refresh the grid to see the result. If it stops part-way, you are told how many were approved: those stay approved, and you can run it again for the rest.
+
+**What happens when I click Reject All Staged?**
+All pending KPIs of the company are deleted and cannot be restored; approved values stay. If the company uploaded the report itself, you must type a reason and click **Reject & notify portco**: it is emailed the reason and the report is reopened for a new upload. If the fund uploaded it, you only confirm and nobody is emailed. Reports left with no KPIs are removed.
 
 **Can I undo an approval?**
 Yes. Open the KPI and click **Unapprove** (company_admin or approver role). The value goes back to unapproved and is again shown in orange in the staged grid. The previous approved figure it replaced is not restored, so re-upload if you need the old number.
 
 **What happens when I click Reopen & ask to re-upload?**
-The report goes back to **Draft Saved**, its submission markers are cleared, and the portfolio company is re-sent the magic link (status then shows **Link Sent**). Already-staged values from the earlier submission stay in the grid until you approve or reject them.
+The report goes back to **Link Sent**, its submission is cleared and the portfolio company is emailed a fresh magic link. If the report has a due date, it gets a fair new one. Values already staged from the earlier submission stay in the grid until you approve or reject them.
 
 **What happens on the scheduled reminder run?**
-`GeneratePeriodicKpiReportsJob` runs for every entity with KPIs enabled, creates the period's report shell for each portfolio company according to the entity's *KPI reminder frequency* (Monthly or Quarterly) and *reminder before* days, and reminds only companies still in **Link Sent** or **Draft Saved**. These two settings are configured by CapHive support on your entity settings.
+It creates the period's report for each portfolio company and emails the request once. If the report already exists it does nothing, so a company that has not answered is not chased again by it. How often it runs (monthly or quarterly) and how many days ahead are set by CapHive support. To chase a company, use **Actions → Send Reminder** on its grid.
 
 **What happens when I click Recompute Percentages or Recompute Auto-Fill?**
-**Recompute Percentages** re-runs the MoM/YoY change job for the company; **Recompute Auto-Fill** clears the company's cumulation flag and re-runs `KpiCumulateJob` (Quarter/YTD/Annual and forward-fill). Both run in the background and post an in-app notification when done.
+**Recompute Percentages** recalculates the MoM/YoY changes for the company; **Recompute Auto-Fill** works out its Quarter, YTD and Year figures and carried-forward values again. Both run in the background and you get an in-app notification when done.
 
 **What happens when I click Analyze on a report?**
-`KpiAnalystJob` sends the report's KPIs (and the previous period's) to the configured LLM and writes the commentary back on the report. It is only offered when AI chat is enabled for your entity, and the confirmation warns that data leaves CapHive.
+The report's KPIs, and the previous period's, are sent to the AI service set up for your company, and its commentary is saved on the report. It is only offered when AI chat is enabled for your entity, and the confirmation warns that data leaves CapHive.
 
 ### Existing questions & troubleshooting
 
@@ -584,6 +611,18 @@ The mapping is a parent of other mappings. Hover the button to see which; move t
 
 **Why don't I see the Send completion email button?**
 It shows only on a closed (**Reviewed**) report whose journey template has the **Send completion email** step, until the email has been sent. Add the step to **KPI Report Review** under [**Workflows**](/workflow_templates); reports requested afterwards include it.
+
+**Why is Submit Report greyed out when my file has no errors?**
+There are amber warnings you haven't acknowledged. On **Validate KPIs** tick each one, or use **Acknowledge all in this file** or **Acknowledge all warnings across all files**. You don't have to change the file if the figures are right. **Save Draft** works in the meantime.
+
+**Why does the check say a period is missing when it is in my other file?**
+It shouldn't block you: when any one of your files has the requested period, the message on the others becomes a warning saying another uploaded file covers it. The same goes for KPIs split over several files. If it is still an error, no file has that period; add the column and click **Re-check files**.
+
+**Why is View Including Staged greyed out on a KPI report?**
+That portfolio company has no KPIs waiting for approval, so there is nothing to review: they were all approved or rejected, or the import staged nothing because the values were the same as the approved ones. The button shows only while the report is **Submitted**.
+
+**Why is a Quarter or Year figure missing after I approved the months?**
+A quarter needs all three months approved; with two it stays empty rather than showing a part total. Also check that the KPI's mapping has **Auto Fill** set (blank means nothing is calculated) and that the totals had time to run, then refresh. If it is still missing, use **Actions → Recompute Auto-Fill**.
 
 **I uploaded my KPIs, but the dashboard hasn't updated. Why?**
 Your data is likely in the **Staged (Unapproved)** state. Dashboards only reflect **Approved** data. Ask your fund admin to open the report and click **View Including Staged**, then approve the values from the grid.
@@ -625,7 +664,7 @@ Magic links are valid for 15 days (the expiry date is shown in the reminder emai
 Contact your fund manager. On the report page they can click **Reopen & ask to re-upload**, which sends you a fresh link.
 
 **I keep receiving reminder emails even though I already submitted. Why?**
-This should not happen — the system skips already-submitted reports in all reminder cycles. If you're still receiving emails, check that you clicked **Submit Report** (not just Save Draft). The status badge on your report should read "Submitted".
+Reports that are already submitted are skipped, so check that you clicked **Submit Report** and not just **Save Draft**: the badge on your report should read **Submitted**. If the fund rejected values or reopened the report, you will also get a new email asking for a fresh upload.
 
 **The Send Portco Notification button is missing.**
 It is shown only when your entity type is *Investment Fund* and you have *Enable Kpis*. Company-type entities do not send KPI reminders; they upload their own KPIs.
@@ -634,7 +673,7 @@ It is shown only when your entity type is *Investment Fund* and you have *Enable
 They render only for users with the *company_admin* or *approver* role, only on unapproved rows, and only when the grid is opened with **View Including Staged**. **Approve All Staged** additionally needs at least one unapproved KPI for that company.
 
 **Save is disabled on the fund's New report page.**
-A workbook with blocking errors cannot be saved by anyone — fix the red items in the Workbook check and upload again. Save is never disabled just because no file is chosen; for fund-created reports "the file doesn't contain this report's period" is only a warning.
+Files with blocking errors cannot be saved by anyone — fix the red items in the Workbook check and upload again. Save is never disabled just because no file is chosen or a warning is not ticked; for fund-created reports "the file doesn't contain this report's period" is only a warning.
 
 **How do KPI reports interact with KPI mappings and RAG status?**
 Only KPIs with a matching mapping on the company's **Kpi Mapping** tab are imported; the mapping's data type, denomination and thresholds drive how values are read and flagged. RAG bands on the mapping are re-evaluated when a KPI is saved or approved. See the *KPI Parent-Child Mapping* and *KPI RAG Status* guides.

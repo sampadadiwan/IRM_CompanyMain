@@ -1,0 +1,27 @@
+<%# The firm's house-rule saves, newest first: who, when and what changed (the record's audit trail). %>
+<div class="card shadow-sm mb-4">
+  <div class="card-header py-3"><h6 class="m-0 text-primary">History</h6></div>
+  <div class="card-body">
+    <% if audits.empty? %>
+      <p class="text-muted mb-0">Nothing saved yet: Jarvis uses the defaults.</p>
+    <% else %>
+      <ul class="list-unstyled mb-0">
+        <% audits.each do |audit| %>
+          <li class="mb-2">
+            <span class="fw-semibold"><%= audit.user&.full_name || "System" %></span>
+            <span class="text-muted small"><%= l(audit.created_at, format: :abbr_date_time) %></span>
+            <ul class="small mb-0">
+              <% audit.audited_changes.except("updated_by_id", "updated_at", "created_at", "entity_id", "deleted_at").each do |field, change| %>
+                <%# a create audit records the values themselves, an update audit [before, after] %>
+                <% before, after = audit.action == "create" ? [nil, change] : change %>
+                <li><%= field.humanize %>:
+                  <% unless audit.action == "create" %><span class="text-muted"><%= Array(before).join("; ").presence || "(none)" %></span> &rarr;<% end %>
+                  <%= Array(after).join("; ").presence || "(none)" %></li>
+              <% end %>
+            </ul>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+</div>

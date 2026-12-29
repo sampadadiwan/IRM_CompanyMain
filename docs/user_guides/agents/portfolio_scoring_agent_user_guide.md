@@ -196,6 +196,9 @@ The edited value is written to that scoring report and the report is flagged as 
 **Does scoring write anything onto the portfolio company?**
 No. The score lives only in the scoring report linked to the company; the company's fields, KPIs, valuations and documents are only read. See [Where to Find the Output](#6-where-to-find-the-output).
 
+**Does scoring use KPIs that are not approved yet?**
+No. Only approved KPI figures are sent to the AI, each in its own unit, such as millions or a percentage. If a company's latest figures are missing from its score, approve that KPI report and run the agent again.
+
 **What happens when I change a setting such as Min points per section?**
 Only future runs use it; existing reports keep the output they were produced with. For **Min points per section**, a blank or zero value falls back to 3, but any value of 1 or more is used as entered.
 

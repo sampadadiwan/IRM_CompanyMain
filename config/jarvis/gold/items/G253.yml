@@ -1,0 +1,15 @@
+# Gold item G253 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G253
+status: ready
+source: synthetic
+area: holdings
+persona: cfo
+kind: list
+question: Which holdings are still at cost?
+firm: Demo Capital 1
+rationale: Never valued since buying
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - Meridian Robotics, 6.00 crore rupees

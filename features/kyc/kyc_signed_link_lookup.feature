@@ -94,11 +94,11 @@ Feature: CKYC/KRA lookup from the KYC email link
     Then the CKYC data form shows this KYC and no list of KYCs
     And every link on the page keeps the email link
     When I fill in kyc data "phone" with "9820088888"
-    And I click the "Save" button
+    And I click the "Save & send OTP" button
     Then I should see the message "••••••8888 isn't the mobile registered with CKYC"
     And the CKYC data form shows this KYC and no list of KYCs
     When I fill in kyc data "phone" with "9820012345"
-    And I click the "Save" button
+    And I click the "Save & send OTP" button
     Then I should be on the OTP entry page
     When I fill in the OTP "123456" and submit
     Then the KYC has CKYC data downloaded

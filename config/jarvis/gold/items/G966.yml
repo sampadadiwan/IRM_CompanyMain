@@ -1,0 +1,26 @@
+# Gold item G966 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G966
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: list
+question: What did Fund I's books open with?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: fund_ledger_journals J239, kind opening, 2025-03-31, ''Audited
+  balance sheet at 31 Mar 2025'', approved: lines (lakh) Bank 1018.55, Investments
+  - cost 11910.06, Fair value adjustment 2181.82, Management fee payable 145.72, Accrued
+  expenses 15.5, Unit capital contributed 13500.73, Accumulated P&L 1446.07, Drawdown
+  receivable -2.4.'
+expect:
+  type: A
+  facts:
+  - 'the audited balance sheet at 31 March 2025: bank 10.19 crore rupees, holdings
+    at cost 119.10 crore and 21.82 crore above cost'
+  - 'owed: 1.46 crore to the manager and 15.5 lakh of bills'
+  - capital paid in 135.01 crore and 14.46 crore of profit to date
+  must_not:
+  - figures for 31 March 2024

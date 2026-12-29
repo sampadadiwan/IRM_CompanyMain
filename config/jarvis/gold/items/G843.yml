@@ -1,0 +1,21 @@
+# Gold item G843 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G843
+status: ready
+source: synthetic
+area: distributions
+persona: fund_manager
+kind: judgement
+question: Is Priya Raman owed anything across our funds?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Payment 26499 (fund 437, 0.592, completed false);
+  payments 26475, 26492, 26509 in fund 438 add to 0.8099, all completed.'
+expect:
+  type: A
+  facts:
+  - 'yes: 0.59 crore rupees from Fund I''s Distribution 2, unpaid since 1 March 2026'
+  - their three Credit Fund payments, 0.81 crore, are all paid
+  must_not:
+  - nothing is owed

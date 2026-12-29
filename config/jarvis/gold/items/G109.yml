@@ -1,0 +1,19 @@
+# Gold item G109 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G109
+status: ready
+source: synthetic
+area: onboarding
+persona: operations
+kind: list
+question: Which of these are waiting on us, and which on the investor?
+follows: G106
+firm: Demo Capital 1
+rationale: Decides who to chase; follows the question on who is blocking the close
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."
+expect:
+  type: A
+  facts:
+  - 'on us: Nilgiri (send the form) and Coromandel (review the AML match and verify)'
+  - 'on the investor: Silverline (finish and submit the form)'
+  must_not:
+  - the fund has to act on Silverline's draft

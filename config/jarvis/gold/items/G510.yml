@@ -1,0 +1,23 @@
+# Gold item G510 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G510
+status: ready
+source: synthetic
+area: account_entries
+persona: operations
+kind: list
+question: Walk me from Bharat's opening balance of capital to the closing for the
+  September quarter
+firm: Demo Capital 1
+rationale: One investor's capital account
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - opened at 44.35 crore rupees and closed at 48.05 crore
+  - 'up: company values 4.04 crore, interest 2.86 lakh'
+  - 'down: management fee with GST 35.40 lakh, other costs 1.79 lakh; no money came
+    in or went out'
+  must_not:
+  - '42.49 crore as the opening: that is 31 March'
+  - 3.89 crore of fees, which is since inception

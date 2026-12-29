@@ -47,7 +47,7 @@ Everything is point-and-click; every change saves as you make it and the preview
 
 ## Creating a Report
 
-On the **Reports** list click **New report**. There are four ways to start:
+On the **Reports** list click **New report**. These are the ways to start:
 
 | Way | When to use it | Where |
 |---|---|---|
@@ -55,6 +55,8 @@ On the **Reports** list click **New report**. There are four ways to start:
 | **Guided setup** | You want to choose the table, columns and filters yourself, one step at a time | New report › Guided setup — the steps below |
 | **Duplicate** | You already have the report you want, for another fund or with a small change | A report card's ⋮ menu, or the report page — see [Duplicating a report](#duplicating-a-report) |
 | **Describe it** | You can say what you want in a sentence but don't know which table or fields give it | New report › Describe it — see [Describing your report](#describing-your-report) |
+| **Blank report (builder)** | You know the table and want to go straight into the builder | New report › Blank report (builder) — name it and choose the table |
+| **From a list page** | You only need a filtered list, with no joined data or totals | New report › From a list page — filter the list, then **Save Report** |
 
 ### Guided setup
 
@@ -479,7 +481,7 @@ The result is a one-row-per-fund dashboard: commitment totals rolled up from eve
 Sidebar → [**Funds → Reports**](/reports). The **Reports** item appears when your user has the *Reports* feature; if it is missing you can still open the [Reports page](/reports) from this link. Builder reports show on that page as cards alongside the standard reports.
 
 **How do I start a new report?**
-On the [Reports page](/reports) click **New report** and choose **From a template** (a ready-made report for a common question), **Guided setup** (choose the table, columns and filters step by step) or **Describe it** (say what you want in a sentence). See [Creating a Report](#creating-a-report).
+On the [Reports page](/reports) click **New report** and choose **From a template** (a ready-made report for a common question), **Guided setup** (choose the table, columns and filters step by step) or **Describe it** (say what you want in a sentence) or **Blank report (builder)** (name it, choose the table and start). The same menu lists the pages you can filter and save as a report. See [Creating a Report](#creating-a-report).
 
 **How do I reopen a report I built?**
 On the [Reports page](/reports) click the report's name to open its report page, or **Edit** in its card menu to open the report builder. **Guided setup** in the same menu reopens it step by step, and **Duplicate** copies it.
@@ -495,6 +497,9 @@ Yes. Click **Open report** in the builder's header to see it as a paginated tabl
 
 **Where do I set up the email schedule?**
 In the builder, on the **Delivery** tab. See [Email on a schedule](#email-on-a-schedule).
+
+**How do I keep a report one click away?**
+Open the report and click the heart (**Add to Favorites**) at the top of the page. It then shows under **Favorites** in the top bar. A company admin can pin a favorite for the whole firm. See [Getting Around CapHive](getting_around_caphive_user_guide).
 
 ### Creating, updating and managing reports
 
@@ -541,7 +546,10 @@ A template is listed only when your company has the features its data comes from
 Click the report name at the top of the builder, type the new name and press Enter or click away (Escape cancels). A blank name becomes "Untitled Report".
 
 **How do I schedule a report to be emailed?**
-On the **Delivery** tab, switch on **Email this report on a schedule**, choose **Frequency** (**Daily (9 AM)**, **Weekly (Mon 9 AM)** or **Monthly (1st 9 AM)**) and enter **Recipients**, separating several emails with commas. Settings save when you change them.
+On the **Delivery** tab, switch on **Email this report on a schedule**, choose the **Frequency** (daily, weekly on Monday or monthly on the 1st, at 09:00) and the **Time zone**, enter the **Recipients** separated by commas and click **Save schedule**. Use **Send test to me** to check it first. See [Email on a schedule](#email-on-a-schedule).
+
+**How do I save a filtered list as a report?**
+Click **New report** and pick a page under **From a list page**, or open the list yourself. Set the filter, search, then click **Save Report** (the database icon in the filter panel) and give it a name. The report opens the same list with the same filter each time.
 
 **How do I delete a report?**
 Open the report's **Show** page from its card on the [Reports page](/reports) and click **Delete**, then confirm. Only users of the company that owns the report can delete it.
@@ -556,6 +564,9 @@ It joins related records (for example investors with their commitments and KYCs)
 
 **What can I do with the Report Builder?**
 Build one-row-per-record reports from any supported table, pull in related data, total or pivot it, add calculated columns, filter and sort, check the result, export to Excel, and email it automatically on a daily, weekly or monthly schedule. See [Walkthrough: Five Reports, From Simple to Complex](#walkthrough-five-reports-from-simple-to-complex).
+
+**What is the difference between a builder report and a saved list?**
+A builder report joins several kinds of record, adds totals, formulas and pivots, and can be emailed on a schedule. It carries a **Builder** badge on the [Reports page](/reports). A saved list is one list page with your filter and columns kept, and it opens that page with today's data.
 
 **Who typically uses the Report Builder?**
 Fund operations, finance and compliance teams who need ad-hoc or recurring data extracts, such as commitment summaries, KYC registers, call collection status or distribution reconciliations, without asking for a custom report to be developed.
@@ -699,6 +710,9 @@ The report has more rows than fit on one page, and the cards show the same figur
 **Can someone else change my report?**
 Yes. Builder reports are shared with every user of your company who has the same role, and any of them can edit or delete them. Agree naming conventions for important reports.
 
+**Can I build a report on loans?**
+Not in the Report Builder: loans are not among its tables. For a debt fund, open the fund and choose **Portfolio ▾ → Loans**, where **Loan book** and **Dues** have a **Download** and **Period close** has a **Loan report** in Excel. See [Managing Loans](managing_loans_user_guide).
+
 **Is money converted when I set Display currency?**
 No. **Display currency** on the **Sort** tab only labels amount columns with that currency; values are not converted.
 
@@ -711,3 +725,4 @@ No. **Display currency** on the **Sort** tab only labels amount columns with tha
 - [Document Management](document_management_user_guide) — where exported Excel files are stored.
 - [Account Entries Period Report](account_entries_period_report_user_guide) — a ready-made accounting report.
 - [Portfolio Report Drafts](portfolio_report_drafts_user_guide) — AI-written portfolio company reports.
+- [Getting Around CapHive](getting_around_caphive_user_guide) — favorites, filters and saved lists.

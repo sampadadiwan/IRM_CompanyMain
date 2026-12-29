@@ -41,6 +41,10 @@ approved in CapHive.
 | A notice was not generated, or KYC is not verified | load_skill document_not_generated; for the KYC itself, load_skill kyc_not_verified |
 | Carry, hurdle, a waterfall formula, why a carry or TDS account entry is ₹X | load_skill allocation_runs |
 | A whole payment upload failed | load_skill import_failed |
+| "Which distributions can't be closed?" | `list_call_and_distribution_work` |
+| "Is anybody's KYC or bank account not verified?", "Do any of them still owe on a call?", "How long has this payment been open?" | `check_before_paying` |
+| "Have we the cash to pay it?" | `fund_cash_plan` with view cash: the last recorded balance with its date, beside what is due out |
+| "Who approved it, and when?" | `who_approved` |
 | "If we distribute ₹1 Cr…", before the distribution exists | `preview_capital_distribution` |
 | A list of distributions or payments | `list_capital_distributions`, `list_capital_distribution_payments` |
 

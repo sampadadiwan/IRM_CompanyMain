@@ -1,0 +1,61 @@
+<%# Record or correct one result; redrawn in place with the reasons when refused. The result is worked out a moment after
+    typing stops, by the terms form's own preview controller. Locals: loan, covenant, sent, on, replaced, figure, documents, errors %>
+<% level = LoanCovenantLimit.on(covenant, on) if covenant.kind == "figure" && on %>
+<%= form_with url: loan_covenant_loan_covenant_tests_path(covenant), scope: :loan_covenant_test, method: :post, id: "loan_covenant_test_form",
+              data: { controller: "tooltip loan-terms loan-covenant modal-form", loan_terms_target: "form", loan_terms_preview_url_value: loan_covenant_loan_covenant_tests_path(covenant, preview: 1), turbo_frame: "_top",
+                      # A result worked out just after Save changes the form, and would ask "Leave this page?" of a saved one
+                      leave_guard: "off", action: "input->loan-terms#changed change->loan-terms#changed turbo:submit-end->modal-form#close" } do |f| %>
+  <%= hidden_field_tag :return_to, params[:return_to], id: nil if params[:return_to].present? %>
+  <%= f.hidden_field :test_on, value: on&.iso8601, id: nil %>
+  <%= f.hidden_field :replaces, value: sent[:replaces], id: nil %>
+  <div class="modal-body">
+    <% if errors.any? %><div class="alert alert-danger" id="covenant_test_errors"><ul class="mb-0"><% errors.each do |e| %><li><%= e %></li><% end %></ul></div><% end %>
+    <p id="covenant_asked"><strong><%= covenant.name %></strong> for <strong><%= l(on) if on %></strong><% if level %>: <%= loan_covenant_limit(covenant, level.limit, loan.currency).downcase_first %><%= loan_tip("The limit in force on the test date decides, even if it changes later") %><% end %>
+      <% if covenant.plain_words.present? %><br><span class="text-muted"><%= covenant.plain_words %></span><% end %></p>
+    <% if replaced && replaced.result != "missing" %>
+      <div class="alert alert-info" id="covenant_replaced">Recorded now: <%= "#{loan_covenant_figure(covenant, replaced.value, loan.currency)}, " if replaced.value %><%= loan_covenant_result(covenant, replaced) %><%= ", by #{replaced.user.full_name}" if replaced.user %> on <%= l(replaced.created_at.to_date) %>.</div>
+    <% end %>
+    <div class="mb-3"><%= loan_covenant_record_summary(covenant, replaced) %></div>
+
+    <div class="mb-3" id="covenant_answers">
+      <% LoanCovenantsHelper::COVENANT_ANSWERS.fetch(covenant.kind).each do |answer, label| %>
+        <div class="form-check">
+          <%= radio_button_tag "loan_covenant_test[answer]", answer, sent[:answer] == answer, id: "answer_#{answer}", class: "form-check-input", data: { loan_covenant_target: "choice", action: "loan-covenant#toggle" } %>
+          <%= label_tag "answer_#{answer}", label, class: "form-check-label" %>
+        </div>
+      <% end %>
+    </div>
+
+    <div class="row">
+      <% if covenant.kind == "figure" %>
+        <div class="col-sm-6 mb-3" data-loan-covenant-target="figureOnly">
+          <%= label_tag "loan_covenant_test_value", "Figure (#{{ "x" => "times", "%" => "percent", "amount" => loan.currency }.fetch(covenant.unit, "number")})", class: "form-label" %><%= loan_tip("As worked out by the agreement’s own definition, which can differ from the borrower’s reports") %>
+          <%= f.number_field :value, value: sent[:value], step: "0.0001", class: "form-control" %>
+          <% if figure&.report %>
+            <%= f.hidden_field :kpi_report_id, value: figure.report.id, id: nil %>
+            <div class="text-muted mt-1" id="covenant_kpi"><i class="ti ti-chart-bar"></i> <%= covenant.kpi_name %> is <%= loan_covenant_figure(covenant, figure.value, loan.currency) %> in <%= loan.borrower_name %>’s approved KPI report for <%= l(figure.report.as_of) %><%= " (#{figure.report.period})" if figure.report.period.present? %>. Check it before you save.</div>
+          <% elsif figure&.message %>
+            <div class="text-muted mt-1" id="covenant_kpi"><i class="ti ti-info-circle"></i> <%= figure.message %></div>
+          <% end %>
+        </div>
+      <% end %>
+      <div class="col-sm-6 mb-3">
+        <%= label_tag "loan_covenant_test_fix_by", "Fix by, if it is a breach", class: "form-label" %><%= loan_tip("The date the borrower must put it right. Used only when the result is a breach#{". Suggested: #{pluralize(covenant.cure_days, 'day')} from today" if covenant.cure_days}") %>
+        <%= f.date_field :fix_by, value: sent[:fix_by], class: "form-control" %>
+      </div>
+    </div>
+    <div class="mb-3">
+      <%= label_tag "loan_covenant_test_document_id", covenant.kind == "document" ? "The document" : "Evidence", class: "form-label" %><%= loan_tip("Files on this loan. To add one, open the loan, then Activity › Documents") %>
+      <%= f.select :document_id, options_for_select(documents.map { |d| ["#{d.name} (#{l(d.created_at.to_date)})", d.id] }, sent[:document_id].presence&.to_i), { include_blank: documents.any? ? "Choose" : "No files on this loan yet" }, class: "form-select" %>
+      <% if documents.empty? %><div class="mt-1"><%= link_to "Upload it to the loan’s documents first", loan_path(loan, tab: "docs-tab"), data: { turbo_frame: "_top" } %></div><% end %>
+    </div>
+    <div class="mb-3">
+      <%= label_tag "loan_covenant_test_note", replaced && replaced.result != "missing" ? "Why it is changing" : "Note", class: "form-label" %><%= loan_tip("Kept with the result. Needed when it can’t be tested, and for a correction") %>
+      <%= f.text_area :note, value: sent[:note], rows: 2, maxlength: 500, class: "form-control", placeholder: replaced && replaced.result != "missing" ? "e.g. Audited figure" : "e.g. From the audited accounts" %>
+    </div>
+    <div class="border rounded p-3" id="covenant_outcome" data-loan-terms-target="words" aria-live="polite"><div class="text-muted">Fill this in to see the result.</div></div>
+    <% if replaced && replaced.result != "missing" %><%= render "loan_covenants/guide" %><% end %>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+    <%= button_tag type: "submit", class: "btn btn-outline-primary", id: "save_covenant_test" do %><i class="ti ti-check"></i> Save result<% end %></div>
+<% end %>

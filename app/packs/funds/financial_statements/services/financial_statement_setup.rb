@@ -154,8 +154,9 @@ class FinancialStatementSetup
   end
 
   def account_row_attrs(definition, account)
-    { fund: @fund, entity_id: @fund.entity_id, row_type: "account", financial_statement_account_id: account.id,
-      financial_statement_definition_id: definition.id }
+    # The loaded entity and account, not their ids: with ids each new row read both again to validate them.
+    # The definition comes from definition.layout_rows.create!
+    { fund: @fund, entity: @fund.entity, row_type: "account", account:, financial_statement_definition_id: definition.id }
   end
 
   # Inserts a row before `stop` (or at the end), shifting later rows down

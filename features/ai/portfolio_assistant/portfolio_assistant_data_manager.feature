@@ -32,6 +32,15 @@ Feature: PortfolioAssistant data manager correctness fixes
     When I list portfolio KPIs for the portfolio company
     Then the "Revenue" KPI's percentage_change should be blank
 
+  # The tool's own 12-month default must not turn "stopped reporting a while ago" into "has no KPIs" (Jarvis, 2026-12-18:
+  # S Pvt Ltd's last report was 31 Jul 2025 and Jarvis said three times it had none). A window the caller sets stays strict.
+  Scenario: A company whose last KPI report is over a year old still gets its newest KPIs
+    Given the portfolio company has a KPI "Net Sales" last reported 18 months ago
+    When I list portfolio KPIs for the portfolio company
+    Then the KPI list should include "Net Sales" as of 18 months ago
+    When I list portfolio KPIs for the portfolio company reported in the last 12 months
+    Then the KPI list should be empty
+
   Scenario: A company held by two funds in different currencies gets one FMV per fund and no cross-fund total
     Given the portfolio company is held by a "INR" fund and a "USD" fund
     When I get the portfolio company snapshot

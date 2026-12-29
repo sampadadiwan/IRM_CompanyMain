@@ -2,7 +2,7 @@
 
 The Deals Report Agent looks across a fund's open deals and produces a fundraising status report for each one — committed vs. target amounts, fill rate, activity-step distribution, top investors, and staleness — then emails a consolidated summary to whoever you've configured to receive it.
 
-> **Where to find it:** Company menu (house icon, top right) → [**Agents**](/support_agents) → **Deals Report** card, with **Run Now** on its **General** tab and results on **Deal Reports**. Recipients, report sections and a schedule are set on any deal: Sidebar → [**Deals**](/deals) → open the deal → **Agent Settings** tab → **Save Settings**. Needs the *Deals Report Agent* support-agent flag (set by CapHive support); running it needs the **Company Admin** role.
+> **Where to find it:** Company menu (house icon, top right) → [**Agents**](/support_agents) → **Deals Report** card, with **Run Now** on its **General** tab and results on **Deal Reports**. Recipients, report sections and a schedule are set on any deal: Sidebar → [**Deals**](/deals) → open the deal → **Manage → Agent Settings** screen → **Save Settings**. Needs the *Deals Report Agent* support-agent flag (set by CapHive support); running it needs the **Company Admin** role.
 
 ## Table of Contents
 
@@ -37,7 +37,7 @@ This agent doesn't have its own configuration screen the way the other agents do
 
 In practice, you configure it through a **dedicated panel on the Deal page itself**, not the agent's own edit page:
 
-- Open a deal → **Agent Settings** tab.
+- Open a deal → **Manage → Agent Settings** screen.
 
 | Field (set from the Deal page) | Type | Default | What it controls |
 |---|---|---|---|
@@ -73,13 +73,13 @@ The agent's **General** tab (Company menu (house icon, top right) → **Agents**
 
 1. CapHive support turns on the *Deals Report Agent* support-agent flag for your entity.
 2. No AI provider key is required — this agent never calls the AI.
-3. The Deal page's **Agent Settings** tab is gated by the same flag: without it the tab is shown locked with the tooltip "Deals Report Agent is disabled. Contact support to enable it". With the flag on, any user with permission to edit the deal can **Save Settings**, but the tab's **Run Now** (like the agent page's) needs the **Company Admin** role.
+3. The Deal page's **Manage → Agent Settings** screen is gated by the same flag: without it the item is greyed out with the note "Agent disabled - contact support". With the flag on, any user with permission to edit the deal can **Save Settings**, but the tab's **Run Now** (like the agent page's) needs the **Company Admin** role.
 4. The agent record must exist first — a company admin runs **Setup All Agents** on Company menu (house icon, top right) → **Agents**. Until then the panel shows no **Run Now** button and **Save Settings** fails with "Could not save agent settings: Name can't be blank".
 
 ## 4. Accessing and Running the Agent
 
 **From the Deal page (the supported path today):**
-1. Open any deal → **Agent Settings** tab.
+1. Open any deal → **Manage → Agent Settings** screen.
 2. Set recipients, the staleness threshold, the content toggles, and the schedule.
 3. Click **Run Now** and then **Run Agent** in the modal (needs the **Company Admin** role), or just let the schedule handle it.
 
@@ -91,7 +91,7 @@ Because this agent always runs at the organization level and works through deals
 
 ## 5. Scheduling
 
-Unlike the Deal Management Agent and Presentation Analyst, this agent does **not** come with a pre-built schedule out of the box. A schedule can be created in two places: the Deal page's **Agent Settings** tab — saving that form creates (or updates) the schedule, defaulting to weekly at 10:00 UTC with **Enabled** pre-ticked, so the first save turns it on — or the agent's own **Schedule** tab, which also offers bimonthly, quarterly and half-yearly frequencies. If nobody has done either, this agent has no schedule at all and will only run when someone clicks Run Now.
+Unlike the Deal Management Agent and Presentation Analyst, this agent does **not** come with a pre-built schedule out of the box. A schedule can be created in two places: the Deal page's **Manage → Agent Settings** screen — saving that form creates (or updates) the schedule, defaulting to weekly at 10:00 UTC with **Enabled** pre-ticked, so the first save turns it on — or the agent's own **Schedule** tab, which also offers bimonthly, quarterly and half-yearly frequencies. If nobody has done either, this agent has no schedule at all and will only run when someone clicks Run Now.
 
 ## 6. Where to Find the Output
 
@@ -134,10 +134,10 @@ Each deal's report includes:
 Open the Company menu (house icon, top right) → [**Agents**](/support_agents) and click the **Deals Report** card in the **Deal** group. Its page has **General**, **Schedule**, **Execution History** and **Deal Reports** tabs.
 
 **Where do I configure recipients and report content?**
-Sidebar → [**Deals**](/deals), open any deal and click the **Agent Settings** tab. The panel has **Report Recipients**, **Schedule** and **Report Content** sections with **Save Settings** and **Run Now** buttons. See [Inputs](#2-inputs).
+Sidebar → [**Deals**](/deals), open any deal and choose **Manage → Agent Settings**. The panel has **Report Recipients**, **Schedule** and **Report Content** sections with **Save Settings** and **Run Now** buttons. See [Inputs](#2-inputs).
 
 **Why is the Agent Settings tab greyed out with a lock?**
-The *Deals Report Agent* flag is not enabled for your entity; the tooltip says "Deals Report Agent is disabled. Contact support to enable it". Only CapHive support can enable it.
+The *Deals Report Agent* flag is not enabled for your entity; the item under **Manage** says "Agent disabled - contact support". Only CapHive support can enable it.
 
 **Where do I read the results?**
 On the agent page, the **Deal Reports** tab lists each deal with status, fill rate and amounts. Each deal also gets a "Deal Fundraising Report" file in its private **Reports** folder, and the recipients get the "Deal Fundraising Update" email. See [Where to Find the Output](#6-where-to-find-the-output).
@@ -151,7 +151,7 @@ Anyone who can edit a deal can save its **Agent Settings** panel. Running the ag
 A company admin runs **Setup All Agents → Run Setup** on Company menu → **Agents**; it creates the agent with an empty configuration and no schedule. Do this first: the deal's **Agent Settings** panel cannot create the agent and fails with "Could not save agent settings" until it exists.
 
 **How do I set who receives the report?**
-On a deal's **Agent Settings** tab, enter comma-separated addresses under **Report Recipients** and click **Save Settings**. Remember that saving also narrows the scope to that deal, as described below.
+On a deal's **Manage → Agent Settings** screen, enter comma-separated addresses under **Report Recipients** and click **Save Settings**. Remember that saving also narrows the scope to that deal, as described below.
 
 **How do I choose which sections appear in the email?**
 Tick or untick **Greeting & Fill Rate Summary**, **Activity Updates**, **Tasks Due**, **Tasks Overdue** and **No-Activity Items** under **Report Content**, set the no-activity days, and click **Save Settings**.
@@ -160,10 +160,10 @@ Tick or untick **Greeting & Fill Rate Summary**, **Activity Updates**, **Tasks D
 Either set **Enabled**, **Frequency** (Daily, Weekly or Monthly), **Day of Week**, **Time** and **Timezone** in the deal panel's **Schedule** section and click **Save Settings**, or use the agent page's **Schedule** tab, which also offers bimonthly, quarterly and half-yearly. Setup creates no schedule. See [Scheduling](#5-scheduling).
 
 **How do I run the report now?**
-Click **Run Now** on the agent's **General** tab (live step panel), or **Run Now** on a deal's **Agent Settings** tab and then **Run Agent** in the modal (queued in the background). Both cover every deal in the current scope, not only the deal you are on.
+Click **Run Now** on the agent's **General** tab (live step panel), or **Run Now** on a deal's **Manage → Agent Settings** screen and then **Run Agent** in the modal (queued in the background). Both cover every deal in the current scope, not only the deal you are on.
 
 **How do I get the report back to all open deals?**
-There is no field for it: every **Save Settings** writes that one deal as the scope. Ask CapHive support to clear the agent's `deal_ids` setting, then avoid saving the deal panel again. See [Where It Can Fail](#8-where-it-can-fail).
+There is no field for it: every **Save Settings** writes that one deal as the scope. Ask CapHive support to reset the scope to all open deals, then avoid saving the deal panel again. See [Where It Can Fail](#8-where-it-can-fail).
 
 **How do I pause or delete the agent?**
 Untick **Enabled** in the deal panel's **Schedule** section and save, or untick **Enable scheduled runs for this agent** on the agent's **Schedule** tab. **Delete** on the General tab only works for an agent that has never run.
@@ -205,19 +205,19 @@ Only deals with status Open are loaded, so a closed or deleted deal silently dro
 ### Troubleshooting and edge cases
 
 **I want this report to cover all our open deals, but it only seems to include one. Why?**
-Someone saved the **Agent Settings** tab on a single deal, which always sets the scope to just that deal. Ask CapHive support to reset the scope to all open deals, and avoid re-saving that panel unless you intend to narrow it.
+Someone saved the **Manage → Agent Settings** screen on a single deal, which always sets the scope to just that deal. Ask CapHive support to reset the scope to all open deals, and avoid re-saving that panel unless you intend to narrow it.
 
 **Where do I configure which deals are included, beyond "all" or "this one deal"?**
 There is no in-app field for a custom list of deals. The agent supports one, but only CapHive support can set it; the deal panel always writes exactly one deal.
 
 **The agent ran but I didn't get an email.**
-Check **Report Recipients** on a deal's **Agent Settings** tab; if it is blank no email goes out, although reports are still saved. The yellow banner on the agent's **General** tab also flags a blank recipient list.
+Check **Report Recipients** on a deal's **Manage → Agent Settings** screen; if it is blank no email goes out, although reports are still saved. The yellow banner on the agent's **General** tab also flags a blank recipient list.
 
 **Does this agent need an AI provider key?**
 No. Fill rate, staleness, step distribution and top investors are calculated directly from your deal, investor and activity data.
 
 **I enabled the organization-wide toggle but nothing runs automatically. What's missing?**
-This agent ships with no schedule. Create one on a deal's **Agent Settings** tab or on the agent page's **Schedule** tab, and make sure it is enabled.
+This agent ships with no schedule. Create one on a deal's **Manage → Agent Settings** screen or on the agent page's **Schedule** tab, and make sure it is enabled.
 
 **I clicked Run Now on the deal panel and got a not-authorised error. Why?**
 Running any support agent needs the **Company Admin** role, even though saving the panel only needs deal edit permission. Ask a company admin to run it.

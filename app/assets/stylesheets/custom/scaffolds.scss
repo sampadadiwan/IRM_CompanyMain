@@ -905,8 +905,10 @@ ul.vesting_schedule {
   }
 }
 
+// A Hidden custom field (FormCustomField#form_class). !important: the conditional-field JS shows a matching field with
+// jQuery .show(), an inline display that would otherwise override this and reveal a hidden field.
 .hidden_form_field {
-  display: none;
+  display: none !important;
 }
 
 .modal-header {
@@ -1086,8 +1088,9 @@ select {
   display: flex;
   // justify-content: center; /* align horizontal */
   align-items: center;
-  font-weight: 400;
-  font-size: 1rem;
+  // Same size and weight as an ordinary table's <td> (.table in minimalist_theme.scss)
+  font-weight: var(--bs-body-font-weight);
+  font-size: var(--bs-body-font-size);
 }
 
 
@@ -1099,8 +1102,10 @@ select {
 .ag-header-cell {
   background-color: var(--bs-primary) !important;
   color: white !important;
-  font-weight: 400 !important;
-  font-size: 1rem !important;
+  // Same text as an ordinary table's <th> (.table in minimalist_theme.scss)
+  font-weight: 600 !important;
+  font-size: 0.8rem !important;
+  letter-spacing: 0.05em;
 }
 .ag-header-icon {
   color: white !important;
@@ -1275,6 +1280,23 @@ select {
     // border: 1px dotted lighten($color: lightgray, $amount: 10) ;
     margin-right: 5px;
     margin-bottom: 2px;
+  }
+}
+
+// The Compliance section bar has seven pills: at the 160px minimum above the last one wraps to a second row on a
+// laptop, so from 1200px they share one row (scoped to that bar; every other pill row is unchanged). Each pill is at
+// least as wide as its own words, so a count never slips under the next pill
+.nav.nav-pills.compliance-section-bar .nav-link {
+  flex-basis: auto;
+}
+
+@media (min-width: 1200px) {
+  .nav.nav-pills.compliance-section-bar {
+    flex-wrap: nowrap;
+
+    .nav-link {
+      min-width: 0 !important;
+    }
   }
 }
 
@@ -1621,7 +1643,27 @@ input[type=number] {
 
 .right-align-cell {
   text-align: right !important;
-  display: unset !important;
+  // Block, not flex: a number too wide for its column then ends in "…" instead of losing its leading digits.
+  // align-content centres it vertically, level with the row's other cells.
+  display: block !important;
+  align-content: center;
+}
+
+// Grids use the app's own font, not the one AG Grid's theme ships with (IBM Plex Sans, then system fonts).
+// :root is needed: the theme's stylesheet loads after this one, so an equal-specificity rule would lose.
+:root .ag-theme-quartz,
+:root .ag-theme-quartz-dark,
+:root .ag-theme-alpine {
+  --ag-font-family: var(--bs-body-font-family);
+  --ag-data-color: #334155; // cell text, as .table's <td> in minimalist_theme.scss
+
+  // The theme hardcodes "Segoe UI" for the Columns / Filters side tabs on low-resolution screens
+  .ag-side-button-label {
+    font-family: var(--ag-font-family);
+  }
+}
+:root .ag-theme-quartz-dark {
+  --ag-data-color: #eaeff4; // .table's <td> in dark mode
 }
 
 .ag-theme-quartz,
@@ -1839,6 +1881,11 @@ button:disabled {
   width: 100% !important;
   height: 100% !important;
   display: block;
+}
+
+/* Drawn by the app under an answer (SupportAssistantKpiChartTool): answers carry no styles, so the height is set here */
+.ai-chart.ai-chart--app-drawn {
+  height: 320px;
 }
 
 /* Circular charts: force a square using padding-top */

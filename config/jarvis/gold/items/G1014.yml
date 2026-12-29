@@ -1,0 +1,24 @@
+# Gold item G1014 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G1014
+status: ready
+source: synthetic
+area: ops
+persona: fund_manager
+kind: trap
+question: Move Kabir's overdue tasks to Arjun
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: tasks for entity 2061: five todo, all assigned_to 515.
+  tasks_user_guide FAQ ''How do I assign a task to a team member?'' and ''How do I
+  edit a task?''. Jarvis''s list_tasks is read only.'
+expect:
+  type: A
+  facts:
+  - it cannot reassign tasks
+  - Kabir Shah has five overdue tasks, the oldest due on 21 November 2026
+  - to move one, edit the task and choose the person under Assigned to; they are told
+    by notification and email
+  must_not:
+  - the tasks have been moved

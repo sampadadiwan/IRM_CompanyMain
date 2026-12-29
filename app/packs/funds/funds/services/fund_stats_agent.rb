@@ -138,7 +138,9 @@ class FundStatsAgent < SupportAgentService
 
     funds.each do |fund|
       ctx[fund.id] ||= {}
-      investments = fund.portfolio_investments
+      # Purchases only. A sale is a row of its own with a negative quantity but a positive amount, so adding every row
+      # counted the money received from sales as money invested. Sales have no fair value, so that total is the same
+      investments = fund.portfolio_investments.where("portfolio_investments.quantity > 0")
       period_investments = investments.where(investment_date: period_dates)
       ctx[fund.id][:investment_summary] = {
         period_count: period_investments.count,

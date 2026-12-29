@@ -4,6 +4,7 @@ entity: investment
 label: Cap Table Investment
 model: Investment
 area: funds
+importable: true
 description: >-
   One line on a portfolio company's cap table — who holds what, from which round, at what
   price. These are the company's own shareholders, which is a different question from what
@@ -23,11 +24,13 @@ fields:
     sortable: true
   category:
     type: string
-    description: Shareholder category (founder, employee, institutional, and so on).
+    description: >-
+      Shareholder category, one of Founder, Employee, Self or Other. Self is the firm itself (its funds): category_eq "Self" is our own
+      lines. The employee stock option pool is under Employee.
     sortable: true
   investment_type:
     type: string
-    description: Instrument type of the holding (equity, preference, convertible, option).
+    description: Equity or Convertible. The quantity of a convertible is what it converts into.
     sortable: true
   funding_round:
     type: string
@@ -45,7 +48,8 @@ fields:
     sortable: true
   quantity:
     type: decimal
-    description: Number of shares or units held.
+    description: >-
+      Number of shares or units on this line. A minus is a sale by this holder in that round, so a holder's units are the sum of their lines.
     sortable: true
     aggregatable: true
 
@@ -76,10 +80,10 @@ unavailable:
     reason: Not declared in Investment.ransackable_attributes, so conditions on it are ignored.
 
 caveats:
+  
   - >-
-    A cap-table line is a shareholder's holding in the company. It is NOT the same as a
-    portfolio investment, which is what one of your funds bought. Do not mix the two when
-    answering "how much do we own".
+    A cap table does not record voting rights, liquidation preferences, anti-dilution terms or board seats. Say so when asked; for
+    those look in the company's papers with find_in_company_documents.
   - >-
     Lines can be in different currencies. Check `currency` before comparing or totalling
     amounts.
@@ -97,27 +101,61 @@ tools:
   get_cap_table:
     kind: detail
     summary: >-
-      Use it for an aggregated shareholding view — who owns how much, grouped. For individual
-      lines use get_investments_in_cap_table instead.
+      Use it for an aggregated shareholding view — who owns how much, grouped — and with view for how our share moved round by round, which
+      of our funds holds it, what a new round would do to it, whether it agrees with our funds' own records, and which companies have no
+      cap table. For individual lines use get_investments_in_cap_table instead.
     notes:
       - >-
-        When funding_rounds is omitted, every round the company has is included.
+        When funding_rounds is omitted, it is the cap table as at the latest round, the last column of the cap table screen. The
+        Total row names that round (as_at_round).
     params:
       portfolio_company_id:
-        required: true
+        description: >-
+          Portfolio company ID, found with list_portfolio_companies. Needed for every view but against_holdings, where leaving it out
+          checks every company.
+      view:
+        type: string
+        enum: [holders, over_rounds, new_round, against_holdings]
+        description: >-
+          holders (the default) is who owns the company. over_rounds is one row for each round: our share after it, the change in
+          points, new units, founders, employees and others, and held_by, our share fund by fund: use it for "how were we diluted" and
+          "how much does each of our funds own". new_round is a what-if: everyone's share after new money comes in, and what keeping our
+          share would cost; needs raise_amount and pre_money. against_holdings sets our units in the cap table against the units our
+          funds hold, and names the companies with no cap table.
+      raise_amount:
+        type: number
+        description: For new_round only - the new money, in full (100 crore is 1000000000). Given by the user, never guessed.
+      pre_money:
+        type: number
+        description: >-
+          For new_round only - the company's value before the new money, in full and in the same currency. Given by the user, or the
+          company_valuation of a recorded valuation: say which.
       funding_rounds:
         type: array
         items:
           type: string
         description: >-
-          Restrict to these funding rounds, e.g. ["Series A", "Series B"]. Values come from
-          the funding_round attribute. Omit for all rounds.
+          Only what was issued in these funding rounds, e.g. ["Series A", "Series B"]. An unknown one is refused with the rounds
+          there are. An uploaded round is the whole table on its day: name one of those at a time. Omit for the latest cap table. Only for
+          view holders, as is group_by_field.
       group_by_field:
         type: string
         enum: [investor_name, funding_round, category]
-        description: How to group the cap table. Defaults to investor_name.
+        description: >-
+          How to group the cap table. Defaults to investor_name, one row for each holder. funding_round is what each round issued.
     returns:
       cap_table: >-
-        Shareholding rows grouped by the requested field, as computed by CapHive's cap-table
-        generator. Percentages are of the rounds included, so they change when funding_rounds
-        is narrowed.
+        One row for each holder, category or round, the firm's own first and the Total row last. percentage is the share of units
+        held today; fully_diluted_percentage counts what converts as well.
+      our_fully_diluted_percentage: >-
+        On the Total row: what the firm itself holds, all its lines together, with our_percentage for the share before conversion
+        (empty when only fully diluted figures were uploaded).
+        This answers "what do we own?". Missing when no line is marked as the firm's own: say that, not that nothing is held.
+      our_share_percent: View over_rounds. Our fully diluted share once that round was done. change_in_points is against the round before.
+      held_by: View over_rounds. Our share after that round, fund by fund. Empty when the cap table does not say.
+      amount_to_keep_share: >-
+        View new_round. What this holder would have to put into the round to keep today's share. Whether they have the right to is not
+        recorded here.
+      result: >-
+        View against_holdings. agrees, does not agree, no cap table, no line marked as ours or cannot be compared. When the units differ,
+        give both and never say which is right.

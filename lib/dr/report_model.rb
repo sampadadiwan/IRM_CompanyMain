@@ -37,8 +37,11 @@ module Dr
       data_age = data_age_hours(checks)
       # RPO achieved: minutes between the recovery point and the start of the recovery (the
       # "disaster"); without a known recovery point, the age of the newest restored record
-      rpo_minutes = if recovery_point&.dig(:at) then ((started_at - recovery_point[:at]) / 60).round
-                    elsif data_age then (data_age * 60).round
+      rpo_minutes = if recovery_point&.dig(:at)
+                      # Never negative: in a drill the live site keeps making backups after the start
+                      [((started_at - recovery_point[:at]) / 60).round, 0].max
+                    elsif data_age
+                      (data_age * 60).round
                     end
       objectives = objectives(passed, finished - started_at, rpo_minutes, recovery_point, steps)
 

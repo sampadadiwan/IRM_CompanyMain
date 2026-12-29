@@ -109,5 +109,8 @@ export default class extends Controller {
 
       this.widgetNameElement.appendChild(option)
     })
+
+    // Another dashboard has other widgets: until a type is picked, don't keep explaining the previous one
+    if (!this.widgetNameElement.value) document.getElementById("widget_explanation")?.replaceChildren()
   }
 }

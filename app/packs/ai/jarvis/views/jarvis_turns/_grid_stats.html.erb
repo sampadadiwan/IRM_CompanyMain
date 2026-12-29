@@ -1,0 +1,21 @@
+<%# Cards above the activity table (security_events/_grid_stats look). cards: counted over exactly the filtered turns, so each card
+    equals the matching rows across all pages. %>
+<%
+  median = cards[:median] ? number_with_precision(cards[:median] / 1000.0, precision: 1) + " s" : "—"
+  items = [
+    { subtitle: "Turns", stat: cards[:turns].to_s, color: "primary", icon: "microphone",
+      tooltip: "Questions Jarvis was asked in this period, voice or typed." },
+    { subtitle: "Flagged figures", stat: cards[:flagged].to_s, color: "danger", icon: "alert-triangle",
+      tooltip: "Turns where Jarvis spoke an amount that matches nothing it looked up. Open the turn to see which." },
+    { subtitle: "Lookups refused or failed", stat: cards[:refused].to_s, color: "warning", icon: "ban",
+      tooltip: "Turns in which a lookup was refused (not allowed, over a limit) or failed." },
+    { subtitle: "Median first word", stat: median, color: "info", icon: "clock",
+      tooltip: "Half of the answers started faster than this, counted from the end of the question." }
+  ]
+%>
+<div class="row mb-3" id="jarvis_turn_grid_stats">
+  <% items.each do |card| %>
+    <%= render(NumberStatsComponent.new(path: nil, amount: card[:stat], subtitle: card[:subtitle], progress_bar_color: card[:color],
+                                        text_info: card[:icon], tooltip: card[:tooltip], fs_size: 4, css_class: "col-sm-6 col-lg-3")) %>
+  <% end %>
+</div>

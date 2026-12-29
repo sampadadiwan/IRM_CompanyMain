@@ -35,8 +35,8 @@ module EvergreenBadgesHelper
     "Closed" => [:grey, "archive", "Settled and closed."]
   }.freeze
 
-  def eg_dealing_step_badge(dealing_date)
-    step = evergreen_dealing_step(dealing_date)
+  def eg_dealing_step_badge(dealing_date, kinds: nil)
+    step = evergreen_dealing_step(dealing_date, kinds:)
     label = step.sub(/\A[○●✓] /, "")
     color, icon, tip = DEALING_STEP_BADGE.fetch(label, [:grey, "point", nil])
     # The step names above are lookup keys; the badge shows them in the fund's wording

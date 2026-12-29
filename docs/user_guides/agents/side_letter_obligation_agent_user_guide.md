@@ -7,7 +7,7 @@ investor, fee arrangements for another, co-investment rights for a third. This a
 reads the side letter attached to each commitment, pulls out every obligation with the
 exact clause it came from, and lines them all up for your legal team to review.
 
-> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Commitments** tab → open the commitment → **Side Letters** card (**Add**, or open a side letter → **Extract Obligations**); the [**Obligation Matrix**](/side_letter_obligations) has its own page, and settings are under Company menu (house icon, top right) → [**Agents**](/support_agents) → **Side Letter Obligations**. Needs the `side_letter_obligation_agent` entity flag; changes need the Company Admin role.
+> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Commitments** tab → open the commitment → **Side Letters** tab → **Run SLO Agent** (for the first side letter, **Actions → Add Side Letter**); the [**Obligation Matrix**](/side_letter_obligations) has its own page, and settings are under Company menu (house icon, top right) → [**Agents**](/support_agents) → **Side Letter Obligations**. Needs the `side_letter_obligation_agent` entity flag; changes need the Company Admin role.
 
 Once an obligation is approved, the system takes over the calendar: date-driven
 obligations become tracked tasks (recurring ones are generated automatically each
@@ -36,10 +36,9 @@ agent cannot tie to a specific clause in the document is discarded, never shown.
    - **Notify tag** — the team (by employee tag) that receives alerts for obligations
      without a named owner, and all overdue escalations. If it is blank (or no employee
      carries the tag), those alerts go to your company admins instead.
-   - **Source type** — `capital_commitments` (the default, side letters on commitments) or
-     `portfolio_investments` (investment agreements such as an SHA on portfolio investments).
-   - **Investment document tag** — when the source type is `portfolio_investments`, the tag
-     (for example `SHA`) that marks the documents to read.
+   - **Source type** — leave it on `capital_commitments`, so the agent reads side letters on
+     commitments. For closing conditions in investment agreements (SHA, SSA), use the
+     [CP/CS Extraction agent](cp_cs_extraction_agent_user_guide) instead.
 
 ## How the agent recognises a side letter
 
@@ -68,8 +67,8 @@ nothing, upload a PDF copy.
 
 1. **Upload** the executed side letter to the investor's commitment — either pick the
    configured document name from the dropdown, or tag the document "Side Letter".
-2. **Extract** — click **Extract Obligations** on a side letter's page to run one
-   commitment, or **Run Now** on the agent page to run every matching commitment in your
+2. **Extract** — click **Run SLO Agent** on the commitment's **Side Letters** tab (or
+   **Extract Obligations** on a side letter's page) to run one commitment, or **Run Now** on the agent page to run every matching commitment in your
    entity (not just one fund). Extracted obligations appear as "Pending review" in the
    Obligation Matrix.
 3. **Review** — legal opens the matrix, checks each obligation against the cited
@@ -117,7 +116,7 @@ quarter-end.
    approves it.
 4. **Track** — because this is calendar-driven, approval creates a repeating
    schedule, and the nightly task generator creates each quarter's task from it. For Q3
-   2026 (quarter-end September 30), that's a task due **October 14**, and a new one is
+   2026 (quarter-end September 30), that's a task due **November 14**, and a new one is
    generated every quarter without anyone re-entering it.
    Seven days before the due date (the default lead time), IR gets a reminder email;
    another goes out if the 14th arrives and it's still open.
@@ -148,8 +147,10 @@ a key person leaves the firm.
 
 ## The Obligation Matrix
 
-The matrix is the single view of every side letter obligation across all investors:
-type, owner, next due date, and status. Filter it by fund, obligation type, owner team,
+The matrix is the single view of every side letter obligation across all investors, together
+with the closing conditions found by the [CP/CS Extraction agent](cp_cs_extraction_agent_user_guide).
+The **Legal Category** column tells them apart: **SLO** is a side letter obligation, **CP** and **CS**
+are conditions before and after closing. It shows type, owner, next due date, and status. Filter it by fund, obligation type, owner team,
 review status, legal category, due date range (from/until) or stakeholder. The
 [full-screen matrix](/side_letter_obligations) has no sidebar entry; reach it from the agent's
 **Obligation Matrix** tab or the **Obligation Matrix** link on a side letter's page.
@@ -188,10 +189,10 @@ their attention, worst first. Every alert sent is logged against the obligation.
 Yes. The agent, the side letter pages, the Obligation Matrix, review, fire, waive, fulfilment and daily due-date alerts are all built. It is licensed per entity, so the screens below only appear once CapHive support enables the `side_letter_obligation_agent` flag for you.
 
 **Where do I find a commitment's side letters?**
-Sidebar → [**Funds → Funds**](/funds), open the fund, click the **Commitments** tab and open the commitment. The **Side Letters** card lists each side letter with its extraction status, obligation count, pending reviews and open tasks; click a side letter's document name to open its page.
+Sidebar → [**Funds → Funds**](/funds), open the fund, click the **Commitments** tab and open the commitment. The **Side Letters** tab lists each side letter with its extraction status, obligation count, pending reviews and open tasks; click a side letter's document name to open its page. The tab appears once the commitment has a side letter.
 
 **Where is the Obligation Matrix?**
-Open any side letter's page and click **Obligation Matrix**, or open the agent (Company menu (house icon, top right) → [**Agents**](/support_agents) → **Side Letter Obligations**) and use its **Obligation Matrix** tab → **Open Full Matrix**. The [full matrix](/side_letter_obligations) has no sidebar entry. See [The Obligation Matrix](#the-obligation-matrix).
+Open any side letter's page and click **Obligation Matrix**, or open the agent (Company menu (house icon, top right) → [**Agents**](/support_agents) → **Side Letter Obligations**) and use its **Obligation Matrix** tab → **Open Obligation Matrix**. The [full matrix](/side_letter_obligations) has no sidebar entry. See [The Obligation Matrix](#the-obligation-matrix).
 
 **Where is the list of all side letters?**
 Click **All Side Letters** on any side letter's page, or open the [side letters list](/side_letters) directly. It lists investor, fund, document, executed date, extraction status and obligation count for every side letter in your entity.
@@ -202,8 +203,8 @@ Company menu (house icon, top right) → [**Agents**](/support_agents) → **Sid
 **Who can see and use side letters and obligations?**
 With the flag on, company admins and employees of your entity can view side letters, obligations and the matrix. Adding or editing side letters, extracting, adding, editing, approving, rejecting, firing, waiving, reverting and recording fulfilments all need the **company_admin** role; investors never see any of it.
 
-**I can't see the Side Letters card on a commitment. Why?**
-Either the `side_letter_obligation_agent` flag is off for your entity, or you are not a company admin or employee (for example an investor or advisor login). Ask CapHive support to enable the flag.
+**I can't see the Side Letters tab on a commitment. Why?**
+The tab appears only once the commitment has a side letter: one you recorded, or a document named or tagged as a side letter. Upload the document with the "Side Letter" tag, or choose **Actions → Add Side Letter**. If **Add Side Letter** is missing too, the agent is off for your company, or you are not a company admin.
 
 ### Creating, updating and managing side letters and obligations
 
@@ -211,10 +212,10 @@ Either the `side_letter_obligation_agent` flag is off for your entity, or you ar
 After CapHive support enables the flag, click **Setup All Agents → Run Setup** on the [**Agents**](/support_agents) page, then on the agent's **Edit** page set **Side letter document name**, **Auto-extract on upload**, **Default reminder lead time (days)**, **Overdue escalation cadence (days)** and **Notify tag**. An LLM key under [**Agents → LLM Keys**](/support_agents/llm_keys) is also needed for extraction.
 
 **How do I add a side letter to a commitment?**
-Upload the executed side letter to the commitment as a document, named with the **Side letter document name** (offered in the commitment's document dropdown) or tagged "Side Letter". To point at a file with any name, click **Add** on the commitment's **Side Letters** card and pick the **Commitment**, **Side letter document** and **Executed on** date. See [How the agent recognises a side letter](#how-the-agent-recognises-a-side-letter).
+Upload the executed side letter to the commitment as a document, named with the **Side letter document name** (offered in the commitment's document dropdown) or tagged "Side Letter". To point at a file with any name, choose **Actions → Add Side Letter** on the commitment (or **Add** on its **Side Letters** tab) and pick the **Commitment**, **Side letter document** and **Executed on** date. See [How the agent recognises a side letter](#how-the-agent-recognises-a-side-letter).
 
 **How do I extract obligations from one side letter?**
-Open the side letter's page and click **Extract Obligations**, read the summary and click **Extract Obligations** in the window. If **Auto-extract on upload** is Yes, extraction also starts by itself when a matching document is uploaded to the commitment.
+On the commitment's **Side Letters** tab click **Run SLO Agent** and confirm; progress shows in the same tab, and then the Obligation Matrix opens for that investor. You can also open the side letter's page and click **Extract Obligations**. If **Auto-extract on upload** is Yes, extraction also starts by itself when a matching document is uploaded to the commitment.
 
 **How do I extract obligations for every commitment at once?**
 Click **Run Now** on the agent's **General** tab. It runs extraction for every commitment in your entity that has a matching side letter document or a recorded side letter, as one batch.
@@ -223,7 +224,7 @@ Click **Run Now** on the agent's **General** tab. It runs extraction for every c
 In the matrix or on a side letter's **Obligations** tab, open the obligation, check the **Source Clause**, set an owner, then click **Approve** or **Reject**. Obligations can only be edited while they are **Pending review**.
 
 **How do I correct an obligation before approving it?**
-Click **Edit** on a pending obligation (or its title in the matrix) and change the title, type, source clause, legal category, description, trigger, owner, due date or lead time, then click **Save**. Approved obligations cannot be edited.
+Click **Edit** on a pending obligation, in its matrix row or on its own page, and change the title, type, source clause, legal category, description, trigger, owner, due date or lead time, then click **Save**. Approved obligations cannot be edited.
 
 **How do I add an obligation the AI missed?**
 Click **Add Obligation** above the matrix (on the [full matrix](/side_letter_obligations) or a side letter's page), fill in the form and save. It joins the same **Pending review** queue as extracted obligations.
@@ -289,7 +290,7 @@ No. Extraction, review, tasks and alerts are internal to your team; the agent do
 Check that the document is on the commitment (not a fund or folder) and is named with **Side letter document name** or tagged "Side Letter", and that **Auto-extract on upload** is Yes. Otherwise open the side letter page and click **Extract Obligations**; it is safe to re-run.
 
 **Approve fails with "An owner (user or team) is required before approval".**
-Edit the pending obligation and set an owner user or **Owner (team)** on the full edit form, save, then approve again.
+Click **Edit** on the pending obligation and set an owner, save, then approve again. To set a team as the owner, open the obligation's own page (click its title) and use **Owner (team)** on its edit form.
 
 **I approved a quarterly obligation but see no task yet. Why?**
 Recurring obligations create a repeating schedule on approval, and the nightly task generator creates the actual tasks, starting from the obligation's due date. Check the side letter's **Covenant Tasks** tab the next day.
@@ -301,13 +302,17 @@ Confirm **Enable scheduled runs for this agent** is ticked on the **Schedule** t
 The document file is passed straight to the AI model, so what can be read depends on the provider behind your **AI Model**. PDF works with the default Gemini model; if a Word file returns nothing, upload a PDF copy.
 
 **Can it track investment agreements (SHA/SSA) instead of side letters?**
-Yes. Set **Source type** to `portfolio_investments` and **Investment document tag** (for example `SHA`) on the agent's **Edit** page; extraction then reads tagged documents on portfolio investments instead of commitments.
+Yes, with a separate agent. The [CP/CS Extraction agent](cp_cs_extraction_agent_user_guide) reads tagged agreements on portfolio investments and lists the conditions to meet before and after closing. Its results use the same review steps and the same Obligation Matrix, so leave this agent's **Source type** on `capital_commitments`.
+
+**What do CP, CS and SLO mean in the matrix?**
+They are the **Legal Category** of each row. **SLO** is a side letter obligation. **CP** (condition precedent) and **CS** (condition subsequent) are conditions to meet before and after an investment closes, found by the [CP/CS Extraction agent](cp_cs_extraction_agent_user_guide). Use the legal category filter to see only one kind.
 
 **Can I filter the matrix for MFN obligations?**
 Not yet. The matrix filters by fund, type, owner team, review status, legal category, due date range and stakeholder; MFN is recorded on each obligation but the cross-investor MFN view is planned for a later release.
 
 ## Related Guides
 
+- [CP/CS Extraction Agent](cp_cs_extraction_agent_user_guide) — the same review steps for closing conditions in investment agreements.
 - [Support Agents](../support_agents_user_guide) — setup, LLM keys, the Schedule tab and run history shared by all agents.
 - [Capital Commitments](../capital_commitments_user_guide) — the commitment page where side letters are uploaded.
 - [Document Management](../document_management_user_guide) — naming and tagging documents so they are recognised.

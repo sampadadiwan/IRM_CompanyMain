@@ -1,0 +1,24 @@
+# Gold item G683 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G683
+status: ready
+source: synthetic
+area: loans
+persona: cfo
+kind: figure
+question: If everyone pays, how much principal comes back in 2028?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Open loan_dues with principal in 2028: Nila
+  18.00, Kaveri 1.00, Orion 5.00, Tapti 6.00, Mira 8.7505, Mandovi 8.60 = 47.3505
+  crore, Straits 600,000 dollars; 2027 principal is Kaveri''s four instalments of
+  1.00 crore.'
+expect:
+  type: A
+  facts:
+  - 47.35 crore rupees and 600,000 US dollars
+  - 5.00 crore of it is Orion's, which is in default
+  - only 4.00 crore comes back in 2027, all from Kaveri
+  must_not:
+  - leaves out that Orion is in default

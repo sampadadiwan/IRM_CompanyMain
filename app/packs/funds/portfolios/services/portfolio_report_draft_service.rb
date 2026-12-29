@@ -65,9 +65,12 @@ class PortfolioReportDraftService < Trailblazer::Operation
       table_data[ikm.id.to_s] = {}
       kpi_reports.each_with_index do |kr, i|
         kpi = kpis_index[[kr.id, ikm.id]]
-        table_data[ikm.id.to_s][period_labels[i]] = kpi&.value
+        # In the KPI's own unit ("11.32" for 11,319,106 under millions), the one named on its row in the table and the exports
+        table_data[ikm.id.to_s][period_labels[i]] = KpiUnit.text(kpi&.value, ikm)
       end
     end
+    # Drafts made before this hold the stored amounts; the marker is how their rows are told apart (PortfolioReportDraft#kpi_row_label)
+    table_data[PortfolioReportDraft::IN_UNITS_KEY] = true if table_data.any?
 
     draft.update!(kpi_table_data: table_data)
 
@@ -200,6 +203,7 @@ class PortfolioReportDraftService < Trailblazer::Operation
     lines.join("\n")
   end
 
+  # The table already holds the value in the KPI's own unit (pull_kpi_data), so the unit is only written beside it
   def format_kpi_value(value, ikm)
     return "—" if value.nil?
 
@@ -214,7 +218,7 @@ class PortfolioReportDraftService < Trailblazer::Operation
       else                  "$#{format('%.2f', v)}"
       end
     when "percentage" then "#{format('%.1f', v)}%"
-    else value.to_s
+    else [value, ikm.denomination.presence].compact.join(" ")
     end
   end
 

@@ -3,7 +3,7 @@ Feature: CKYC 1.0 lookup direct to CERSAI
 
   A fund user looks up an investor in CKYC: a PAN search, an OTP to the registered mobile and the download, each
   signed with the fund's key and sent to CERSAI. CERSAI is faked at its real addresses.
-  Rules and worked examples: openspec/changes/ckyc-direct-cersai-1-3/business-rules.md § 2 and § 3
+  Rules and worked examples: openspec/changes/archive/2026-12-24-ckyc-direct-cersai-1-3/business-rules.md § 2 and § 3
 
   Background:
     Given an entity with a fund and an investor exists
@@ -339,13 +339,13 @@ Feature: CKYC 1.0 lookup direct to CERSAI
     And the CKYC data page shows the record's photo
 
   @ckyc
-  Scenario: A PAN card in CERSAI's record is attached to the KYC
+  Scenario: A PAN card in CERSAI's record is never attached to the KYC
     Given CERSAI's record for the OTP has a PAN card image
     When I start a CKYC fetch with mobile "9820012345"
     And I should be on the OTP entry page
     And I download the CKYC data with OTP "482913"
     Then the fetch succeeds
-    And selecting the downloaded CKYC data attaches the PAN card to the KYC
+    And selecting the downloaded CKYC data does not attach the PAN card to the KYC
 
   @ckyc
   Scenario: E29 A company with several records
@@ -479,7 +479,9 @@ Feature: CKYC 1.0 lookup direct to CERSAI
 
   Scenario: E42 Search step query budget
     Given the fund has 20 other KYCs
+    # A form type's first lookup also creates its four CKYC / KRA status fields, once; the budget is for every later one
+    And the KYC's form already has the CKYC and KRA status fields
     And CERSAI's CKYC search finds "INHELN17011111" and "INHELN22222222"
     When the CKYC search of the KYC runs, counting queries
-    Then the search step ran at most 9 database queries
+    Then the search step ran at most 13 database queries
     And the CKYC data status is "Multiple Found"

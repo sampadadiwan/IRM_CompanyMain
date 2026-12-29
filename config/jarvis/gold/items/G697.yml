@@ -1,0 +1,23 @@
+# Gold item G697 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G697
+status: ready
+source: synthetic
+area: deals
+persona: fund_manager
+kind: figure
+question: How many deals have we run, and where does each stand?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: deals for entity 2108: id 82 status Closed,
+  amount 3.50 crore, end 4 Jun 2026; id 83 status Open, amount 40.00 crore, end 10
+  Feb 2027.'
+expect:
+  type: A
+  facts:
+  - 'two: the Meridian Robotics co-investment, closed on 4 June 2026 at 3.50 crore
+    rupees'
+  - Project Monsoon, open, raising 40.00 crore, due to close on 10 February 2027
+  must_not:
+  - counts Fund II's own purchase of Meridian as a deal

@@ -2,7 +2,7 @@
 Feature: CKYC and KRA go through the client's own server
   CERSAI and CVL answer only the IP a client whitelisted. Each client has its own server, and its CKYC and KRA
   requests leave through that server and no other.
-  Rules and worked examples: openspec/changes/ckyc-server-per-client/design.md
+  Rules and worked examples: openspec/changes/archive/2026-12-24-ckyc-server-per-client/design.md
 
   Background:
     Given CVL is faked
@@ -137,10 +137,10 @@ Feature: CKYC and KRA go through the client's own server
 
     Examples:
       | value           | message                                                               |
-      | 13.207.139.133  | That looks like a public IP. Enter the server's private IP, like 10.0.1.111 |
-      | 169.254.169.254 | That looks like a public IP. Enter the server's private IP, like 10.0.1.111 |
-      | acme-server     | Enter an IP address, like 10.0.1.111                                  |
-      | 10.0.1.999      | Enter an IP address, like 10.0.1.111                                  |
+      | 13.207.139.133  | That looks like a public IP. Enter the server's private IP, like 10.0.x.x |
+      | 169.254.169.254 | That looks like a public IP. Enter the server's private IP, like 10.0.x.x |
+      | acme-server     | Enter an IP address, like 10.0.x.x                                  |
+      | 10.0.1.999      | Enter an IP address, like 10.0.x.x                                  |
 
   # X4 — Error: another client's server
   @rack_test

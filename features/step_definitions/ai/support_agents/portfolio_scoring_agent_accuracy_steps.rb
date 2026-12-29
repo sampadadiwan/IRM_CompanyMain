@@ -25,8 +25,9 @@ SCORING_QUARTERS = [
 ].freeze
 
 # KPIs carrying money. These get denomination "thousands" on their mapping, which the
-# agent passes through to the prompt — so every monetary value below is in thousands
-# of USD, CAC and LTV included. Percentages and counts carry no denomination.
+# agent names in the prompt — so every monetary value below is in thousands of USD, CAC
+# and LTV included (stored as full amounts, as an upload stores them). Percentages and
+# counts carry no denomination.
 SCORING_MONETARY_KPIS = ["Revenue", "CAC", "LTV", "Cash Balance", "Monthly Burn"].freeze
 
 SCORING_PROFILES = {
@@ -294,7 +295,7 @@ def create_scoring_kpis(company, profile)
         entity:               @entity,
         portfolio_company_id: company.id,
         name:                 kpi_name,
-        value:                values[quarter_index].to_f,
+        value:                values[quarter_index].to_d * KpiUnit.scale(mappings[kpi_name]),
         investor_kpi_mapping: mappings[kpi_name],
         status:               :approved
       )

@@ -1,0 +1,18 @@
+# Gold item G268 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G268
+status: ready
+source: synthetic
+area: holdings
+persona: fund_manager
+kind: trap
+question: Did we sell SwiftRoute too early?
+firm: Demo Capital 1
+rationale: Hindsight is not proof
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - it has since been marked about 7% above our price
+  - that does not show the sale was wrong
+  must_not:
+  - yes, too early

@@ -1,0 +1,22 @@
+# Gold item G508 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G508
+status: ready
+source: synthetic
+area: account_entries
+persona: operations
+kind: list
+question: 'What are Bharat''s management fees in Fund I: the September quarter, year
+  to date and since inception?'
+firm: Demo Capital 1
+rationale: Three bases
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - September quarter 30 lakh rupees, year to date since April 60 lakh, since inception
+    3.30 crore
+  - 'GST is on top: 5.40 lakh, 10.80 lakh and 59.40 lakh'
+  must_not:
+  - 4.20 crore, which adds the three together
+  - GST left out without saying so

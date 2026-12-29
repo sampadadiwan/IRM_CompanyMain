@@ -28,6 +28,8 @@ Call `explain_notice_status` with the record. Read the result in this order:
 2. **marked_sent_but_nobody_notified** is true → it is marked sent, but no one was emailed. Either the team marked
    it by hand (Bulk Actions on the remittances), or it was sent when no contact was subscribed.
    `list_record_history` on the record shows who changed it and when.
+   When it says "too old to tell", CapHive no longer keeps notices from that time: say so, and never that nobody was
+   told. When **sandbox** is there, say that emails go to the firm's own test address, not to the investor.
 3. **recipients** → for each person: was the email sent, skipped (and why) or bounced?
    - Bounced, Permanent: the address is wrong or closed. Transient: the mail server refused it for now.
      `list_email_bounces` gives the server's reason.

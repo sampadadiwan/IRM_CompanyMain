@@ -1,0 +1,20 @@
+# Gold item G480 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G480
+status: ready
+source: synthetic
+area: fees
+persona: cfo
+kind: why
+question: Why did Fund II charge a full quarter's fee when it only closed on 20 April?
+firm: Demo Capital 1
+rationale: 'Why it is this amount: a part quarter'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - the rule takes the yearly rate divided by four, not the days
+  - 95 lakh rupees was charged for April to June 2026
+  - by days it would have been about 75 lakh
+  must_not:
+  - the fee was worked out by days

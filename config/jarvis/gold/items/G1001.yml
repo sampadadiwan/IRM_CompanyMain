@@ -1,0 +1,24 @@
+# Gold item G1001 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G1001
+status: ready
+source: synthetic
+area: formulas
+persona: operations
+kind: judgement
+question: The dependencies page says nothing produces a value. How do I fix that?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: docs/user_guides/formula_dependencies_user_guide.md FAQ
+  ''How do I fix "no enabled formula produces this value"?''. Fund I''s 14 rules read
+  only values made earlier (as G573).'
+expect:
+  type: B
+  facts:
+  - open the rule named in the red panel to see which value it reads
+  - rename or switch on the rule that should produce it; a spelling mistake inside
+    a rule's text is for CapHive support
+  - reload Dependencies to confirm the warning has gone
+  must_not:
+  - Fund I has such a warning today

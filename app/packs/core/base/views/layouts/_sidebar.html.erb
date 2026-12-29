@@ -1,4 +1,5 @@
-<% cache_if(current_user != nil, cache_key("sidebar"), expires_in: 5.day) do %>
+<%# Onboard LPs appears with a grant (no change to the user), so whether it shows is part of the cache key %>
+<% cache_if(current_user != nil, cache_key("sidebar") + [onboard_lps_menu?], expires_in: 5.day) do %>
   <!-- Sidebar -->
   <nav class="sidebar-nav scroll-sidebar" data-simplebar aria-label="Primary sidebar navigation"
        data-controller="sidebar-nav">
@@ -27,6 +28,14 @@
           <span><i class="ti ti-layout-dashboard"></i></span>
           <span class="hide-menu"><%= t('sidebar.dashboard') %></span></a>
       </li>
+      <%# An advisor holding Onboard on a fund (OnboardingAuthority): the way in to the onboarding wizard and sheet import %>
+      <% if onboard_lps_menu? %>
+        <li class="sidebar-item">
+          <a class="sidebar-link" href="/onboard_lps" data-hint="<%= t('sidebar.onboard_lps_hint') %>">
+            <span><i class="ti ti-user-check"></i></span>
+            <span class="hide-menu"><%= t('sidebar.onboard_lps') %></span></a>
+        </li>
+      <% end %>
       <% if current_user && current_user.has_cached_role?(:super) %>
         <li class="sidebar-item">
           <a class="sidebar-link" href="/admin">

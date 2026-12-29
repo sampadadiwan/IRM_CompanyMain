@@ -1,0 +1,22 @@
+# Gold item G852 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G852
+status: ready
+source: synthetic
+area: investors_kyc
+persona: operations
+kind: figure
+question: How many units does Bharat hold in Fund I?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Commitment 4642 total_fund_units_quantity 3,714,154.36,
+  equal to the sum of fund_units; remittance units 1,440,000 + 1,080,000 + 720,000
+  + 766,395.52 + 240,000 less 184,675.17 and 347,566.00.'
+expect:
+  type: A
+  facts:
+  - 3,714,154 Class A units
+  - 4,246,396 issued on five calls, less 532,241 redeemed in two distributions
+  must_not:
+  - Fund II's units added in

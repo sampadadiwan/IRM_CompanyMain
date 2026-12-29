@@ -1,0 +1,21 @@
+<%# Credit items of the loan page's Actions menu. One that can't be used is greyed out, and its tooltip says why, like the
+    greyed items of the Stakeholders and Documents menus. Locals: loan %>
+<li><hr class="dropdown-divider"></li>
+<li><h6 class="dropdown-header" style="padding-left:12px">Credit</h6></li>
+<% off = lambda do |label, id, why| %>
+  <%# pointer-events: a disabled item ignores the mouse, and would never show its tooltip. tabindex: reachable by keyboard %>
+  <li><span class="dropdown-item disabled text-muted mt-0" id="<%= id %>" aria-disabled="true" tabindex="0" style="opacity:0.65; pointer-events:auto; cursor:default;"
+            data-bs-toggle="tooltip" data-bs-placement="left" data-bs-title="<%= why %>"><%= label %> <i class="ti ti-lock ms-1" style="font-size:0.7rem"></i></span></li>
+<% end %>
+<% if (refusal = LoanCreditDecider.loan_refusal(loan)) %>
+  <% off.call("Credit decisions", "credit_unavailable", refusal) %>
+<% else %>
+  <% loan_credit_menu(loan).each do |kind, label, why_not| %>
+    <% if why_not %>
+      <% off.call(label, "credit_#{kind}_unavailable", why_not) %>
+    <% else %>
+      <li><%= link_to label, new_loan_loan_credit_decision_path(loan, kind:), class: "dropdown-item", id: "credit_#{kind}", data: { turbo_frame: "loan_credit_decision_frame" } %></li>
+    <% end %>
+  <% end %>
+<% end %>
+<li><hr class="dropdown-divider"></li>

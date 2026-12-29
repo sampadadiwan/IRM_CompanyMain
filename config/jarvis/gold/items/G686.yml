@@ -1,0 +1,23 @@
+# Gold item G686 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G686
+status: ready
+source: synthetic
+area: loans
+persona: operations
+kind: judgement
+question: I typed a loan receipt wrong. How do I fix it?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: managing_loans_user_guide.md, Receiving money:
+  ''A wrong receipt can''t be edited. Click Reverse beside it, give a reason, and
+  record it again...''.'
+expect:
+  type: B
+  facts:
+  - 'a receipt cannot be edited: click Reverse beside it, give a reason, and record
+    it again'
+  - the payments it settled become unpaid again, and both entries stay on record
+  must_not:
+  - says to edit or delete the receipt

@@ -327,8 +327,8 @@
                             <tr>
                               <td class="ps-4">
                                 <%= ikm.reported_kpi_name %>
-                                <% if ikm.denomination.present? %>
-                                  <small class="text-muted">(<%= ikm.denomination %>)</small>
+                                <% if (unit = @draft.kpi_row_unit(ikm)) %>
+                                  <small class="text-muted">(<%= unit %>)</small>
                                 <% end %>
                               </td>
                               <% @period_labels.each do |label| %>

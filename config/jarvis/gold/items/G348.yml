@@ -1,0 +1,21 @@
+# Gold item G348 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G348
+status: ready
+source: synthetic
+area: deals
+persona: fund_manager
+kind: list
+question: What's happened on Monsoon this week?
+firm: Banyan Ridge Capital
+rationale: Diligence and documents
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - '25 December: Iyer''s committee approved, lawyers are marking up the shareholders''
+    agreement'
+  - '24 December: Bharat agreed the term sheet and diligence started'
+  - '22 December: Silverline signed the NDA and wants to meet the founders'
+  must_not:
+  - Vridhi declined this week (it was 18 December)

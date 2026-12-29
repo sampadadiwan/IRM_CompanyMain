@@ -1,0 +1,21 @@
+# Gold item G459 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G459
+status: ready
+source: synthetic
+area: fund_performance
+persona: fund_manager
+kind: trap
+question: What's the open-ended fund's IRR?
+firm: Demo Capital 1
+rationale: The open-ended fund
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - none has been worked out
+  - from 30 June to 30 November 2026 the unit price rose 1.99% for Class A and 2.31%
+    for Class I
+  must_not:
+  - a yearly rate made up from the unit price
+  - 0%

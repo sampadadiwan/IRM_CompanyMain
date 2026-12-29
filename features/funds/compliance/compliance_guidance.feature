@@ -2,7 +2,7 @@
 Feature: Newcomer guidance — Getting started, What's next, check descriptions and "How we checked"
   A fund new to Compliance is led from "just switched on" to working breaches: Getting started (8 steps
   worked out from data), What's next on every page, page intros and term tooltips from one glossary, the
-  section bar, the timing banner, a guide that opens at the page's section, a welcome and two reminders,
+  section bar, the timing banner, a welcome and two reminders,
   and super-admin setup progress. Every check carries a plain-words description ("About this check") and
   every working reads "How we checked". Worked examples:
   openspec/changes/archive/2026-11-06-fund-compliance-monitoring/business-rules.md (group 13)
@@ -105,7 +105,7 @@ Feature: Newcomer guidance — Getting started, What's next, check descriptions 
     And "Rahul" approves the explanation of the "Single-investee concentration" item
     And I am signed in to compliance as "Meera"
     When I open the "Single-investee concentration" register item of "Horizon Growth Fund I"
-    Then the page has the tooltip "An approver accepted this breach with a reason. It reopens if the figure gets worse."
+    Then the page has the tooltip "An approver accepted this breach with a reason. It is not fixed. It reopens if a new name fails, an accepted one gets worse, or the review date arrives."
 
   # H89 — Happy path: every compliance page shows the section bar with counts
   @rack_test
@@ -132,13 +132,6 @@ Feature: Newcomer guidance — Getting started, What's next, check descriptions 
     Then the frame answer holds the register inside the "register" hub frame, without a section bar
     When I open the compliance home
     Then the home pane is drawn inline with the "duties" pane as a lazy frame
-
-  @rack_test
-  Scenario: H90 Guide opens at the page's section
-    Given the Horizon compliance setup
-    And I am signed in to compliance as "Meera"
-    When I open the register page
-    Then the guide icon opens the guide at "the-register"
 
   # H91 — Happy path: a result opens with "About this check" — the SEBI check's plain-words description
   @rack_test
@@ -218,7 +211,7 @@ Feature: Newcomer guidance — Getting started, What's next, check descriptions 
     Then the timing banner says "Last successful run 05/11/2026 02:00 IST — results may be out of date."
     And the timing banner is amber
 
-  # E186 — Edge case: an approver is offered Approve and Reject for Meera's explanation
+  # E186 — Edge case: an approver is offered Review for Meera's explanation
   @rack_test
   Scenario: E186 Approver's next step
     Given the Horizon compliance setup
@@ -227,7 +220,7 @@ Feature: Newcomer guidance — Getting started, What's next, check descriptions 
     And I am signed in to compliance as "Rahul"
     When I open the "Single-investee concentration" register item of "Horizon Growth Fund I"
     Then What's next says "Approve or reject Meera Test's explanation."
-    And What's next offers "Approve, Reject"
+    And What's next offers "Review"
 
   # E187 — Edge case: the requester is told who will decide, with no Approve button
   @rack_test
@@ -238,7 +231,7 @@ Feature: Newcomer guidance — Getting started, What's next, check descriptions 
     And I am signed in to compliance as "Meera"
     When I open the "Single-investee concentration" register item of "Horizon Growth Fund I"
     Then What's next says "Waiting for an approver"
-    And What's next offers no "Approve"
+    And What's next offers no "Review"
 
   # E188 — Edge case: an empty register says when the next run is
   @rack_test

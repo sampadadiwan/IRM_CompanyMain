@@ -1,5 +1,5 @@
 # Alerts to CapHive operations (SUPPORT_EMAIL_TO) about funds' CKYC connections
-# (openspec/changes/ckyc-2-0-digio, ① and Cross-cutting › Exception handling).
+# (openspec/changes/archive/2026-12-24-ckyc-2-0-digio, ① and Cross-cutting › Exception handling).
 class CkycOpsMailer < ApplicationMailer
   # params: ckyc_connection_id, certificate ("encryption" | "signing" | "mtls")
   def certificate_expiring
@@ -11,7 +11,7 @@ class CkycOpsMailer < ApplicationMailer
     mail(to: ENV.fetch("SUPPORT_EMAIL_TO", nil), subject:)
   end
 
-  # CERSAI refused the fund's set-up during a CKYC 1.0 lookup (openspec/changes/ckyc-direct-cersai-1-3, D9).
+  # CERSAI refused the fund's set-up during a CKYC 1.0 lookup (openspec/changes/archive/2026-12-24-ckyc-direct-cersai-1-3, D9).
   # params: ckyc_connection_id, step, kind, registry_text. Carries nothing about the investor.
   def setup_refused
     @connection = CkycConnection.find(params[:ckyc_connection_id])

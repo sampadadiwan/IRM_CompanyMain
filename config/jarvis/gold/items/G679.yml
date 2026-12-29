@@ -1,0 +1,22 @@
+# Gold item G679 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G679
+status: ready
+source: synthetic
+area: loans
+persona: operations
+kind: figure
+question: How much cash came in from borrowers in November?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: loan_receipts dated November 2026: 1 Nov Nila
+  63.00 lakh, 15 Nov Mira 24.73 lakh, 20 Nov Mandovi 32.25 lakh, 24 Nov Kaveri 60.96
+  lakh = 180.94 lakh.'
+expect:
+  type: A
+  facts:
+  - 1.81 crore rupees in November 2026
+  - Nila 0.63, Kaveri 0.61, Mandovi 0.32 and Mira 0.25 crore
+  must_not:
+  - counts Kaveri's overdue amount as received

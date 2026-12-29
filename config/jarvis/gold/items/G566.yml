@@ -1,0 +1,22 @@
+# Gold item G566 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G566
+status: ready
+source: synthetic
+area: ledger
+persona: operations
+kind: how_to
+question: How do I add a line to the profit and loss statement?
+firm: Demo Capital 1
+rationale: Changing the layout
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: B
+  facts:
+  - on the fund's Financial Statements page open Setup, then Layouts, and pick the
+    profit and loss
+  - use the plus buttons to add an account, heading or subtotal
+  - the Accounts tab decides which entries feed it; locked statements don't change
+  must_not:
+  - edit the locked statement
+  - ask support to change it

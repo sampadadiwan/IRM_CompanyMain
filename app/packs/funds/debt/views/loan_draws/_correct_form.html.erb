@@ -1,0 +1,27 @@
+<%# Change or remove a draw entered wrongly; redrawn in place with the reasons when refused (H32, H33, X26) %>
+<%= form_with url: correct_loan_draw_path(draw), scope: :loan_draw, method: :post, id: "correct_form_#{draw.id}" do |f| %>
+  <div class="modal-body">
+    <% if errors.any? %><div class="alert alert-danger" id="correct_errors"><ul class="mb-0"><% errors.each do |e| %><li><%= e %></li><% end %></ul></div><% end %>
+    <div class="mb-3"><%= fs_action_summary([
+          ["blue", "ti-building-bank", "The loan and the fund's holding change together", "The purchase this draw made is replaced too"],
+          ["amber", "ti-calendar", "Payments not yet received are worked out again", "From the earlier of the old and new dates"],
+          ["grey", "ti-list-details", "The old date and amount stay in History", "With your reason"]
+        ], intro_action: "Save correction") %></div>
+    <div class="alert alert-info"><i class="ti ti-info-circle"></i> Use this only for a mistake. If the borrower and the fund agreed new terms, such as more time or a new rate, use <strong>Actions › Change terms</strong> instead.</div>
+    <div class="mb-3">
+      <%= label_tag "correct_drawn_on_#{draw.id}", "Lent on", class: "form-label" %>
+      <%= f.date_field :drawn_on, value: draw.drawn_on, class: "form-control", id: "correct_drawn_on_#{draw.id}" %>
+    </div>
+    <div class="mb-3">
+      <%= label_tag "correct_amount_#{draw.id}", "Amount (#{draw.loan.currency})", class: "form-label" %>
+      <%= f.number_field :amount, value: (draw.amount_cents.to_d / 100).to_s("F").delete_suffix(".0"), step: "0.01", min: "0.01", class: "form-control", required: true, id: "correct_amount_#{draw.id}" %>
+    </div>
+    <%= label_tag "correct_reason_#{draw.id}", "Reason", class: "form-label" %>
+    <%= f.text_area :correction_reason, value: reason, rows: 2, minlength: 5, maxlength: 500, required: true, class: "form-control", id: "correct_reason_#{draw.id}", placeholder: "e.g. The bank sent less than was typed" %>
+  </div>
+  <div class="modal-footer">
+    <%= button_tag type: "submit", name: "remove", value: "1", class: "btn btn-outline-danger me-auto", data: { bs_toggle: "tooltip" }, title: "The money was never lent: the draw and its purchase are removed" do %><i class="ti ti-trash"></i> Remove draw<% end %>
+    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+    <%= button_tag type: "submit", class: "btn btn-outline-primary" do %><i class="ti ti-device-floppy"></i> Save correction<% end %>
+  </div>
+<% end %>

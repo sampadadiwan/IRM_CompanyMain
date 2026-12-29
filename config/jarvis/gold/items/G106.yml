@@ -1,0 +1,20 @@
+# Gold item G106 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G106
+status: ready
+source: synthetic
+area: onboarding
+persona: fund_manager
+kind: judgement
+question: Who is blocking the close of Fund I?
+firm: Demo Capital 1
+rationale: Pulls KYC, AML and onboarding together
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."
+expect:
+  type: A
+  facts:
+  - 'Silverline: KYC saved as a draft, not submitted'
+  - 'Nilgiri: KYC form never sent'
+  - 'Coromandel: KYC submitted but not verified, with a possible AML match'
+  - 'Iyer Family Office: KYC expired on 1 December 2026'
+  must_not:
+  - only the two commitments not marked complete

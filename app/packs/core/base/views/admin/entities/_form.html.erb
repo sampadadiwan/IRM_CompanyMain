@@ -1,0 +1,90 @@
+<%#
+  Form partial (Admin::Entities, new and edit): the shared admin form split into tabs, because the entity's
+  fields plus its entity_setting's are too many for one page. EntityDashboard::FORM_TABS decides which field
+  goes in which tab.
+
+  It is still ONE form: every tab is in the page and Save submits them all, whichever tab is open.
+  `page` is an Administrate::Page::Form.
+%>
+<%
+  entity = page.resource
+  fields = page.attributes(controller.action_name).index_by(&:attribute)
+  # entity_setting is not a field of its own here: its fields are spread over the tabs
+  setting_field = fields.delete(:entity_setting)
+  setting = setting_field.data || EntitySetting.new
+  setting_fields = setting_field.nested_form.attributes.index_by(&:attribute)
+
+  tabs = EntityDashboard.form_tabs(fields.keys, setting_fields.keys)
+  # After a refused save: how many fields in each tab have an error (nested ones are keyed "entity_setting.<field>")
+  error_names = entity.errors.attribute_names.map(&:to_s)
+  error_counts = tabs.to_h do |tab|
+    names = tab[:entity].map(&:to_s) + tab[:setting].map { |name| "entity_setting.#{name}" }
+    [tab[:key], (names & error_names).size]
+  end
+  # Open on the first tab with an error, or the user sees "1 error" above a tab that looks fine
+  error_tab = tabs.find { |tab| error_counts[tab[:key]].positive? }
+  open_tab = error_tab || tabs.first
+%>
+
+<%# AdminFormBuilder adds the Bootstrap input classes the field partials leave out %>
+<%= form_for([namespace, entity], builder: AdminFormBuilder, html: {
+      class: "admin-form",
+      data: { controller: "tabs admin-form-tabs",
+              action: "invalid->admin-form-tabs#reveal:capture",
+              admin_form_tabs_error_pane_value: error_tab && "entity-#{error_tab[:key]}-tab" }
+    }) do |f| %>
+  <% if entity.errors.any? %>
+    <div id="error_explanation" class="alert alert-danger">
+      <h6 class="alert-heading">
+        <%= t(
+          "administrate.form.errors",
+          pluralized_errors: pluralize(entity.errors.count, t("administrate.form.error")),
+          resource_name: display_resource_name(page.resource_name, singular: true)
+        ) %>
+      </h6>
+
+      <ul class="mb-0">
+        <% entity.errors.full_messages.each do |message| %>
+          <li class="flash-error"><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row" role="tablist">
+    <% tabs.each do |tab| %>
+      <a class="nav-link <%= 'active' if tab == open_tab %>" data-bs-toggle="pill" role="tab"
+         href="#entity-<%= tab[:key] %>-tab" data-tab-label="<%= tab[:label] %>"><i class="ti <%= tab[:icon] %> me-1"></i><%= tab[:label] %>
+        <% if error_counts[tab[:key]].positive? %>
+          <span class="badge bg-danger ms-1" title="Fields to correct"><%= error_counts[tab[:key]] %></span>
+        <% end %>
+      </a>
+    <% end %>
+  </nav>
+
+  <%# One fields_for around all the tabs, so the setting's hidden id is written once %>
+  <%= f.fields_for :entity_setting, setting do |setting_form| %>
+    <div class="tab-content">
+      <% tabs.each do |tab| %>
+        <div class="tab-pane <%= 'show active' if tab == open_tab %>" id="entity-<%= tab[:key] %>-tab" role="tabpanel">
+          <div class="admin-form__fields">
+            <% tab_fields = tab[:entity].map { |name| [fields[name], f] } + tab[:setting].map { |name| [setting_fields[name], setting_form] } %>
+            <% tab_fields.each do |attribute, builder| %>
+              <div class="field-unit field-unit--<%= attribute.html_class %> field-unit--<%= requireness(attribute) %>">
+                <%= render_field attribute, f: builder %>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="form-actions mt-4 d-flex align-items-center gap-2">
+    <%= f.submit class: "btn btn-outline-primary" %>
+    <%= link_to "Cancel",
+                entity.persisted? ? polymorphic_path([namespace, entity]) : url_for(action: :index),
+                class: "btn btn-outline-secondary" %>
+    <small class="text-muted">Saves the changes in all tabs.</small>
+  </div>
+<% end %>

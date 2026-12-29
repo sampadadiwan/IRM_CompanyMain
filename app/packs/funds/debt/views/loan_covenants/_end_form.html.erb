@@ -1,0 +1,11 @@
+<%# Stop testing a covenant, redrawn in place when refused. Locals: covenant, errors, reason %>
+<%= form_with url: end_loan_covenant_path(covenant), method: :post, id: "end_form_#{covenant.id}", data: { controller: "modal-form", turbo_frame: "_top", action: "turbo:submit-end->modal-form#close" } do %>
+  <div class="modal-body">
+    <% if errors.any? %><div class="alert alert-danger" id="end_errors"><ul class="mb-0"><% errors.each do |e| %><li><%= e %></li><% end %></ul></div><% end %>
+    <div class="mb-3"><%= loan_covenant_end_summary %></div>
+    <%= label_tag "ended_reason_#{covenant.id}", "Reason", class: "form-label" %>
+    <%= text_area_tag :ended_reason, reason, id: "ended_reason_#{covenant.id}", rows: 2, maxlength: 500, class: "form-control", placeholder: "e.g. Removed by the amended agreement" %>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Keep testing</button>
+    <%= button_tag type: "submit", class: "btn btn-outline-danger" do %><i class="ti ti-player-stop"></i> Stop testing<% end %></div>
+<% end %>

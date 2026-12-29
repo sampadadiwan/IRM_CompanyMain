@@ -1,0 +1,15 @@
+# Gold item G190 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G190
+status: ready
+source: synthetic
+area: loans
+persona: operations
+kind: list
+question: Which loans are still drafts?
+firm: Banyan Ridge Capital
+rationale: Started and not sent
+notes: "Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital Credit Fund I (Demo Capital 1 has no loans). Many answers move with the date."
+expect:
+  type: A
+  facts:
+  - Palar Ceramics, 3.00 crore rupees

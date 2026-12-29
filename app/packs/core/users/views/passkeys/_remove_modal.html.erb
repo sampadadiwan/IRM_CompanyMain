@@ -1,0 +1,44 @@
+<%# Remove a passkey — the "Immediate Actions" popup, same layout as users/api_tokens/_revoke_modal (add-jarvis-outbox H215). %>
+<div class="modal fade" id="removePasskeyModal<%= passkey.id %>" tabindex="-1" aria-labelledby="removePasskeyModalLabel<%= passkey.id %>" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="removePasskeyModalLabel<%= passkey.id %>">
+          <i class="ti ti-trash me-1"></i> Remove <%= passkey.nickname %>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body">
+        <div class="action-summary__intro">
+          <div class="fw-bold text-dark">Immediate Actions</div>
+          <div class="text-muted">The following will happen immediately when you click <strong>Remove</strong>:</div>
+        </div>
+
+        <div class="action-summary__list">
+          <div class="action-summary__item action-summary__item--red">
+            <span class="action-summary__icon"><i class="ti ti-fingerprint-off"></i></span>
+            <div>
+              <div class="action-summary__title">This passkey stops working now</div>
+              <div class="action-summary__desc">It can no longer confirm Outbox approvals. Approvals already sent are not affected.</div>
+            </div>
+          </div>
+
+          <div class="action-summary__item action-summary__item--grey">
+            <span class="action-summary__icon"><i class="ti ti-mail"></i></span>
+            <div>
+              <div class="action-summary__title">You get an email about it</div>
+              <div class="action-summary__desc">So you notice if you did not do this. You can still confirm with a code.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+        <%= button_to "Remove", passkey_path(passkey), method: :delete, class: "btn btn-outline-danger", id: "confirm_remove_passkey_#{passkey.id}",
+              form: { data: { turbo: false } } %>
+      </div>
+    </div>
+  </div>
+</div>

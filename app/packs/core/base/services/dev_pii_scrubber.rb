@@ -46,6 +46,8 @@ class DevPiiScrubber
     "capital_commitments" => { "virtual_bank_account" => :digits },
     # Third-party grants (tokens, Slack webhook URLs) restored from production (integration-connections, item 21)
     "integration_connections" => { "credentials" => :empty },
+    # Each firm's own Slack app keys (slack-firm-owned-app, item 21)
+    "slack_apps" => { "client_id" => :empty, "client_secret" => :empty, "signing_secret" => :empty },
     # A fund's own bank account on its payout file format (distribution-payout-files, Security item 21)
     "payout_file_formats" => { "offset_account_number" => :empty },
     # Simulated vendor data and API logs can hold typed names / mirrored emails (integration-simulated-systems)
@@ -55,14 +57,30 @@ class DevPiiScrubber
     "integration_review_items" => { "fields" => :empty_json },
     # Founders' email addresses on connect links (xero-connector)
     "integration_connect_links" => { "email" => :empty },
+    # What a user said to Jarvis and what it answered: names and amounts (add-jarvis-voice-spike, E12)
+    "jarvis_turns" => { "heard_text" => :empty, "spoken_text" => :empty, "figure_notes" => :empty_json, "screen_snapshot" => :empty_json },
+    # IC decks: slide tables name investors and amounts; the title names the fund (add-jarvis-wow item 21)
+    "jarvis_decks" => { "slides" => :empty_json, "title" => :blank_text },
+    # Deep answers: the question, the spoken script, key points and figures name investors and amounts; a figure cited on a read
+    # (support_assistant_reads.figures) carries the same amounts; an offer holds the question too (add-jarvis-slow-brain E379)
+    "jarvis_deep_runs" => { "question" => :blank_text, "spoken_text" => :empty, "key_points" => :empty_json, "key_figures" => :empty_json, "steps" => :empty_json,
+                            "page_ref" => :empty_json },
+    "jarvis_deep_offers" => { "question" => :blank_text, "page_ref" => :empty_json },
+    "support_assistant_reads" => { "figures" => :empty_json },
     # Bank feed deposits: the bank's narration carries investor names and account numbers (plaid-bank-feed, item 21)
-    "bank_feed_deposits" => { "description" => :empty, "counterparty_name" => :empty }
+    "bank_feed_deposits" => { "description" => :empty, "counterparty_name" => :empty },
+    # What an AI agent wrote to an investor: the note can name people and situations (add-jarvis-outbox, E249)
+    "agent_outbox_messages" => { "note" => :empty },
+    # A loan described in words: borrowers' terms, their sentences and every correction (debt-fund-management, X31)
+    "loan_terms_drafts" => { "description" => :blank_text, "sources" => :empty, "questions" => :empty, "sent_context" => :empty },
+    "loan_terms_rounds" => { "input" => :empty, "changes_offered" => :empty, "terms_before" => :empty }
   }.freeze
 
   # Tables whose json_fields (custom fields) may hold identity numbers
   JSON_FIELD_TABLES = %w[investor_kycs offers interests investors].freeze
   # A custom field holds an identity number when its key mentions one of these
-  JSON_FIELD_KEY = /pan|aadhaar|aadhar|passport/i
+  # (ckyc_number, kra_app_no: kyc-registry-status-filters copies the registry's numbers onto the KYC)
+  JSON_FIELD_KEY = /pan|aadhaar|aadhar|passport|ckyc_number|kra_app_no/i
   # …but not these look-alikes (company_name, span, pan_verified-style flags)
   JSON_FIELD_KEY_EXCEPT = /company|span|_verified\z|_status\z|_attach/i
 
@@ -99,6 +117,8 @@ class DevPiiScrubber
     end
     JSON_FIELD_TABLES.each { |table| counts["#{table}.json_fields"] = scrub_json_fields(table) }
     counts["audits"] = scrub_audits
+    counts["webauthn_credentials"] = delete_passkeys
+    counts["support_agent_reports (loans)"] = clear_loan_agent_reports
     counts.each { |name, n| @logger.info("[pii_scrub] #{name}: #{n}") }
     counts
   end
@@ -113,6 +133,26 @@ class DevPiiScrubber
   end
 
   private
+
+  # add-jarvis-outbox E249: passkeys restored from production are public keys bound to the production site's address, so they
+  # cannot work here - and a person's account-security setup is not something a laptop copy should hold. Emptied.
+  def delete_passkeys
+    return 0 unless @connection.table_exists?("webauthn_credentials")
+
+    @connection.exec_delete("DELETE FROM #{@connection.quote_table_name('webauthn_credentials')}")
+  end
+
+  # debt-fund-management (phase9-agents.md section 8): what the loan agents read holds bank texts, borrowers' names and
+  # quotes. Emptied, and marked failed so the page shows the reason instead of a report without figures. Only these agents'
+  # reports: other agents' stay as they were.
+  def clear_loan_agent_reports
+    return 0 unless @connection.table_exists?("support_agent_reports")
+
+    agents = SupportAgent.where(agent_type: LoanAgentService::TYPES).select(:id)
+    cleared = { "problem" => "This report was cleared in a development copy" }
+    # update_all, like the raw SQL above, fires no callback
+    SupportAgentReport.where(support_agent_id: agents).in_batches(of: 500).update_all(json_fields: cleared, status: "failed")
+  end
 
   # Refuse anything that isn't a development / test database on this machine
   def guard!
@@ -138,6 +178,11 @@ class DevPiiScrubber
       if kind == :empty
         # One statement per batch: empty the whole column for these rows
         changed += @connection.exec_update("UPDATE #{quoted_table} SET #{quoted_column} = NULL WHERE id IN (#{ids.join(',')})")
+        next
+      end
+      if kind == :blank_text
+        # A NOT NULL string column: an empty string instead of NULL
+        changed += @connection.exec_update("UPDATE #{quoted_table} SET #{quoted_column} = '' WHERE id IN (#{ids.join(',')})")
         next
       end
       if kind == :empty_json

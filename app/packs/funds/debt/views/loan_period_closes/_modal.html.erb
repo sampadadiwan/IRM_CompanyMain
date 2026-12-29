@@ -1,0 +1,5 @@
+<%# The popup of the Period close screen, empty until a link opens it (as loan_receipts/_modal). Render once per page.
+    Open it with LoanPeriodCloseHelper#loan_close_link; never with data-bs-toggle %>
+<div class="modal fade" id="loan_period_close_modal" tabindex="-1" aria-hidden="true" data-controller="loan-popup" data-action="turbo:frame-load->loan-popup#open">
+  <div class="modal-dialog modal-lg"><div class="modal-content"><%= turbo_frame_tag "loan_period_close_frame" %></div></div>
+</div>

@@ -1,0 +1,18 @@
+# Gold item G189 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G189
+status: ready
+source: synthetic
+area: loans
+persona: fund_manager
+kind: figure
+question: What are Sarayu's terms?
+firm: Banyan Ridge Capital
+rationale: Read before approving
+notes: "Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital Credit Fund I (Demo Capital 1 has no loans). Many answers move with the date."
+expect:
+  type: A
+  facts:
+  - 16 January 2027 to 16 January 2030 at 15%
+  - interest every three months, all repaid at the end
+  must_not:
+  - the loan is active

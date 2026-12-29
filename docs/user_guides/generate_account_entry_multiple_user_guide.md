@@ -53,14 +53,14 @@ These are the same names the single-formula setup produced, so investor statemen
 
 ## Bulk Actions on the Fund Formulas Page
 
-The fund's **Fund Formulas** page (Sidebar → [**Funds → Funds**](/funds) → open the fund → **Actions → Account Entries → Allocation Formulas**) has a **Bulk Actions** dropdown for switching many formulas on or off in one step. It appears next to the **Enable All** dropdown **only after a filter is applied**: open **Enable All → Filter** (this adds a filter for the fund and shows the **Filter** card), add conditions such as Rule Type or Tag List if you want, and click the search icon. The table's own search box filters in the browser only and does not bring up the menu.
+The fund's **Fund Formulas** page (Sidebar → [**Funds → Funds**](/funds) → open the fund → **Actions → Account Entries → Allocation Formulas**) has a **Bulk Actions** dropdown for switching many formulas on or off in one step. It appears next to the **Actions** dropdown **only after a filter is applied**: open **Actions → Filter** (this adds a filter for the fund and shows the **Filter** card), add conditions such as Rule Type or Tag List if you want, and click the search icon. The table's own search box filters in the browser only and does not bring up the menu.
 
 | Action (exact label) | What it does | Shown when |
 |---|---|---|
 | **Enable** | Sets each matching formula to enabled, so later allocation runs include it. | A filter is applied on a fund's Fund Formulas page |
 | **Disable** | Sets each matching formula to disabled, so later allocation runs skip it. Entries it already generated stay. | A filter is applied on a fund's Fund Formulas page |
 
-Each action asks you to confirm, then applies to **every formula matching the filter for that fund, including ones on other pages** (the table's search box does not narrow it). It runs in the background: the page shows "Bulk Action started, please check back in a few mins.", you get an in-app alert per formula and a final "Enable completed for N records" (or Disable) alert, and if any formula fails to save you also get an email listing each failed formula and its error. There is no undo — run the opposite action on the same filter. The **Enable All** / **Disable All** items in the **Enable All** dropdown are different: they switch every formula of the fund immediately, without a filter or background job. **Generate AI Descriptions** (top of the page) is a separate background job that writes an AI description for the fund's formulas that do not have one yet.
+Each action asks you to confirm, then applies to **every formula matching the filter for that fund, including ones on other pages** (the table's search box does not narrow it). It runs in the background: the page shows "Bulk Action started, please check back in a few mins.", you get an in-app alert per formula and a final "Enable completed for N records" (or Disable) alert, and if any formula fails to save you also get an email listing each failed formula and its error. There is no undo — run the opposite action on the same filter. The **Enable All** / **Disable All** items in the **Actions** dropdown are different: they switch every formula of the fund immediately, without a filter or background job. **Generate AI Descriptions** (top of the page) is a separate background job that writes an AI description for the fund's formulas that do not have one yet.
 
 ---
 
@@ -75,10 +75,10 @@ Sidebar → [**Funds → Funds**](/funds), open the fund, then **Actions → Acc
 On the **Fund Formulas** page, type GenerateAccountEntryMultiple in the table's search box to narrow the list. Each formula's page shows its rule type, formula and meta data.
 
 **Where are the bulk actions for fund formulas?**
-On the fund's **Fund Formulas** page, apply a filter (**Enable All → Filter**, then the search icon); a **Bulk Actions** dropdown with **Enable** and **Disable** then appears next to **Enable All**. See [Bulk Actions on the Fund Formulas Page](#bulk-actions-on-the-fund-formulas-page).
+On the fund's **Fund Formulas** page, apply a filter (**Actions → Filter**, then the search icon); a **Bulk Actions** dropdown with **Enable** and **Disable** then appears next to **Actions**. See [Bulk Actions on the Fund Formulas Page](#bulk-actions-on-the-fund-formulas-page).
 
 **Why don't I see the Bulk Actions button on the Fund Formulas page?**
-The fund formula **Bulk Actions** dropdown is shown only when the page was opened from a fund and a filter is applied. Typing in the table's search box does not count, because it filters in the browser. Use **Enable All → Filter** and click the search icon, and the button appears.
+The fund formula **Bulk Actions** dropdown is shown only when the page was opened from a fund and a filter is applied. Typing in the table's search box does not count, because it filters in the browser. Use **Actions → Filter** and click the search icon, and the button appears.
 
 **Where do I see the account entries these formulas generate?**
 Fund page **Actions → Account Entries → Fund Account Entries** for the fund-level totals, or a commitment's **Account Entries** tab for folio entries. After an allocation run, the run's **Account Entries** icon under **Previous Runs** lists what that run generated.
@@ -89,25 +89,25 @@ Fund page **Actions → Account Entries → Fund Account Entries** for the fund-
 On the **Fund Formulas** page click [**New Fund Formula**](/fund_formulas/new), choose **GenerateAccountEntryMultiple** as the **Rule Type**, set **Name**, **Sequence**, **Entry Type** and the **Formula** with the quoted names in square brackets, then **Save**. **New Fund Formula** is shown only to CapHive support users. See [Setting One Up](#setting-one-up).
 
 **Who can create, edit or delete these formulas?**
-Creating a formula (and **Upload**) is limited to CapHive support users, so fund teams usually ask support to add one. Editing, enabling/disabling and deleting need update rights on the fund (granted on the fund's **Access** tab) or the company admin role.
+Creating a formula, **Upload** and **Copy formulas** are limited to CapHive support users, and so is changing a formula's text, **Rule Type** or **Meta Data**. With update rights on the fund (granted on the fund's **Access** tab) or the company admin role you can change the other fields, such as name, sequence and description, enable or disable a formula, and delete it.
 
 **How do I edit an existing formula, for example to add a fee type to the list?**
-Click **Edit** on the formula's row or on its page, add the new quoted name inside the square brackets, and **Save**. The names take effect on the next allocation run.
+The fee names are part of the formula's text, which only CapHive support can change; for everyone else the **Formula** box is read-only. Ask support to add the new quoted name inside the square brackets. It takes effect on the next allocation run.
 
 **How do I delete or switch off a formula?**
-Open the formula and click **Delete** (confirm), or use the dropdown on its page to **Disable** it. To switch off several, use the fund formula **Bulk Actions → Disable** after filtering, or **Enable All → Disable All** for every formula of the fund. A disabled formula is skipped by allocation runs.
+Open the formula and click **Delete** (confirm), or use the dropdown on its page to **Disable** it. To switch off several, use the fund formula **Bulk Actions → Disable** after filtering, or **Actions → Disable All** for every formula of the fund. A disabled formula is skipped by allocation runs.
 
 **How do I enable or disable many fund formulas at once with bulk actions?**
-On the fund's **Fund Formulas** page apply a filter that matches the formulas (**Enable All → Filter**, add conditions, click the search icon), then choose **Bulk Actions → Enable** or **Bulk Actions → Disable** and confirm. It runs in the background for every matching formula of that fund. To switch every formula of the fund without filtering, use **Enable All → Enable All** or **Disable All** instead.
+On the fund's **Fund Formulas** page apply a filter that matches the formulas (**Actions → Filter**, add conditions, click the search icon), then choose **Bulk Actions → Enable** or **Bulk Actions → Disable** and confirm. It runs in the background for every matching formula of that fund. To switch every formula of the fund without filtering, use **Actions → Enable All** or **Actions → Disable All** instead.
 
 **How do I run the formula?**
 Formulas run as part of an allocation run: click **Run All** on the Fund Formulas page or use **Actions → Account Entries → Allocate Account Entries**, set the dates, tick **Run Allocation Formulas** and **Submit**. Allocation run templates can run it too.
 
 **Can I import or export formulas in bulk?**
-**Download** on the Fund Formulas page exports the list to Excel. **Upload** (a Fund Formula import) is shown only to support users.
+**Download** on the Fund Formulas page exports the list to Excel. **Upload** (a Fund Formula import) and **Copy formulas**, which copies every formula of another fund of your firm into this one, are shown only to CapHive support users.
 
 **How do I set a custom name prefix?**
-Put `name_prefix=My Prefix ` (with the trailing space) in the formula's **Meta Data** field and save. See [How Entries Are Named](#how-entries-are-named).
+Ask CapHive support to put `name_prefix=My Prefix ` (with the trailing space) in the formula's **Meta Data** field. A change to that field is saved only for support users. See [How Entries Are Named](#how-entries-are-named).
 
 ### Why use GenerateAccountEntryMultiple
 
@@ -132,7 +132,7 @@ It is validated: the formula must parse and contain a non-empty list of quoted n
 For each commitment the formula is evaluated once per name in the list, creating one entry named prefix + fee type with the formula's entry type. A fund-level total is then created for each name, and, if **Roll Up** is ticked, a cumulative entry per name per commitment. Only the user who started the run gets in-app progress alerts.
 
 **What happens when I re-run the same period?**
-At the start of the run, entries this formula generated in that period are hard-deleted and then regenerated, so there are no duplicates. Locked allocation runs cannot be overwritten; unlock first.
+You are first asked to confirm, because entries this formula generated in that period are permanently deleted and then made again, so there are no duplicates. A period covered by a locked allocation run is refused: unlock it first, and note that a run locks itself a day or two after it was made.
 
 **What happens when I remove a fee type from the list?**
 The next run for a period deletes all this formula's entries in that period and regenerates only the names still listed, so that fee type's entries disappear for that period. Periods you do not re-run keep their old entries.
@@ -147,7 +147,7 @@ After you confirm, a background bulk job saves each fund formula matching the fi
 After you confirm, a background bulk job saves each matching fund formula as disabled, so later allocation runs skip it; entries it already generated are not removed. Later formulas reading its values show as broken on the **Dependencies** page. You get per-formula alerts, a final "Disable completed for N records" alert and an email for any failures. Undo with **Bulk Actions → Enable** on the same filter.
 
 **Can I undo a change?**
-There is no undo. Edit the formula back to its previous text and re-run the affected periods to regenerate the entries.
+There is no undo. Put the formula back as it was (ask CapHive support if its text changed; earlier versions are in the formula's audit trail) and re-run the affected periods to make the entries again.
 
 ### Troubleshooting and edge cases
 
@@ -156,6 +156,9 @@ The list is missing, empty, or contains something other than plain quoted string
 
 **The formula will not save because of Generate Additional Numbers. Why?**
 **Generate Additional Numbers** (the YTD/Quarterly auto-generation checkbox) cannot be combined with this rule type, because it would name entries after the batch name. Untick it and create separate Quarterly, YTD and Since Inception formulas.
+
+**Why can't I change the text of a formula?**
+The **Formula** box is read-only for everyone except CapHive support, because a formula runs as code against the fund's figures. You can still change its name, sequence, tags and description, and enable or disable it. Ask support to change the calculation.
 
 **My entries came out without the Quarterly prefix. Why?**
 The prefix is derived from the method that receives the names list: `quarterly` (or its alias `period`), `year_to_date` or `since_inception`. Any other method gives no prefix; add `name_prefix=` in **Meta Data** to set one.

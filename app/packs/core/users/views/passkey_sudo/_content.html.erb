@@ -1,0 +1,76 @@
+<%#
+  Body + footer of the passkey prompt, shared by the modal and the full page (docs/security/passkey_sudo_window.md).
+  Variants: can confirm (Immediate Actions cards + Confirm with passkey), no passkey (link to My profile), Login-as (refusal).
+  The replay form re-sends the held request once the passkey is verified; it carries a fresh CSRF token.
+%>
+<% closes_at = PasskeySudo::WINDOW.from_now %>
+<% done = verb == "approve" ? "approved" : "deleted" %>
+<div class="modal-body" id="passkey_sudo_body">
+  <% if login_as %>
+    <div class="action-summary__item action-summary__item--red">
+      <span class="action-summary__icon"><i class="ti ti-user-off"></i></span>
+      <div>
+        <div class="action-summary__title">Signed in as another user</div>
+        <div class="action-summary__desc">Ask them to do this. It can't be confirmed on their behalf. Nothing has been changed.</div>
+      </div>
+    </div>
+  <% elsif !has_passkey %>
+    <div class="action-summary__item action-summary__item--amber">
+      <span class="action-summary__icon"><i class="ti ti-fingerprint-off"></i></span>
+      <div>
+        <div class="action-summary__title">Add a passkey to <%= verb %></div>
+        <div class="action-summary__desc">Nothing has been changed. Two-factor codes aren't accepted for this.</div>
+      </div>
+    </div>
+  <% else %>
+    <div class="action-summary__intro">
+      <div class="fw-bold text-dark">Immediate Actions</div>
+      <div class="text-muted">The following will happen immediately when you confirm. Nothing happens until you do.</div>
+    </div>
+    <div class="action-summary__list">
+      <div class="action-summary__item action-summary__item--<%= verb == "approve" ? "green" : "red" %>">
+        <span class="action-summary__icon"><i class="ti <%= verb == "approve" ? "ti-circle-check" : "ti-trash" %>"></i></span>
+        <div>
+          <div class="action-summary__title">
+            <%= bulk ? "The selected #{subject.to_s.downcase.pluralize} are #{done}" : "This #{subject.to_s.downcase} is #{done}" %>
+          </div>
+          <div class="action-summary__desc">Your confirmation re-sends the request you just made.</div>
+        </div>
+      </div>
+      <div class="action-summary__item action-summary__item--amber">
+        <span class="action-summary__icon"><i class="ti ti-clock"></i></span>
+        <div>
+          <div class="action-summary__title">You stay confirmed for 10 minutes</div>
+          <div class="action-summary__desc">Other approvals and deletes until <%= l(closes_at, format: :time_only) %> won't ask again. Signing out ends this.</div>
+        </div>
+      </div>
+    </div>
+
+    <%# The replay form: the held request, re-sent after the passkey check. form_tag is given the REAL verb so it writes the
+        _method field AND a per-form CSRF token for that verb (load_defaults 7.0 turns per-form tokens on); a token made for
+        POST is refused when the request arrives as DELETE/PATCH, which only the Turbo path (header token) used to survive. %>
+    <%= form_tag path, method: method.downcase.to_sym, id: "passkey_sudo_replay", data: { passkey_sudo_target: "replay", turbo: turbo ? "true" : "false" } do %>
+      <% replay.each do |name, value| %><%= hidden_field_tag name, value, id: nil %><% end %>
+    <% end %>
+    <div id="passkey_sudo_message" aria-live="polite" data-passkey-sudo-target="message"></div>
+  <% end %>
+</div>
+<div class="modal-footer">
+  <% if has_passkey && !login_as %>
+    <span class="small text-muted me-auto">Touch ID, Windows Hello, or your phone</span>
+  <% end %>
+  <% if page %>
+    <%= link_to "Cancel", root_path, class: "btn btn-outline-secondary" %>
+  <% else %>
+    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+  <% end %>
+  <% if login_as %>
+    <%# nothing to offer: no passkey ceremony while signed in as someone else %>
+  <% elsif !has_passkey %>
+    <%= link_to passkeys_path, class: "btn btn-primary" do %><i class="ti ti-fingerprint"></i> Add a passkey<% end %>
+  <% else %>
+    <button type="button" class="btn btn-primary" data-passkey-sudo-target="button" data-action="click->passkey-sudo#confirm">
+      <i class="ti ti-fingerprint"></i> Confirm with passkey
+    </button>
+  <% end %>
+</div>

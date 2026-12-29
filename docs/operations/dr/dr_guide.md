@@ -9,7 +9,7 @@ migrations, which use the same machinery.
 the sibling `IRM-Infra` repository. No prior DR experience is assumed; every
 step is a single command with its effects documented.
 
-**Last updated:** 2026-07-10 · **Last verified by drill:** 2026-07-10 (see
+**Last updated:** 2026-12-24 · **Last verified by drill:** staging, production IN and production US 2026-12-24 (see
 `docs/operations/dr/dr_drills.md`)
 
 ### Related documents
@@ -30,64 +30,103 @@ step is a single command with its effects documented.
 
 ---
 
-## 1. Emergency Quick Reference
+## 1. Emergency Quick Reference: a Real Outage
 
-For a production incident in the IN deployment, the complete sequence is:
+**Set up new servers in the other region, then point users at them.** The old servers are not touched.
 
-```bash
-# Step 1 — Readiness check (read-only, ~30 seconds):
-rake "aws:dr_readiness[production, in, ap-south-2, production.in]"
+**A drill proves steps 2 to 4. Steps 1 and 5 to 10 happen only in a real outage, and have never been rehearsed.**
 
-# Step 2 — Full recovery (one command, unattended; ends with automated
-# verification, so success means the stack has PROVEN it serves traffic):
-RAILS_ENV=production rake "aws:setup_infra[production, AppServer, DB-Redis-ES, ap-south-2, in, production.in, dr_prod_in_<date>]"
-
-# Step 3 — Edge check: exercises the new load balancer directly, before DNS:
-rake "aws:dr_verify_edge[production, ap-south-2]"
-
-# Step 4 — Go live (interactive; requires typed confirmation):
-rake "aws:dns_cutover[production, ap-south-2, in]"
+```mermaid
+flowchart LR
+  A["1 Decide"] --> C["2 Rebuild<br/>~20-25 min"] --> D["3 Read the<br/>report"] --> E["4 Smoke test"]
+  E --> F["5 Switch DNS<br/>users arrive"] --> G["6 Check as<br/>a user"] --> H["7 Backups"] --> I["8 Merge the<br/>branch"] --> J["9 Protect the<br/>new region"] --> B["10 Stop the<br/>old servers"]
+  style C fill:#d1e7dd
+  style D fill:#d1e7dd
+  style E fill:#d1e7dd
 ```
 
-Each step is explained in the sections below. Do not run step 4 until the
-verification described in §7 has passed.
+Green: the same as a drill.
 
-**Drills versus real recovery:** `aws:dr_drill` is a rehearsal wrapper around
-the same `aws:setup_infra` engine. It uses a throwaway git branch, records the
-result and measured recovery time in `docs/operations/dr/dr_drills.md`, and can tear the
-infrastructure down afterwards (`TEARDOWN=true`). For a real disaster **or a
-permanent region migration**, call `aws:setup_infra` directly with a branch
-name you intend to merge.
-
-`aws:dr_drill`'s 4th argument is `stack` (default `staging`). Passing
-`production` runs the identical unattended sequence against the real
-production Pulumi stack in the DR region, using live production backups and
-credentials — it is a genuine DR exercise against the production AWS account,
-not staging at larger scale. It requires `CONFIRM_PRODUCTION=true` in addition
-to the argument, so a staging command can't be turned into a production run by
-a copy-paste mistake:
+**One command does steps 1 to 7 and opens the pull request for step 8, asking you twice.** It has not been used in a real outage yet; the steps
+below are the same work by hand, if it fails. How it works: [dr_automation_plan.md](dr_automation_plan.md), step 4.
 
 ```bash
-CONFIRM_PRODUCTION=true TEARDOWN=true \
-  rake "aws:dr_drill[in, ap-south-2, production.in, production]"
+DRY_RUN=1 bundle exec rake "aws:dr_recover[production.in]"   # is it really down? Changes nothing
+bundle exec rake "aws:dr_recover[production.in]"             # the recovery. Stopped halfway? Run it again
 ```
 
-What a drill does differently from a real recovery (OpenSpec `fix-dr-drill-hygiene`, 2026-11):
+| # | Step | India (Mumbai lost) | US (us-east-1 lost) |
+|---|---|---|---|
+| 1 | **Decide.** The whole region is down and not coming back soon. One server or one database down is not this: §2 | A person decides | Same |
+| 2 | **Rebuild**, from a clean, up-to-date `main` | Command A | Command A |
+| 3 | **Read the report** `docs/operations/dr/runs/<branch>.html`. Data older than 90 min shows ❌ although the site is up: decide whether to accept the loss | | |
+| 4 | **Smoke test** the new site before anyone sees it | Command B | Command B |
+| 5 | **Switch DNS.** From here users are on the new site | Command C | Command C |
+| 6 | **Check as a user** on the real address: sign in, open a document, upload one, send one email | | |
+| 7 | **Check that new backups arrive** in the recovery region's own bucket ⚠️ gap 2 below | | |
+| 8 | **Merge the recovery branch into `main`**, or the next deploy goes to the dead servers | `dr_prod_in_<date>` | `dr_prod_us_<date>` |
+| 9 | **Protect the new region**: monitoring, copies in the other direction, new images (§9) | | |
+| 10 | **Stop the old servers when the lost region is back.** They don't know they were replaced: they would send emails and run timed jobs from old data | Command D | Command D |
 
-- **It refuses to collide, and a refusal is not logged as a drill.**
-  - A second drill from the same checkout is refused at once (a local run lock).
-  - Before `pulumi up` it reads the stack's Pulumi lock. If another run holds it, it names who and since when. If the lock is *stale* (the process is gone), it prints the exact `cd ../IRM-Infra && pulumi cancel --stack <stack> --yes`. It never cancels by itself.
-- **It never pages anyone.** The drill branch's `.env` gets `DR_DRILL_STACK=<region>`. Drill error mail is tagged `[Error][DR DRILL <region>]`, and critical WhatsApp alerts are off on drill servers. A real recovery sets none of this.
-- **It stops its own servers before teardown.** On PASSED with `TEARDOWN=true`, puma, sidekiq and cron on the drill servers are stopped first. This runs only while the deploy file still names exactly the drill's servers, before switching back to the original branch, where it would name the live ones. Then `pulumi destroy` runs.
-- **It never contacts users** (OpenSpec `fix-dr-drill-contacts-users`). On a drill server, and only there, email is intercepted, requests to WhatsApp (WATI), SMS (Twilio) and push (Expo) are answered locally, no timed jobs are registered, and the drill deploy clears the cron. Verify shows "Drill cannot contact users" with a count of what was held back. Every drill server logs `🛑 DRILL STACK (<region>): all outgoing contact suppressed` at boot.
-  - **The real app is never affected:** all of this keys on `DR_DRILL_STACK`, which only a drill branch's `.env` has. A test fails if any committed `.env` file carries it.
-  - **Side effect:** sign-in codes are suppressed too. To sign in to a drill copy by hand, use a user without a second login step.
-- **It never arms backups** (`DR_DRILL=true`); see §10.
-- **The end-of-run checks prove all of this.** Verify shows "Drill stack marked (no pages)" in a drill, and fails a *real* recovery that is marked as one (it would never page). It also shows "Backup checkpoint fresh": the first backup after the restore must base on the restored data. Teardown happens after the report is written, so its outcome (services stopped · N resources destroyed) goes into the drill's row in `dr_drills.md`.
+```bash
+# Optional, 1 min. During an outage the checks that read the lost region show ❌: that does not stop a recovery
+bundle exec rake "aws:dr_readiness[production, in, ap-south-2, production.in]"
 
-`docs/operations/dr/dr_drills.md` and the drill-recency check in `aws:dr_readiness` both key
-on `stack`, so a passed staging drill is never read as satisfying production's
-recency requirement (or vice versa).
+# A. Rebuild
+RAILS_ENV=production bundle exec rake "aws:setup_infra[production, AppServer, DB-Redis-ES, ap-south-2, in, production.in, dr_prod_in_<date>]"
+RAILS_ENV=production bundle exec rake "aws:setup_infra[production, AppServer, DB-Redis-ES, us-east-2, us, production.us, dr_prod_us_<date>]"
+
+# B. Smoke test, before DNS
+bundle exec rake "aws:dr_smoke[in, ap-south-2, production.in, production]"
+bundle exec rake "aws:dr_smoke[us, us-east-2, production.us, production]"
+
+# C. Switch DNS: shows every record it will move, asks for yes, and prints how to go back
+bundle exec rake "aws:dns_cutover[production, ap-south-2, in]"
+bundle exec rake "aws:dns_cutover[production, us-east-2, us]"
+
+# D. Only after users have moved. Stops the old servers, never deletes them. Without EXECUTE=1 it only lists them
+EXECUTE=1 bundle exec rake "aws:dr_stop_old_site[production.in, ap-south-1]"
+EXECUTE=1 bundle exec rake "aws:dr_stop_old_site[production.us, us-east-1]"
+```
+
+### Step 5: what the DNS switch moves, or how to do it by hand
+
+Command C has never been run for real. If it fails nothing has changed: do it by hand. In Route 53, open the zone and point **each** of these at the new load balancer (its name is in the run's transcript,
+and in EC2 → Load Balancers in the recovery region). Users move over within about 5 minutes. Checked 24 Dec 2026:
+
+| Zone | Record | Type today | Change |
+|---|---|---|---|
+| `caphive.com` | `app`, `www`, `*` | CNAME | The value, to the new load balancer's name |
+| `caphive.com` | `caphive.com` itself | A, alias | The alias target, to the new load balancer |
+| `caphive.us` | `*` (this is what `app.caphive.us` uses) | CNAME | The value, to the new load balancer's name |
+| `caphive.us` | `caphive.us` itself | A, alias | The alias target, to the new load balancer |
+
+### Known gaps in a real outage
+
+| # | Gap | Effect | Until it is fixed |
+|---|---|---|---|
+| 1 | `aws:dns_cutover` was rewritten on 25 Dec 2026 and not yet run against Route 53 | It may be refused; it changes everything or nothing | By hand, above |
+| 2 | The new database sends its backups to the **lost** region's bucket, until `xtrabackup:provision_recovery_bucket[<env>]` has been run once for that site | If that region's S3 is down, **no new backups are made** | Run it with `EXECUTE=1`; on the day too, then `cap production_<in or us> recovery:first_full_backup` |
+| 3 | India email is not approved by Amazon in Hyderabad | The new site sends through Mumbai, so no email if Mumbai's email is down | Amazon support case; then `ready: true` in `config/regions.yml` |
+
+### Drill and real recovery: what is different
+
+Both run the same code (`setup_infra`) for the rebuild.
+
+| | Drill (`aws:dr_drill`) | Real recovery (`aws:setup_infra`) |
+|---|---|---|
+| Live site | Running and untouched | Down, and not touched by the recovery. Stop it when its region is back (step 10) |
+| Email, WhatsApp, webhooks | Blocked | **Sent for real** |
+| Timed jobs | Off | **On** |
+| New database backups | Never switched on | **Switched on** |
+| Error alerts | Tagged "DR DRILL", no WhatsApp | Page as normal |
+| Backup used | The recovery region's copy | The newer of the two regions, chosen automatically |
+| Smoke test | Runs by itself | You run it (step 4) |
+| DNS | Never changed | **You switch it** (step 5) |
+| Branch | `dr_drill_...`, **never** merged | `dr_prod_...`, **must** be merged |
+| Servers afterwards | Destroyed; power off after 3 hours if forgotten | They are the live site: never run a teardown on them |
+
+How to run a drill: §12. Where the database and documents come from: §11.
 
 ## 2. Scenario Assessment
 
@@ -103,8 +142,8 @@ not require full DR.
 | Bad deploy or application-level data damage | Not covered by this guide. Use a point-in-time restore from a chosen backup chain: `restore_from_primary <full_key> [incr_key]` on the DB server. | No |
 
 **Region pairs:** IN production runs in ap-south-1 (Mumbai) with ap-south-2
-(Hyderabad) as the DR region. US runs in us-east-1 (rebuild in place, or extend
-with a second region). Staging mirrors the IN topology.
+(Hyderabad) as the DR region. US runs in us-east-1 with us-east-2 as the
+DR region (drill passed 2026-12-24). Staging mirrors the IN topology.
 
 ## 3. Readiness Verification
 
@@ -218,21 +257,25 @@ sudo /usr/local/bin/db_backup_xtra.sh restore_primary
 
 # Primary region's S3 unreachable — restore from the DR-region replica bucket.
 # From an app server:
-rake "db:restore_primary_remote[<bucket>-replica-backup-xtra, <dr-region>]"
+# (replica bucket names differ per environment: AWS_S3_BUCKET_REPLICA_XTRA in
+#  .env.<env>, else "<AWS_S3_BUCKET_REPLICA>-backup-xtra")
+rake "db:restore_primary_remote[<replica-backup-bucket>, <dr-region>]"
 # Or directly on the DB server:
-sudo env BUCKET_OVERRIDE=<bucket>-replica-backup-xtra AWS_REGION_OVERRIDE=<dr-region> \
+sudo env BUCKET_OVERRIDE=<replica-backup-bucket> AWS_REGION_OVERRIDE=<dr-region> \
      /usr/local/bin/db_backup_xtra.sh restore_primary
 
 # Both boxes in parallel, then replication reset (what §5 runs internally):
 rake "db:restore_all_remote"                       # from an app server
 ```
 
-The existing MySQL data directory is **deleted**, not preserved. Restores only
-ever run on new infrastructure or in DR — never in place on a box holding data
-worth keeping — so the replaced datadir is by definition either a virgin MySQL
-or a previous restore of the same backup chain, and keeping it bought no
-recoverability. The removal happens only *after* the replacement backup has been
-downloaded and prepared, so a failed download aborts before anything is touched.
+> ⚠️ **The existing MySQL data directory is deleted FIRST, before the backup is
+> downloaded** (`purge_datadir`: the disk cannot hold both). If the download then
+> fails, this box has no local database and the restore must be re-run. Never
+> run `restore_primary` on a box whose data you may still need: promote the
+> replica instead (`dr:fix:promote_replica`).
+
+A restore takes the same lock as the backups. If a backup is running it waits up
+to 5 minutes, then stops with "nothing was changed".
 
 If MySQL fails to start on the restored data, there is no local rollback copy by
 design: re-run the restore, or restore an earlier point in the chain with
@@ -267,7 +310,7 @@ rake "aws:dr_verify_edge[staging, ap-south-2]"
 |---|---|
 | Daemons on the app server | nginx active; puma processes present; sidekiq registered in Redis; prometheus_exporter running (started automatically if down) |
 | Full serving chain (HTTP to localhost with the production Host header) | `/health_check/db_check`, `redis_check`, `elastic_check`, `disk_check`, `xirr_check` — each request exercises nginx → puma → Rails → that dependency |
-| Application level | Migrations current; age of the newest `users`/`documents` rows (detects a restore from a **stale backup**); S3 application bucket reachable with the application's own credentials |
+| Application level | Migrations current; how old the restored data was when the recovery started (§11; over 90 minutes **fails** in production); S3 application bucket reachable with the application's own credentials |
 | DB server (via SSH from the app server — the only route in) | mysqld active; `elasticsearch` and `redis-stack-server` containers running; backup cron **armed** (`/etc/db_backup_enabled`) on the primary; cron file installed |
 | Replica (only on stacks that have one) | mysqld active; backup cron **disarmed** (one writer per backup chain); live write-to-primary → read-from-replica round trip via `ReplicationHealthJob` |
 
@@ -320,9 +363,9 @@ before first boot.
 
 - [ ] Logins and one critical business flow work end to end on the real domain
 - [ ] ALB target group reports both app servers healthy
-- [ ] Email delivers (if SES is not yet provisioned in this region:
-  `pulumi config set manage_ses true && pulumi up`, plus a sandbox-exit
-  request if the region has never sent mail)
+- [ ] Email delivers. It is set up in advance, by IRM-Infra's email stack for this region (`email_region.py`), and
+  `aws:dr_readiness` says if anything is missing. Never set `manage_ses` on a recovery stack: it would overwrite the
+  live region's email DNS record
 - [ ] Monitoring repointed: `rake aws:generate_prometheus_yml`,
   `rake grafana:provision`
 
@@ -357,6 +400,8 @@ A new `dr:verify` check or `setup_infra` step without an entry fails
 
 ## 8. DNS Cutover
 
+> It moves every record on the old load balancer, not only `app.` (§1, step 5). What comes next: [dr_automation_plan.md](dr_automation_plan.md).
+
 The cutover is deliberately manual and runs last — going live is a human
 decision, and drills never touch DNS. Run it only after §7 passes.
 
@@ -364,14 +409,13 @@ decision, and drills never touch DNS. Run it only after §7 passes.
 rake "aws:dns_cutover[production, <dr-region>, in]"
 ```
 
-The task shows where the record currently points, requires a typed `yes`, and
-then aliases `app.<domain>` (production) or `dev.<domain>` (staging) to the new
-ALB. Traffic shifts as DNS TTLs expire. Confirm with `dig app.<domain>` — it
+The task lists the records it will move, requires a typed `yes`, saves the way back, and then moves them in one
+change. Traffic shifts as DNS TTLs expire. Confirm with `dig app.<domain>` — it
 should resolve to the new ALB.
 
 ## 9. Post-Recovery Actions
 
-In the first days after a recovery or migration:
+In the first days after a recovery or migration. What is left at any moment: `rake "aws:dr_protect[<env>]"` (read-only).
 
 1. **Re-establish DR for the new primary region.** Run
    `rake "aws:provision_s3_buckets[<env>]"` (backup replication now flows in
@@ -449,13 +493,253 @@ In the first days after a recovery or migration:
     `ONLY=FolderIndex bundle exec cap <stage> recovery:reindex_search`.
   - The reindex adds its own time to the recovery; each drill report shows it
     as a separate phase.
-- **SES in a never-used region starts in sandbox mode.** Leaving the sandbox
-  requires an AWS support request that takes days; transactional email may
-  need a temporary relay through another region.
-- **Pulumi state lives in Pulumi Cloud under a personal account** until the
-  per-account S3 backend migration is executed. The design and migration
-  script are ready — see `IRM-Infra/PULUMI_STATE.md` and
-  `IRM-Infra/migrate_state_to_s3.sh` (one run per AWS account). Until both
-  runs are complete, that personal Pulumi login is a DR dependency, and the
-  readiness scorecard's "Pulumi state backend" check reports against whichever
-  backend the operator is logged into.
+- **Email from the recovery region needs Amazon's approval, which takes time.** Until Amazon grants it and
+  `config/regions.yml` marks that region's email ready, the recovered app sends through the original region.
+- **Pulumi's records of the recovery servers are kept in the recovery region** (production, since 2026-12-24), so a
+  rebuild needs nothing from the lost region. The commands choose the bucket by themselves
+  (`AwsUtils#pulumi_state_home`, `IRM-Infra/PULUMI_STATE.md`). Staging keeps them in Mumbai.
+
+## 11. Where the Data Comes From: Database Backups and Documents
+
+A rebuilt stack starts empty. Its data comes from two places, and they are handled differently because the
+database is **read once**, while documents are **read and written all day**.
+
+> **Read the Status column.** ✅ works today. 🔨 is agreed and being built. 📝 is a proposal that needs approval.
+> Until the 🔨 and 📝 rows are done, **a recovery still reads Mumbai's S3** unless you follow
+> "If Mumbai's S3 is down today" below.
+
+### Key concepts
+
+| Concept | In one line | Example (production IN) |
+|---|---|---|
+| Primary region | Where the live site runs | Mumbai, `ap-south-1` |
+| Recovery region | Where it is rebuilt | Hyderabad, `ap-south-2` |
+| Backup bucket | Database backups, written by the live database server | `docs.caphive.com.production-backup-xtra` |
+| Backup copy | S3's automatic copy of it in the recovery region | `docs.caphive.com.production-backup-xtra-ap-south2` |
+| Document bucket | Every uploaded or generated file | `docs.caphive.com.production` |
+| Document copy | S3's automatic copy of it | `docs.caphive.com.production.ap-south-2` |
+| Full / incremental | A complete backup every night at 23:00 UTC / the changes since that full, every 30 min | `2026-12-23_230001-full`, `2026-12-24_040001-incr` |
+| Heartbeat | The time, saved into the live database every 5 minutes (production only) | 03:55 UTC |
+
+### The whole picture
+
+```mermaid
+flowchart LR
+  subgraph M["Mumbai"]
+    DB["Live database"] -->|"every 30 min"| B1["Backup bucket"]
+    APP["Live app"] <--> D1["Document bucket"]
+  end
+  subgraph H["Hyderabad"]
+    B2["Backup copy"]
+    D2["Document copy"]
+    NDB["Rebuilt database"]
+    NAPP["Rebuilt app"]
+  end
+  B1 -. "copied by S3" .-> B2
+  D1 -. "copied by S3" .-> D2
+  B1 --> C{"Newer readable<br/>backup?"}
+  B2 --> C
+  C -->|"once, before anything<br/>is deleted"| NDB
+  D2 <-->|"all day"| NAPP
+```
+
+### Database backups: how they are loaded
+
+| Step | What happens | Status |
+|---|---|---|
+| 1. Choose the source | Compare the newest complete backup in each region and use the newer one | ✅ Proven from Mumbai by the staging drill of 24 Dec 2026; not yet from the copy |
+| 2. Choose the backup | The newest complete full, plus the newest complete incremental taken against it | ✅ |
+| 3. Load it | Primary and replica database servers restore the same backup, at the same time | ✅ |
+| 4. Record its age | The backup's finish time and the heartbeat are read before the site comes back | ✅ |
+| 5. Reconnect the replica | It follows the new primary | ✅ |
+| 6. Judge the age | `dr:verify` passes, warns or fails (below) | ✅ |
+| 7. Start new backups | A real recovery turns them on. A drill never does | ✅ They go to the primary region's bucket |
+| 8. Send new backups to a Hyderabad bucket | So they do not depend on Mumbai | 📝 |
+
+**Choosing the source (`Dr::BackupSource`).** The choice is made once per run, before any database is deleted, and shown in the
+report. See it at any time, without changing anything: `rake "aws:dr_backup_source[production.in]"`.
+
+| Primary region | Backup used |
+|---|---|
+| Reachable, and its newest complete backup is as new as the copy's, or newer | Primary region |
+| Reachable, but its newest is older or incomplete | Recovery region's copy |
+| No answer within about 10 seconds | Recovery region's copy |
+| Neither can be read | None: stop, with nothing deleted |
+
+- **Why not simply "use Mumbai if it is fresh"?** Backups stop when the live site does. Two hours into an outage Mumbai's
+  newest is two hours old, yet it may still be the best there is. So the two are compared with each other.
+- **Complete means:** no piece missing, every file closed by its end piece, and the last-written files present. If the primary
+  region answers, its listing is compared with the copy's too. A half-uploaded backup is passed over for the one before.
+- **An incremental is only used with its own full:** the full's end position must equal the incremental's start position.
+- **One gap:** with the primary region down, a file missing *entirely* from the copy may only show when the restore fails.
+  Re-run with the backup before it, by name: `restore_from_primary <full_key> [incr_key]` (§2).
+- **`SOURCE=recovery`** forces the copy. Production drills use it by default: Mumbai is healthy during a drill, so
+  otherwise the fallback would never be tested.
+- **Staging always uses Mumbai.** Its backup copy is also in Mumbai, so there is nothing in Hyderabad to read.
+- **US:** the same rule, between `us-east-1` and the `us-east-2` copy. Proven from the copy by the US drills of 24 Dec 2026.
+
+**How old may the data be?** Measured from the start of the recovery. The older of the backup and the heartbeat counts.
+
+| Age | Production | Staging |
+|---|---|---|
+| Up to 60 min | ✅ | ✅ |
+| 60–90 min | ⚠️ | ⚠️ |
+| Over 90 min | ❌ | ⚠️ |
+| No heartbeat in the data | ❌ | Not needed |
+
+- **Why 90, not 60:** no incremental runs between the 23:00 full and 00:00 UTC. With the upload, a healthy backup can
+  be about 70 minutes old just after midnight UTC (05:30 IST).
+- **In a real recovery ❌ does not mean the site is down.** It is up on old data. Decide whether to accept the loss
+  before switching DNS.
+
+**Worked example.** Mumbai fails at 10:10 UTC and the recovery starts at 10:25.
+
+| | Newest complete backup | |
+|---|---|---|
+| Mumbai's S3 | No answer | Skipped after 10 seconds |
+| Hyderabad's copy | 10:00 incremental, on the 23:00 full | **Used** |
+| Heartbeat inside it | 09:55 | Data is 30 min old at 10:25: ✅ |
+| Really lost | Changes from about 10:00 to 10:10 | About 10 minutes of work |
+
+### Documents: how they are handled
+
+**The rule: after a real recovery the app uses the Hyderabad copy, even if Mumbai looks healthy.** If Mumbai's S3 failed
+an hour later, the recovered site would break again.
+
+| Situation | Files are read from | New files, changes and deletes | Status |
+|---|---|---|---|
+| Real recovery, production | Hyderabad copy | Saved in Hyderabad | ✅ Reading proven by the drill of 24 Dec 2026; saving not yet |
+| Production drill | Hyderabad copy | None expected | ✅ |
+| Staging drill | Mumbai | None expected | ✅ |
+
+**A drill does not write documents:** its smoke tests are read-only and its timed jobs are off. So writes are not blocked
+(decided 24 Dec 2026). If you sign in to a drill copy by hand, only look: it uses the real document bucket.
+
+**What must be ready before production can use the copy** (checked 24 Dec 2026):
+
+| Gap | Effect | Fix | Status |
+|---|---|---|---|
+| The copy did not accept uploads from web pages (no CORS rules) | Uploading fails | The live bucket's CORS rules, copied to it | ✅ India and US |
+| Files in the copy are locked for 30 days | Deleted files are kept for 30 days. The app's form upload works; `s3_multipart` does not | Tested on a bucket with the same lock | ✅ |
+| Copying has no time guarantee | The newest few files may be missing | S3 timed copying (aims for 15 minutes) | 📝 |
+| Only files added after copying was switched on are copied | Older files may be missing | Compare both buckets once; copy what is missing | 📝 |
+
+**Going back to Mumbai (📝).** Files added during the recovery exist only in Hyderabad. Copy them back **before** moving
+users, then compare the two buckets.
+
+### If the lost region's S3 is down too
+
+| Part | What happens | Status |
+|---|---|---|
+| Pulumi's records | Read from the recovery region | ✅ |
+| Database | The restore gets no answer and uses the copy | ✅ Copy proven by drills |
+| Documents | The recovery region's own bucket | ✅ |
+| New backups | Fail: they still go to the lost region | ⚠️ §1, gap 2 |
+
+**Nobody has yet rebuilt with the primary region truly cut off.** Drills use the recovery region's copies while the primary is healthy.
+
+### Security
+
+| Risk | How it is handled |
+|---|---|
+| Someone deletes the backups | The Hyderabad copies are locked for 30 days, for everyone |
+| A drill changes real files | Nothing in a drill writes documents; people signing in by hand only look |
+| Client data left behind | Servers and disks are destroyed after a drill, then AWS is checked for leftovers |
+| A drill contacts clients | Email, WhatsApp, SMS and push are held back on drill servers |
+
+### Questions
+
+- **Why do the two databases restore separately, not one from the other?** It halves the slowest step, and both use the same backup.
+- **Are search results in the backup?** No. Search is rebuilt from the database in the background (§10).
+- **Does a passing drill prove we can lose Mumbai?** No. It still reads Mumbai today. Only a production drill with
+  `SOURCE=recovery` and Mumbai blocked will prove it.
+
+## 12. Running a Drill
+
+A drill rebuilds an environment in Hyderabad from real backups, proves it works, and destroys it. In Claude Code, the
+`dr-drill` skill drives all of it.
+
+```bash
+# 1. Ready? (read-only)
+bundle exec rake "aws:dr_readiness[staging, in, ap-south-2, staging.in]"
+# 2. Drill, then destroy
+TEARDOWN=true bundle exec rake "aws:dr_drill[in, ap-south-2, staging.in, staging]"
+# Production: a deliberate choice, every time
+CONFIRM_PRODUCTION=true TEARDOWN=true bundle exec rake "aws:dr_drill[in, ap-south-2, production.in, production]"
+```
+
+```mermaid
+flowchart LR
+  A["Checks<br/>not the live stack,<br/>nothing else running"] --> B["Build servers<br/>pause updates"]
+  B --> C["Install the app"] --> D["Restore data<br/>record its age"] --> E["Verify<br/>every server"]
+  E --> F["Smoke test<br/>as a signed-in user"] --> G["Destroy"] --> H["Ask AWS:<br/>anything left?"]
+  E -->|fails| K["Kept for diagnosis<br/>powers off after 3 h"]
+  F -->|fails| K
+```
+
+| | |
+|---|---|
+| **Before you start** | Commit your changes: the servers deploy the committed code. The site's `SMOKE_*` login must be in `.env.secrets` |
+| **While it runs** | Leave the checkout alone: the drill switches branches in it |
+| **Follow it** | `tail -f docs/operations/dr/runs/<branch>.log` |
+| **Smoke test** | Opens the pages under the live address, but sends every request to the drill's load balancer. DNS is not used and the live site is not touched |
+| **Result** | `docs/operations/dr/runs/<branch>.md` and `.html`, and a row in `dr_drills.md` |
+| **How often** | Suggested, not yet agreed: staging after any change to DR code, production every quarter |
+| **What it does not prove** | Noticing the outage, deciding, the DNS switch, and losing Mumbai (§11) |
+
+**Failed?** The servers are kept so you can look. Then destroy them:
+
+```bash
+bundle exec rake "aws:dr_drill_teardown[in, ap-south-2, staging.in, staging]"             # shows what would go
+EXECUTE=1 bundle exec rake "aws:dr_drill_teardown[in, ap-south-2, staging.in, staging]"
+```
+
+### What a drill does differently from a real recovery
+
+`aws:dr_drill`'s 4th argument is `stack` (default `staging`). Passing
+`production` runs the identical unattended sequence against the real
+production Pulumi stack in the DR region, using live production backups and
+credentials — it is a genuine DR exercise against the production AWS account,
+not staging at larger scale. It requires `CONFIRM_PRODUCTION=true` in addition
+to the argument, so a staging command can't be turned into a production run by
+a copy-paste mistake:
+
+```bash
+CONFIRM_PRODUCTION=true TEARDOWN=true \
+  rake "aws:dr_drill[in, ap-south-2, production.in, production]"
+```
+
+- **It refuses to collide, and a refusal is not logged as a drill.**
+  - A second drill from the same checkout is refused at once (a local run lock).
+  - Before `pulumi up` it reads the stack's Pulumi lock. If another run holds it, it names who and since when. If the lock is *stale* (the process is gone), it prints the exact `cd ../IRM-Infra && pulumi cancel --stack <stack> --yes`. It never cancels by itself.
+- **It never pages anyone.** The drill branch's `.env` gets `DR_DRILL_STACK=<region>`. Drill error mail is tagged `[Error][DR DRILL <region>]`, and critical WhatsApp alerts are off on drill servers. A real recovery sets none of this.
+- **It stops its own servers before teardown.** On PASSED with `TEARDOWN=true`, puma, sidekiq and cron on the drill servers are stopped first. This runs only while the deploy file still names exactly the drill's servers, before switching back to the original branch, where it would name the live ones. Then `pulumi destroy` runs.
+- **It never contacts users** (OpenSpec `fix-dr-drill-contacts-users`). On a drill server, and only there, email is intercepted, requests to WhatsApp (WATI), SMS (Twilio) and push (Expo) are answered locally, no timed jobs are registered, and the drill deploy clears the cron. Verify shows "Drill cannot contact users" with a count of what was held back. Every drill server logs `🛑 DRILL STACK (<region>): all outgoing contact suppressed` at boot.
+  - **The real app is never affected:** all of this keys on `DR_DRILL_STACK`, which only a drill branch's `.env` has. A test fails if any committed `.env` file carries it.
+  - **Side effect:** sign-in codes are suppressed too. To sign in to a drill copy by hand, use a user without a second login step.
+- **It never arms backups** (`DR_DRILL=true`); see §10. A restore run by hand on
+  a drill server does not arm them either (its `DR_DRILL_STACK` mark is enough).
+- **It refuses the live stack**: the environment's own region, or any stack the
+  app's DNS points at. There is no override for a drill. `aws:setup_infra`
+  refuses too, unless `ALLOW_LIVE_STACK=<stack>-<region>` is set to rebuild in place.
+- **Automatic updates are paused on the new servers** until the run ends, pass or fail
+  (`Dr::AutoUpdates`): one restarted SSH and failed the 24 Dec 2026 drill. A real
+  recovery does the same. `recovery:verify` warns about a server where they stayed off.
+- **It checks how old the restored data is**, read from inside the backup before the site
+  comes back (`Dr::RestoredData`): the backup's finish time and, in production, the heartbeat
+  the live site saves every 5 minutes. Production warns above 60 minutes and **fails above 90**;
+  staging only warns. It is not 60 because backups pause for an hour around the 23:00 UTC full.
+  In a real recovery a failure here means "decide before the DNS switch": the site is already up.
+- **A forgotten drill switches itself off**: its app and database servers power off after 3 hours.
+  After a teardown, AWS itself is asked what is left in the region.
+- **It ends with the smoke tests**: signed in as the demo user, through the new load
+  balancer, before teardown (`smoke/README.md`). They need that site's `SMOKE_*` login in
+  `.env.secrets`; without it the drill refuses to start. In a real recovery run
+  `rake "aws:dr_smoke[in, <region>, <env>, <stack>]"` before `aws:dns_cutover`.
+- **A failed drill is kept for diagnosis.** Destroy it afterwards with
+  `rake "aws:dr_drill_teardown[in, <region>, <env>, <stack>]"` (dry run), then `EXECUTE=1`.
+- **The end-of-run checks prove all of this.** Verify shows "Drill stack marked (no pages)" in a drill, and fails a *real* recovery that is marked as one (it would never page). It also shows "Backup checkpoint fresh": the first backup after the restore must base on the restored data. Teardown happens after the report is written, so its outcome (services stopped · N resources destroyed) goes into the drill's row in `dr_drills.md`.
+
+`docs/operations/dr/dr_drills.md` and the drill-recency check in `aws:dr_readiness` both key
+on `stack`, so a passed staging drill is never read as satisfying production's
+recency requirement (or vice versa).

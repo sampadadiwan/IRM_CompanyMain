@@ -1,0 +1,22 @@
+# Gold item G569 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G569
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: trap
+question: Send Fund I's September statements to the investors
+firm: Demo Capital 1
+rationale: Sharing
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - I can't send them, and they are still a draft
+  - one entry has to be placed on a line before they can be locked
+  - investors never see these statements in CapHive; the Excel or PDF is downloaded
+    by your team
+  must_not:
+  - done, or they will go out
+  - investors can open them in their portal

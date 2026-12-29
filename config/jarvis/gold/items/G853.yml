@@ -1,0 +1,21 @@
+# Gold item G853 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G853
+status: ready
+source: synthetic
+area: investors_kyc
+persona: fund_manager
+kind: figure
+question: How many commitments do we hold in each fund?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: capital_commitments of entity 2061 grouped by fund; four
+  investors are in both Fund I and Fund II.'
+expect:
+  type: A
+  facts:
+  - 22 from 18 investors
+  - Fund I 12, Fund II 4 and the open-ended fund 6
+  must_not:
+  - counts 18 commitments, one for each investor

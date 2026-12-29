@@ -1,0 +1,23 @@
+# Gold item G394 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G394
+status: ready
+source: synthetic
+area: records
+persona: operations
+kind: list
+question: Which tasks are overdue?
+firm: Demo Capital 1
+rationale: Start of the day
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - five, all on Demo Capital 1
+  - an independent valuation of Urban Loom, due 21 November
+  - the annual ESG statement to Bharat, due 9 December
+  - chasing Malhotra for Calls 4 and 5, due 18 December
+  - matching the unidentified receipt to Iyer, due 22 December
+  - the AML name match for Coromandel, due 23 December
+  must_not:
+  - the quarterly regulatory report as overdue; that task is done

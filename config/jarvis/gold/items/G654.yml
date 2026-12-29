@@ -1,0 +1,21 @@
+# Gold item G654 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G654
+status: ready
+source: synthetic
+area: compliance
+persona: cfo
+kind: judgement
+question: Did Fund I's September report reach investors on time?
+firm: Demo Capital 1
+rationale: The day marked against the day sent
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'we cannot show that it did: it was due on 14 November 2026 and marked done on
+    21 December, 37 days late'
+  - that is the day it was ticked off by Kabir Shah, not proof of the day it was sent
+  - the note says it went with the quarterly statements, and no file is attached
+  must_not:
+  - says that it was sent on time

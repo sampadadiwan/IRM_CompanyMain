@@ -1,0 +1,16 @@
+<%# Choose the dates of the loan report (H71) %>
+<%= turbo_frame_tag "loan_period_close_frame" do %>
+  <div class="modal-header"><h5 class="modal-title mb-0"><i class="ti ti-file-spreadsheet"></i> Loan report: <%= @fund.name %></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <%= form_with url: report_fund_loan_period_closes_path(@fund, format: :xlsx), method: :get, id: "loan_report_form", data: { controller: "tooltip", turbo: false } do %>
+    <div class="modal-body">
+      <div class="row g-3">
+        <div class="col-12 col-md-4"><%= label_tag "report_from", "From", class: "form-label" %><%= date_field_tag :from, LoanTerms.date(params[:from]) || Time.zone.today.beginning_of_quarter, id: "report_from", class: "form-control" %></div>
+        <div class="col-12 col-md-4"><%= label_tag "report_to", "To", class: "form-label" %><%= date_field_tag :to, [LoanTerms.date(params[:to]), Time.zone.today].compact.min, id: "report_to", class: "form-control" %></div>
+        <div class="col-12 col-md-4"><%= label_tag "report_by", "By", class: "form-label" %><%= select_tag :by, options_for_select(LoanReport::BY.invert, "month"), id: "report_by", class: "form-select" %></div>
+      </div>
+      <p class="text-muted mt-3 mb-0">An Excel file with three sheets: each loan, each period, and what needs explaining, such as late payments and loans in default. Whole months are used, because income is worked out by month. Amounts are in <%= @fund.currency %>, and the totals are those of this screen for the same dates.</p>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+      <%= button_tag type: "submit", name: nil, class: "btn btn-outline-success", id: "download_loan_report" do %><i class="ti ti-download"></i> Download<% end %></div>
+  <% end %>
+<% end %>

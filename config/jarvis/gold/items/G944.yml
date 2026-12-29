@@ -1,0 +1,24 @@
+# Gold item G944 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G944
+status: ready
+source: synthetic
+area: fees
+persona: cfo
+kind: list
+question: What has Fund I been charged in management fees since day one?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: account_entries fund 425, fund level, entry_type Expense:
+  Management Fee sums to 1,336.94 lakh, GST on Management Fee 240.65 lakh over 11
+  reporting dates; Running Total ''Management Fee and GST to Date'' is 1,577.585 lakh
+  at 2026-09-30.'
+expect:
+  type: A
+  facts:
+  - '13.37 crore rupees of fee and 2.41 crore of GST: 15.78 crore in all'
+  - over eleven quarters, January 2024 to September 2026
+  must_not:
+  - October to December 2026 counted as charged
+  - the amount paid through the bank since April 2025 given as the total

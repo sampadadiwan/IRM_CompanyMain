@@ -1,0 +1,25 @@
+# Gold item G666 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G666
+status: ready
+source: synthetic
+area: loans
+persona: fund_manager
+kind: list
+question: Which of our live loans carries the highest rate, and is it actually earning
+  that?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Active terms versions: Nila 14, Kaveri 14.5
+  floating, Orion 16, Tapti 15, Mira 12 plus 3 PIK, Mandovi 15, Straits 11; Vela 18%
+  is closed. Orion credit_status default, non_accrual_from 9 Jun 2026, last receipt
+  1 Dec 2025.'
+expect:
+  type: A
+  facts:
+  - Orion Textiles at 16%
+  - 'it is in default, so it is earning nothing: no payment since 1 December 2025'
+  - the lowest is Straits Marine at 11%
+  must_not:
+  - names Vela at 18% as a live loan

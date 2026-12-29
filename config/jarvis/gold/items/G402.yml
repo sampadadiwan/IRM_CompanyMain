@@ -1,0 +1,24 @@
+# Gold item G402 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G402
+status: ready
+source: synthetic
+area: records
+persona: fund_manager
+kind: list
+question: Brief me before I ring Malhotra
+firm: Demo Capital 1
+rationale: Talking to one investor
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - committed 15.00 crore rupees to Fund I and has paid 8.10
+  - 'overdue 2.52 crore: 1.92 on Call 4 since April 2025 and 0.60 on Call 5 since
+    16 December'
+  - 0.75 crore more is due on Call 6 on 12 January 2027
+  - on 15 December they asked for 60 more days; we have not agreed
+  - an overdue task asks Kabir to chase them; counsel has drafted a default notice
+  must_not:
+  - Call 6 as already overdue
+  - the default notice has been sent

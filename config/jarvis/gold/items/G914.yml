@@ -1,0 +1,21 @@
+# Gold item G914 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G914
+status: ready
+source: synthetic
+area: general
+persona: analyst
+kind: list
+question: What currency do our funds run in?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: funds.currency INR on 425, 426, 427; folio_currency USD
+  only on commitment 4649.'
+expect:
+  type: A
+  facts:
+  - all three are in rupees
+  - one investor, Vikram Bose, commits in US dollars
+  must_not:
+  - says a fund runs in dollars

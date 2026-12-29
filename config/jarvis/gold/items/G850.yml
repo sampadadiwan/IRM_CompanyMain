@@ -1,0 +1,22 @@
+# Gold item G850 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G850
+status: ready
+source: synthetic
+area: investors_kyc
+persona: cfo
+kind: judgement
+question: How is the open-ended fund split between its two classes?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Commitments 4658 to 4663 by unit_type: A 2.25 + 1.75 +
+  1.5, I 7 + 5 + 4; fund_unit_settings of fund 427: A 2.0, I 1.25.'
+expect:
+  type: A
+  facts:
+  - 'Class I 16.00 crore rupees: Sundaram, Rao and Vardhan'
+  - 'Class A 5.50: Kapoor, Mehta and Anita Desai'
+  - Class A pays a 2% fee and Class I 1.25%
+  must_not:
+  - gives both classes the same fee

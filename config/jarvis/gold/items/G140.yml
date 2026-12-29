@@ -1,0 +1,19 @@
+# Gold item G140 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G140
+status: ready
+source: synthetic
+area: calls
+persona: cfo
+kind: figure
+question: What's the most we can call from Fund I before someone is capped?
+firm: Demo Capital 1
+rationale: The size of the next call
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - about 24.2% of commitment
+  - ten investors reach their limit at the same point
+  must_not:
+  - Vikram Bose is capped first
+  - 25% with nobody capped

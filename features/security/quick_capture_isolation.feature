@@ -15,7 +15,7 @@ Feature: Quick Capture security - the popup and its saves never reach records th
   @security
   Scenario: X2 A task aimed at another firm's fund is refused
     When I visit the fund page
-    And I press the key "t"
+    And I press the key "Alt+t"
     And I type the quick task "Peek at Gamma"
     And I point the popup at the other firm's fund behind the screen
     And I click "Add task" in the popup
@@ -58,7 +58,7 @@ Feature: Quick Capture security - the popup and its saves never reach records th
     Given my firm also has the fund "Delta Fund" that I cannot open
     And I am signed in as an employee with access to the fund only
     When I visit the fund page
-    And I press the key "n"
+    And I press the key "Alt+n"
     And I type the quick note "Peek at Delta"
     And I point the note at the fund I cannot open behind the screen
     And I click "Add note" in the popup
@@ -70,7 +70,7 @@ Feature: Quick Capture security - the popup and its saves never reach records th
   @security
   Scenario: X6 An event aimed at another firm's fund is refused
     When I visit the fund page
-    And I press the key "e"
+    And I press the key "Alt+e"
     And I fill the quick event "Peek at Gamma" in 2 days at "11:00"
     And I point the event at the other firm's fund behind the screen
     And I click "Add event" in the popup
@@ -89,3 +89,41 @@ Feature: Quick Capture security - the popup and its saves never reach records th
   Scenario: X10 Another firm's company is not offered as the linked record
     When I open the quick capture popup address for the other firm's company
     Then the quick capture popup should open with the chip "Just for me"
+
+  # DOC-X5 — Error case: a document aimed at another firm's fund is refused, without naming it
+  @security
+  Scenario: DOC-X5 A document aimed at another firm's fund is refused
+    When I visit the fund page
+    And I press the key "Alt+d"
+    And I choose the quick document file "CashFlow.xlsx"
+    And I point the document at the other firm's fund behind the screen
+    And I click "Add document" in the popup
+    Then the popup should stay open showing "You can't add documents to that record."
+    And the popup should not name "Gamma Fund"
+    And no document "CashFlow" should be saved
+
+  # DOC-X6 — Error case: a folder that isn't the record's own is refused
+  @security
+  Scenario: DOC-X6 A document aimed at another firm's folder is refused
+    Given the fund has the documents subfolder "LPAC"
+    When I visit the fund page
+    And I press the key "Alt+d"
+    And I choose the quick document file "CashFlow.xlsx"
+    And I point the document at the other firm's folder behind the screen
+    And I click "Add document" in the popup
+    Then the popup should stay open showing "That folder isn't one of Alpha AIF I's folders."
+    And no document "CashFlow" should be saved
+
+  # DOC-X7 — Error case: private documents stay out of the picker and Quick view for staff who aren't admins
+  @security
+  Scenario: DOC-X7 Private folders and their documents are hidden from other staff
+    Given the fund has the documents subfolder "LPAC"
+    And the fund has the private documents subfolder "Board only" holding "Exit plan"
+    And the fund has the document "Board minutes"
+    And I am signed in as an employee who can only view the fund
+    When I visit the fund page
+    And I open Quick view
+    Then the Quick view "Documents" section should list, in order, "Board minutes"
+    When I click "Add" in the Quick view "Documents" section
+    Then the quick document folders should include "LPAC" but not "Board only"
+    And the popup should not name "Board only"

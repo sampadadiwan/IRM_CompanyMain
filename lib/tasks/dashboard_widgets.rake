@@ -66,12 +66,8 @@ namespace :irm do
       entity = Entity.find(entity_id)
       puts "Configuring FM Landing Page widgets for: #{entity.name} (id: #{entity_id})"
 
-      defaults = [
-        { widget_name: "FM Menus",                path: "entities/widgets/fm_menus",                size: "XL",     tags: "Quick Links",       metadata: "{card_type: 'card2'}" },
-        { widget_name: "FM Stats",                path: "entities/widgets/fm_stats",                size: "XL",     tags: "Fund Stats",        metadata: nil },
-        { widget_name: "Funds",                   path: "entities/widgets/funds",                   size: "XL",     tags: "Funds",             metadata: nil },
-        { widget_name: "Investment Opportunities", path: "entities/widgets/investment_opportunities", size: "XL",   tags: "Opportunities",     metadata: nil },
-      ]
+      # The same set a new fund company starts with (same tags, so re-running after company setup skips them)
+      defaults = DashboardWidget::FM_STARTER_WIDGETS.map { |cfg| cfg.merge(size: "XL") }
 
       created = 0
       skipped = 0

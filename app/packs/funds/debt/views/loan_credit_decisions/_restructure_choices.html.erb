@@ -1,0 +1,22 @@
+<%# Step 1 of Restructure: what was agreed (H-A). A plain GET into the same popup. Locals: loan, return_to %>
+<%= form_with url: new_loan_loan_credit_decision_path(loan), method: :get, id: "restructure_choices", data: { turbo_frame: "loan_credit_decision_frame", controller: "tooltip" } do %>
+  <%= hidden_field_tag :kind, "restructure", id: nil %>
+  <%= hidden_field_tag :return_to, return_to, id: nil if return_to %>
+  <div class="modal-body">
+    <p>A restructure changes the deal with a borrower who can’t pay as agreed. <strong>What did you agree?</strong></p>
+    <% loan_restructure_choices(loan).each do |choice, label, meaning, example| %>
+      <div class="form-check border rounded p-3 ps-5 mb-2">
+        <%= radio_button_tag :choice, choice, false, id: "restructure_#{choice}", class: "form-check-input", required: true %>
+        <%= label_tag "restructure_#{choice}", class: "form-check-label" do %><strong><%= label %></strong><span class="d-block"><%= meaning %></span><span class="d-block text-muted"><%= example %></span><% end %>
+      </div>
+    <% end %>
+    <p class="mt-3">Agreed more than one thing? Send one at a time. Do new terms last.</p>
+    <h6>Something else?</h6>
+    <div class="table-responsive"><table class="table table-bordered align-middle mb-0" id="restructure_other_actions">
+      <thead><tr><th>What happened</th><th>What to do</th></tr></thead>
+      <tbody><% LoanRestructureHelper::OTHER_ACTIONS.each do |what, action| %><tr><td><%= what %></td><td><%= action %></td></tr><% end %></tbody>
+    </table></div>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+    <%= button_tag type: "submit", name: nil, class: "btn btn-outline-primary", id: "restructure_continue" do %><i class="ti ti-arrow-right"></i> Continue<% end %></div>
+<% end %>

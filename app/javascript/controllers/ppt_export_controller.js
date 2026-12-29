@@ -20,6 +20,9 @@ const BLOCK_TAGS = new Set(["P", "DIV", "UL", "OL", "TABLE", "H1", "H2", "H3", "
 
 export default class extends Controller {
   static targets = ["responses"]
+  // The IC deck page (Jarvis) names its file, and titles each slide with its own title instead of a question (add-jarvis-wow D68)
+  // `compact`: a chart shares its slide with what is above it when at least 2.5 in is left (one deck slide = one PowerPoint slide)
+  static values = { filename: String, compact: Boolean }
 
   async export() {
     let PptxGenJS
@@ -55,6 +58,7 @@ export default class extends Controller {
       }
       const body = message.querySelector("[data-ai-chat-answer-body]")
       if (!message.hasAttribute("data-ai-chat-answer") || !body) continue
+      if (message.dataset.pptExportTitle) question = message.dataset.pptExportTitle
 
       answered += 1
       const pieces = []
@@ -67,7 +71,7 @@ export default class extends Controller {
       return
     }
 
-    const filename = `Assistant_Export_${new Date().toISOString().slice(0, 10)}.pptx`
+    const filename = this.hasFilenameValue && this.filenameValue ? this.filenameValue : `Assistant_Export_${new Date().toISOString().slice(0, 10)}.pptx`
     await pres.writeFile({ fileName: filename })
     console.log(`[PptExportController] Exported: ${filename}`)
   }
@@ -346,7 +350,7 @@ export default class extends Controller {
     }
     if (!data || data === "data:,") return
 
-    if (this.y > this.contentTop()) this.newSlide()
+    if (this.y > this.contentTop() && !(this.compactValue && PAGE.bottom - this.y >= 2.5)) this.newSlide()
     const maxW = PAGE.width
     const maxH = PAGE.bottom - this.y
     const ratio = canvas.width / canvas.height

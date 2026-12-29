@@ -1,0 +1,24 @@
+# Gold item G669 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G669
+status: ready
+source: synthetic
+area: loans
+persona: cfo
+kind: why
+question: Why does Mira owe us more than we lent?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Mira''s terms: pik_rate_pct 3; the five paid
+  dues carry pik of 6.00, 6.05, 6.09, 6.14 and 6.18 lakh = 30.45 lakh; loans.outstanding
+  8.3045 crore; one draw of 8.00 crore; every cash due paid on its date.'
+expect:
+  type: C
+  facts:
+  - 3% a year of its interest is added to the loan instead of being paid (PIK)
+  - 30.45 lakh rupees has been added over five quarters, so it owes 8.30 crore against
+    8.00 lent
+  must_not:
+  - says Mira has missed payments
+  - says more money was lent to Mira

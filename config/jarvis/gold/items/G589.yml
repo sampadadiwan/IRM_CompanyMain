@@ -1,0 +1,22 @@
+# Gold item G589 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G589
+status: ready
+source: synthetic
+area: formulas
+persona: cfo
+kind: why
+question: Why is Fund I's net current assets figure below zero?
+firm: Demo Capital 1
+rationale: Right
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - 'it is what the fund owes: minus 1.53 crore rupees at 30 September 2026; the quarter''s
+    fee with GST, 1.46 crore, and bills of 7.50 lakh'
+  - the rules treat each quarter's costs as paid in the next one; so the minus sign
+    is right
+  must_not:
+  - it is an error in the rule
+  - the fund has run out of money

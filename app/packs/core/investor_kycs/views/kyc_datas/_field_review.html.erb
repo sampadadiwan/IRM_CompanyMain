@@ -3,7 +3,6 @@
             external_submit (optional: the page renders the Use selected button itself, with form="kyc_field_review_form") %>
 <% external_submit = local_assigns.fetch(:external_submit, false) %>
 <% sources = [["kra", "KRA", kra_data], ["ckyc", "CKYC", ckyc_data]].select { |_, _, data| data&.full_name.present? } %>
-<% pan_image = ckyc_data&.full_name.present? && ckyc_data.get_image_data.any? { |image| image["image_type"].to_s.casecmp?("pan") } %>
 
 <%= form_with url: assign_kyc_data_investor_kyc_path(investor_kyc, **kyc_link_params), method: :put, data: { turbo: false, controller: "submit-once" }, id: "kyc_field_review_form" do %>
   <%= hidden_field_tag "investor_kyc[id]", investor_kyc.id %>
@@ -72,15 +71,6 @@
       <i class="ti ti-address-book"></i>
       Also saved to the KYC's custom fields, named by source:
       <%= safe_join(contacts.map { |label, value| content_tag(:span, "#{label}: #{value}", class: "badge bg-light text-dark border fw-normal me-1") }) %>
-    </div>
-  <% end %>
-
-  <% if pan_image %>
-    <div class="form-check mb-3">
-      <%= check_box_tag "review[pan_image]", "1", true, disabled:, class: "form-check-input", id: "review_pan_image" %>
-      <label class="form-check-label" for="review_pan_image">
-        Add the PAN card image from CKYC as an <strong>Upload Pan Card</strong> document
-      </label>
     </div>
   <% end %>
 

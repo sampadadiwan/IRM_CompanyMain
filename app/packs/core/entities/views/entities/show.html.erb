@@ -114,10 +114,10 @@
           </tr>
           <tr>
             <td>
-              Mailbox
+              Email address for filing
             </td>
             <td>
-              <%= @entity.mailbox %>
+              <%= @entity.entity_setting.filing_address if EmailFiling.enabled? %>
             </td>
           </tr>
           <% if @entity.permissions.enable_kycs? %>

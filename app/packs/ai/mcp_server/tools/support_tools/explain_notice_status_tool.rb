@@ -44,13 +44,16 @@ class ExplainNoticeStatusTool < ApplicationMcpTool
     sent = sent?(record, notice)
     blocked = blocked_reasons(record, notice)
     emails = emails_for(user, record, notice)
+    # Notices are deleted after the firm's keeping time: with none on record for an old one, nothing can be said either way
+    too_old = emails.empty? && NoticeKeeping.too_old?(record.entity, notice_day(record, notice))
     {
       notice: notice.humanize, investor: record.investor_name, folio_id: record.folio_id, marked_sent: sent,
       # Only for a notice that has not gone out: today's settings do not explain one already sent
       not_sent_because: (blocked.presence || [NOT_SENT_YET] unless sent),
       would_be_blocked_now: (blocked if sent && blocked.any?),
       # Marked by hand, or sent when no contact was subscribed: the flag is on but nobody was notified
-      marked_sent_but_nobody_notified: sent && emails.empty?,
+      marked_sent_but_nobody_notified: sent && too_old ? NoticeKeeping::TOO_OLD : sent && emails.empty?,
+      why_too_old_to_tell: (NoticeKeeping.none_on_record(record.entity) if sent && too_old), sandbox: NoticeKeeping.sandbox_note(record.entity),
       recipients: emails, view_link: view_link(record)
     }.compact
   end
@@ -63,6 +66,15 @@ class ExplainNoticeStatusTool < ApplicationMcpTool
     payments = record.capital_remittance_payments.to_a
     waiting = payments.any? { |payment| payment.amount_cents.to_i.positive? && !payment.payment_notification_sent }
     !waiting && payments.any?(&:payment_notification_sent)
+  end
+
+  # When this notice would have gone out
+  def self.notice_day(record, notice)
+    case notice
+    when "call_notice" then record.capital_call.call_date || record.capital_call.due_date
+    when "payment_confirmation" then record.capital_remittance_payments.filter_map(&:payment_date).max
+    else record.payment_date || record.capital_distribution.distribution_date
+    end || record.created_at
   end
 
   # @return [Array<String>] sentences a fund manager can act on

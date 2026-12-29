@@ -51,8 +51,26 @@ class PortfolioCompanyAgent < SupportAgentService
     if entity_id.is_a?(Investor) || entity_id.is_a?(ActiveRecord::Base)
       [entity_id]
     else
-      Investor.where(entity_id: entity_id).where("LOWER(category) = ?", "portfolio company").includes(:kpi_reports, :valuations)
+      # Qualified: pluck/ids on this relation turn the includes into JOINs to entities, which also has a category
+      Investor.where(entity_id: entity_id).where("LOWER(investors.category) = ?", "portfolio company")
+              .where.not(id: merged_out_company_ids(entity_id))
+              .includes(:kpi_reports, :valuations)
     end
+  end
+
+  # Companies that merged into another (a cross-company StockConversion moved their holdings
+  # out) and that no fund holds any more. There is nothing left to monitor, so batch runs stop
+  # chasing them for KPIs/documents/valuations. Their history stays untouched, and a partial merger
+  # (some quantity still held) keeps the company in scope. A single-company Run Now still runs.
+  # Two queries for the whole batch, not per company.
+  def merged_out_company_ids(entity_id)
+    merged_ids = StockConversion.cross_company.where(entity_id:).distinct.pluck("portfolio_investments.portfolio_company_id")
+    return [] if merged_ids.empty?
+
+    # Live aggregates only (snapshots are excluded by default scope); quantity is net of sells and conversions.
+    still_held = AggregatePortfolioInvestment.where(entity_id:, portfolio_company_id: merged_ids)
+                                             .where("quantity > 0").distinct.pluck(:portfolio_company_id)
+    merged_ids - still_held
   end
 
   # Runs the agent across all portfolio companies in batch mode.

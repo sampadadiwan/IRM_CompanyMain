@@ -73,11 +73,15 @@ class InvestmentInstrumentsController < ApplicationController
 
   # DELETE /investment_instruments/1 or /investment_instruments/1.json
   def destroy
-    @investment_instrument.destroy!
-
     respond_to do |format|
-      format.html { redirect_to investment_instruments_url, notice: "Investment instrument was successfully destroyed." }
-      format.json { head :no_content }
+      # Refused while a loan uses it (KeptWhileLent)
+      if @investment_instrument.destroy
+        format.html { redirect_to investment_instruments_url, notice: "Investment instrument was successfully destroyed." }
+        format.json { head :no_content }
+      else
+        format.html { redirect_to investment_instrument_url(@investment_instrument), alert: @investment_instrument.errors.full_messages.to_sentence }
+        format.json { render json: @investment_instrument.errors, status: :unprocessable_entity }
+      end
     end
   end
 

@@ -12,22 +12,35 @@ tools:
   list_deal_steps:
     kind: detail
     summary: >-
-      Use it for "what is left for this investor on this deal" questions. Without deal_investor_id it
-      lists the deal's step plan.
+      Use it for which steps are late on a deal, what is left for an investor, and who has or has not finished a step such as the NDA. With
+      deal_investor_id it is one investor's steps; with who or late_only, every investor's at once; with only deal_id, the deal's own plan.
     params:
       deal_id:
         type: integer
-        description: The deal's ID, from list_deals.
-        required: true
+        description: The deal's ID, from list_deals. Needed unless deal_investor_id is given.
       deal_investor_id:
         type: integer
-        description: The pipeline row's ID, from list_deal_pipeline.
+        description: The pipeline row's ID, from list_deal_pipeline. Works without deal_id.
+      who:
+        type: string
+        enum: [still_in, declined, all]
+        description: The steps of every such investor at once. still_in leaves out investors who declined.
+      late_only:
+        type: boolean
+        description: >-
+          Only steps that are still open after their due date, across every investor still in (or the one named), the oldest first.
       limit:
         type: integer
-        description: At most this many steps (default 50, at most 100).
+        description: At most this many steps (default 50, at most 100). limited is true when there are more; total_count says how many.
     returns:
+      investor_name: Whose step it is. Not there for the deal's own plan.
+      investor_status: That investor's status in the deal.
       title: The step.
-      status: Incomplete, Complete or Skip (Template for the plan's own steps).
-      due_date: When the step is due.
+      status: >-
+        Incomplete, Complete or Skip (Template for the plan's own steps). A step is finished only when it is Complete: an investor whose NDA
+        step is Incomplete has not signed it.
+      due_date: >-
+        When the step is due, planned from the deal's start. It is late only if it is Incomplete, the day has passed and the investor is still in.
+      days_late: Days past the due date, for a late step only.
       sequence: Its order in the pipeline.
       days: Days the step is planned to take.

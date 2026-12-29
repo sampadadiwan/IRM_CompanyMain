@@ -1,0 +1,23 @@
+# Gold item G756 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G756
+status: ready
+source: synthetic
+area: portfolio
+persona: analyst
+kind: figure
+question: What's the total net profit across the portfolio?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: PAT KPI for 30 Sep 2026, approved, rupee companies: 3.9329
+  + 2.6157 - 1.8360 - 1.2774 = 3.4353 crore; Meridian''s mapping has no PAT.'
+expect:
+  type: A
+  facts:
+  - 3.44 crore rupees for September 2026, from four companies
+  - CareFirst 3.93 and Kirana 2.62, less losses at Urban Loom 1.84 and Tandoor 1.28
+  - Meridian does not report net profit, and Aster, Sahaay and SkillSprout are left
+    out
+  must_not:
+  - includes Sahaay's unapproved 6.65 crore without saying so

@@ -1,0 +1,24 @@
+# Gold item G787 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G787
+status: ready
+source: synthetic
+area: compliance
+persona: operations
+kind: judgement
+question: Was Fund I's September report to the regulator filed on time?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: compliance_duties id 40: sebi_quarterly_report, FY27-Q2,
+  fund pack 23 (Fund I), due 15 Oct 2026, done_on 13 Oct 2026, done_by 514 (Arjun
+  Rao), note ''Filed on the SEBI portal''; document ''Evidence - Quarterly SEBI report
+  filed'' is attached to it.'
+expect:
+  type: A
+  facts:
+  - 'yes: marked done on 13 October 2026, two days before it was due on 15 October'
+  - done by Arjun Rao, with the note 'Filed on the SEBI portal' and a proof of filing
+    attached
+  must_not:
+  - confuses it with Fund II's report, which is still open

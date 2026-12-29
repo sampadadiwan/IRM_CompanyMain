@@ -1,0 +1,15 @@
+# Gold item G155 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G155
+status: ready
+source: synthetic
+area: calls
+persona: operations
+kind: list
+question: Who paid only part of a call?
+firm: Demo Capital 1
+rationale: Part payment hides in the totals
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - 'Coromandel Capital on Call 4: 0.77 of 1.28 crore rupees'

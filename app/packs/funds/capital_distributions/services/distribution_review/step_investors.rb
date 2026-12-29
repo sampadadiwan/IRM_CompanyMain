@@ -45,6 +45,11 @@ module DistributionReview
       names
     end
 
+    # The payments (or commitments) a step waits on, all of them, for a caller that counts or lists them itself
+    # @param step [String] a key of SCOPES
+    # @return [ActiveRecord::Relation]
+    def scope_for(step) = send(SCOPES.fetch(step))
+
     private
 
     # The same test CreatePayments#generated? makes
@@ -83,7 +88,9 @@ module DistributionReview
       redeemable = payments(@dist).where(completed: true).where("capital_distribution_payments.cost_of_investment_with_fees_cents > 0")
                                   .joins(:capital_commitment).where.not(capital_commitments: { unit_type: [nil, ""] })
       units = ::FundUnit.where(owner_type: "CapitalDistributionPayment", owner_id: redeemable.select(:id))
-      payments(@dist).where(id: redeemable.select(:id)).where.not(id: units.select(:owner_id))
+      waiting = payments(@dist).where(id: redeemable.select(:id)).where.not(id: units.select(:owner_id))
+      # As the check: not those redeemed before a transfer
+      waiting.where.not(id: TransferredUnits.for_distribution_payments(waiting).settled)
     end
   end
 end

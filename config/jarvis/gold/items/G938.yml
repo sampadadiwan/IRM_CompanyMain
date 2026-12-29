@@ -1,0 +1,26 @@
+# Gold item G938 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G938
+status: ready
+source: synthetic
+area: fund_performance
+persona: investment_officer
+kind: judgement
+question: Would a Kirana follow-on paid by a capital call help or hurt Fund I's IRR?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: fund_scenario_results 65 for scenario 84: step
+  ''Hold value to 2027-02-27'' IRR 14.62 / TVPI 1.411; step ''Follow-on Kirana'' IRR
+  14.73 / TVPI 1.4096. Assumption 195: amount 2,00,00,000, funding capital_call, markup
+  30%.'
+expect:
+  type: A
+  facts:
+  - 'it barely moves it: 14.73% with the follow-on against 14.62% from simply holding
+    to 27 February 2027'
+  - the drop from today's 17.11% is time passing, not the follow-on
+  - TVPI stays at 1.41 times; the scenario is a draft, with 2 crore rupees going in
+    at a 30% mark-up
+  must_not:
+  - the follow-on costs the fund 2.4 points of IRR

@@ -1,0 +1,22 @@
+# Gold item G514 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G514
+status: ready
+source: synthetic
+area: account_entries
+persona: cfo
+kind: why
+question: Whose closing balance fell in Fund I's March quarter, and why?
+firm: Demo Capital 1
+rationale: The whole fund
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - eleven of the twelve fell; Bharat went from 44.53 to 42.49 crore rupees
+  - Distribution 2 paid out 20.72 crore, more than the quarter's 12.78 crore profit
+  - 'Priya Raman''s rose, from 4.17 to 4.52 crore: their 59.20 lakh payment is not
+    completed'
+  must_not:
+  - the companies lost value
+  - all twelve fell

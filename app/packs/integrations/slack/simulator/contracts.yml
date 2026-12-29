@@ -32,6 +32,14 @@ contracts:
       headers: { Authorization: "Bearer {{credentials.access_token}}", Content-Type: application/json; charset=utf-8 }
       body: { trigger_id: TRIGSIM.contract.UCONTRACT0, view: { type: modal, title: { type: plain_text, text: Contract }, blocks: [] } }
     expect: { status: 200, body_shape: { ok: boolean, view: { id: string, type: string } } }
+  - name: views.update answers not_found for an unknown form
+    covers: views_update
+    request:
+      method: POST
+      url: https://slack.com/api/views.update
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Content-Type: application/json; charset=utf-8 }
+      body: { view_id: VCONTRACT0, view: { type: modal, title: { type: plain_text, text: Contract }, blocks: [] } }
+    expect: { status: 200, body_shape: { ok: boolean, error: string } }
   - name: an unknown response_url answers no_service
     covers: post_response
     request:

@@ -177,6 +177,7 @@ The form opens as a **Guided Wizard** (switch to **Classic Form** at any time) w
 | **Attachment names** | Documents to attach by name (see [Attachments](#attachments)). |
 | **Only attach the latest match** / **Attachment mandatory** | Appear once **Attachment names** has text. |
 | **Show details link** | Adds the "View …" / "Login to Access" link at the bottom of the email. On by default. |
+| **Save replies to the record** | KYC, fund, call and distribution notifications: when the recipient replies, the reply and its files are also saved on their KYC or commitment. Off by default. See [Email Filing](email_filing_user_guide). |
 | **Template enabled** | Off keeps the template saved but unused, so the standard email is sent. |
 | **Dynamic Template** | CapHive support only: renders the body as a code template. |
 
@@ -267,6 +268,18 @@ Deal → **Custom Notifications** tab; secondary sale → **Notification** tab; 
 **Why do I get an access error on the Notifications tab or the Custom Notifications list?**
 The full lists opened from **My Inbox** → **Custom Notifications**, **View All Custom Notifications**, a fund's **Notifications** tab and a deal's **Custom Notifications** tab open for Company Admins only. Ask a company admin to manage these templates, or open the call, distribution, sale, approval or opportunity tab, which shows its templates directly.
 
+**How do I see the emails CapHive has already sent, and read one?**
+Profile menu → **My Inbox** opens the notifications list. Company staff can choose **Sent → View Sent**, or **Filter Sent**, for the firm's notifications. Click the envelope icon on a row to read the email that went out, or the WhatsApp icon for that message. The filter icon beside an address shows only that person's.
+
+**What do the cards at the top of the notifications list mean?**
+They count the list below: **Total**, **Unread**, **Email sent**, **Bounced**, **Skipped** and **WhatsApp**. Click a card to show only those, and click it again to take the filter off. **Skipped** are emails CapHive held back on purpose, for example because a required attachment was missing; hover over the badge for the reason.
+
+**Why does an email I just sent say "Queued (up to 3 mins)"?**
+CapHive spreads emails out over a few minutes (five by default) instead of sending them all at once. Until an email goes out, its **Delivery** badge says **Queued** with the longest it should still take. For example, two minutes after you send a call notice, a waiting row reads **Queued (up to 3 mins)**. Refresh the page and it changes to **Email** once sent. A recipient whose email is switched off shows **No email** from the start, never **Queued**.
+
+**A row went from "Queued" to "No email". What happened?**
+The email had not gone out by the time it should have. Either email was switched off for that person in the meantime, or the send failed or is running late. A late email still changes the badge to **Email** when it goes. If it stays on **No email**, check the contact's email setting, then contact CapHive support.
+
 ### Creating, updating and managing custom notifications
 
 **How do I set up a custom KYC notification?**
@@ -302,8 +315,14 @@ In the **Body**, choose a token from **+ Insert placeholder…**, for example `{
 **How do I attach documents to a custom notification?**
 Upload a file on the saved template's **Documents** tab to send it to everyone, or type document names in **Attachment names** to attach each recipient's own document (for example `Statement of Account` or `SOA_*_2026`). Use **Only attach the latest match** and **Attachment mandatory** to fine-tune. See [Attachments](#attachments).
 
+**How do I resize or align a picture in a custom notification?**
+Click the picture in the **Body**. Drag the handle on its bottom corner to resize it, and use **Left**, **Centre** or **Right** to place it. The email uses the same size and position. Pictures pasted side by side can be resized but not aligned.
+
 **How do I edit a custom notification?**
 Open it and click **Edit**; the next email uses the new text. Only the latest template for an email can be edited, except KYC, document, **Adhoc kyc notification** and sale **Adhoc notification** templates. If **Edit** is missing, create a new template for that email, which becomes the latest. **Dynamic Template** ones are edited by CapHive support.
+
+**How do I save investors' replies to a custom notification (email template) in CapHive?**
+Edit the notification, go to **Attachments & Options** and switch on **Save replies to the record**. Replies to a KYC notification are saved on the KYC; replies to capital call and distribution notices are saved on the investor's commitment. Your usual reply address still gets them.
 
 **How do I stop using a custom notification without deleting it?**
 Edit it and switch off **Template enabled**, then save. The standard email is sent again (or an older enabled template for the same email, if one exists), and its **Send …** items disappear from document and opportunity menus.
@@ -356,6 +375,12 @@ No. Saving only stores the template. Emails go out when the underlying event hap
 
 ### Troubleshooting and edge cases
 
+**Why did one of the investor's contacts not get the commitment agreement or fund notice?**
+Their **Notification Topics** are set and don't include **Commitment**. Documents on a commitment and fund notices sent per commitment go only to contacts with no topics, or with **Commitment** among them. Open the stakeholder → **Users** tab, edit the contact and add the topic. See [Investor Access](investor_access_tutorial).
+
+**How do I find out whether an email bounced?**
+Open the notifications list with **Sent → View Sent** and click the **Bounced** card. Each row's **Delivery** badge gives the reason when you hover over it. Correct the contact's email address, then send again.
+
 **My custom notification is not used and investors got the standard email — why?**
 Check that **Template enabled** is on, that **For Notification** is the email that was actually sent, and that it belongs to the right owner (a call template on another call, or a KYC template when the email was a fund ad-hoc send, is not used). If an older template and a newer disabled one exist, the older enabled one is used. For deals, check the **Tag** matches the step title exactly.
 
@@ -390,8 +415,10 @@ No. Only the **Body** replaces placeholders; the **Subject** is sent exactly as 
 
 ## Related Guides
 
+- [Email Filing](email_filing_user_guide) — what **Save replies to the record** does with replies.
 - [Investor KYC](investor_kyc_user_guide) — the **New KYC** dropdown, KYC emails and the **Send Reminder** bulk actions that use KYC templates.
 - [Fund & Commitment Notifications](fund_commitment_notifications_user_guide) — sending fund ad-hoc notifications per commitment or per investor KYC.
+- [Investor Access](investor_access_tutorial) — which contacts get which emails (**Notification Topics**).
 - [Capital Calls](capital_calls_user_guide) — when call notices, reminders and payment emails are sent.
 - [Capital Distributions](capital_distributions_user_guide) — when distribution payment emails are sent.
 - [Document Management](document_management_user_guide) — **Send Document** and **Email Using Template:** bulk emails.

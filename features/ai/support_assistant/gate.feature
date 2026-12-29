@@ -34,11 +34,24 @@ Feature: Support Assistant gate
     When Meera opens her dashboard
     Then the dashboard does not offer the Support Assistant
 
-  # X7 — Error case: CapHive support using "Login as" does not get the assistant of the user they act as
+  # X7 — Happy path: CapHive support using "Login as" gets the assistant even when the firm has it switched off
   Scenario: CapHive support signed in as the firm
     Given Meera is signed in as CapHive support
+    And CapHive turns off "Support Assistant" for Golden Angels
     When Meera opens her dashboard
-    Then the dashboard does not offer the Support Assistant
+    Then the dashboard offers the Support Assistant
+
+  # X7 — Security: what support asks under "Login as" is support's own; the client never sees it, and support can't act as them
+  Scenario: The client does not see what support asked
+    Given Meera is signed in as CapHive support
+    And CapHive turns off "Support Assistant" for Golden Angels
+    And the model will answer "The unfunded amount is the commitment less what was called."
+    When Meera asks the Support Assistant "Why is my unfunded zero?"
+    Then the Support Assistant answers "The unfunded amount is the commitment less what was called"
+    And the model was not offered "escalate_to_human, fix_document_template"
+    Given CapHive turns on the Support Assistant for Golden Angels
+    When Meera signs in herself and opens the Support Assistant
+    Then Meera's Support Assistant does not show support's question "Why is my unfunded zero?"
 
   # H41 — Happy path: CapHive support's own login in the firm gets it, like the firm's own users
   Scenario: CapHive support's own login in the firm

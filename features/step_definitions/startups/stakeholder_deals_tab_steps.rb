@@ -111,7 +111,8 @@ Then('the Deals tab should show these deals:') do |table|
 end
 
 Then('the last deal on the Deals tab should be {string}') do |deal_name|
-  expect(all("#stakeholder_deals .stakeholder-deal").last).to have_text(deal_name)
+  # Read again until it is so: the click before this step replaces the whole tab, and a card of the old one is gone halfway
+  gcs_eventually { all("#stakeholder_deals .stakeholder-deal", wait: 0).last&.text.to_s.include?(deal_name) }
 end
 
 # Pill states left to right: done / skipped / current / open

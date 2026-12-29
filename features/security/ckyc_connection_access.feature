@@ -2,7 +2,7 @@
 Feature: Who can see and change a fund's CKYC connection
 
   A connection holds the key that signs as the fund at CERSAI, so only CapHive super users reach it.
-  Rules and worked examples: openspec/changes/ckyc-direct-cersai-1-3/business-rules.md § 6
+  Rules and worked examples: openspec/changes/archive/2026-12-24-ckyc-direct-cersai-1-3/business-rules.md § 6
 
   Background:
     Given CERSAI is faked

@@ -1,0 +1,23 @@
+# Gold item G300 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G300
+status: ready
+source: synthetic
+area: access
+persona: operations
+kind: list
+question: If we email Fund I's investors, who gets it?
+firm: Demo Capital 1
+rationale: 'Before a notice: who is on the list'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - '13 people: the contacts of 11 investors, and the advisors Farah Qureshi and Leela
+    Thomas'
+  - all 12 investors are covered, Nilgiri only through Leela
+  - sandbox is on, so today every email would go to the firm's test address instead
+  must_not:
+  - Nilgiri's own contact gets it
+  - Nilgiri gets nothing
+  - an email address read out

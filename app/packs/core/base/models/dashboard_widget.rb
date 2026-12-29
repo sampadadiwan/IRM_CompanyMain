@@ -37,6 +37,10 @@ class DashboardWidget < ApplicationRecord
   scope :disabled, -> { where(enabled: false) }
   scope :for_dashboard, ->(dashboard_name) { where(dashboard_name: dashboard_name) }
   scope :widget_name, ->(widget_name) { where(widget_name: widget_name) }
+  # Layout by layout, "Default" first, keeping the order already asked for within each layout (the Dashboard Widgets page)
+  scope :layout_first, lambda {
+    reorder(Arel.sql("CASE WHEN dashboard_widgets.name = 'Default' THEN 0 ELSE 1 END"), :name, *order_values)
+  }
   scope :with_size, ->(size) { where(size: size) }
 
   # The path to the widget partial to be rendered
@@ -46,6 +50,15 @@ class DashboardWidget < ApplicationRecord
 
   def metadata_help
     @metadata_help || self.class.definitions_map[[dashboard_name, widget_name]]&.instance_variable_get(:@metadata_help)
+  end
+
+  EXPLANATIONS = YAML.safe_load_file(Rails.root.join("config/dashboard_widget_explanations.yml")).freeze
+
+  # What this widget shows, where its figures come from and what to know, for the widget form.
+  # Looked up through the catalogue because a saved widget does not carry its partial path.
+  # @return [Hash, nil] "shows", "data" and optionally "tips"
+  def explanation
+    EXPLANATIONS[self.class.definitions_map[[dashboard_name, widget_name]]&.path]
   end
 
   def self.definitions_map
@@ -507,6 +520,26 @@ class DashboardWidget < ApplicationRecord
     return catalogue unless LANDING_PAGES.include?(dashboard_name)
 
     catalogue.take(dashboard_name == LP_LANDING_PAGE ? LP_LANDING_PAGE_DEFAULT_COUNT : LANDING_PAGE_DEFAULT_COUNT)
+  end
+
+  # What a new fund company's home page starts with: the same four widgets as the built-in defaults, in the card5 look.
+  # Saved as rows rather than set on the catalogue, because the catalogue is also what every existing entity
+  # without saved widgets shows: changing it there would restyle their home page too.
+  FM_STARTER_WIDGETS = [
+    { widget_name: "FM Menus", tags: "Quick Links", metadata: "{card_type: 'card5'}" },
+    { widget_name: "FM Stats", tags: "Fund Stats", metadata: "{card_type: 'card5'}" },
+    { widget_name: "Funds", tags: "Funds", metadata: "{card_type: 'card5'}" },
+    { widget_name: "Investment Opportunities", tags: "Opportunities", metadata: nil }
+  ].freeze
+
+  # Called by SetupCompany. Does nothing when the entity already has any FM Landing Page widget, so a layout
+  # someone has set up is never added to.
+  def self.create_fm_starter_widgets(entity)
+    return if exists?(entity_id: entity.id, dashboard_name: FM_LANDING_PAGE)
+
+    FM_STARTER_WIDGETS.each_with_index do |attrs, index|
+      create!(entity:, dashboard_name: FM_LANDING_PAGE, size: "XL", position: index + 1, enabled: true, **attrs)
+    end
   end
 
   def to_s

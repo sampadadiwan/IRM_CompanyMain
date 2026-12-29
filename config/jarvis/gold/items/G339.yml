@@ -1,0 +1,19 @@
+# Gold item G339 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G339
+status: ready
+source: synthetic
+area: deals
+persona: fund_manager
+kind: list
+question: Who's gone quiet on Monsoon?
+firm: Banyan Ridge Capital
+rationale: What is stuck
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'only Ganga: last contact 3 December, 24 days ago'
+  - this deal treats more than 7 days as quiet
+  must_not:
+  - Vridhi, which declined

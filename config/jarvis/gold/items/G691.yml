@@ -1,0 +1,20 @@
+# Gold item G691 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G691
+status: ready
+source: synthetic
+area: loans
+persona: cfo
+kind: figure
+question: How much tax have borrowers withheld from the interest they paid us?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: loan_receipts.tax is nil or zero on all 39
+  receipts of entity 2108.'
+expect:
+  type: A
+  facts:
+  - 'none is recorded: every receipt shows the full cash and no tax withheld'
+  must_not:
+  - works out a TDS figure from a percentage

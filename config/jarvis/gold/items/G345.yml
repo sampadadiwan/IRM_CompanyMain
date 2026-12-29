@@ -1,0 +1,19 @@
+# Gold item G345 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G345
+status: ready
+source: synthetic
+area: deals
+persona: operations
+kind: list
+question: Who still hasn't signed the NDA for Monsoon?
+firm: Banyan Ridge Capital
+rationale: Diligence and documents
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - Ganga
+  - Bharat, Silverline and Iyer have, each with a signed copy on file
+  must_not:
+  - everyone at or past the NDA step has signed

@@ -202,23 +202,28 @@ namespace :dr do
       check.call("Migrations current", :fail, "pending migrations — run: cap <stage> recovery:migrate")
     end
 
-    guarded.call("Restored data freshness") do
-      # A restore from a STALE backup passes every other check — catch it via
-      # newest row timestamps. Incrementals run hourly, fulls daily, so a
-      # healthy restore should be well under 72h behind.
-      newest = [User, Document].filter_map { |m| m.unscoped.maximum(:updated_at) }.max
-      raise "no rows in users/documents — empty restore?" if newest.nil?
-
-      age_h = ((Time.current - newest) / 3600).round(1)
-      check.call("Restored data freshness", age_h > 72 ? :warn : :ok,
-                 "newest users/documents row is #{age_h}h old#{' — restored from a STALE backup?' if age_h > 72}")
+    guarded.call("S3 app bucket reachable") do
+      # head_bucket on the bucket the app itself uses — proves it exists and answers
+      bucket = DocumentStore.current.documents
+      Aws::S3::Client.new(region: bucket.region).head_bucket(bucket: bucket.name)
+      check.call("S3 app bucket reachable", :ok, bucket.name)
     end
 
-    guarded.call("S3 app bucket reachable") do
-      # head_bucket with the app's own env/credentials — proves uploads will work
-      bucket = ENV.fetch("AWS_S3_BUCKET")
-      Aws::S3::Client.new(region: ENV.fetch("AWS_REGION")).head_bucket(bucket: bucket)
-      check.call("S3 app bucket reachable", :ok, bucket)
+    guarded.call("Documents in this region") do
+      grade = DocumentStore.grade
+      check.call("Documents in this region", grade.status, grade.detail)
+    end
+
+    guarded.call("Email from this region") do
+      grade = EmailService.grade
+      check.call("Email from this region", grade.status, grade.detail)
+    end
+
+    guarded.call("Document download") do
+      # The newest documents in the RESTORED database, fetched from the file store the app uses
+      rows = Document.unscoped.where(deleted_at: nil).where.not(file_data: nil).order(id: :desc).limit(50).pluck(:id, :file_data)
+      grade = Dr::DocumentDownload.grade(rows) { |data| FileUploader.uploaded_file(data).read }
+      check.call("Document download", grade.status, grade.detail)
     end
 
     guarded.call("Drill marker") do
@@ -238,7 +243,7 @@ namespace :dr do
         crontab = `crontab -l 2>/dev/null`
         grade = DrillStack.grade_silence(
           mail_intercepted: DrillStack.mail_intercepted?,
-          requests_guarded: Net::HTTP <= DrillStack::OutboundGuard,
+          requests_guarded: DrillStack.requests_guarded?,
           timed_jobs: Sidekiq::Cron::Job.all.size,
           crontab_installed: crontab.include?("Begin Whenever generated tasks"),
           suppressed: DrillStack.suppressed_count
@@ -396,6 +401,18 @@ namespace :dr do
       Dr::BackupSchedule.old_jobs(on_db_box.call(host, "crontab -l 2>&1; sudo crontab -l -u root 2>&1"))
     end
 
+    guarded.call("Restored data freshness") do
+      # Saved by the restore itself, before the site came back (Dr::RestoredData). Absent on a
+      # server that was never restored, where there is nothing to judge.
+      saved = on_db_box.call(db_host, "sudo cat #{Dr::RestoredData::PATH} 2>/dev/null")
+      if saved.empty?
+        check.call("Restored data freshness", :warn, "not recorded - expected only on a stack that was not just restored")
+      else
+        grade = Dr::RestoredData.grade(saved, production: Rails.env.production?)
+        check.call("Restored data freshness", grade.status, grade.detail)
+      end
+    end
+
     guarded.call("Primary DB box (#{db_host})") do
       state = on_db_box.call(db_host, "systemctl is-active mysql")
       check.call("Primary mysqld (#{db_host})", state == "active" ? :ok : :fail, state)
@@ -455,6 +472,9 @@ namespace :dr do
       end
 
       guarded.call("Replication live round-trip") do
+        # One server is enough, and two at once write the same row and would report a false lag
+        next if ENV["DR_SKIP_ROUND_TRIP"] == "true"
+
         # Strongest possible replication check: write a timestamp through the
         # primary connection, read it back on the :reading role (the replica)
         # a few seconds later — same mechanism the hourly health job uses
@@ -467,6 +487,18 @@ namespace :dr do
           status = job.replication_health_status
           check.call("Replication live round-trip", status == "Ok" ? :ok : :fail, status.to_s)
         end
+      end
+    end
+
+    # --- 5. Security updates: paused during a recovery, and must not stay off (Dr::AutoUpdates) ---
+    guarded.call("Automatic updates") do
+      require "open3"
+      states = { "app server" => Open3.capture2e("bash", "-c", Dr::AutoUpdates::STATE).first }
+      [db_host, replica_host].compact_blank.uniq.each { |host| states["DB #{host}"] = on_db_box.call(host, Dr::AutoUpdates::STATE) }
+      states.each do |server, state|
+        grade = Dr::AutoUpdates.grade(state)
+        # The report shows the detail, not the label, so name the server in it too
+        check.call("Automatic updates (#{server})", grade.status, "#{server}: #{grade.detail}")
       end
     end
 

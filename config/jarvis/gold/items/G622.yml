@@ -1,0 +1,21 @@
+# Gold item G622 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G622
+status: ready
+source: synthetic
+area: fund_performance
+persona: fund_manager
+kind: figure
+question: So how much can we still call there?
+follows: G621
+firm: Demo Capital 1
+rationale: 'A chain: the fund stays'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 184.00 crore rupees in Fund II
+  must_not:
+  - 79.16 crore, which is Fund I
+truth:
+  calls.to_call Fund II: '184.00'

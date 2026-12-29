@@ -6,12 +6,17 @@
 # Ransack for flexible querying.
 #
 class FundAssistantDataManager
+  # The splits a total may bring along, by column, and the most parts one may have (split_of)
+  SPLITS = { "fund_id" => :by_fund, "capital_call_id" => :by_call, "capital_distribution_id" => :by_distribution }.freeze
+  MAX_SPLIT = 12
+
   attr_accessor :assistant
 
   # Query object for filtering CapitalRemittances.
   class CapitalRemittanceQuery
     include HasScope
 
+    has_scope :late, type: :boolean
     has_scope :paid, type: :boolean
     has_scope :unpaid, type: :boolean
     has_scope :pending, type: :boolean
@@ -131,24 +136,40 @@ class FundAssistantDataManager
   # only in the instrument_currency_* columns), so it groups by `funds.currency` too; grouping
   # by the instrument's currency would add one fund's USD cents to another's INR under one label.
   #
-  # CapitalCommitment, CapitalRemittance, CapitalRemittancePayment, CapitalDistributionPayment,
-  # and FundUnit are deliberately NOT listed here: they have a fund-currency-vs-folio-currency
-  # duality (an LP's folio can be denominated in a different currency than the fund itself,
-  # via CapitalCommitment#folio_currency) where the correct source depends on which specific
-  # field is being summed, not just which model it's on. Resolving that needs product
-  # confirmation of the field-to-currency mapping before it can be fixed safely, so money
-  # sums/group_bys on those 5 models still fall back to the old flat (currency-mixing-prone)
-  # behavior -- perform_aggregation marks those results `currency_unresolved: true` rather
-  # than silently presenting them as trustworthy.
+  # CapitalCommitment, CapitalRemittance, CapitalRemittancePayment, CapitalDistributionPayment and FundUnit also keep
+  # a few columns in another currency; see currency_source: `folio_*` / `*_folio_*` columns are in the folio's currency,
+  # `tracking_*` in the fund's tracking currency, every other money column in the fund's. (net_of_account_entries is
+  # declared as folio money on the distribution payment but computed in fund currency, so it groups by fund.)
   CURRENCY_GROUPING = {
     'Fund' => { column: 'currency' },
     'Investment' => { column: 'currency' },
+    'DealInvestor' => { join: :deal, column: 'deals.currency' },
     'CapitalCall' => { join: :fund, column: 'funds.currency' },
     'CapitalDistribution' => { join: :fund, column: 'funds.currency' },
     'AccountEntry' => { join: :fund, column: 'funds.currency' },
     # Fund currency, not instrument currency (see comment above); instrument_currency_* columns
     # are the exception and are not covered by this grouping.
-    'PortfolioInvestment' => { join: :fund, column: 'funds.currency' }
+    'PortfolioInvestment' => { join: :fund, column: 'funds.currency' },
+    'CapitalCommitment' => { join: :fund, column: 'funds.currency', folio_join: :fund },
+    'CapitalRemittance' => { join: :fund, column: 'funds.currency', folio_join: %i[fund capital_commitment] },
+    'CapitalRemittancePayment' => { join: :fund, column: 'funds.currency', folio_join: %i[fund capital_commitment] },
+    'CapitalDistributionPayment' => { join: :fund, column: 'funds.currency', folio_join: %i[fund capital_commitment] },
+    'FundUnit' => { join: :fund, column: 'funds.currency' }
+  }.freeze
+
+  # A folio with no currency of its own is in the fund's (same fallback as the models' monetize).
+  FOLIO_CURRENCY_SQL = "COALESCE(NULLIF(capital_commitments.folio_currency, ''), funds.currency)".freeze
+  TRACKING_CURRENCY_SQL = "COALESCE(NULLIF(funds.tracking_currency, ''), funds.currency)".freeze
+
+  # Money measures that are a difference of two columns rather than a column of their own, summable like any money
+  # field (in cents, split by currency, exactly like committed_amount and call_amount). `uncalled` is the commitment
+  # not yet drawn: committed - called. The SQL twin of the `uncalled` ransacker on Fund and CapitalCommitment.
+  # Keyed by model name, then the field a client names; the value is the SQL, so it never comes from the client.
+  DERIVED_MONEY_FIELDS = {
+    'Fund' => { 'uncalled' => 'funds.committed_amount_cents - funds.call_amount_cents' },
+    'CapitalCommitment' => { 'uncalled' => 'capital_commitments.committed_amount_cents - capital_commitments.call_amount_cents' },
+    'CapitalRemittance' => { 'outstanding' => CapitalRemittance::OUTSTANDING_CENTS_SQL,
+                             'unverified_collected' => CapitalRemittance::UNVERIFIED_COLLECTED_CENTS_SQL }
   }.freeze
 
   # Initializes the data manager.
@@ -163,8 +184,14 @@ class FundAssistantDataManager
   end
 
   # Applies the caller's limit if given, otherwise falls back to DEFAULT_QUERY_LIMIT.
+  # The rows a lookup may return: the caller's limit, at least 1 and never more than DEFAULT_QUERY_LIMIT. The schema said
+  # "max 500" but nothing held it, so limit: 100000 loaded a whole large table (review finding 8)
+  def self.row_cap(limit)
+    limit.blank? ? DEFAULT_QUERY_LIMIT : limit.to_i.clamp(1, DEFAULT_QUERY_LIMIT)
+  end
+
   def bounded_limit(relation, limit)
-    relation.limit(limit.presence || DEFAULT_QUERY_LIMIT)
+    relation.limit(FundAssistantDataManager.row_cap(limit))
   end
   private :bounded_limit
 
@@ -208,7 +235,8 @@ class FundAssistantDataManager
 
     results = bounded_limit(results, limit)
 
-    results.map do |f|
+    undrawn = undrawn_of(results)
+    CutList.map(results) do |f|
       {
         id: f.id,
         name: f.name,
@@ -221,10 +249,26 @@ class FundAssistantDataManager
         committed_amount: f.committed_amount.format,
         distribution_amount: f.distribution_amount.format,
         call_amount: f.call_amount.format,
+        # committed less called, so a total of dry powder is never the model's own subtraction
+        uncalled: (f.committed_amount - f.call_amount).format,
+        **undrawn.fetch(f.id),
         view_link: "/funds/#{f.id}"
       }
     end
   end
+
+  # `uncalled` takes off calls nobody has approved, as the screens do. A call not approved is nobody's debt yet: this is the money that can still be
+  # called today, for each fund and for the funds listed together, one total for each currency
+  # @return [Hash] fund id => { undrawn_on_approved_calls:, undrawn_of_funds_listed: }
+  def undrawn_of(listed)
+    # An open-ended fund takes its money as subscriptions: committed less called says nothing there
+    closed = listed.reject { |fund| fund.respond_to?(:evergreen?) && fund.evergreen? }
+    called = CapitalCall.where(fund_id: closed.map(&:id), approved: true).unscope(:order).group(:fund_id).sum(:call_amount_cents)
+    left = closed.to_h { |fund| [fund.id, Money.new([fund.committed_amount_cents - called.fetch(fund.id, 0), 0].max, fund.currency)] }
+    together = left.values.group_by(&:currency).values.map { |same| same.sum.format }.join(" + ").presence
+    listed.to_h { |fund| [fund.id, { undrawn_on_approved_calls: left[fund.id]&.format, undrawn_of_funds_listed: (together if left.size > 1) }] }
+  end
+  private :undrawn_of
 
   # Retrieves detailed information for a specific fund.
   #
@@ -246,7 +290,15 @@ class FundAssistantDataManager
       details: fund.details,
       first_close_date: fund.first_close_date,
       last_close_date: fund.last_close_date,
+      # The fund's own headline amounts, as list_funds gives them, so "how much have we called from Fund I?" needs one lookup
+      committed_amount: fund.committed_amount.format,
+      call_amount: fund.call_amount.format,
+      uncalled: (fund.committed_amount - fund.call_amount).format,
+      collected_amount: fund.collected_amount.format,
+      distribution_amount: fund.distribution_amount.format,
       signatory_emails: fund.esign_emails,
+      # The Fund ratios switch under What LPs see: "can our investors see Fund I's returns when they log in?"
+      investors_see_ratios: fund.features.show_fund_ratios?,
       view_link: "/funds/#{fund.id}"
     }
 
@@ -277,7 +329,7 @@ class FundAssistantDataManager
   # Fund deadlines (FundDeadlines): capital calls, distributions, side letter obligations,
   # compliance duties and register items. Every condition is a virtual field of the
   # `fund_deadline` ontology, read here rather than by Ransack (the rows are not one table).
-  # Default range: 30 days back to 90 days ahead; at most two years.
+  # Default range: everything overdue, however old, then 30 days back to 90 days ahead; at most two years for a range that is given.
   def list_fund_deadlines(fund_ids: nil, query: {}, sort: nil, limit: nil)
     conditions = (query || {}).to_h.stringify_keys
     today = Time.zone.today
@@ -310,8 +362,11 @@ class FundAssistantDataManager
     kinds -= Array(conditions["kind_not_in"]).map(&:to_s) if conditions.key?("kind_not_in")
     sources = FundDeadlines::KINDS_BY_SOURCE.select { |_, ks| ks.map(&:to_s).intersect?(kinds) }.keys
 
-    rows = FundDeadlines.new(@user, fund_ids: fund_ids.presence, sources:).between(from, to)
-                        .select { |d| kinds.include?(d.kind.to_s) }
+    # No dates asked for: what was missed before the window too
+    undated = UndatedDeadlines.new(@user, fund_ids: fund_ids.presence, sources:) if conditions.keys.none? { |k| k.start_with?("date_") }
+    rows = (undated || FundDeadlines.new(@user, fund_ids: fund_ids.presence, sources:)).between(from, to)
+    full = undated ? undated.full : UndatedDeadlines.full_kinds(rows)
+    rows = rows.select { |d| kinds.include?(d.kind.to_s) }
     states = %w[open overdue]
     states &= Array(conditions["state_eq"]).map(&:to_s) if conditions.key?("state_eq")
     states &= Array(conditions["state_in"]).map(&:to_s) if conditions.key?("state_in")
@@ -319,18 +374,33 @@ class FundAssistantDataManager
     states -= Array(conditions["state_not_in"]).map(&:to_s) if conditions.key?("state_not_in")
     rows = rows.select { |d| states.include?(d.state.to_s) }
     rows = rows.reverse if sort.to_s == "date desc"
-    rows = rows.first((limit.presence || DEFAULT_QUERY_LIMIT).to_i)
+    all = rows
+    rows = rows.first(FundAssistantDataManager.row_cap(limit))
 
     owners = User.where(id: rows.filter_map(&:owner_id).uniq).index_by(&:id)
     links = DeadlineLinks.new
-    rows.map do |d|
+    listed = rows.map do |d|
       {
         kind: d.kind.to_s, title: d.title, date: d.date, state: d.state.to_s,
         fund: d.fund&.name, investor: d.detail, owner: owners[d.owner_id]&.full_name,
-        view_link: links.fund_deadline_path(d)
+        missed_occurrences: undated&.missed(d), view_link: links.fund_deadline_path(d)
       }
     end
+    listed.first&.merge!(deadline_counts(all, listed, full)) if all.size > listed.size || full.any?
+    all.size > listed.size ? CutList.new(listed, total_count: all.size) : listed
   end
+
+  # When the list is cut, or a kind was only read in part: how much of what there is, so that one page of old overdue rows does not read as all.
+  # A call or distribution whose date has passed is neither: whether it was paid is not said here
+  # @return [Hash] for the first row
+  def deadline_counts(rows, listed, full)
+    late, others = rows.partition(&:overdue?)
+    coming, passed = others.partition { |deadline| deadline.date >= Time.zone.today }
+    note = "In all #{late.size} overdue and #{coming.size} coming#{", and #{passed.size} call or distribution dates already passed" if passed.any?}; #{listed.size} listed here."
+    note += " There may be more: only the first #{FundDeadlines::LIMIT} were read of #{full.map { |kind| kind.to_s.tr('_', ' ') }.to_sentence}." if full.any?
+    { overdue_in_all: late.size, coming_in_all: coming.size, note: }
+  end
+  private :deadline_counts
 
   def parse_iso_date(value)
     Date.iso8601(value.to_s)
@@ -341,22 +411,24 @@ class FundAssistantDataManager
 
   # Events on fund calendars (owner_type Fund) the user can see. Fund deadlines are not events -
   # they come from list_capital_calls / list_capital_distributions.
-  def list_fund_events(fund_ids: nil, query: {}, sort: nil, limit: nil, aggregate: nil)
+  # @param events [ActiveRecord::Relation, nil] other events in the user's scope: those of one record (ListFundEventsTool)
+  def list_fund_events(fund_ids: nil, query: {}, sort: nil, limit: nil, aggregate: nil, events: nil)
     ransack_query = (query || {}).with_indifferent_access
     ransack_query[:s] ||= sort if sort.present?
 
-    relation = Pundit.policy_scope(@user, Event).where(owner_type: "Fund")
+    relation = events || Pundit.policy_scope(@user, Event).where(owner_type: "Fund")
     relation = relation.where(owner_id: Array(fund_ids)) if fund_ids.present?
     results = relation.ransack(ransack_query).result
 
     return perform_aggregation(results, aggregate, field: query&.dig(:aggregate_field), group_by: query&.dig(:group_by)) if aggregate.present?
 
-    results = bounded_limit(results.includes(:owner, :user, :attendees).order(:start_time), limit)
-    results.map do |e|
+    results = bounded_limit(results.includes(:user, :attendees).order(:start_time), limit)
+    names = RecordNames.new(results.to_a)
+    CutList.map(results) do |e|
       {
         id: e.id,
         title: e.title,
-        fund: e.owner&.name,
+        **names.for(e).slice(:fund, :about, :deal, :investor),
         start_time: e.start_time,
         end_time: e.end_time,
         all_day: e.all_day,
@@ -392,8 +464,11 @@ class FundAssistantDataManager
     return perform_aggregation(results, aggregate, field: query&.dig(:aggregate_field), group_by: query&.dig(:group_by)) if aggregate.present?
 
     results = bounded_limit(results, limit)
+    owed = CapitalRemittance.outstanding_cents_by_call(Pundit.policy_scope(@user, CapitalRemittance).where(capital_call_id: results.map(&:id)))
+    today = Time.zone.today
 
-    results.map do |c|
+    CutList.map(results) do |c|
+      outstanding = Money.new(owed.fetch(c.id, 0), c.fund.currency)
       {
         id: c.id,
         name: c.name,
@@ -402,7 +477,14 @@ class FundAssistantDataManager
         call_date: c.call_date,
         call_amount: c.call_amount.format,
         collected_amount: c.collected_amount.format,
+        # "How much of Call 5 is in?" is asked as a share: verified money over the call, as the two amounts beside it
+        collected_percent: ((c.collected_amount_cents.to_d / c.call_amount_cents * 100).round(1).to_f unless c.call_amount_cents.to_d.zero?),
         due_amount: c.due_amount.format,
+        # Owed by investors, counting money received but not verified as received; overdue is the same once the call is
+        # approved and past its due date, else zero. Adding due_amount over calls gave "18.4 crore outstanding" with a call
+        # not yet approved or due in it
+        outstanding: outstanding.format,
+        overdue: (c.approved && c.due_date && c.due_date < today ? outstanding : Money.new(0, c.fund.currency)).format,
         percentage_called: c.percentage_called,
         close_percentages: c.close_percentages,
         approved: c.approved,
@@ -442,19 +524,27 @@ class FundAssistantDataManager
 
     results = relation.ransack(ransack_query).result
 
-    return perform_aggregation(results, aggregate, field: query&.dig(:aggregate_field), group_by: query&.dig(:group_by)) if aggregate.present?
+    return largest_first(perform_aggregation(results, aggregate, field: query&.dig(:aggregate_field), group_by: query&.dig(:group_by))) if aggregate.present?
 
     results = bounded_limit(results, limit)
+    # A share tells the size of the whole fund: for its own staff only
+    staff = !LoanPolicy.outsider?(@user)
 
-    results.map do |c|
+    CutList.map(results) do |c|
       {
         id: c.id,
         folio_id: c.folio_id,
         investor: c.investor_name,
+        fund: c.fund.name,
+        folio_currency: c.folio_currency,
+        **(staff ? { percentage: c.percentage&.round(2) } : {}),
         unit_type: c.unit_type,
         fund_close: c.fund_close,
         committed_amount: c.committed_amount.format,
+        # What the investor itself promised, when that is in another currency than the fund's
+        **(c.folio_currency.present? && c.folio_currency != c.fund.currency ? { committed_in_folio_currency: c.folio_committed_amount.format } : {}),
         call_amount: c.call_amount.format,
+        uncalled: (c.committed_amount - c.call_amount).format,
         collected_amount: c.collected_amount.format,
         distribution_amount: c.distribution_amount.format,
         commitment_date: c.commitment_date,
@@ -496,7 +586,7 @@ class FundAssistantDataManager
 
     results = bounded_limit(results, limit)
 
-    results.map do |r|
+    CutList.map(results) do |r|
       {
         id: r.id,
         investor: r.investor_name,
@@ -513,6 +603,9 @@ class FundAssistantDataManager
         call_amount: r.call_amount.format,
         collected_amount: r.collected_amount.format,
         due_amount: r.due_amount.format,
+        # Still owed (never negative), and money that arrived but the fund has not verified: status reads Pending for both
+        outstanding: Money.new([r.due_amount.cents, 0].max, r.due_amount.currency).format,
+        unverified_collected: r.under_verification_amount.format,
         status: r.status,
         verified: r.verified,
         fees: {
@@ -553,7 +646,7 @@ class FundAssistantDataManager
 
     results = bounded_limit(results, limit)
 
-    results.map do |d|
+    CutList.map(results) do |d|
       {
         id: d.id,
         title: d.title,
@@ -600,7 +693,7 @@ class FundAssistantDataManager
 
     results = bounded_limit(results, limit)
 
-    results.map do |p|
+    CutList.map(results) do |p|
       {
         id: p.id,
         fund_name: p.fund.name,
@@ -648,7 +741,7 @@ class FundAssistantDataManager
 
     results = bounded_limit(results, limit)
 
-    results.map do |p|
+    CutList.map(results) do |p|
       {
         id: p.id,
         fund_name: p.fund.name,
@@ -701,7 +794,7 @@ class FundAssistantDataManager
 
     results = bounded_limit(results, limit)
 
-    results.map do |i|
+    CutList.map(results) do |i|
       {
         id: i.id,
         portfolio_company_name: i.portfolio_company&.name,
@@ -756,8 +849,9 @@ class FundAssistantDataManager
     return perform_aggregation(results, aggregate, field: query&.dig(:aggregate_field), group_by: query&.dig(:group_by)) if aggregate.present?
 
     results = bounded_limit(results, limit)
+    real_dates = real_ratio_dates(results, owner)
 
-    mapped = results.map do |r|
+    mapped = CutList.map(results) do |r|
       {
         id: r.id,
         fund_id: r.fund_id,
@@ -771,7 +865,8 @@ class FundAssistantDataManager
         owner_id: r.owner_id,
         scenario: r.scenario,
         portfolio_scenario: r.computation_context&.name,
-        view_link: "/fund_ratios/#{r.id}"
+        view_link: "/fund_ratios/#{r.id}",
+        **what_if_words(r, real_dates)
       }
     end
 
@@ -790,6 +885,29 @@ class FundAssistantDataManager
                "available for this fund/date/scenario instead."
     }
   end
+
+  # A what-if is a row of another scenario, or one worked out inside a saved scenario
+  def what_if_ratio?(ratio) = (ratio.scenario.present? && ratio.scenario != "Default") || %w[FundScenario PortfolioScenario].include?(ratio.computation_context_type)
+
+  # Publishing a what-if takes the `latest` mark off the fund's real rows, so scope latest gave Banyan Fund I's what-if of July 2027 as its
+  # return (Dec 27, 2026). The newest real date of each such fund, to say where the real figures are; no query without a what-if in the list
+  # @return [Hash{Integer => Date}]
+  def real_ratio_dates(ratios, owner)
+    fund_ids = owner.present? ? [] : ratios.select { |ratio| what_if_ratio?(ratio) }.filter_map(&:fund_id).uniq
+    return {} if fund_ids.empty?
+
+    Pundit.policy_scope(@user, FundRatio).unscope(:order).where(owner_type: 'Fund', owner_id: fund_ids, scenario: "Default", computation_context_type: nil).group(:fund_id).maximum(:end_date)
+  end
+
+  # Said on the row itself, so that it cannot be read as an actual figure
+  def what_if_words(ratio, real_dates)
+    return {} unless what_if_ratio?(ratio)
+
+    real = real_dates[ratio.fund_id]
+    where = "The real figures are for #{real.iso8601}: ask again with scenario_eq Default and end_date_eq #{real.iso8601}." if real
+    { what_if: true, note: ["A saved what-if, not the fund's actual figure.", where].compact.join(" ") }
+  end
+  private :what_if_ratio?, :real_ratio_dates, :what_if_words
 
   # Lists account entries based on filters.
   #
@@ -829,10 +947,45 @@ class FundAssistantDataManager
 
     results = relation.ransack(ransack_query).result
 
-    perform_aggregation(results, aggregate, field: ransack_query[:aggregate_field] || 'amount', group_by: ransack_query[:group_by])
+    result = perform_aggregation(results, aggregate, field: ransack_query[:aggregate_field] || 'amount', group_by: ransack_query[:group_by])
+    result = with_dates_covered(result, results, ransack_query)
+    aggregate.to_s == "count" ? result : with_mixed_entries(result, results, ransack_query)
   end
 
   private
+
+  # The largest group first, within each currency: "who committed most" read a list in the order the rows were made. Dates keep their own order
+  def largest_first(result)
+    groups = result[:groups] if result.is_a?(Hash)
+    return result if groups.blank? || groups.any? { |group| group[:group].is_a?(Date) || group[:group].is_a?(Time) }
+
+    result.merge(groups: groups.sort_by { |group| [group[:currency].to_s, -(group[:total] || group[:count]).to_d] })
+  end
+  private :largest_first
+
+  # A NAV or a balance is booked again every quarter: a sum over several reporting dates added four quarters' NAV into one
+  # figure (review finding 18). The answer says how many dates it covers, and warns when that is more than one.
+  def with_dates_covered(result, results, query)
+    return result unless result.is_a?(Hash) && result.exclude?(:error) && query[:group_by].to_s != "reporting_date"
+
+    dates = results.unscope(:order).distinct.count(:reporting_date)
+    result = result.merge(reporting_dates_covered: dates)
+    return result if dates <= 1
+
+    result.merge(warning: "This adds up entries of #{dates} reporting dates. A NAV or balance must be read for one date " \
+                          "(reporting_date_eq), never summed across dates.")
+  end
+  private :with_dates_covered
+
+  # The figure is still returned; what was added together is said with it
+  def with_mixed_entries(result, results, query)
+    # How many entries there are is true however they are mixed
+    return result if !result.is_a?(Hash) || result.key?(:error) || query[:aggregate_field].to_s == "id"
+
+    words = MixedEntries.warning(results, by: query[:group_by].presence)
+    words ? result.merge(warning: [result[:warning], words].compact.join(" ")) : result
+  end
+  private :with_mixed_entries
 
   # Rejects an aggregate/group_by field that is not a real column on the model.
   #
@@ -855,7 +1008,7 @@ class FundAssistantDataManager
     columns = model.column_names
     column = lambda do |name|
       name = name.to_s
-      name == 'id' || columns.include?(name) || columns.include?("#{name}_cents")
+      name == 'id' || columns.include?(name) || columns.include?("#{name}_cents") || DERIVED_MONEY_FIELDS.dig(model.name, name)
     end
 
     # Written as a skip for the one branch that demonstrably ignores `field` ('count'),
@@ -881,6 +1034,51 @@ class FundAssistantDataManager
   # @param group_by [String, nil] The field to group by.
   # @return [Hash] Aggregation result.
   def perform_aggregation(results, aggregate, field: nil, group_by: nil)
+    result = aggregation(results, aggregate, field:, group_by:)
+    aggregate.to_s == "group_by" ? with_group_names(result, results.model, group_by) : result.merge(split_of(results, aggregate, field))
+  end
+
+  # A total or a count of records in several funds comes with its split by fund, and one of a single fund by call or distribution: "14 of 22 are
+  # onboarded" was said without the fund where none is. The ledger is left out: a second grouping of it is a heavy query
+  def split_of(results, aggregate, field)
+    model = results.model
+    return {} if model == AccountEntry || %w[count sum].exclude?(aggregate.to_s)
+
+    SPLITS.each do |column, key|
+      next unless model.column_names.include?(column)
+
+      # One more than is shown: a longer split is a list to ask for, not a side note
+      parts = results.unscope(:order).group("#{model.table_name}.#{column}").limit(MAX_SPLIT + 1).count.size
+      next if parts < 2
+      return {} if parts > MAX_SPLIT
+
+      split = with_group_names(aggregation(results, "group_by", field: aggregate.to_s == "count" ? "id" : field, group_by: column), model, column)
+      return split[:groups] ? { key => split[:groups].map { |group| split_row(group, split[:currency]) } } : {}
+    end
+    {}
+  end
+  private :split_of
+
+  def split_row(group, currency)
+    { name: group[:group_name] || group[:group], count: group[:count], total: group[:total_display] || group[:total], currency: (group[:currency] || currency if group[:total]) }.compact
+  end
+  private :split_row
+
+  # Groups keyed by an id (capital_call_id 1300) also carry the record's name ("Call 4"), read through the user's own
+  # scope: the model was left to guess which call "1300" was
+  def with_group_names(result, model, group_by)
+    link = model.reflect_on_all_associations(:belongs_to).find { |assoc| !assoc.polymorphic? && assoc.foreign_key.to_s == group_by.to_s }
+    return result unless link && result.is_a?(Hash) && result[:groups].is_a?(Array)
+
+    ids = result[:groups].filter_map { |group| group[:group] }.uniq
+    names = Pundit.policy_scope(@user, link.klass).where(id: ids).to_h { |record| [record.id, record.try(:name).presence || record.to_s] }
+    result.merge(groups: result[:groups].map { |group| { group: group[:group], group_name: names[group[:group]] }.compact.merge(group.except(:group)) })
+  rescue Pundit::NotDefinedError
+    result
+  end
+  private :with_group_names
+
+  def aggregation(results, aggregate, field: nil, group_by: nil)
     Rails.logger.debug { "[FundAssistantDataManager] perform_aggregation: aggregate=#{aggregate}, field=#{field}, group_by=#{group_by}" }
 
     column_error = aggregation_column_error(results.model, aggregate, field, group_by)
@@ -893,9 +1091,7 @@ class FundAssistantDataManager
     when 'sum'
       return { error: "Field is required for sum aggregation" } if field.blank?
 
-      sum_field = field.to_s
-      money = results.model.column_names.include?("#{sum_field}_cents")
-      sum_field = "#{sum_field}_cents" if money
+      sum_field, money = money_sum_column(results.model, field)
 
       money ? currency_aware_sum(results, sum_field) : { total: results.sum(sum_field) }
     when 'group_by'
@@ -907,6 +1103,8 @@ class FundAssistantDataManager
 
       # Handle mapping for joined tables (e.g., investor details)
       group_field = 'investors.category' if group_field == 'investor_category' && results.model.column_names.exclude?('investor_category')
+      # Qualified, because the currency joins bring in tables with the same column names (fund_id, created_at)
+      group_field = "#{results.model.table_name}.#{group_field}" if results.model.column_names.include?(group_field)
 
       # Unscope order to avoid SQL grouping errors
       base_relation = results.unscope(:order).group(group_field)
@@ -919,8 +1117,7 @@ class FundAssistantDataManager
         end
         { groups: formatted_data }
       else
-        money = results.model.column_names.include?("#{sum_field}_cents")
-        sum_field = "#{sum_field}_cents" if money
+        sum_field, money = money_sum_column(results.model, sum_field)
 
         money ? currency_aware_group_by_sum(base_relation, results.model, sum_field) : { groups: flat_grouped_sum(base_relation, sum_field) }
       end
@@ -928,6 +1125,17 @@ class FundAssistantDataManager
       { error: "Unsupported aggregation type: #{aggregate}" }
     end
   end
+
+  # @return [Array(String, Boolean)] the SQL to sum for `field` and whether it is money (cents): `<field>_cents` when
+  #   that column exists, a DERIVED_MONEY_FIELDS expression, else the field as named
+  def money_sum_column(model, field)
+    name = field.to_s
+    return ["#{name}_cents", true] if model.column_names.include?("#{name}_cents")
+    return [Arel.sql(DERIVED_MONEY_FIELDS.dig(model.name, name)), true] if DERIVED_MONEY_FIELDS.dig(model.name, name)
+
+    [name, false]
+  end
+  private :money_sum_column
 
   # Formats a plain (non-money, or currency-unresolved) grouped sum: SELECT group_field,
   # SUM(sum_field) ... GROUP BY group_field.
@@ -945,13 +1153,40 @@ class FundAssistantDataManager
   # `currency_unresolved: true` so the caller knows this particular total hasn't been
   # verified single-currency -- see CURRENCY_GROUPING's comment for which models these are
   # and why.
-  def currency_aware_sum(results, sum_field)
-    config = CURRENCY_GROUPING[results.model.name]
-    return { total: results.sum(sum_field), currency_unresolved: true } unless config
+  # Money totals are summed in cents and returned in MAJOR units, with the figure formatted in its currency when it is known
+  # (total_display: "₹3,35,32,16,819.93"). They used to be returned in cents, unlabelled: Fund 1's calls summed to "335321681993.94",
+  # 100 times the real ₹335.3 crore, and Jarvis read such raw numbers aloud (docs/modules/ai/jarvis/jarvis_cfo_review.md, Dec 19, 2026).
+  # Filters and sorts already take major units (RansackerAmounts); totals now speak the same units.
+  def money_total(cents, currency = nil)
+    major = (BigDecimal(cents.to_s) / 100).round(2).to_f
+    return { total: major } if currency.blank?
 
+    { total: major, total_display: Money.new(BigDecimal(cents.to_s).round, currency).format }
+  rescue Money::Currency::UnknownCurrency
+    { total: major }
+  end
+  private :money_total
+
+  # @return [Array(Object, String), nil] the join needed and the SQL naming the currency `sum_field` is stored in,
+  #   nil when the model's currency is not known
+  def currency_source(model, sum_field)
+    config = CURRENCY_GROUPING[model.name]
+    return unless config
+    return [config[:folio_join], FOLIO_CURRENCY_SQL] if config[:folio_join] && sum_field.to_s.match?(/\A(\w+_)?folio_/)
+    return [config[:join], TRACKING_CURRENCY_SQL] if config[:join] == :fund && sum_field.to_s.start_with?('tracking_')
+
+    [config[:join], config[:column]]
+  end
+  private :currency_source
+
+  def currency_aware_sum(results, sum_field)
+    source = currency_source(results.model, sum_field)
+    return money_total(results.sum(sum_field)).merge(currency_unresolved: true) unless source
+
+    join, column = source
     scoped = results.unscope(:order)
-    scoped = scoped.joins(config[:join]) if config[:join]
-    by_currency = scoped.group(config[:column]).sum(sum_field)
+    scoped = scoped.joins(join) if join
+    by_currency = scoped.group(Arel.sql(column)).sum(sum_field)
 
     if by_currency.empty?
       # No rows matched at all -- match the old flat behavior's shape ({ total: 0 }, no
@@ -959,9 +1194,9 @@ class FundAssistantDataManager
       # something like "$0 null".
       { total: 0 }
     elsif by_currency.size == 1
-      { total: by_currency.values.first, currency: by_currency.keys.first }
+      money_total(by_currency.values.first, by_currency.keys.first).merge(currency: by_currency.keys.first)
     else
-      { totals_by_currency: by_currency.map { |currency, total| { currency: currency, total: total } },
+      { totals_by_currency: by_currency.map { |currency, total| { currency: currency }.merge(money_total(total, currency)) },
         warning: "Multiple currencies present; returned as a per-currency breakdown instead of one total." }
     end
   end
@@ -974,18 +1209,22 @@ class FundAssistantDataManager
   # gain a `currency` key, since blending currencies within a single group's total would be
   # exactly the bug this fix exists to prevent.
   def currency_aware_group_by_sum(base_relation, model, sum_field)
-    config = CURRENCY_GROUPING[model.name]
-    return { groups: flat_grouped_sum(base_relation, sum_field), currency_unresolved: true } unless config
+    join, column = currency_source(model, sum_field)
+    unless column
+      groups = base_relation.sum(sum_field).map { |key, value| { group: key }.merge(money_total(value)) }
+      return { groups: groups, currency_unresolved: true }
+    end
 
-    scoped = config[:join] ? base_relation.joins(config[:join]) : base_relation
-    grouped_data = scoped.group(config[:column]).sum(sum_field)
+    scoped = join ? base_relation.joins(join) : base_relation
+    grouped_data = scoped.group(Arel.sql(column)).sum(sum_field)
     currencies_seen = grouped_data.keys.map { |(_group, currency)| currency }.uniq
 
     formatted_data = grouped_data.map do |(key, currency), value|
-      currencies_seen.size > 1 ? { group: key, currency: currency, total: value } : { group: key, total: value }
+      currencies_seen.size > 1 ? { group: key, currency: currency }.merge(money_total(value, currency)) : { group: key }.merge(money_total(value, currency))
     end
 
     result = { groups: formatted_data }
+    result[:currency] = currencies_seen.first if currencies_seen.size == 1
     result[:warning] = "Multiple currencies present within these groups; each group is broken out by currency." if currencies_seen.size > 1
     result
   end

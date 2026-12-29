@@ -1,0 +1,7 @@
+<%# A refusal in the popup: in words, and nothing was sent. When the approval itself ended (used, expired, refused) the person starts again. %>
+<div class="alert alert-danger mt-3 mb-0" role="alert" id="outbox_approval_refusal">
+  <%= sentence %>
+  <% if closed %>
+    <div class="small mt-1">Close this window and select the drafts again.</div>
+  <% end %>
+</div>

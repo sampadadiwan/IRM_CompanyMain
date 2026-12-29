@@ -1,0 +1,152 @@
+<%# Your Slack app (slack-firm-owned-app card ①): 1 create the app in Slack from CapHive's description,
+    2 paste its keys, 3 connect channels, 4 the Saving check. Secrets are never rendered (security item 21). %>
+<% saved = @slack_app.keys_saved? %>
+<div class="container-fluid mw-100 p-3">
+  <div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">
+      Your Slack app
+      <i class="ti ti-info-circle text-muted fs-5" data-bs-toggle="tooltip"
+         title="Your firm's own Slack app. Only your firm holds its keys, so your Slack messages and saves never pass through an app shared with other firms."></i>
+    </h1>
+    <div class="d-flex gap-2">
+      <% if saved && policy(@slack_app).destroy? %>
+        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#slack_app_remove_modal" id="slack_app_remove">
+          <i class="ti ti-trash"></i> Remove app
+        </button>
+      <% end %>
+      <%= link_to integration_connections_path, class: "btn btn-outline-secondary" do %>
+        <i class="ti ti-arrow-left"></i> Back to Integrations
+      <% end %>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-lg-7">
+      <div class="card shadow-sm border-0 mb-4" id="slack_app_step_create">
+        <div class="card-body">
+          <h6 class="fw-bold">1. Create the app in Slack</h6>
+          <p class="small text-muted">
+            Slack opens its create-app page with CapHive's app description filled in. Pick your workspace, check it and click
+            Create. Your Slack workspace admin may need to approve the app.
+          </p>
+          <div class="d-flex flex-wrap gap-2 mb-2" data-controller="clipboard">
+            <%= link_to SlackAppManifest.create_link(@slack_app), class: "btn btn-outline-primary btn-sm", target: "_blank", rel: "noopener noreferrer",
+                  id: "slack_app_create_link" do %>
+              <i class="ti ti-external-link"></i> Create app in Slack
+            <% end %>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-action="click->clipboard#copy" id="slack_app_copy"
+                    data-bs-toggle="tooltip" title="If the link doesn't open the description: Slack › Create New App › From a manifest, then paste.">
+              <i class="ti ti-copy"></i> Copy description
+            </button>
+            <%= link_to manifest_slack_app_path, class: "btn btn-outline-secondary btn-sm", id: "slack_app_download" do %>
+              <i class="ti ti-download"></i> Download (.yaml)
+            <% end %>
+            <details class="w-100">
+              <summary class="small text-muted">Show the description</summary>
+              <pre class="small bg-light p-2 mt-2 mb-0" data-clipboard-target="source" id="slack_app_manifest"><%= SlackAppManifest.for(@slack_app) %></pre>
+            </details>
+          </div>
+        </div>
+      </div>
+
+      <div class="card shadow-sm border-0 mb-4" id="slack_app_step_keys">
+        <div class="card-body">
+          <h6 class="fw-bold">2. Paste the app's keys</h6>
+          <% if saved %>
+            <p class="small mb-3" id="slack_app_saved_keys">
+              Client ID <%= @slack_app.client_id_in_database %> · Client Secret •••• · Signing Secret ••••
+              · saved by <%= @slack_app.saved_by&.full_name.presence || "a company admin" %> on <%= l(@slack_app.saved_at, format: :abbr_date_time) %>
+            </p>
+          <% end %>
+          <% if @slack_app.errors[:base].any? %>
+            <div class="alert alert-danger" id="slack_app_error"><%= @slack_app.errors[:base].to_sentence %></div>
+          <% end %>
+          <%= form_with model: @slack_app, url: slack_app_path, method: :patch, data: { turbo: false }, id: "slack_app_form" do |f| %>
+            <% [[:client_id, "Client ID", "4829301746.7712093384"], [:client_secret, "Client Secret", nil], [:signing_secret, "Signing Secret", nil]].each do |attr, label, example| %>
+              <% secret = attr != :client_id %>
+              <div class="mb-3">
+                <%= f.label attr, label, class: "form-label" %>
+                <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="In Slack: your app › Basic Information › App Credentials › <%= label %>"></i>
+                <%= secret ? f.password_field(attr, value: "", class: "form-control#{' is-invalid' if @slack_app.errors[attr].any?}", autocomplete: "off",
+                                                     placeholder: saved ? "Leave blank to keep the saved one" : "32 letters and numbers", id: "slack_app_#{attr}")
+                           : f.text_field(attr, value: @slack_app.errors[attr].any? ? @slack_app.client_id : (@slack_app.client_id_in_database || @slack_app.client_id),
+                                                class: "form-control#{' is-invalid' if @slack_app.errors[attr].any?}", maxlength: 40, placeholder: example,
+                                                id: "slack_app_#{attr}") %>
+                <% @slack_app.errors.full_messages_for(attr).each do |message| %>
+                  <div class="invalid-feedback d-block"><%= message %></div>
+                <% end %>
+              </div>
+            <% end %>
+            <%= f.button type: "submit", class: "btn btn-outline-primary", id: "slack_app_save" do %>
+              <i class="ti ti-device-floppy"></i> <%= saved ? "Replace secrets" : "Save app details" %>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="card shadow-sm border-0 mb-4" id="slack_app_step_connect">
+        <div class="card-body">
+          <h6 class="fw-bold">3. Connect a channel</h6>
+          <% if !saved %>
+            <p class="small text-muted mb-0">Once the app's keys are saved, connect the channels alerts should go to.</p>
+          <% else %>
+            <% if @connections.any? %>
+              <ul class="small ps-3" id="slack_app_connections">
+                <% @connections.each do |connection| %>
+                  <li>
+                    <%= link_to connection.name, integration_connection_path(connection) %> (<%= connection.status.humanize %>)
+                    <% if connection.capture_enabled? %>
+                      · <span class="text-success">saving from Slack is on</span>
+                    <% else %>
+                      · saving from Slack is off:
+                      <%= link_to "switch it on", integration_connection_path(connection, tab: "capture"), id: "slack_app_capture_#{connection.id}" %>
+                    <% end %>
+                  </li>
+                <% end %>
+              </ul>
+            <% end %>
+            <% if @can_connect %>
+              <%= button_to integration_connect_path("slack"), class: "btn btn-outline-primary btn-sm", id: "slack_app_connect",
+                    form: { data: { turbo: false } } do %>
+                <i class="ti ti-plug"></i> Connect a channel
+              <% end %>
+            <% end %>
+            <% if @slack_app.team_name.present? %>
+              <p class="small text-muted mt-2 mb-0" id="slack_app_workspace">Workspace: <%= @slack_app.team_name %></p>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+
+      <% if @connections.any? %>
+        <div class="card shadow-sm border-0 mb-4" id="slack_app_step_check">
+          <div class="card-body">
+            <h6 class="fw-bold">4. Check saving from Slack</h6>
+            <% if @connections.none?(&:capture_enabled?) %>
+              <p class="small text-muted mb-1" id="slack_app_capture_off">
+                Saving from Slack starts switched off. Switch it on for a channel above (its Capture tab), then check.
+              </p>
+            <% end %>
+            <%= render "slack_apps/saving_check", slack_app: @slack_app %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body small">
+          <h6 class="fw-bold">What happens next</h6>
+          <ol class="mb-0 ps-3">
+            <li>Create the app in Slack from CapHive's description.</li>
+            <li>Paste its Client ID, Client Secret and Signing Secret here.</li>
+            <li>Connect a channel: CapHive posts a welcome message there.</li>
+            <li>Switch on saving from Slack on the channel's Capture tab.</li>
+            <li>In Slack, type <code>/caphive help</code> to check that saving to CapHive works.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<%= render "slack_apps/remove_modal", connections: @connections if saved && policy(@slack_app).destroy? %>

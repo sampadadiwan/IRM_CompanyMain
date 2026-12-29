@@ -1,0 +1,27 @@
+# Gold item G1004 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G1004
+status: ready
+source: synthetic
+area: formulas
+persona: operations
+kind: list
+question: What are the reporting rules for?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: fund_formulas fund 438, rule_for Reporting:
+  70 rows, sequence 140 to 830; names starting Quarterly 19, YTD 20, Since Inception
+  19; the other 12 named: Capital Account Opening/Closing Balance, Commitment non
+  cash, Contribution..., Distribution... (2), Called not yet received, NAV, Net distributable
+  (2), Catch up, Carry.'
+expect:
+  type: A
+  facts:
+  - 'they turn the accounting entries into statement figures: 19 for the quarter,
+    20 for the year to date and 19 since inception'
+  - 12 more give capital account opening and closing balances, contributions, distributions,
+    NAV per unit, carry and catch-up
+  - they run after the accounting rules, at positions 140 to 830
+  must_not:
+  - they change the investors' closing capital

@@ -1,4 +1,4 @@
-# Quick Capture: the breadcrumb "+" Quick menu and the T-key popup that adds a task to the page's
+# Quick Capture: the breadcrumb "+" Quick menu and the Alt+T popup that adds a task to the page's
 # record. Worked examples: openspec/changes/quick-capture-notes-tasks-events/design.md#worked-examples
 #
 # Every When drives the real screen in the browser (Playwright): keys are pressed on the page,
@@ -566,6 +566,12 @@ When('I open the keyboard shortcuts help') do
   find("#page_breadcrumbs").click
   qc_press("?")
   expect(page).to have_css(".app-shortcuts.show", wait: 10)
+end
+
+Then('the Quick menu should show the keys {string}') do |keys|
+  within(".quick-capture-menu.show") do
+    keys.split(",").map(&:strip).each { |key| expect(page).to have_css(".badge", text: key, exact_text: true) }
+  end
 end
 
 # ---- Quick view sidebar --------------------------------------------------------------------------

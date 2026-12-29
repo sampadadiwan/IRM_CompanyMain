@@ -155,6 +155,15 @@ Feature: LP mobile app data
     Then the JSON at "0.submission_status" is "completed"
     And the JSON at "0.can_request_updates" is "true"
 
+  # Happy path: what the investor types in the app reaches the fund
+  Scenario: Updates required sends the investor's message to the fund
+    Given "priya@arka.in" is an employee of the fund manager "Arka Capital"
+    And the user "priya@arka.in" has role "company_admin"
+    Given Sharma Family Office has a KYC "Sharma Family Office" that is "completed"
+    When the phone "iPhone 15" asks for updates to the KYC "Sharma Family Office"
+    Then the phone gets the status 200
+    And the fund is emailed the KYC update request "New address"
+
   # Error case: Updates required only once the KYC is submitted or verified
   Scenario: Updates required refused for an open KYC
     Given Sharma Family Office has a KYC "Sharma Family Office" that is "link_sent"

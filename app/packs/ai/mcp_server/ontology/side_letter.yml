@@ -45,3 +45,8 @@ tools:
     kind: list
     summary: >-
       Use it to find an investor's side letter before asking for its obligations.
+    params:
+      fund_ids:
+        description: >-
+          Only side letters on commitments in these funds. Resolve fund names to IDs with
+          list_funds first.

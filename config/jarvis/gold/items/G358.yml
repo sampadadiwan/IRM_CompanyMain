@@ -1,0 +1,21 @@
+# Gold item G358 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G358
+status: ready
+source: synthetic
+area: deals
+persona: fund_manager
+kind: list
+question: How far has Monsoon got?
+firm: Demo Capital 1
+rationale: Moving investors on
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'nobody has finished a step: Bharat and Silverline are both on the first, Pre
+    Term Sheet Memo, due 26 November, 31 days ago'
+  - 'interest is 25.00 crore against 40.00: Bharat 15.00, Silverline 10.00 (pending)'
+  must_not:
+  - Vridhi is still in
+  - 25.00 crore has been raised

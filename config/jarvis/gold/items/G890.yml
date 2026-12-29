@@ -1,0 +1,21 @@
+# Gold item G890 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G890
+status: ready
+source: synthetic
+area: access
+persona: operations
+kind: how_to
+question: How do I give one of our staff access to several funds at once?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: docs/user_guides/user_role_management_user_guide.md line
+  5.'
+expect:
+  type: B
+  facts:
+  - open the user from Company Employees (Show), then Fund Access
+  - it needs the company admin role
+  must_not:
+  - says any employee can do it

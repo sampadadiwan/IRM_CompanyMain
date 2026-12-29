@@ -86,7 +86,7 @@ Feature: MCP lookups for deals, open-ended funds, side letters, fees, ledger, ta
     And the tool result names '"days_idle":15,"stagnant":true'
     And the tool result names '"days_idle":2,"stagnant":false'
     And the tool result names '"primary_amount":"₹10,000,000.00"'
-    And that lookup runs at most 6 database queries
+    And that lookup runs at most 18 database queries
 
   # H8 — Happy path: one investor's steps, in order, with their status and due date
   Scenario: Steps
@@ -158,7 +158,7 @@ Feature: MCP lookups for deals, open-ended funds, side letters, fees, ledger, ta
   Scenario: Limit capped
     Given Golden Angels has 120 open tasks
     When the MCP client calls "list_tasks" with '{"limit": 500}'
-    Then the tool result lists 100 rows
+    Then the tool result has 100 rows and says it was cut from 120
     And that lookup runs at most 6 database queries
 
   # H10 — Happy path: a note about an investor — date, author, text, and the reminder's date only

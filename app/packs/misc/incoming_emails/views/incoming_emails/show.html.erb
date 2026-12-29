@@ -1,95 +1,50 @@
-<%= render FormCard.new(title: "#{@incoming_email}") do %>
-  <table class="table table-bordered dataTable no_hover_table">
-    <tr>
-      <td>
-        From
-      </td>
-      <td>
-        <%= @incoming_email.from %>
-      </td>
-    </tr>
-    <tr>
-      <td>
-        To
-      </td>
-      <td>
-        <%= @incoming_email.to %>
-      </td>
-    </tr>
-    <% if @incoming_email.cc_emails.present? %>
-      <tr>
-        <td>
-          CC
-        </td>
-        <td>
-          <%= @incoming_email.cc_emails %>
-        </td>
-      </tr>
-    <% end %>
-    <% if @incoming_email.received_at.present? %>
-      <tr>
-        <td>
-          Received At
-        </td>
-        <td>
-          <%= l @incoming_email.received_at, format: :long %>
-        </td>
-      </tr>
-    <% end %>
-    <tr>
-      <td>
-        Subject
-      </td>
-      <td>
-        <%= @incoming_email.subject %>
-      </td>
-    </tr>
-    <tr>
-      <td>
-        Body
-      </td>
-      <td>
-        <%= sanitize @incoming_email.body, tags: %w[p br b i u a ul ol li div span blockquote pre], attributes: %w[href class style] %>
-      </td>
-    </tr>
-    <tr>
-      <td>
-        Owner
-      </td>
-      <td>
-        <% if @incoming_email.owner.present? %>
-          <%= link_to @incoming_email.owner %>
-        <% else %>
-          <span class="text-muted">Unmatched</span>
+<%# One email, read in the page like a mail program shows it (smart-email-filing E28): subject, people and date, the whole
+    message, then where it is filed and what can be done with it. Its files are listed below. %>
+<% waiting = @incoming_email.waiting? %>
+<div class="card shadow-sm border-0 mb-4" id="incoming_email">
+  <div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+      <h5 class="mb-0 fw-bold"><i class="ti ti-mail me-2 text-info"></i><%= @incoming_email.subject.presence || "(no subject)" %></h5>
+      <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
+        <% if policy(@incoming_email).update? %>
+          <%# A page of its own, not the popup: it comes back here with everything on this page up to date %>
+          <%= link_to move_form_incoming_email_path(@incoming_email), class: "btn btn-outline-primary",
+                      title: waiting ? "Choose the record this email belongs to" : "Put this email and its files on another record",
+                      data: { bs_toggle: "tooltip", bs_container: "body" } do %>
+            <i class="ti ti-folder-symlink"></i> <%= waiting ? "File…" : "Move" %>
+          <% end %>
+          <%= button_to t_common(:delete), @incoming_email, method: :delete, class: "btn btn-outline-danger", form_class: "deleteButton",
+                        data: { action: "click->confirm#popup", msg: "This deletes the email and its files.", turbo: false } %>
         <% end %>
-      </td>
-    </tr>
-    <tr>
-      <td>
-        Entity
-      </td>
-      <td>
-        <%= @incoming_email.entity %>
-      </td>
-    </tr>
-    <% if @incoming_email.filed_by_user.present? %>
-      <tr>
-        <td>
-          Filed By
-        </td>
-        <td>
-          <%= @incoming_email.filed_by_user %>
-        </td>
-      </tr>
-    <% end %>
-  </table>
-  <div class="associated_entity" data-controller="mobile-actions">
-    <% if policy(@incoming_email).update? %>
-      <%= link_to  t_common(:edit), edit_incoming_email_path(@incoming_email), {class: "btn btn-outline-primary"} %>
-      <%= button_to t_common(:delete), @incoming_email, method: :delete, class: "btn btn-outline-danger", form_class: "deleteButton", data: {action: "click->confirm#popup", turbo:false}  %>
-    <% end %>
-  </div>
-<% end %>
+      </div>
+    </div>
 
+    <dl class="row mb-3">
+      <dt class="col-sm-2 text-muted fw-normal">From</dt><dd class="col-sm-10 text-break"><%= @incoming_email.from %></dd>
+      <dt class="col-sm-2 text-muted fw-normal">To</dt><dd class="col-sm-10 text-break"><%= @incoming_email.to %></dd>
+      <% if @incoming_email.cc_emails.present? %>
+        <dt class="col-sm-2 text-muted fw-normal">CC</dt><dd class="col-sm-10 text-break"><%= @incoming_email.cc_emails %></dd>
+      <% end %>
+      <dt class="col-sm-2 text-muted fw-normal">Received</dt><dd class="col-sm-10"><%= l(@incoming_email.received_at || @incoming_email.created_at) %></dd>
+      <dt class="col-sm-2 text-muted fw-normal">Filed on</dt>
+      <dd class="col-sm-10">
+        <% if @incoming_email.owner.present? %>
+          <%= link_to email_record_label(@incoming_email.owner), @incoming_email.owner %>
+          <div class="small text-muted"><%= filed_how(@incoming_email) %></div>
+        <% else %>
+          <span class="text-muted">Needs filing: <%= waiting_reason(@incoming_email, visible_suggestions([@incoming_email])[@incoming_email.id]).downcase_first %></span>
+        <% end %>
+      </dd>
+    </dl>
+
+    <div class="border rounded-3 p-4 text-break overflow-auto" id="incoming_email_body">
+      <% if @incoming_email.body.present? %>
+        <%= readable_email_body(@incoming_email.body) %>
+      <% else %>
+        <span class="text-muted">This email has no text.</span>
+      <% end %>
+    </div>
+  </div>
+</div>
 
 <%= render "/documents/index", documents: @incoming_email.documents %>

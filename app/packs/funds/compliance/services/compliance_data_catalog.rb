@@ -13,7 +13,10 @@ class ComplianceDataCatalog
   # fields:  field name → SQL expression (money in major units: _cents / 100.0)
   # groups:  group name → column
   # json_fields: true when `json_fields.<custom field>` is allowed
-  Source = Struct.new(:name, :model_name, :date, :record_date, :fields, :groups, :json_fields, :label_for, keyword_init: true)
+  # rows:    ->(fund, as_of) { relation } for a source whose figures are worked out as of the run date (loans and the
+  #          fund's own borrowing, LoanComplianceRows). Such a source is for limit checks only, and is offered only to
+  #          firms with loans. nil for every other source
+  Source = Struct.new(:name, :model_name, :date, :record_date, :fields, :groups, :json_fields, :label_for, :rows, keyword_init: true)
 
   SOURCES = {
     "commitments" => Source.new(
@@ -44,6 +47,23 @@ class ComplianceDataCatalog
       name: "investor_kycs", model_name: "InvestorKyc", date: nil, record_date: "created_at",
       fields: { "investor" => "investor_kycs.investor_id", "id" => "investor_kycs.id" },
       groups: { "investor" => "investor_kycs.investor_id" }, json_fields: true, label_for: { "investor" => :investor }
+    ),
+    # Loans with principal still owed, and the fund's own draws — openspec/changes/debt-fund-management (H74, H75)
+    "loans" => Source.new(
+      name: "loans", model_name: "Loan", date: nil, record_date: "created_at",
+      fields: { "outstanding" => "loans.outstanding_fund_cents / 100.0", "overdue" => "loans.overdue_fund_cents / 100.0", "borrower" => "loans.portfolio_company_id",
+                "rating" => "loans.rating", "seniority" => "loans.seniority", "credit_status" => "loans.credit_status", "id" => "loans.id" },
+      groups: { "borrower" => "loans.portfolio_company_id", "rating" => "loans.rating", "seniority" => "loans.seniority" },
+      json_fields: false, label_for: { "borrower" => :investor }, rows: ->(fund, as_of) { LoanComplianceRows.loans(fund, as_of) }
+    ),
+    "fund_borrowings" => Source.new(
+      name: "fund_borrowings", model_name: "FundBorrowing", date: nil, record_date: "drawn_on",
+      fields: { "outstanding" => "fund_borrowings.outstanding_fund_cents / 100.0", "drawn" => "fund_borrowings.drawn_fund_cents / 100.0",
+                "interest" => "fund_borrowings.interest_fund_cents / 100.0", "days" => "fund_borrowings.days_used",
+                "days_since_drawn" => "fund_borrowings.days_since_drawn", "status" => "fund_borrowings.status", "id" => "fund_borrowings.id" },
+      groups: { "draw" => "fund_borrowings.id", "facility" => "fund_borrowings.fund_facility_id" }, json_fields: false,
+      label_for: { "draw" => ->(ids) { LoanComplianceRows.draw_labels(ids) }, "facility" => ->(ids) { LoanComplianceRows.facility_labels(ids) } },
+      rows: ->(fund, as_of) { LoanComplianceRows.borrowings(fund, as_of) }
     )
   }.freeze
 
@@ -51,7 +71,7 @@ class ComplianceDataCatalog
   SOURCE_MODELS = {
     "CapitalCommitment" => -> { CapitalCommitment }, "CapitalRemittancePayment" => -> { CapitalRemittancePayment },
     "CapitalDistribution" => -> { CapitalDistribution }, "PortfolioInvestment" => -> { PortfolioInvestment },
-    "InvestorKyc" => -> { InvestorKyc }
+    "InvestorKyc" => -> { InvestorKyc }, "Loan" => -> { Loan }, "FundBorrowing" => -> { FundBorrowing }
   }.freeze
 
   # Filters a definition may use besides plain fields
@@ -69,6 +89,14 @@ class ComplianceDataCatalog
 
   def self.source?(name)
     SOURCES.key?(name.to_s)
+  end
+
+  # Loans and the fund's borrowing: their figures are worked out for a limit check, and other checks can't read them
+  def self.figures_only?(name) = SOURCES[name.to_s]&.rows.present?
+
+  # What the check form and AI drafting offer: a firm without loans sees the same list as before loans existed
+  def self.offered_to(entity)
+    entity&.permissions&.enable_debt_funds? ? SOURCES : SOURCES.reject { |name, _| figures_only?(name) }
   end
 
   # E4: custom fields are allowed as `json_fields.<name>` on sources that carry json_fields

@@ -1,0 +1,15 @@
+# Gold item G269 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G269
+status: ready
+source: synthetic
+area: holdings
+persona: investment_officer
+kind: figure
+question: How much of Sahaay is left?
+firm: Demo Capital 1
+rationale: A part sale
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - 12 of 20 lakh shares, worth 17.35 crore rupees

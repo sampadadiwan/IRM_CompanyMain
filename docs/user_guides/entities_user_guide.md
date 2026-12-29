@@ -115,7 +115,7 @@ Each entity has one **Settings** record. Company admins change the everyday opti
 
 | Setting | What it controls |
 |---------|------------------|
-| **Mailbox** | The incoming mailbox for the email add-in. |
+| **Email address for filing** | The name of your firm's address for saving emails to records, e.g. "acme". See [Email Filing](email_filing_user_guide). |
 | **KYC document lists / Document-First KYC Wizard** | The documents expected for Individual and Non-Individual KYCs, and the AI upload-first KYC screen (KYC on). |
 | **KPI Document List** | The KPI document types expected from portfolio companies (KPIs on). |
 | **Sandbox / Sandbox Emails / cc / Sandbox Numbers** | When on, redirects email and WhatsApp notifications to the sandbox addresses and numbers (for testing). |
@@ -274,7 +274,7 @@ Investor logins use Sidebar → [**Investments**](/entities/investor_entities), 
 Fund-manager users do not create entities directly; CapHive support creates fund and company entities in the Admin panel ([**Admin → Entities**](/admin/entities), **New entity**). Investor entities are created automatically when you add a stakeholder, and Investor Advisor entities when you add an advisor. See [Creating an Entity](#creating-an-entity).
 
 **What can a company admin change on the Edit page?**
-**Name**, **Pan** (Tax ID), **Primary Email**, **Industry**, **Url**, **Details**, the logo, the incoming **Mailbox**, **Sandbox** settings (sandbox emails, cc, sandbox numbers) and **Document Colors**. Depending on your setup it also shows KYC document lists and the Document-First KYC Wizard (KYC on), KPI document list (KPIs on), **Investor Categories** (companies and funds), **Currency** (companies) and AI client integration.
+**Name**, **Pan** (Tax ID), **Primary Email**, **Industry**, **Url**, **Details**, the logo, the **Email address for filing**, **Sandbox** settings (sandbox emails, cc, sandbox numbers) and **Document Colors**. Depending on your setup it also shows KYC document lists and the Document-First KYC Wizard (KYC on), KPI document list (KPIs on), **Investor Categories** (companies and funds), **Currency** (companies) and AI client integration.
 
 **How do I change my investor categories?**
 Company menu → **Company Profile** → **Edit**, enter a comma-separated list in **Investor Categories** and **Save**. The field shows for Company, Investment Fund and Angel Fund entities; **Prospective** is always added, and funds also get **Portfolio Company**. See [Investor Categories](#investor-categories).
@@ -306,7 +306,7 @@ It decides which workflows and screens apply: Investment Fund and Angel Fund ent
 Reports, KPI periods and fund performance figures are computed from the financial-year start, and money fields default to the entity currency (INR if unset). A wrong setting gives quarter and year totals that do not match your books, so confirm both before loading data.
 
 **Who typically manages entity settings?**
-Company admins keep the profile, logo, mailbox and investor categories current. CapHive support handles entity type, features, parent entity, financial year, integrations and deactivation.
+Company admins keep the profile, logo, email address for filing and investor categories current. CapHive support handles entity type, features, parent entity, financial year, integrations and deactivation.
 
 ### What happens when I …
 

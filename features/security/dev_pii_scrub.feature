@@ -40,6 +40,18 @@ Feature: P1 - a production copy restored for development has its investors' pers
     And the KYC "Kumar Family Trust" custom field "company_name" is still "Kumar Holdings"
     And the KYC "Kumar Family Trust" custom field "pan_verified" is still "yes"
 
+  # P1-3 — Edge case: the CKYC and KRA numbers copied onto the KYC are scrubbed, the statuses are kept (kyc-registry-status-filters)
+  @security
+  Scenario: P1-3 Registry numbers are scrubbed, registry statuses are not
+    Given there is a user "first_name=Vikram" for an entity "name=Scrub Firm;entity_type=Investment Fund"
+    And a scrub test KYC "Kumar Family Trust" with PAN "ABCPK1234F", bank account "50100123456789", IFSC "HDFC0001234" and birth date "1970-05-01"
+    And the KYC "Kumar Family Trust" has custom fields "ckyc_number=60012345678901;kra_app_no=1234567890;kra_status=Validated (held by NDML);ckyc_status=Success"
+    When the development PII scrub runs
+    Then the KYC "Kumar Family Trust" custom field "ckyc_number" is no longer "60012345678901"
+    And the KYC "Kumar Family Trust" custom field "kra_app_no" is no longer "1234567890"
+    And the KYC "Kumar Family Trust" custom field "kra_status" is still "Validated (held by NDML)"
+    And the KYC "Kumar Family Trust" custom field "ckyc_status" is still "Success"
+
   # P1-X1 — Error case: the scrub refuses outside development / test
   @security
   Scenario: P1-X1 The scrub refuses a production environment

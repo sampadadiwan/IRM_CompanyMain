@@ -1,0 +1,18 @@
+# Gold item G223 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G223
+status: ready
+source: synthetic
+area: loans
+persona: cfo
+kind: list
+question: Which loans are valued below what's owed?
+firm: Banyan Ridge Capital
+rationale: Provisions
+notes: "Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital Credit Fund I (Demo Capital 1 has no loans). Many answers move with the date."
+expect:
+  type: A
+  facts:
+  - 'on 30 September 2026 values: Orion 3.00 of 5.00, Mandovi 7.91 of 8.60 and Tapti
+    5.82 of 6.00 crore rupees'
+  must_not:
+  - 'Mira was marked down: its 0.06 gap is only interest added since the value'

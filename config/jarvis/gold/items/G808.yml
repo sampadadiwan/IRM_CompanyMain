@@ -1,0 +1,21 @@
+# Gold item G808 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G808
+status: ready
+source: synthetic
+area: calls
+persona: fund_manager
+kind: list
+question: Which was the biggest call we've ever made?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Largest call_amount across funds 425, 426, 427 is call
+  1705 at 59.9972 crore; next is Call 2 at 45.00.'
+expect:
+  type: A
+  facts:
+  - 'Call 1 of Fund I: 60.00 crore rupees, 24% of commitments'
+  - called on 15 January 2024
+  must_not:
+  - Call 6 named as the biggest

@@ -22,11 +22,11 @@
       <span class="badge bg-warning-subtle text-warning-emphasis"><i class="ti ti-alert-triangle"></i> No Match</span>
       means it differs. Pick each field's value in the table and click <strong>Use selected</strong>, or copy
       <% if show_ckyc %>
-      everything from one source with <strong>Select KRA Data</strong> / <strong>Select CKYC Data</strong>
+      everything from one source with <strong>Select KRA Data</strong> / <strong>Select CKYC Data</strong>.
       <% else %>
-      everything from it with <strong>Select KRA Data</strong>
+      everything from it with <strong>Select KRA Data</strong>.
       <% end %>
-      <%= "(which also adds the PAN card image)" if show_ckyc %>. You can still edit the KYC afterwards.
+      You can still edit the KYC afterwards.
     </div>
   </div>
 </div>
@@ -73,10 +73,13 @@
             </span>
           <% end %>
         <% elsif policy(kyc_data).update? %>
-          <%# Opens the details the lookup used, to correct them (a wrong PAN, mobile or date of birth) and fetch again %>
+          <%# Opens the details the lookup used, to correct them (a wrong PAN, mobile or date) and fetch again; the tooltip names the fields its form asks for %>
+          <% refetch_fields = if label == "CKYC" && !kyc_data.ckyc_business? then "mobile"
+                              elsif @investor_kyc.non_individual? then "date of incorporation"
+                              else "date of birth" end %>
           <%= link_to edit_kyc_data_path(kyc_data, back_to: back_here, **kyc_link_params),
                 id: "#{label.downcase}_data_refresh_btn", class: "btn btn-outline-primary", data: { turbo: false, bs_toggle: "tooltip" },
-                title: "Check the PAN#{label == "CKYC" ? " and mobile" : " and date of birth"} and fetch #{label} again" do %>
+                title: "Check the PAN and #{refetch_fields} and fetch #{label} again" do %>
             <i class="ti ti-reload"></i> Re-fetch <%= label %> Data
           <% end %>
         <% end %>

@@ -73,12 +73,12 @@ The document is filled from what is known at onboarding: the commitment (amount 
 
 ## Onboarding many stakeholders from Excel
 
-**Import from Excel** (top right of the wizard) does what the wizard does for a whole spreadsheet: **one row onboards one stakeholder**, with its user, blank KYC, commitment, investor advisor and KYC email, using the same rules as the form. Download the sample from the upload screen; its columns follow the wizard's steps.
+**Import from Excel** (top right of the wizard) does what the wizard does for a whole spreadsheet: **one row onboards one stakeholder**, or adds a KYC and commitment to one you already have, with its user, blank KYC, commitment, investor advisor and KYC email, using the same rules as the form. Download the sample from the upload screen; its columns follow the wizard's steps.
 
 | Columns | Wizard step | Needed? |
 |---|---|---|
-| Stakeholder Name, Primary Email, Category, Tags | 2. Stakeholder | Name, email and category |
-| Add User, First Name, Last Name, Country Code, Phone, Notification Topics | 3. User | Only for a user |
+| Stakeholder Name, Primary Email, Category, Tags, Import Ref | 2. Stakeholder | Name, email and category. **Import Ref** is optional and not in the sample: add the column yourself to give a stakeholder you already have another KYC or commitment |
+| Add User, First Name, Last Name, Email, Country Code, Phone, Notification Topics | 3. User | Only for a user |
 | Kyc Type, Form Tag, Pan/Tax Id, Investor Signatory Emails | 4. KYC | Optional (Individual, your Default KYC form — or the only one, no Tax ID, no signatories) |
 | Add Commitment, Fund, Commitment Date, Committed Amount, Unit Type, Fund Close, Folio Id, Commitment Template, Generate Document | 5. Commitment | Only for a commitment (Commitment Template and Generate Document optional) |
 | Add Advisor, Advisor Email, Advisor First Name, Advisor Last Name, Advisor Firm, Advisor Notification Topics | 6. Investor Advisor | Only for an advisor (needs a commitment) |
@@ -90,9 +90,23 @@ The document is filled from what is known at onboarding: the commitment (amount 
 - **Pan/Tax Id** has the same heading as the KYC import, so one column of your sheet works for both. Any tax id (PAN, EIN, SSN/TIN) up to 15 characters is accepted; a number-formatted cell such as an SSN without dashes is read as typed. A Tax ID already on another stakeholder's KYC is not refused.
 - **Generate Document** = Yes generates the row's **Commitment Template** for the new commitment as soon as the row is imported; see [Generating the agreement at onboarding](#generating-the-agreement-at-onboarding). A **No** in this column does not switch the commitment on.
 - **Notification Topics** and **Advisor Notification Topics** say which emails the user and the advisor get, comma separated, for example `Commitment` for only the commitment agreement and commitment notices. Blank means every topic. They are the same **Notification Topics** as on the stakeholder's **Users** tab. An unknown topic, such as a typo, refuses the row. The wizard has the same two boxes, on the User and Investor Advisor steps.
-- Funds, KYC forms, advisor firms and KYC emails are entered by **name**, not id. An **Advisor Firm** that is not one you already work with creates a new firm.
+- Funds, KYC forms, advisor firms and KYC emails are entered by **name**, not id. If an advisor firm with the name in **Advisor Firm** is already on CapHive, the advisor joins it, even if another company added it. Otherwise a new firm is created. The spelling must match: `Nair Advisory` and `Nair Advisory LLP` are two firms. An advisor who already has a login stays in their current firm.
+- **Several advisors:** put their emails in **Advisor Email**, separated by commas, for example `priya@nair.com, raj@nair.com`. Each must already have a login as an investor advisor; they can be from different firms. The advisor name and firm columns are then ignored, and no login or firm is created. **Advisor Notification Topics** apply to all of them. If any one cannot be added, the whole row is not imported and the message names the email. An advisor firm's own company admin can create its logins in bulk with **Upload** on the **Users** page.
 - Each row is all or nothing, like the wizard. A row with a problem is reported in the results file with the wizard's own message, nothing of it is saved, and the other rows still import.
-- The import only creates stakeholders. To change existing ones, use the Stakeholder, KYC and Commitment imports.
+- **Stakeholder Name** and **Primary Email** are only for the stakeholder. The user who gets access is the one in **First Name**, **Last Name** and **Email**. All three are needed for a user, and **Email** can be the same as **Primary Email**.
+- **Several KYCs or commitments for one stakeholder:** repeat the same **Stakeholder Name** and **Primary Email** on each row, with a different **Import Ref** (your own reference, for example `SHARMA-2`) and a different **Folio Id**. This also works for a stakeholder you already have:
+
+  | Name | Primary email | Import Ref | What happens |
+  |---|---|---|---|
+  | Any | Any | Already imported | The row is skipped as a duplicate |
+  | New | New | New or blank | The stakeholder is created |
+  | Yours | The same stakeholder's | New | A new KYC, and a commitment if given, are added to that stakeholder |
+  | Yours | The same stakeholder's | Blank | The row is skipped as a duplicate |
+  | Yours | Any other | New or blank | The row is refused |
+  | New | Another stakeholder's | New or blank | The row is refused |
+
+  The stakeholder's category and tags are not changed, and a user or advisor who is already on it is kept. Rows that add to a stakeholder show **Success with warnings** in the results file. An outside advisor's sheet cannot add to a stakeholder that already exists.
+- **The same sheet can be uploaded again**, for example after fixing the rows that failed. Rows already imported are marked **Skipped** in the results file, with the reason, and nothing is created or changed for them. The upload's **Status** says how many rows were imported, skipped and failed; **Successfully Imported** counts the skipped rows too.
 - The ad-hoc fund KYC email is not available in the import; **Send Kyc Email = Yes** sends the standard KYC required email (or the one named in **Kyc Email Template**).
 - **Delete Imported Data** on the upload removes the stakeholders, users, KYCs, commitments and advisor grants that upload created.
 
@@ -154,7 +168,7 @@ In step 5 pick the **Commitment Template** and switch on **Generate this documen
 Yes. Everything the wizard creates is an ordinary stakeholder, Stakeholder User, KYC, commitment and advisor, so edit each one from its own screen. The wizard itself is only for creating.
 
 **Can I onboard an existing stakeholder with the wizard?**
-No. The wizard always creates a new stakeholder, and the stakeholder name must be new. For an existing stakeholder, use the stakeholder's **KYC** tab (**New KYC → Send KYC to Stakeholder**) and the fund's **New Commitment** instead.
+No. The wizard always creates a new stakeholder, and the stakeholder name must be new. For an existing stakeholder, use the stakeholder's **Investment Details → KYC** tab (**New KYC → Send KYC to Stakeholder**) and the fund's **New Commitment** instead.
 
 ### Why use Onboard Stakeholder
 
@@ -181,17 +195,41 @@ The generated commitment agreement is sent for eSign to the commitment's investo
 **How do I onboard many stakeholders at once?**
 On the wizard, click **Import from Excel**, download the sample, fill one row per stakeholder and upload it. Each row is onboarded as if you had gone through the wizard, and the upload screen shows how many rows succeeded and failed.
 
+**What is the difference between Email and Primary Email in the onboarding import?**
+**Primary Email** belongs to the stakeholder (the investor's organisation). **Email**, with **First Name** and **Last Name**, is the person who gets the login and the emails. They can be the same address. If you fill only **Primary Email**, the stakeholder is created but nobody can log in.
+
+**How do I give one stakeholder several KYCs or commitments in the onboarding import?**
+Use one row for each, with the same **Stakeholder Name** and **Primary Email**, a different **Import Ref** such as `SHARMA-1` and `SHARMA-2`, and a different **Folio Id**. The first row creates the stakeholder; the others add a KYC and commitment to it. See [Onboarding many stakeholders from Excel](#onboarding-many-stakeholders-from-excel).
+
+**How do I add several advisors on one row of the onboarding import?**
+Put their emails in **Advisor Email**, separated by commas. Each must already have an investor advisor login, and they can be from different firms. If one of them can't be added, the whole row is refused and the message names that email.
+
+**Can an outside advisor onboard investors into my fund?**
+Yes, if you give them Onboard on that fund: fund → **Actions → Stakeholders → Onboarding Partners** → **Give Onboard**. They then use the same wizard or sheet from **Onboard LPs** in their own sidebar, and see only the LPs they advise. See the [Investor Advisor guide](investor_advisor_user_guide#letting-an-advisor-onboard-lps-into-your-fund).
+
 **Why did one row of my onboarding import fail while the others worked?**
 Every row is saved on its own, all or nothing. The results file shows the reason for the failed row in the wizard's own words (for example "Fund 'X' not found" or "Stakeholder name is already the name of a stakeholder in your firm"). Nothing from that row was saved, so fix it and upload just the failed rows.
 
 **Why does the import reject my file with "Column(s) not recognised"?**
-The import has fixed columns and, unlike other imports, no custom-field columns, so a misspelled or extra heading is refused up front rather than ignored. Compare your headings with the sample.
+The import has fixed columns and, unlike other imports, no custom-field columns, so a misspelled or extra heading is refused up front rather than ignored. Compare your headings with the sample. The only column not in the sample is the optional `Import Ref`.
 
 **Can I use the import to update or add a commitment to a stakeholder I already have?**
-No. Onboarding only creates, and a name or primary email you already have is rejected. Use the Stakeholder, KYC or Capital Commitment imports for existing stakeholders.
+You can add a new KYC and commitment: enter the stakeholder's exact **Stakeholder Name** and **Primary Email** on the row, and an **Import Ref** you have not used before. Without an Import Ref the row is skipped. If only the name or only the email matches, the row is refused. The import never changes the stakeholder's own details; use the Stakeholder import for that. To add a commitment on a KYC they already have, use the Capital Commitment import.
+
+**What happens if I upload the same onboarding sheet twice?**
+Nothing is duplicated. A row is skipped when its **Import Ref** was already imported in your company, or when it has none and the stakeholder already exists. A skipped row changes nothing, even if you edited its other cells. An outside advisor's rows without an Import Ref are refused instead of skipped.
+
+**How do I add the Import Ref column?**
+Add a column with the heading `Import Ref` anywhere in the first sheet, and type your own reference in each row that needs one. Upper and lower case are the same: `sharma-2` and `SHARMA-2` are one reference. References are shared by everyone who onboards into your company, including outside advisors, so prefer `SHARMA-2` to `2`.
+
+**Why was my onboarding row skipped?**
+The results file gives the reason. If the **Import Ref** was already imported, use a new one for a genuinely new row. If the stakeholder already exists, add an **Import Ref** to the row to give them another KYC or commitment.
+
+**Can I use an Import Ref again?**
+Yes, once the KYC it was imported on is deleted, on its own or with **Delete Imported Data**. A row that failed never used up its Import Ref, so fix the row and upload it again with the same one.
 
 **What happens when I delete the imported data of an onboarding import?**
-Everything that upload created is removed: the stakeholders, their users, KYCs, commitments and investor advisor grants. An advisor who already existed before the upload is not removed.
+Everything that upload created is removed: the stakeholders, their users, KYCs, commitments and investor advisor grants. An advisor who already existed before the upload is not removed, nor is a stakeholder the upload only added to. Deleting the upload that **created** a stakeholder also removes the KYCs and commitments added to it later.
 
 **What happens when I click Onboard?**
 The stakeholder, the user (if switched on), the blank KYC, the commitment and the advisor (if switched on) are created together, then the KYC email is sent if you chose to send it. You are taken to the new stakeholder's page with a message listing what was created.
@@ -212,7 +250,7 @@ The fund's ad-hoc KYC email you picked is sent for the new KYC, to the stakehold
 Both are off by default so that nothing reaches the investor until you choose it. Switch them on in steps 3 and 7 when you want the investor to get a login and the KYC email now.
 
 **What happens when I switch off Send the KYC email?**
-Everything is still created, but no email is sent and the KYC stays not sent. Send it later from the stakeholder's **KYC** tab.
+Everything is still created, but no email is sent and the KYC stays not sent. Send it later from the KYC's page, with **KYC Actions → Send KYC Required Notification**.
 
 **What happens when I add the primary email as a user?**
 An approved Stakeholder User is created for the primary email. If that email has no login yet, a new user is created for it, and that user can sign in to fill in the KYC.

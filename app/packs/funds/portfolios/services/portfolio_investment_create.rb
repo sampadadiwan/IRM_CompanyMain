@@ -82,8 +82,10 @@ class PortfolioInvestmentCreate < PortfolioInvestmentAction
   end
 
   # When a new PortfolioInvestment is created, we need to create a new Valuation for it.
-  def create_valuation(ctx, portfolio_investment:, **)
-    if portfolio_investment.buy?
+  # skip_cost_valuation: set by StockConverter for a cross-company conversion (merger), whose lot is
+  # priced at the *old* company's cost - see StockConverter#update_data.
+  def create_valuation(ctx, portfolio_investment:, skip_cost_valuation: false, **)
+    if portfolio_investment.buy? && !skip_cost_valuation
       investment_instrument_id = portfolio_investment.investment_instrument_id
       investment_date = portfolio_investment.investment_date
       base_cost_cents = portfolio_investment.base_cost_cents

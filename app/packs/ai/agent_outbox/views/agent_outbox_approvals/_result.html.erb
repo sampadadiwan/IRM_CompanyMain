@@ -1,0 +1,8 @@
+<%# What the confirmation did, in one sentence, and the way forward for anything that was not sent (E263, E266). Replaces the popup body. %>
+<div class="text-center py-3" id="outbox_approval_result">
+  <i class="ti ti-circle-check text-success fs-10 d-block mb-2"></i>
+  <div class="fw-bold fs-5" id="outbox_approval_sentence"><%= result.sentence %></div>
+  <% if result.skipped.any? %>
+    <div class="text-muted mt-2">Anything not sent is back in the Outbox with today's figures. Nothing was sent that you did not see.</div>
+  <% end %>
+</div>

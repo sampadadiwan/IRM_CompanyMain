@@ -45,7 +45,7 @@
                 <table class="table table-bordered dataTable action_table hover" id="facts">
                   <thead>
                     <tr>
-                      <th class="text-col" style="width: 15%">Fact</th>
+                      <th class="text-col" style="width: 15%">Fact <%= cmp_tip("What the check needs from this document") %></th>
                       <th class="text-col" style="width: 28%">Value <%= cmp_tip("What the AI read (or a person entered). Change it here to correct it") %></th>
                       <th class="text-col" style="width: 30%">Read from <%= cmp_tip("The exact words in the document and the page they are on") %></th>
                       <th class="text-col" style="width: 12%">Status <%= cmp_tip("Only confirmed facts count in compliance checks") %></th>
@@ -85,7 +85,7 @@
                 </table>
               </div>
               <% if editor %>
-                <%= button_tag type: "submit", class: "btn btn-outline-success", id: "confirm_facts_btn" do %><%= cmp_icon(:approve) %>Confirm facts<% end %>
+                <%= button_tag type: "submit", class: "btn btn-outline-success", id: "confirm_facts_btn", data: cmp_confirm(:confirm_facts, http_method: "patch") do %><%= cmp_icon(:approve) %>Confirm facts<% end %>
               <% end %>
             <% end %>
           <% end %>

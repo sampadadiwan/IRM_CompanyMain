@@ -35,6 +35,7 @@ export default class extends Controller {
   }
 
   disconnect() {
+    this.boxObserver?.disconnect()
     this.mouseUp()
     this.panelTarget.removeEventListener("turbo:frame-load", this.onFrameLoad)
   }
@@ -57,11 +58,28 @@ export default class extends Controller {
       url.searchParams.set("new_session", "1")
       const fresh = `${url.pathname}${url.search}`
       this.focusOnLoad = true
+      // On a REOPEN (Escape, then S) the old question box is still in the page while the new conversation loads: the
+      // box focused by open() below is then swapped out, which drops the focus to <body> until turbo:frame-load fires
+      // (a frame or more later). Re-focus the moment the swapped-in box is in the DOM instead of waiting for that event.
+      this.focusWhenBoxReplaced(frame)
       // The same URL again (S twice) does not reload by itself
       if (frame.getAttribute("src") === fresh && frame.complete) frame.reload()
       else frame.src = fresh
     }
     this.open()
+  }
+
+  focusWhenBoxReplaced(frame) {
+    this.boxObserver?.disconnect()
+    this.boxObserver = new MutationObserver(() => {
+      const box = this.panelTarget.querySelector("[data-ai-chat-composer-target='question']")
+      if (!box || box.isConnected === false) return
+      this.boxObserver.disconnect()
+      box.focus()
+    })
+    this.boxObserver.observe(frame, { childList: true, subtree: true })
+    // Never leave it watching: the frame-load path still covers a load that changes nothing
+    setTimeout(() => this.boxObserver?.disconnect(), 10000)
   }
 
   focusQuestion() {

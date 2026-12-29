@@ -1,0 +1,13 @@
+<%# The waiver's own fields in the decision popup. Locals: form, loan, decision (its loan_covenant_test is the breach) %>
+<% test = decision.loan_covenant_test %>
+<% if test.nil? || test.loan_covenant.loan_id != loan.id %>
+  <div class="alert alert-info">Open the loan’s Credit tab and choose Ask for a waiver beside the breach.</div>
+<% else %>
+  <% covenant = test.loan_covenant %>
+  <%= form.hidden_field :loan_covenant_test_id, value: test.id, id: nil %>
+  <p id="waiver_breach"><strong><%= covenant.name %></strong> for <%= l(test.test_on) %>: <% if test.value %><%= loan_covenant_figure(covenant, test.value, loan.currency) %>, and the limit was <%= loan_covenant_limit(covenant, test.limit_used, loan.currency).downcase_first %>.<% else %>not met.<% end %></p>
+  <div class="mb-3">
+    <%= label_tag "waiver_until_on", "Accept the breach until", class: "form-label" %><%= loan_tip("After this date it shows as a breach again unless it has been corrected. A new result is never covered, even one dated before this") %>
+    <%= form.date_field :until_on, value: loan_covenant_waiver_until(decision), id: "waiver_until_on", class: "form-control" %>
+  </div>
+<% end %>

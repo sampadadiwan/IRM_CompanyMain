@@ -1,0 +1,23 @@
+# Gold item G881 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G881
+status: ready
+source: synthetic
+area: access
+persona: operations
+kind: figure
+question: How many people outside the firm have a login to our records?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: investor_accesses of entity 2061: 12 non-advisor rows (one
+  unapproved), 8 advisor rows for 3 users (Rohan Mehra, Farah Qureshi, Leela Thomas);
+  access_rights give Dev Malik fund 425 only.'
+expect:
+  type: A
+  facts:
+  - '15: 12 investor contacts and three advisors'
+  - 11 of the 12 contacts are approved; Nilgiri's is waiting
+  - a fourth advisor, Dev Malik, may onboard into Fund I but is linked to no investor
+  must_not:
+  - an email address or a sign-in date

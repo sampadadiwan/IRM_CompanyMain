@@ -1,0 +1,21 @@
+# Gold item G556 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G556
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: why
+question: Why are Fund I's costs lower than this time last year?
+firm: Demo Capital 1
+rationale: The profit and loss
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - 3.05 crore rupees against 3.24 crore, April to September
+  - 18 lakh of broken deal costs last June did not come again
+  - legal costs are 1 lakh lower; the management fee is the same
+  must_not:
+  - the management fee was cut
+  - last year's full 6.40 crore used as the comparison

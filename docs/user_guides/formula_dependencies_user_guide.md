@@ -4,7 +4,7 @@ Formulas rarely stand alone. One works out Net Income, the next uses that figure
 
 The **Dependencies** page shows those connections as a diagram, and flags the ones that are broken.
 
-> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Actions → Account Entries → Allocation Formulas** → **Dependencies**. Viewing needs the Funds module and access to the fund; editing a formula needs update rights on the fund.
+> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Actions → Account Entries → Allocation Formulas** → **Dependencies**. Viewing needs the Funds module and access to the fund; editing a formula needs update rights on the fund, and changing its calculation needs CapHive support.
 
 This guide is for fund administrators who maintain allocation formulas.
 
@@ -92,7 +92,7 @@ There is no filter control on the page. Adding a `rule_for` or `tag_list` parame
 No. The page is a read-only diagram built fresh from the fund's formulas each time you open it. You fix problems by editing the formulas themselves.
 
 **How do I fix "no enabled formula produces this value"?**
-Open the formula named in the red panel, click **Edit** and correct the `@value` spelling, or rename or re-enable the formula that should produce it. Reload **Dependencies** to confirm the warning is gone. See [Broken References](#broken-references).
+Open the formula named in the red panel to see which `@value` it reads. Then either rename or enable the formula that should produce it, which you can do yourself with update rights on the fund, or ask CapHive support to correct the spelling in the formula's text. Reload **Dependencies** to confirm the warning is gone. See [Broken References](#broken-references).
 
 **How do I fix "the formula that produces this value runs at the same position or later"?**
 Edit the formulas' **Sequence** numbers so the producing formula has a lower sequence than the one that reads it, then reload the page.
@@ -101,7 +101,7 @@ Edit the formulas' **Sequence** numbers so the producing formula has a lower seq
 Click **Show N unconnected formulas** above the diagram; click the button again to hide them. See [Formulas That Stand Alone](#formulas-that-stand-alone).
 
 **Who can edit a formula from the panel?**
-Users with update rights on the fund (granted on the fund's **Access** tab) or the company admin role see **Edit**, **Delete** and **Disable**/**Enable** on the formula. Creating new formulas with **New Fund Formula** is limited to CapHive support users.
+Users with update rights on the fund (granted on the fund's **Access** tab) or the company admin role see **Edit**, **Delete** and **Disable**/**Enable** on the formula. They can change its name, sequence, tags and description. Creating a formula, and changing its calculation, rule type or meta data, is limited to CapHive support users.
 
 ### Why use the Dependencies page
 

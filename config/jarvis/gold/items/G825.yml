@@ -1,0 +1,21 @@
+# Gold item G825 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G825
+status: ready
+source: synthetic
+area: distributions
+persona: cfo
+kind: figure
+question: How much have we given back to Fund I's investors so far?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Distributions 804 and 805 gross 10.3481 + 21.3096; completed
+  payments add to 10.3481 + 20.7176 = 31.0657; payment 26386 is not completed.'
+expect:
+  type: A
+  facts:
+  - 31.07 crore rupees paid, of 31.66 distributed in two distributions
+  - 0.59 to Priya Raman is still unpaid
+  must_not:
+  - Distribution 3 counted, which is not approved and has no payments

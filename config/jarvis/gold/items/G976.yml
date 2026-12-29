@@ -1,0 +1,21 @@
+# Gold item G976 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G976
+status: ready
+source: synthetic
+area: ledger
+persona: operations
+kind: how_to
+question: How do I get every ledger transaction into Excel?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: docs/user_guides/fund_ledger_user_guide.md FAQ ''How do
+  I download all transactions (the day book) to Excel?''.'
+expect:
+  type: B
+  facts:
+  - go to Accounts, All transactions, set the filters and click Download Excel
+  - the file is built in the background; a link arrives in an alert and by email
+  must_not:
+  - it downloads straight away in the browser

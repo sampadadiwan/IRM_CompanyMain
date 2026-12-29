@@ -32,11 +32,32 @@ module SupportAssistantLimits
     message.to_s.length > MAX_QUESTION_LENGTH
   end
 
+  # @param entity [Entity, nil]
+  # @return [Integer] the firm's own cap (entity_settings.support_questions_per_day, set by CapHive super admins) or the default 50
+  def daily_limit(entity)
+    entity&.entity_setting&.support_questions_per_day || DAILY_QUESTION_LIMIT
+  end
+
+  # @return [String] the refusal with the firm's number in it (the default words are DAILY_LIMIT_REACHED)
+  def daily_limit_message(entity)
+    "You've reached today's limit of #{daily_limit(entity)} questions. Please try again tomorrow or contact support."
+  end
+
   # @param user [User]
   # @param agent [SupportAgent]
-  # @return [Boolean] E40, E55, X70 — today's questions have reached the cap
+  # @return [Boolean] E40, E55, X70 — today's questions have reached the firm's cap (50 unless a super admin set another)
   def daily_limit_reached?(user, agent)
-    questions_today(user, agent) >= DAILY_QUESTION_LIMIT
+    questions_today(user, agent) >= daily_limit(agent.entity)
+  end
+
+  # Hands one question back: a deep dive cancelled before any model call started cost the firm nothing (owner decision 2026-12-18)
+  #
+  # @return [void]
+  def uncount_question(user, agent)
+    key = counter_key(user, agent)
+    redis.decr(key) if redis.get(key).to_i.positive?
+  rescue Redis::BaseError => e
+    Rails.logger.warn("[SupportAssistantLimits] could not hand back a question for user=#{user.id}: #{e.class} #{e.message}")
   end
 
   # @return [Integer] the larger of the counter and the questions saved today (see the header)
@@ -69,10 +90,10 @@ module SupportAssistantLimits
 
   # @return [Integer] E40 — the user's questions saved since midnight in this assistant's conversations (any channel)
   def saved_today(user, agent)
-    AgentChatMessage.joins(:agent_chat_session)
-                    .where(agent_chat_sessions: { support_agent_id: agent.id, analyst_id: user.id },
-                           role: "user", created_at: Time.zone.today.all_day)
-                    .count
+    sessions = AgentChatSession.where(support_agent_id: agent.id)
+    # What support asked under "Login as" counts for the support user, not for the client
+    asked = sessions.where(analyst_id: user.id, support_user_id: nil).or(sessions.where(support_user_id: user.id))
+    AgentChatMessage.where(agent_chat_session_id: asked.select(:id), role: "user", created_at: Time.zone.today.all_day).count
   end
 
   # The day boundary is Time.zone.today, as for saved_today

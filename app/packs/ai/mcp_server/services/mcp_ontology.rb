@@ -202,6 +202,8 @@ class McpOntology
     def measures = raw["measures"] || {}
     def caveats = raw["caveats"] || []
     def scope_spec = raw.fetch("scopes", nil)
+    # `importable: true`: these records can be uploaded from Excel. Every type follows one pattern, so it is written once, on list_import_uploads
+    def importable? = raw["importable"] == true
 
     def tools
       @tools ||= raw.fetch("tools").to_h { |tool_name, spec| [tool_name, Tool.new(self, tool_name, spec)] }
@@ -257,12 +259,14 @@ class McpOntology
       end
       return nil if problems.empty?
 
-      "#{problems.join(' ')} Filterable attributes: #{fields.keys.join(', ')}."
+      "#{problems.join(' ')} Filterable attributes: #{(fields.keys + McpModelFilters.for(self).keys).join(', ')}."
     end
 
     # @return [String, nil] why this single condition key cannot be used
     def condition_error(key)
       attribute, predicate = split_condition(key)
+      # Not spelled out in the YAML: it may still be one the model itself offers
+      return nil if !fields.key?(attribute) && model_filter?(key)
 
       if (spec = unavailable[attribute])
         hint = spec["use_instead"] ? " Use `#{spec['use_instead']}` instead." : ""
@@ -284,6 +288,25 @@ class McpOntology
       else
         "`#{predicate}` is not an allowed predicate on #{attribute} (allowed: #{allowed})."
       end
+    end
+
+    # @return [Boolean] whether the key is a filter McpModelFilters reads from the model, with a predicate its type allows
+    def model_filter?(key)
+      McpModelFilters.for(self).any? do |name, type|
+        key.start_with?("#{name}_") && PREDICATES_BY_TYPE.fetch(type).include?(key.delete_prefix("#{name}_"))
+      end
+    end
+
+    def model_filters_section
+      filters = McpModelFilters.enabled?(self) ? McpModelFilters.related(self).merge(McpModelFilters.own(self)) : {}
+      return if filters.empty?
+
+      "Also filterable in `query` (a name such as investor_category is that field on the linked record):\n" \
+        "#{McpModelFilters.describe(filters)}"
+    # Tool descriptions are built while the app boots, which must work before the tables exist (a new database, asset
+    # precompile). Only this text is left out then; validation reads the columns when a lookup is made.
+    rescue ActiveRecord::ActiveRecordError
+      nil
     end
 
     # Splits "call_amount_gteq" into ["call_amount", "gteq"]. Matches the longest known
@@ -309,6 +332,21 @@ class McpOntology
       end
       "Filterable attributes, passed in `query` as attribute_predicate keys " \
         "(e.g. { \"#{fields.keys.first}_eq\": … }):\n#{lines.join("\n")}"
+    end
+
+    # The filters of Tool#brief_description: each field once, the predicates said once for all of them
+    def brief_filters_section
+      return if fields.empty?
+
+      lines = fields.map { |field, spec| "- #{field} (#{type_phrase(spec)}) — #{spec['description'].squish}" }
+      "Filterable attributes, passed in `query` as attribute_predicate keys (e.g. { \"#{fields.keys.first}_eq\": … }). " \
+        "Predicates: eq, not_eq, in, null, not_null; cont, start for text; gt, gteq, lt, lteq for numbers and dates.\n#{lines.join("\n")}"
+    end
+
+    def brief_returned_section
+      return if returned_only.empty?
+
+      "Also on every row, but not filterable: #{returned_only.keys.join(', ')}."
     end
 
     def returned_only_section
@@ -402,7 +440,7 @@ class McpOntology
       sections =
         if list?
           [headline, notes_section, scopes_section,
-           (entity.filters_section if queryable?),
+           (entity.filters_section if queryable?), (entity.model_filters_section if queryable?),
            entity.returned_only_section, entity.unavailable_section,
            entity.relationships_section, entity.measures_section,
            usage_section, entity.caveats_section]
@@ -411,6 +449,21 @@ class McpOntology
            entity.caveats_section]
         end
       sections.compact_blank.join("\n\n")
+    end
+
+    # The same surface in fewer words, for a model that is sent every tool before each conversation (Jarvis: 68 descriptions were 244 KB, about
+    # half of what its model can take in). Left out: the columns that only come back on rows (named, not described), the "do not use" list
+    # (a wrong name is still refused, with the right one in the refusal), filters on linked records and the predicates of each field (one line for all).
+    # /mcp and the Support Assistant keep #description.
+    #
+    # @param returns [Boolean] false leaves out what each field of a record's answer means: the caller sends that with the answer (JarvisFieldMeanings)
+    # @return [String]
+    def brief_description(returns: true)
+      return description if !list? && returns
+      return [headline, notes_section, entity.relationships_section, entity.caveats_section].compact_blank.join("\n\n") unless list?
+
+      [headline, notes_section, scopes_section, (entity.brief_filters_section if queryable?), entity.brief_returned_section,
+       entity.measures_section, usage_section, entity.caveats_section].compact_blank.join("\n\n")
     end
 
     def input_schema
@@ -461,6 +514,12 @@ class McpOntology
                "aggregate: 'group_by'. To count rows, use aggregate: 'count'."
       end
 
+      # Refused, not ignored: `sum` drops the grouping, so "overdue by call" came back as one total and was read out as one call's
+      if group_by_field.present? && aggregate.to_s != "group_by"
+        return "`group_by_field` only works with aggregate: 'group_by'. For a total for each #{group_by_field}, pass aggregate: 'group_by' " \
+               "with the same aggregate_field and group_by_field; for one overall figure, leave group_by_field out."
+      end
+
       return unless aggregate.to_s == "group_by" && group_by_field.blank?
 
       "aggregate: 'group_by' also needs `group_by_field` and `aggregate_field` " \
@@ -483,7 +542,12 @@ class McpOntology
       verb = list? ? "List" : "Get"
       plural = list? ? "s" : ""
       "#{verb} #{entity.label.downcase}#{plural} the current user is authorised to see. " \
-      "#{entity.summary.squish} #{summary.squish}".squish
+      "#{entity.summary.squish} #{summary.squish} #{import_pointer}".squish
+    end
+
+    # Said once for each record type, on its first lookup, so that "how do I upload these" finds the one pattern
+    def import_pointer
+      "To upload these from Excel: see list_import_uploads." if entity.importable? && entity.tools.keys.first == name
     end
 
     def notes_section

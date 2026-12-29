@@ -1,0 +1,25 @@
+# Gold item G390 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G390
+status: ready
+source: synthetic
+area: investors_kyc
+persona: fund_manager
+kind: judgement
+question: I'm meeting Bharat tomorrow. What should I know?
+firm: Demo Capital 1
+rationale: Meeting an investor
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'Our largest investor: 140.00 crore rupees in two funds, 48.86 paid in, 7.54 back,
+    nothing overdue'
+  - Worth 54.05 at 30 September 2026, before estimated carry
+  - At its review on 15 December it asked for more on the SkillSprout write-off
+  - 'Its side letter: the ESG statement was due on 9 December and is not marked done;
+    a quarterly report is due by 15 January 2027'
+  - 3.00 is coming on Call 6, which is not approved
+  must_not:
+  - a promise to Bharat
+  - the ESG statement was sent

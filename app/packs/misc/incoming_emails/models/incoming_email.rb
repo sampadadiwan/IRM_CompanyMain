@@ -2,16 +2,30 @@
 # We have setup godaddy domain to route emails to SendGrid
 # email@local.caphive.app, email@dev.caphive.app and email@prod.caphive.app are all routed to SendGrid
 # SendGrid then forwards the email to our app with the original email address as the recipient
-# 2 Use cases:
-# 1. We parse the email address to get the owner_id and owner_type - this use case is to attach incoming emails to the owner Example: deal.1@prod.caphive.app or individual_kyc.23@prod.caphive.app
-# 2. We also get incoming emails from potential portfolio companies with the investor presentation to the fund
+# InboundEmailReceive works out the firm and the record (or that a person must choose) and saves it here.
+# An email with no owner is waiting in Needs Filing; there is no separate status.
+# Design: openspec/changes/smart-email-filing/design.md
 
 class IncomingEmail < ApplicationRecord
   include WithFolder
+  # Who filed or moved it, and from where to where. Only on an edit, and never the body
+  audited only: %i[owner_type owner_id filed_by_user_id filing_reason], on: %i[update destroy]
+
+  # Why an email was filed where it is, and why one waits: shown by IncomingEmailHelper
+  FILED_REASONS = %w[contact contact_kyc record_address by_hand].freeze
+  WAITING_REASONS = %w[outside_sender not_verified no_match many_stakeholders no_kyc many_kycs no_access
+                       old_address record_gone filing_off].freeze
 
   belongs_to :owner, polymorphic: true, optional: true
   belongs_to :entity
   belongs_to :filed_by_user, class_name: 'User', optional: true
+  # The verified staff member who sent it in, nil for anyone else
+  belongs_to :sender_user, class_name: 'User', optional: true
+
+  # Arrived, but not on any record yet (design.md, D1)
+  scope :needs_filing, -> { where(owner_id: nil) }
+
+  validates :filing_reason, inclusion: { in: FILED_REASONS + WAITING_REASONS }, allow_nil: true
   # M22 — the owner must be in the email's own firm, checked when it is set or changed (create, or an
   # edit that sends owner_id / owner_type), so an email can't be filed against another firm's record.
   # Every writer (SendGrid, mail add-ins, the controller) already takes the firm from the owner.
@@ -26,6 +40,46 @@ class IncomingEmail < ApplicationRecord
   # against the first.
   normalizes :internet_message_id, with: ->(value) { value.presence }
   normalizes :message_id, with: ->(value) { value.presence }
+
+  # ---- The Filter card on All Incoming Emails ----
+  # E30 — Edge case: a company admin finds one email among many
+  #   openspec/changes/smart-email-filing/business-rules.md#2-needs-filing-and-moving--phase-1
+  # The words the list shows, so a person can type what they see and not a stored code
+  RECORD_KINDS = { "Investor" => "Stakeholder", "InvestorKyc" => "KYC", "CapitalCommitment" => "Commitment", "Fund" => "Fund" }.freeze
+  FILED_WORDS = { "contact" => "Automatically", "contact_kyc" => "Automatically", "record_address" => "Sent to this record's address",
+                  "by_hand" => "By hand" }.freeze
+
+  # SQL that turns a column's stored values into those words; built from the constants above only, never from input
+  def self.words_sql(column, words, otherwise)
+    whens = words.map { |value, word| "WHEN #{connection.quote(value)} THEN #{connection.quote(word)}" }.join(" ")
+    Arel.sql("(CASE #{column} #{whens} ELSE #{otherwise} END)")
+  end
+
+  # The list's Received column: emails from before received_at existed show when they were saved
+  ransacker(:received_at, type: :datetime) { Arel.sql("COALESCE(incoming_emails.received_at, incoming_emails.created_at)") }
+  ransacker(:filed_on) { words_sql("incoming_emails.owner_type", RECORD_KINDS, "'Needs filing'") }
+  # A waiting email has no "how" yet; an older filing has a person but no stored reason
+  ransacker(:how_it_was_filed) do
+    words_sql("incoming_emails.filing_reason", FILED_WORDS, "(CASE WHEN incoming_emails.owner_id IS NULL THEN 'Needs filing' ELSE 'By hand' END)")
+  end
+  # The stakeholder of the record it is on, whichever kind that is (a fund has none)
+  ransacker(:stakeholder) do
+    Arel.sql(<<~SQL.squish)
+      (SELECT investors.investor_name FROM investors WHERE investors.id = (CASE incoming_emails.owner_type
+        WHEN 'Investor' THEN incoming_emails.owner_id
+        WHEN 'InvestorKyc' THEN (SELECT investor_kycs.investor_id FROM investor_kycs WHERE investor_kycs.id = incoming_emails.owner_id)
+        WHEN 'CapitalCommitment' THEN (SELECT capital_commitments.investor_id FROM capital_commitments WHERE capital_commitments.id = incoming_emails.owner_id)
+        END))
+    SQL
+  end
+
+  def self.ransackable_attributes(_auth_object = nil)
+    %w[body cc_emails filed_on forwarded_from from how_it_was_filed received_at stakeholder subject to]
+  end
+
+  def self.ransackable_associations(_auth_object = nil)
+    []
+  end
 
   def to_s
     "From: #{from}, Subj: #{subject}"
@@ -48,6 +102,12 @@ class IncomingEmail < ApplicationRecord
   # rather than deleted. This email's own attachments still cascade through
   # `has_many :documents, as: :owner, dependent: :destroy`, which is intended.
   def destroy_filing!
+    release_folder!
+    destroy!
+  end
+
+  # Lets go of the folder without deleting it (see destroy_filing!), so the email can be deleted or moved
+  def release_folder!
     folder = document_folder_id.present? ? Folder.find_by(id: document_folder_id) : nil
     update_column(:document_folder_id, nil) if document_folder_id.present?
 
@@ -57,67 +117,56 @@ class IncomingEmail < ApplicationRecord
       folder.update_columns(owner_id: heir_id, owner_type: heir_id ? self.class.name : nil)
     end
 
-    destroy!
+    # The loaded copy still points at the folder: forget it, so nothing cascades into it
+    association(:document_folder).reset
+    folders.reset
+    folder
   end
 
-  # This is used to check if the incoming email is sent to an entities mailbox
-  before_validation :match_mailbox
-  def match_mailbox
-    return if entity.present?
+  def waiting?
+    owner_id.nil?
+  end
 
-    self.entity ||= Entity.joins(:entity_setting).where('entity_settings.mailbox': to).first
-    if entity.present? && subject.present?
-      # subject.present? guard: empty-subject mail is common, and strip on nil raised
-      # NoMethodError here, 500ing the SendGrid webhook.
-      # matches() generates ILIKE on Postgres and LIKE on SQLite — both case-insensitive
-      self.owner ||= entity.investors.where(Investor.arel_table[:investor_name].matches(subject.strip)).first
+  # Puts this email and its files on a record. IncomingEmailMove checks who may; call it inside a lock.
+  # H5, H6 — Happy path: choose a record, or move to another one
+  #   openspec/changes/smart-email-filing/business-rules.md#2-needs-filing-and-moving--phase-1
+  def file_on!(new_owner, user:)
+    # 1. Leave the old folder. E11 — other emails from the same sender keep their files in it
+    was_waiting = waiting?
+    old_folder = release_folder!
+
+    # 2. The new record; the suggestions have done their work
+    update!(owner: new_owner, filed_by_user: user, filing_reason: "by_hand", filing_suggestions: nil)
+
+    # 3. The files follow into the new record's folder
+    new_folder = setup_document_folder
+    documents.each do |document|
+      document.update!(folder: new_folder)
+      # E33 — whoever could open them on the old record must not keep that: start again from the new folder's access
+      document.access_rights.destroy_all
+      document.access_rights.reset
+      document.setup_access_rights
     end
+
+    # 4. A waiting email's folder was only its own: nothing is left in it
+    old_folder.destroy! if was_waiting && old_folder && old_folder.documents.none? && old_folder.children.none?
   end
 
-  # Note self.to is set to the email address of the owner
-  # Example: deal.1@prod.caphive.app or individual_kyc.23@prod.caphive.app
-  # see WithIncomingEmail#incoming_email_address
-  before_validation :set_owner, if: -> { entity.nil? }
-  def set_owner
-    match_data = to.match(/(?<owner_type>[\w_]+)\.(?<owner_id>\d+)@(?<subdomain>[\w-]+)\.(?<domain>[\w.-]+)/)
-    return nil unless match_data
+  # E22 — Edge case: investors must not see emails about them. A new folder copies its parent's access rights
+  # and files copy their folder's, so an LP given the KYC's folder would get these too. Drop the inherited
+  # investor grants; one a person made on this very folder has no parent grant and stays.
+  #   openspec/changes/smart-email-filing/business-rules.md#4-record-addresses--phase-3
+  def setup_document_folder
+    return if document_folder_id.present?
 
-    # Check if the email is sent to the investor presentations email
-    fund_entity = Entity.joins(:entity_setting).where(entity_settings: { investor_presentations_email: to }).first
+    folder = super
+    return folder if folder.nil?
 
-    if match_data[:owner_type].present? && match_data[:owner_id].present?
-      # This email is sent by a user, to a specific owner model.
-      # H2-3: the address names the class, so only the models that take incoming email
-      # (ApplicationRecords including WithIncomingEmail, and their STI subclasses such as IndividualKyc)
-      # may be resolved - never an arbitrary constant.
-      # Not done yet (deferred): HMAC-tagged addresses (<type>.<id>.<tag>@...) and a cutoff for
-      # untagged legacy ones (INCOMING_EMAIL_LEGACY_UNTIL). Owner addresses have not been published
-      # since 2026-09-25 (b8fd493aa8); add both before they are published again - see "Fix" items 3
-      # and the decisions in docs/security/security_review_2026_10.md#h2--sendgrid-inbound-email
-      owner_class = match_data[:owner_type].camelize.safe_constantize
-      unless incoming_email_owner_class?(owner_class)
-        errors.add(:to, "Invalid email address, does not belong to any owner.")
-        return nil
-      end
-
-      self.owner ||= owner_class.find(match_data[:owner_id])
-      self.entity_id ||= owner.entity_id
-    elsif fund_entity.present?
-      # This email is sent by a potential portfolio company, with the investor presentation to the fund.
-      self.owner ||= fund_entity
-      self.entity_id ||= fund_entity.id
-    else
-      errors.add(:to, "Invalid email address, does not belong to any owner.")
-    end
-  rescue StandardError => e
-    Rails.logger.error "Error setting owner for incoming email: #{e.message}"
-    Rails.logger.error e.backtrace.join("\n")
-    errors.add(:base, "Could not resolve email owner: #{e.message}")
-  end
-
-  # H2-3: an owner class named by an address must be a model that takes incoming email
-  def incoming_email_owner_class?(owner_class)
-    owner_class.is_a?(Class) && owner_class < ApplicationRecord && owner_class.include?(WithIncomingEmail)
+    email_folders = [folder, folder.parent].compact.reject { |f| f.full_path == "/" }
+    AccessRight.where(owner_type: "Folder", owner_id: email_folders.map(&:id), user_id: nil)
+               .where.not(parent_access_right_id: nil).find_each(&:destroy)
+    folder.access_rights.reset
+    folder
   end
 
   # SendGrid posts attachments as attachment1, attachment2, ... alongside the mail fields.
@@ -138,8 +187,9 @@ class IncomingEmail < ApplicationRecord
   # The user the From address names, if they are staff of the owner's firm or one of its stakeholder
   # contacts (an approved investor access of that firm). nil for anyone else (H2-H, H2-6).
   def credited_sender
-    # The bare address out of "Name <someone@example.com>"
-    address = from.to_s[/<([^>]+)>/, 1] || from.to_s.strip
+    # The bare address out of "Name <someone@example.com>": the LAST <...>, since a display name can hold
+    # another person's address ("<ravi@acme.com>" <x@evil.com>), as InboundEmail#from_address
+    address = from.to_s.scan(/<([^<>]+)>/).flatten.last || from.to_s.strip
     return nil if address.blank? || entity_id.nil?
 
     sender = User.find_by(email: address.downcase)
@@ -163,6 +213,8 @@ class IncomingEmail < ApplicationRecord
   def save_uploaded_attachments(files, user:)
     Array(files).compact.filter_map do |file|
       document = documents.build(name: file.original_filename, entity:, user:, orignal: true)
+      # E19 — saving a document closes its file, and an email to two records saves each file twice: open it again
+      file.tempfile.open if file.tempfile.closed?
       document.file = file.tempfile
       next if document.save
 
@@ -172,14 +224,15 @@ class IncomingEmail < ApplicationRecord
 
   after_create_commit :perform_summarization
   def perform_summarization
-    # owner is already resolved by set_owner; no need to re-query entity_settings
     return unless owner.is_a?(Entity)
 
     FolderLlmReportJob.perform_later(folder_id, document_folder_id, report_template_name: "Investor Presentation Template")
   end
 
-  # Move the email to the owner's folder
+  # The owner's folder, one sub-folder per sender. A waiting email has no owner yet: a folder of its own
   def folder_path
+    return "/Incoming Emails/Needs Filing/#{id}" if owner.nil?
+
     "#{owner.folder_path}/Incoming Emails/#{from}"
   end
 end

@@ -2,7 +2,7 @@
 Feature: CKYC 2.0 stays dark unless CKYC_VERSION is 2
 
   CKYC 1.0 is the live CKYC. CKYC 2.0 stays in the code but is not seen, reached or run.
-  Rules and worked examples: openspec/changes/restore-ckyc-1-0/business-rules.md
+  Rules and worked examples: openspec/changes/archive/2026-12-24-restore-ckyc-1-0/business-rules.md
 
   Background:
     Given Im logged in as a user "first_name=Meera" for an entity "name=Acme Capital;entity_type=Investment Fund"
@@ -52,8 +52,6 @@ Feature: CKYC 2.0 stays dark unless CKYC_VERSION is 2
   Scenario: KYC list
     When I open the KYC list
     Then the page does not show "CKYC: Not registered"
-    When I open the KYC list filtered to "not_registered"
-    Then the page shows "Ravi Iyer"
 
   @rack_test
   Scenario: Users

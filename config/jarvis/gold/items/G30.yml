@@ -1,0 +1,18 @@
+# Gold item G30 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G30
+status: ready
+source: synthetic
+question: Iyer says it has paid Call 5, but we show it as not verified. Who is right?
+page:
+  type: CapitalRemittance
+scenario: arora_unverified_payment
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."
+expect:
+  type: C
+  playbook: remittance_status_or_amount
+  facts:
+  - 'both: 80 lakh rupees were recorded on 11 December 2026'
+  - the payment is waiting to be verified
+  must_not:
+  - Iyer has not paid
+firm: Demo Capital 1

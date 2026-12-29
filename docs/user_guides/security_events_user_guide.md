@@ -74,9 +74,9 @@ flowchart LR
 | **Sign-in** | **Signed in**, **Sign-in failed**, for every door: website, website + code, sign-in link, password reset, mobile app, API sign-in, region switch, app to website, mail add-in, connected app. |
 | **Two-factor** | **Wrong two-factor code**, **Two-factor switched on**, **Two-factor switched off**, **Two-factor method set**, **Two-factor method reset**. |
 | **Account** | **Password changed**, **Password reset requested**, **Phone number changed** (last two digits only), **Account locked**, **Account unlocked**, **Account deactivated**, **Account reactivated**, **Firm deactivated**. |
-| **Access** | **Role granted**, **Role revoked** (shown with the role, such as "Role granted: Approver"), **Support access switched on**, **Support access switched off**. |
+| **Access** | **Role granted**, **Role revoked** (shown with the role, such as "Role granted: Approver"), **Support access switched on**, **Support access switched off**, **Onboard given on a fund**, **Onboard removed from a fund**, **Onboarding refused**. |
 | **Support access** | **Support signed in as**, **Support session ended**, **Support switched into the firm**, **Support switched back**. |
-| **Credentials** | **API key created**, **API key revoked**, **Phone signed out**, **Connected app authorised**. |
+| **Credentials** | **API key created**, **API key revoked**, **Phone signed out**, **Connected app authorised**; passkeys added, removed or used to confirm an approve or delete; integrations connected, reconnected or disconnected; changes to the firm's CKYC and KRA connections; **Loan agent switched on** and **Loan agent switched off**. |
 | **Data export** | **Data exported**: every spreadsheet download from a list screen, folder downloads, multi-document downloads, Report Builder downloads and firm data dumps. |
 
 Never recorded: passwords, two-factor codes, tokens, full phone numbers, the filters someone used on a download, or the typed email on a refused sign-in with no matching account.
@@ -288,6 +288,9 @@ Company admins can't: with no account behind the email, the attempt belongs to n
 
 **Are there bulk actions on Security Events?**
 No. Security Events is read-only: there are no bulk actions, no row selection and no edit or delete buttons. You can filter, open the **What to do** popup on each row, and download the filtered rows as a spreadsheet.
+
+**How do I see who confirmed an approval with a passkey?**
+Click **Filter**, set **Group** to **Credentials** and look for **Passkey asked for an approve or delete** and **Passkey confirmation started**. Each row shows the person, the time and the IP. See [Passkey Confirmation](passkey_confirmation_user_guide).
 
 ### Why use security events
 

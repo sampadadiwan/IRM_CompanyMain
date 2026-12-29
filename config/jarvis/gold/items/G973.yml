@@ -1,0 +1,23 @@
+# Gold item G973 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G973
+status: ready
+source: synthetic
+area: ledger
+persona: operations
+kind: why
+question: Why can't I generate Fund I's statements for January to June 2025?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: fund_ledger_settings 425 go_live_date 2025-04-01. fund_ledger_user_guide
+  FAQ ''Why can''t I generate January to June?'': the period starts before the ledger
+  start date and ends after it; generate up to the day before the start date, or from
+  it.'
+expect:
+  type: C
+  facts:
+  - that period starts before the books begin, on 1 April 2025, and ends after
+  - generate up to 31 March 2025, or from 1 April 2025
+  must_not:
+  - the period is locked

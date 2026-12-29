@@ -1,0 +1,21 @@
+# Gold item G301 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G301
+status: ready
+source: synthetic
+area: access
+persona: operations
+kind: figure
+question: How many emails is that?
+follows: G300
+firm: Demo Capital 1
+rationale: 'Before a notice: how many go out'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - '15'
+  - Farah gets two, for Iyer and Coromandel, and Leela two, for Vikram Bose and Nilgiri
+  must_not:
+  - 12, one for each investor
+  - 16, which counts Nilgiri's unapproved contact

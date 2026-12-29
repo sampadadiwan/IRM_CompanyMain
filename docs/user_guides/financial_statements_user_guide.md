@@ -734,6 +734,9 @@ Set **Financial year starts in** to April in **Setup → Statement settings**. Y
 **Distributions show as positive and the roll-forward fails. What do I change?**
 Edit the Distributions account and tick **Flip the sign of the entries**. A distribution reduces partners' capital, so it must be a negative capital amount; flipping turns positive uploads into that.
 
+**How does loan interest get into the financial statements?**
+With the fund ledger on, closing a period on the loans' **Period close** screen books it: **Interest income** in the income statement and **Interest receivable** in the balance sheet. Close the loan period before you generate. Without the ledger, upload the interest as an account entry and map it like any other income.
+
 ### Why use financial statements
 
 **Why not keep using a Word template that sums entries by name?**
@@ -791,6 +794,12 @@ No. Rules match the fund's own entries by their existing entry type and name. On
 **Why does a prior-year column say Not locked — computed?**
 There is no locked statement set ending on that date, so the figures were computed from today's data. Lock the earlier period's set and later periods will use its frozen figures.
 
+**Why has an Interest receivable, Interest income, TDS receivable or Loan money on account line appeared in my statements?**
+CapHive added these accounts when a loan first needed them, because the fund had none with that name and type. You can rename them or move them in the layout. **Loan money on account** is money a borrower paid early that hasn't settled anything yet.
+
+**Why can't I close a loan period after locking the statements?**
+The locked statements already cover that date, and the loan's interest would change them. Unlock the statement set, close the loan period, then generate and lock again. Next time, close the loan period first.
+
 ---
 
 ## Related Guides
@@ -799,3 +808,4 @@ There is no locked statement set ending on that date, so the figures were comput
 - [Account Entries Period Report](account_entries_period_report_user_guide.md) — reviewing the entries behind the statements
 - [AI Features](ai_features_user_guide.md) — how CapHive uses AI and your entity's keys
 - [Custom Notifications](custom_notifications_user_guide.md) — how email and in-app alerts reach users
+- [Managing Loans](managing_loans_user_guide) — closing a loan period before generating statements.

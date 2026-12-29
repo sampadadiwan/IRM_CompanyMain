@@ -316,6 +316,15 @@ module ApplicationHelper
     SafeHtml.json_table(json, table_options)
   end
 
+  # Does this user hold Onboard on any fund (an outside advisor, OnboardingAuthority)? Shows the Onboard LPs menu item.
+  # One cheap check per request; not for anyone who is not an investor advisor (no query at all).
+  def onboard_lps_menu?
+    return false unless current_user
+
+    @onboard_lps_menu = OnboardingAuthority.funds_for(current_user).exists? unless defined?(@onboard_lps_menu)
+    @onboard_lps_menu
+  end
+
   def cache_key(key, include_theme: false)
     key = [key, current_user, current_user&.entity, current_user&.curr_role, params[:page], params[:units]]
     if include_theme

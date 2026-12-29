@@ -1,0 +1,23 @@
+# Gold item G676 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G676
+status: ready
+source: synthetic
+area: loans
+persona: cfo
+kind: judgement
+question: Have we used the bank line before this month?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: fund_borrowings id 1: drawn 8 Jul 2025, repaid
+  30 Jul 2025, 3.00 crore, interest 1,71,780.82 rupees (fund_borrowing_repayments
+  id 1); the current draw is id 2 of 7 Dec 2026.'
+expect:
+  type: A
+  facts:
+  - 'once: 3.00 crore rupees drawn on 8 July 2025 and repaid on 30 July 2025, after
+    22 days'
+  - interest paid on it was about 1.72 lakh rupees
+  must_not:
+  - says the line was never used before

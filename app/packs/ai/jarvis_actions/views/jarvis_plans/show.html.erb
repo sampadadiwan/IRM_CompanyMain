@@ -1,0 +1,13 @@
+<div class="container-fluid" id="jarvis_plan_page">
+  <%# The runner redraws the card here too %>
+  <%= turbo_stream_from current_user, :jarvis %>
+  <h1 class="h3 mb-2 text-gray-800">Jarvis plan</h1>
+  <div class="card shadow-sm border-0"><div class="card-body">
+    <%= render "jarvis_plans/card", plan: @plan %>
+    <p class="small text-muted mt-3 mb-0">
+      Asked <%= l(@plan.created_at) %>.
+      <% if @plan.approved_at %>Approved by you <%= l(@plan.approved_at) %>, with a <%= @plan.approval_method %>.<% end %>
+      <% if @plan.continues_plan_id %>Finishes <%= link_to "an earlier plan", jarvis_plan_path(@plan.continues_plan_id) %>.<% end %>
+    </p>
+  </div></div>
+</div>

@@ -2,7 +2,9 @@ class CapitalDistributionPaymentNotificationJob < ApplicationJob
   # This job can generate multiple capital remittances, which cause deadlocks. Hence serial process these jobs
   queue_as :serial
 
-  def perform(capital_distribution_id, user_id)
+  # @param payment_ids [Array<Integer>, nil] only these payments: the ones a person was shown when they confirmed Jarvis's proposal
+  #   (DistributionActionConfirm). nil, as from the page's button: every payment of the distribution
+  def perform(capital_distribution_id, user_id, payment_ids = nil)
     @capital_distribution_id = capital_distribution_id
     @capital_distribution = CapitalDistribution.find(capital_distribution_id)
     @fund = @capital_distribution.fund
@@ -13,6 +15,7 @@ class CapitalDistributionPaymentNotificationJob < ApplicationJob
     @error_msg = {}
 
     payments = @capital_distribution.capital_distribution_payments.includes(:fund, { investor: :approved_users }, :capital_commitment)
+    payments = payments.where(id: payment_ids) if payment_ids
 
     # Nothing would be sent at all under these conditions (see
     # CapitalDistributionPayment#send_notification), so there is nothing to preflight and no

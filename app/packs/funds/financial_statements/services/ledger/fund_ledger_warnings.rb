@@ -82,7 +82,9 @@ class FundLedgerWarnings
 
   # E85: dividends and interest from portfolio companies are recorded by account entries or journals, not by a recipe
   def portfolio_income_check
-    count, total = PortfolioCashflow.where(fund_id: @fund.id, tag: "Actual", payment_date: @from..@to)
+    # Interest a loan received has a journal of its own (debt funds, H67), so only the rest is asked for
+    in_a_journal = LoanReceipt.live.where.not(fund_ledger_journal_id: nil).where.not(portfolio_cashflow_id: nil).where(loan_id: Loan.where(fund_id: @fund.id).select(:id))
+    count, total = PortfolioCashflow.where(fund_id: @fund.id, tag: "Actual", payment_date: @from..@to).where.not(id: in_a_journal.select(:portfolio_cashflow_id))
                                     .pick(Arel.sql("COUNT(*)"), Arel.sql("COALESCE(SUM(amount_cents), 0)"))
     return unless count.to_i.positive?
 

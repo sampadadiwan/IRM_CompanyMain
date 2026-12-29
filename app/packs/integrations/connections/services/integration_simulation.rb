@@ -27,7 +27,7 @@ class IntegrationSimulation
     # Connectors added by a form (webhook endpoints) have no sign-in: the simulated receiver's address
     # (and books that arrive as an uploaded export — Tally, accounting-connectors ④)
     # plaid-bank-feed D2 — Link sign-ins (Plaid) have no OAuth redirect: the sandbox token flow, through the form path
-    return connect_by_form(provider, entity, owner) if provider.connect_by_form? || provider.uploads_exports? || provider.link_sign_in?
+    return connect_by_form(provider, entity, owner) if provider.connect_by_form? || provider.uploads_exports? || provider.link_sign_in? || provider.connect_by_key?
 
     # Connectors with organisations (Xero): sign in seeing two, and take the first one the firm hasn't
     # connected yet, so a second simulated company (e.g. Showcase Portco beside a demo one) still connects

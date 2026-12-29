@@ -56,6 +56,20 @@
     </td>
   </tr>
 
+  <% if @kpi_report.due_on.present? %>
+    <tr>
+      <td>
+        Due
+      </td>
+      <td>
+        <%= l @kpi_report.due_on %>
+        <% if @kpi_report.late? %>
+          <span class="badge bg-danger ms-2"><%= pluralize((Time.zone.today - @kpi_report.due_on).to_i, "day") %> late</span>
+        <% end %>
+      </td>
+    </tr>
+  <% end %>
+
   <% if @kpi_report.status.present? %>
     <tr>
       <td>

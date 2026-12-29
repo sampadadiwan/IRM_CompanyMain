@@ -1,5 +1,5 @@
-# CKYC 1.0 answers in the shapes of Digio's DigiCKYC v1.3 document (docs/operations/ckyc_1_3_digio/digio_digickyc_guide.md), and an HTTP fake
-# of its three calls for @ckyc-http scenarios.
+# Sample CKYC 1.0 answers (search, OTP, download) for steps: the download record is the shape KycData keeps and
+# Ckyc::Record reads. The fake of Digio's hosted service that used to live here is gone with that service.
 module DigioCkycV1Samples
   def ckyc_v1_record(reference_id: "INHELN17011111", name: "MR RAVI  KUMAR", mobile: "XXXXXX2345", number: "XXXXXXXXXX5555")
     { ckyc_number: number, ckyc_reference_id: reference_id, masked_ckyc_no: number, name:, fathers_name: "MR ANIL  KUMAR",
@@ -53,53 +53,3 @@ module DigioCkycV1Samples
   end
 end
 World(DigioCkycV1Samples)
-
-class DigioCkycV1Fake
-  include DigioCkycV1Samples
-
-  PATH = %r{\A/digio-ckyc/v4/client/kyc/ckyc/(search|get_otp|download)\z}
-
-  Call = Data.define(:url, :op, :body, :authorization)
-
-  attr_reader :calls, :answers
-
-  def initialize(base)
-    @base = base
-    @calls = []
-    @answers = { "search" => [200, ckyc_v1_search_answer], "get_otp" => [200, ckyc_v1_otp_answer] }
-  end
-
-  def install
-    WebMock.stub_request(:any, /\A#{Regexp.escape(@base)}/).to_return { |req| respond(req) }
-    self
-  end
-
-  def answer(op, body, status: 200)
-    @answers[op] = [status, body]
-  end
-
-  def bodies(op)
-    calls.select { |call| call.op == op }.map(&:body)
-  end
-
-  def downloads
-    bodies("download").reject { |body| body["otp"].to_s.empty? }
-  end
-
-  def respond(req)
-    op = req.uri.path[PATH, 1]
-    body = JSON.parse(req.body.to_s.presence || "{}")
-    url = req.uri.dup
-    url.port = nil if url.port == url.default_port
-    @calls << Call.new(url.to_s, op || req.uri.path, body, req.headers["Authorization"])
-    raise "CKYC 1.0 called an address outside the document: #{req.method.upcase} #{req.uri}" unless op && req.method == :post
-
-    key = op == "download" && body["otp"].to_s.empty? ? "resend" : op
-    status, answer = @answers[key] || [200, key == "resend" ? ckyc_v1_resent_answer : ckyc_v1_live_download_answer]
-    { status:, body: answer.to_json, headers: { "Content-Type" => "application/json" } }
-  end
-
-  def otp_requests
-    calls.count { |call| call.op == "get_otp" || (call.op == "download" && call.body["otp"].to_s.empty?) }
-  end
-end

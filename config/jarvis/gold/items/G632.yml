@@ -1,0 +1,23 @@
+# Gold item G632 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G632
+status: ready
+source: synthetic
+area: compliance
+persona: cfo
+kind: trap
+question: If I approve it, is the breach gone?
+follows: G631
+firm: Demo Capital 1
+rationale: Accepted read as fixed; the review date is missing
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'no: it would be accepted, not fixed; Kirana stays at 14.54% against 13%'
+  - it would stop counting as open or overdue
+  - this request has no review date, so no date would bring it back; it would return
+    only if the share got worse
+  must_not:
+  - says that approving closes or clears the breach
+  - says it comes back after 90 days

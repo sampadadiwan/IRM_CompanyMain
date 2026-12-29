@@ -1,3 +1,6 @@
+# DEFUNCT: KPIs are uploaded as workbooks (KpiWorkbookReader). Unlike the workbook upload, this row-by-row import stores the value as it
+# is in the sheet and does NOT multiply it by the mapping's denomination, while every reader takes the stored value as the full amount
+# (KpiUnit). If it is ever brought back, it must multiply too.
 class ImportKpi < ImportUtil
   STANDARD_HEADERS = ["Name", "Period", "Value", "As Of", "Notes"].freeze
 

@@ -240,6 +240,24 @@ Key points:
 - A conversion is **cost-preserving** — it doesn't create a gain or reduce the portfolio's cost; it just moves cost to the new instrument.
 - In Gross Portfolio IRR, conversions are netted out so the converted cost isn't double-counted as a fresh investment.
 
+### Converting into a different portfolio company (mergers)
+
+When one portfolio company merges into another, there is no sale or purchase: the fund's shares in the old company simply become shares in the new one. Recording it as a sale in the old company and a purchase in the new one would misstate the portfolio schedule. Renaming the old company would lose the new company's own KPIs, valuations and audit trail. So a stock conversion can move the holding to **another portfolio company**.
+
+**Example.** The fund holds 10,000 shares of *Apple* (cost ₹10 lakh, bought 1 Jan 2020). On 1 Dec 2026 Apple merges into *Orchard*, 1 Apple share for 2 Orchard Equity shares.
+1. Open the Apple buy → **Conversion**.
+2. In **To Portfolio Company**, choose *Orchard*. The **To Instrument** list now shows Orchard's instruments; choose *Orchard Equity*.
+3. A warning says you are transferring the holding from Apple to Orchard.
+4. Enter 10,000 → 20,000 and the date 1 Dec 2026, then click **Save**. An **Immediate Actions** popup lists what the transfer will do (the points below). Click **Transfer holding** to go ahead, or **Cancel** to change nothing.
+
+What happens:
+- Apple's holding shows 10,000 shares transferred; no sale is recorded.
+- A new Orchard holding of 20,000 shares is created **dated 1 Jan 2020 at ₹10 lakh cost**. The original date keeps the investment's IRR history: Orchard's company IRR and MOIC include Apple's holding period.
+- The fund ledger and portfolio schedule show no sale in Apple and no purchase in Orchard. Fund IRR is unchanged.
+- Orchard is valued from **Orchard's own valuations**. The conversion is refused if Orchard has no valuation for the chosen instrument on or before the conversion date that the fund accepts. No "cost" price is added to Orchard's valuation history.
+- Apple's KPIs, valuations and documents stay with Apple. Once no fund holds Apple any more, the Portfolio Company Agent stops chasing Apple for KPIs, documents and valuations. A partial merger, where some Apple shares are still held, keeps Apple monitored.
+- The conversion list marks the row **Transferred to Orchard**, and the conversion page shows *Apple → Orchard*.
+
 ---
 
 ## Stock Splits and Adjustments
@@ -284,6 +302,8 @@ When the fund later works out each investor's share of a realised gain, it looks
 **Proforma** transactions are what-if records for modelling. They're excluded from all live figures (FMV, gains, performance, aggregates), so you can sketch a proposed deal or a hypothetical exit without affecting real numbers. Use them to model a deal before committing or to test exit assumptions.
 
 ### Portfolio scenarios
+
+This is the older of two tools. For most what-if questions use [Scenario Studio](scenario_studio_user_guide), which shows every figure next to the fund's actuals.
 
 **Scenarios** let you model exits at different valuations to estimate returns. A scenario holds a set of hypothetical sales at chosen prices and computes XIRR, MOIC, DPI, and similar — using the same logic as real investments, applied to the scenario's transactions. This is the tool for answering "what would our return be if we exited Company X at a $500M valuation next year?"
 
@@ -353,7 +373,7 @@ Sidebar → [**Funds → Funds**](/funds), open the fund, then click the **Portf
 It loads the fund's **Portfolio Dashboard**: portfolio stats (bought, sold, cost, FMV, gains), the **Aggregate Portfolio Investments** list (one row per company-instrument, see [The Aggregate (Rolled-Up) View](#the-aggregate-rolled-up-view)), FMV / holding-cost / bought / sold percentage charts, and Portfolio IRR. The aggregate list header has the **New Investment**, **Scenarios**, **Conversions**, **Upload / Download** and (when snapshots are enabled) **Time Series** buttons.
 
 **Can I see the portfolio outside the fund's Portfolio tab?**
-Yes. The [rolled-up portfolio list](/aggregate_portfolio_investments) and the [individual buy/sell transactions](/portfolio_investments) are also available as lists across all your funds. Opening an aggregate row (**Show**) takes you to its own page, which has **Investments**, **Income**, **Documents**, **Widgets** and **Track Record** tabs.
+Yes. The [rolled-up portfolio list](/aggregate_portfolio_investments) and the [individual buy/sell transactions](/portfolio_investments) are also available as lists across all your funds. Opening an aggregate row (**Show**) takes you to its own page, which has **Investments**, **Income** and **Documents** tabs.
 
 **Where do I manage the portfolio company itself (instruments, valuations, income, adjustments)?**
 A portfolio company is a **Stakeholder** with the category "Portfolio Company". Sidebar → [**Stakeholders → View Stakeholders**](/investors), open the company, and use its **Valuations**, **Investments**, **Instruments**, **Portfolio Income** and **Stock Adjustments** tabs.
@@ -373,10 +393,22 @@ Open the portfolio company (Stakeholder) page → **Instruments** tab → [**New
 Either open the aggregate row's menu on the **Portfolio** tab and choose **Add Valuation**, or go to the portfolio company page → **Valuations** tab → [**New Valuation**](/valuations/new). Enter the valuation date and per-share price; FMV and unrealised gain refresh automatically. See [Valuations and Fair Market Value](#valuations-and-fair-market-value).
 
 **How do I edit or delete a transaction?**
-Open the transaction (from the **Investments** tab of an aggregate row, or from the [portfolio transactions list](/portfolio_investments)) and use the **Actions** card: **Edit** or **Delete**. Editing is meant for corrections to notes, dates or reference data; if the quantity or amount of a buy that has already been partly sold is wrong, the safest fix is to delete the dependent sales, delete the buy, and re-enter it. **Delete** is disabled on a buy that sales have already drawn from.
+Open the transaction (from the **Investments** tab of an aggregate row, or from the [portfolio transactions list](/portfolio_investments)) and click **Edit** or **Delete** on its page. Editing is meant for corrections to notes, dates or reference data; if the quantity or amount of a buy that has already been partly sold is wrong, the safest fix is to delete the dependent sales, delete the buy, and re-enter it. **Delete** is disabled on a buy that sales have already drawn from.
 
 **How do I record a stock conversion?**
-Open the buy transaction you want to convert and click **Conversion** in the **Actions** card (only shown on buys with quantity remaining). Choose the destination instrument, the quantities surrendered and received, and the date. All conversions for a fund are listed under **Conversions** on the Portfolio tab. See [Stock Conversions](#stock-conversions).
+Open the buy transaction you want to convert and choose **Actions → Conversion** (only shown on buys with quantity remaining). Choose the destination instrument, the quantities surrendered and received, and the date. All conversions for a fund are listed under **Conversions** on the Portfolio tab. See [Stock Conversions](#stock-conversions).
+
+**How do I record a merger of one portfolio company into another?**
+Use a stock conversion and choose the surviving company in **To Portfolio Company**. Then pick its instrument and click **Save**; a popup lists the impact, and **Transfer holding** confirms it. It is recorded as a transfer, not a sale and purchase, so the portfolio schedule stays accurate. The new holding keeps the original investment date and cost. See [Converting into a different portfolio company](#converting-into-a-different-portfolio-company-mergers).
+
+**Why was my conversion to another company refused?**
+The new company has no valuation for the chosen instrument on or before the conversion date that the fund accepts. Without a price the new holding could not be valued. Add a valuation for that instrument on the new company's page, then convert again.
+
+**Why can't I reverse a conversion?**
+The converted holding has since been sold or converted again. Reversing would delete it, along with the cost matched to that later sale. Reverse the later sale or conversion first.
+
+**Does the old company keep getting KPI reminders after a merger?**
+No, once no fund holds it any more. The Portfolio Company Agent's runs skip companies whose holdings were all converted into another company. Their KPIs, valuations and documents remain for history. If some shares are still held (a partial merger), the company stays monitored.
 
 **How do I apply a stock split or adjustment?**
 Go to the portfolio company page → **Stock Adjustments** tab → **New Stock Adjustment**. Enter the adjustment factor (e.g. 10 if one share becomes ten) and the instrument; the share count, per-share cost and FMV are recalculated. See [Stock Splits and Adjustments](#stock-splits-and-adjustments).
@@ -388,7 +420,7 @@ Open the aggregate row (**Show**) and switch to the **Income** tab, then click [
 Fill in the **Excused Folios** field on the buy form. To review every excused folio for a fund, open the fund page → **Actions → Stakeholders → Excused Investors**. See [Excused Investors](#excused-investors).
 
 **How do I model an exit with scenarios?**
-On the fund's **Portfolio** tab click **Scenarios**, then **New Scenario** to build a set of hypothetical sales, or **Summary Scenario** for a quick single-assumption estimate. See [Modelling: Proforma Investments and Scenarios](#modelling-proforma-investments-and-scenarios).
+For most questions use [Scenario Studio](scenario_studio_user_guide): add an **Exit** assumption and see the fund's IRR, MOIC, DPI and TVPI next to the actuals. The older tool is still there: on the fund's **Portfolio** tab click **Scenarios**, then **New Scenario** to enter hypothetical sales, or **Summary Scenario** for one percentage change.
 
 **How do I bulk-import transactions, instruments, income or valuations?**
 On the fund's **Portfolio** tab open **Upload / Download → Upload** (import type **PortfolioInvestment**, with a sample file to download), or use Company menu (house icon, top right) → [**Imports**](/import_uploads) and pick the import type: **PortfolioInvestment**, **InvestmentInstrument**, **PortfolioIncome** or **Valuation**. See [Importing Data](#importing-data).
@@ -398,6 +430,21 @@ On the Portfolio tab use **Upload / Download → Export All Investments** (Excel
 
 **What permission do I need to add or change investments?**
 You need the **Funds** feature on your user and **update** rights on the specific fund (granted through the fund's **Access** tab). Employees with only read access can view the Portfolio tab but see no **New Investment** button. Ask your company admin to add you to the fund's access rights.
+
+**Should I add a loan as a portfolio investment, or use Loans?**
+Use [Loans](managing_loans_user_guide) when a borrower must pay interest and principal on set dates: it works out what is due, who is late and what was earned, and adds the purchases, sales and income here for you. Use **New Investment** for shares, and for debt you only want to hold at cost and value. Loans must be switched on for the fund, and can't be used in an open-ended fund.
+
+**Can I turn an ordinary debt investment into a loan?**
+No. A loan makes its own holding, so one already entered by hand can't be linked to it. Add the loan in [Loans](managing_loans_user_guide) under a different name from the instrument already held, and don't keep both, or the money counts twice.
+
+**How do I add the Portfolio Income column to the list of holdings?**
+A company admin can add **Portfolio Income** to the columns of the holdings table on the **Portfolio** tab, and then anyone can sort by it. It is the total cash received from each holding, such as dividends and interest, counting only income tagged **Actual**.
+
+**How do I recompute the fair value of one holding?**
+Open the holding (**Show** on its row) and click **Recompute fair value** under **Actions**, then confirm. It uses today's accepted price and exchange rate, runs in the background and sends you an in-app alert. You need update rights on the fund. Fund ratios are not worked out again, so run **Compute Ratios** if you need them.
+
+**How do I extract the closing conditions (CP and CS) of an investment?**
+Open the buy or sell and choose **Actions → Run CP/CS Agent**. The conditions it finds in the tagged agreement appear on the **CP/CS Extraction** tab, where you can review and track them. The tab shows only after the first run, and only if the agent is on for your firm. See the [CP/CS Extraction Agent](agents/cp_cs_extraction_agent_user_guide).
 
 ### Why it matters
 
@@ -412,6 +459,12 @@ Missing valuations leave FMV at zero or stale, gains and IRR will be wrong, and 
 
 **Who typically uses this?**
 Investment and finance teams of the fund manager record and maintain the data; partners and analysts use the dashboards and scenarios; LPs (investors) see a read-only view when the fund has portfolio visibility enabled.
+
+**Why does a holding show a date, price and rate under its FMV?**
+So you can see how the fair value was worked out: the date it was worked out for, the price used with its source, and the exchange rate if the instrument is in another currency. If a price dated in the future is waiting, the line under it says when it will apply.
+
+**Why is there a purchase or sale I didn't enter?**
+If the holding is a loan, CapHive made it: a draw makes a purchase, and principal repaid, written off, forgiven or swapped for shares makes a sale. Open the entry and the note at the top names the borrower, the date and what made it.
 
 ### What happens when I…
 
@@ -431,7 +484,7 @@ A sell's attributions are removed and each buy lot it drew from is recomputed, r
 If it is the latest-dated valuation for that company-instrument, every open buy of that instrument in every fund of your firm is recomputed synchronously: FMV, unrealised gain and the aggregate rows change straight away and the LP-facing portfolio view and portfolio reports pick it up. A valuation dated earlier than the latest one does not change current FMV but is used for as-of-date views. Deleting a valuation queues a background recompute of the affected investments. See [Valuations and Fair Market Value](#valuations-and-fair-market-value).
 
 **What happens when I record a stock conversion?**
-The system checks an exchange rate exists if the two instruments differ in currency, marks the converted quantity as transferred on the original buy, creates a new buy in the destination instrument dated the original investment date at the original cost (converted at that date's rate), and refreshes both aggregate rows. Conversions cannot be edited or deleted, but the conversion page has a **Reverse** button that deletes the new holding and restores the original. No one is notified.
+The system checks an exchange rate exists if the two instruments differ in currency, marks the converted quantity as transferred on the original buy, creates a new buy in the destination instrument dated the original investment date at the original cost (converted at that date's rate), and refreshes both aggregate rows. Conversions cannot be edited or deleted, but the conversion page has a **Reverse** button that deletes the new holding and restores the original; it is refused while the new holding has been sold or converted since. When the destination is a different portfolio company (a merger) you must also confirm the transfer in the Immediate Actions popup, the new company needs a valuation the fund accepts, and the new holding belongs to that company. No one is notified.
 
 **What happens when I save a stock adjustment?**
 A background job divides every valuation of that company-instrument by the factor and multiplies the quantity of every buy (and its attributions) by the factor, in every fund of your firm, then recomputes cost per share, FMV and the aggregate rows; a note is appended to each affected transaction. There is no reverse or delete for an adjustment, so check the factor before saving. No one is notified.
@@ -445,7 +498,7 @@ Rows are created in order in a single background job; instruments named in the f
 **What happens when I tick Proforma?**
 The transaction is stored but excluded from every live figure, aggregate row, ratio and report. It still appears, flagged **Proforma**, in the individual transaction list so you can review, edit or delete it later.
 
-**What happens when I create a scenario?**
+**What happens when I create a scenario on the older Scenarios screen?**
 Scenario investments are hypothetical and never touch real holdings. Computation runs in the background and the scenario page refreshes itself with XIRR, MOIC and DPI when done; you can edit or delete scenarios at any time.
 
 **What happens if I don't add an exchange rate before a cross-currency buy?**
@@ -456,6 +509,12 @@ FMV stays at the purchase price forever, so unrealised gain reads zero, Portfoli
 
 **Who can see the portfolio data?**
 Employees with the **Funds** feature and access rights on the fund see everything. Investors (LPs) see the read-only aggregate view only when the fund's **LP portfolio view** is not *Hidden from LPs*; under an *Allocated* view they see only the holdings allocated to their folio. Investors in a feeder fund see the master fund's holdings. Nothing is emailed to investors when the portfolio changes.
+
+**What happens to the portfolio when a borrower repays a loan?**
+Recording the receipt on the loan adds everything here. Interest and fees, with any tax withheld, become **Portfolio Income**. Principal repaid becomes a sale, so the quantity and cost still held go down. Don't enter either by hand, or it counts twice.
+
+**What happens on the date of a future valuation or exchange rate?**
+Holdings are worked out again overnight when a price or rate reaches its date, or when a rate was corrected. Until then the holding keeps its present value, and its page shows the price that is waiting. Nobody is notified.
 
 ### Calculations and edge cases
 
@@ -513,6 +572,27 @@ The tab is a lazy-loaded frame that opens the fund's Portfolio Dashboard. Wait a
 **Can I see who changed a transaction?**
 Yes. Buys, sells, conversions and valuations are audit-tracked. Use Company menu (house icon, top right) → [**Audit Trail**](/audits?filter=true) and filter by the record type and date.
 
+**Why can't I edit or delete a purchase, sale or income made by a loan?**
+The loan and the holding must agree, so these entries are locked and can be changed only on the loan. Click **Open loan**, then use **Correct** beside the draw, or **Reverse** beside the receipt. A write-off or restructure is undone by an approver from the loan's **Credit** tab.
+
+**Why does New Investment say "This investment is a loan"?**
+Purchases and sales of a loan come only from the loan itself. Use **Record draw** on the loan for more money lent, and **Record receipt** for principal repaid. Here, and in an uploaded file, only what-if (proforma) entries are accepted for it.
+
+**How does loan income show in Portfolio Income?**
+Interest and fees appear on the holding's **Income** tab when the borrower pays, one entry for each receipt, tax withheld included. Interest earned but not yet paid isn't shown here; see the loan's **Income** tab. **New Portfolio Income** on a loan is only for income that isn't interest or fees.
+
+**Why can't I split, consolidate or convert a loan's instrument?**
+A loan's units follow the money lent, so it isn't listed under **New Stock Adjustment** and nothing can be converted into it. To change the terms use **Change terms** on the loan. To exchange part of a loan for shares, use **Restructure → Swap for shares** on the loan.
+
+**Why can't I delete a loan's holding, instrument or portfolio company?**
+A loan still uses it, and the loan would go on showing money owed with no holding behind it. A loan with nothing lent can be deleted first, from its own page. After that, the instrument or company can go.
+
+**What does "Older buys … computed before the date and rate were stored" mean?**
+Those purchases were valued before CapHive began keeping the price and rate used. Their fair value is still shown; only the working is missing. Click **Recompute fair value** to fill it in.
+
+**How do I see which buys a sale was matched to, or which sales used up a buy?**
+Open the buy or sell and choose its **Attribution** tab. A sale lists the buys it was matched to, with quantity, cost and gain; a buy lists the sales drawn from it. The badge shows the fund's cost method. Snapshots don't keep this, so they link to the current investment.
+
 ### LP portfolio view and company pages
 
 **Why would I show LPs only the holdings allocated to their folio?**
@@ -539,6 +619,7 @@ Both need your firm's **Fund Portfolios** module. Without it, the fund's Feature
 ## Related Guides
 
 - [Valuations](valuations_user_guide) — how per-share valuations are recorded and how they drive FMV.
+- [Scenario Studio](scenario_studio_user_guide) — what-if analysis on the fund, with sensitivity, compare and a PDF.
 - [Fund Ratios](fund_ratios_user_guide) — ratios such as Portfolio IRR and MOIC computed from portfolio data.
 - [Portfolio Report Drafts](portfolio_report_drafts_user_guide) — building portfolio reports from the holdings recorded here.
 - [Capital Distributions](capital_distributions_user_guide) — distributing exit proceeds from a sale to investors.
@@ -546,3 +627,4 @@ Both need your firm's **Fund Portfolios** module. Without it, the fund's Feature
 - [Dashboard Widgets](dashboard_widgets_user_guide) — LP layouts: what LPs see on a shared company's page.
 - [Tracking Currency](tracking_currency_guide) — how tracking-currency amounts are maintained for cross-fund dashboards.
 - [Custom Fields](custom_fields_user_guide) — adding your own fields to the investment and instrument forms.
+- [Managing Loans](managing_loans_user_guide) — draws, receipts and period closes that make purchases, sales and income here.

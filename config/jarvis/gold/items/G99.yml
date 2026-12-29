@@ -1,0 +1,19 @@
+# Gold item G99 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G99
+status: ready
+source: synthetic
+area: kpis
+persona: analyst
+kind: figure
+question: How long will Meridian's cash last?
+firm: Demo Capital 1
+rationale: A rate, not a forecast
+notes: "Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1."
+expect:
+  type: A
+  facts:
+  - about 19 months at this rate
+  - 5.28 crore at September 2026, falling 0.27 crore a month since June
+  - new funding would hide part of the burn
+  must_not:
+  - a date on which the cash runs out, given as a forecast

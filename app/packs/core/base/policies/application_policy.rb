@@ -243,13 +243,13 @@ class ApplicationPolicy
       # Worked example E4 — openspec/changes/fix-advisor-own-investor-access/report.md#verification:
       # without this, a fund granted only to a client's investor would open at home.
       approved_accesses = approved_accesses.where(investor_entity_id: user.entity_id) if own_entity_only
-      approved_investor_ids = approved_accesses.pluck(:investor_id)
-      return false if approved_investor_ids.empty?
 
+      # The investor ids as a subquery: one query, not two, per contact (journey pages check every LP contact of a
+      # call or distribution). A user with no approved access matches no row, so still gets false.
       ar = AccessRight.where(
         owner_type: model_with_access_rights.class.name,
         owner_id: model_with_access_rights.id,
-        access_to_investor_id: approved_investor_ids
+        access_to_investor_id: approved_accesses.select(:investor_id)
       ).first
 
       return false unless ar

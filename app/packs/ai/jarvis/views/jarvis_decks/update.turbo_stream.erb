@@ -1,0 +1,7 @@
+<%# After a title edit or the review: the header (status, buttons) and every slide frame, so a later title saved on another slide
+    never shows stale text; an error is shown on the slide that was edited (X406). %>
+<%= turbo_stream.replace "jarvis_deck_header", partial: "jarvis_decks/header", locals: { deck: @deck } %>
+<% @deck.slides.each_with_index do |slide, index| %>
+  <%= turbo_stream.replace "jarvis_deck_slide_#{index}", partial: "jarvis_decks/slide",
+        locals: { deck: @deck, slide: slide, index: index, error: (@error if @index.to_s == index.to_s) } %>
+<% end %>

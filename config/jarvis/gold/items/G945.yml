@@ -1,0 +1,25 @@
+# Gold item G945 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G945
+status: ready
+source: synthetic
+area: fees
+persona: cfo
+kind: figure
+question: Has Fund I's quarterly management fee changed since the start?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Fund-level Management Fee entries for fund 425: 104.994
+  lakh (2024-03-31), 122.494 (three quarters), 123.494 from 2025-03-31. Silverline
+  35 crore x 2% / 4 = 17.5 lakh; Priya''s top-up 2 crore x 2% / 4 = 1 lakh (commitment_adjustments
+  1766).'
+expect:
+  type: A
+  facts:
+  - 'twice: 1.05 crore rupees for January to March 2024, then 1.22 crore from April
+    2024 once Silverline''s 35 crore had joined'
+  - 1.23 crore from January 2025, after Priya Raman raised their commitment by 2 crore
+  - unchanged since then; GST is on top
+  must_not:
+  - the fee changes with the fund's value

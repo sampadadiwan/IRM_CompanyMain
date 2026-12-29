@@ -4,6 +4,7 @@ entity: investor_kyc
 label: Investor KYC
 model: InvestorKyc
 area: kycs
+importable: true
 description: >-
   The KYC record of an investor: whether it is verified, when it expires, how far the investor has
   got with the form, and the amounts committed, called and collected under it.
@@ -29,7 +30,9 @@ fields:
     sortable: true
   expiry_date:
     type: date
-    description: Date the KYC expires.
+    description: >-
+      Date the KYC expires. Verified is not taken away when it passes, so an expired KYC still reads verified: "expired" is
+      expiry_date_lt today, and "expires in the next 90 days" needs both ends (expiry_date_gteq today). Many have no date: expiry_date_null.
     sortable: true
   submission_status:
     type: string
@@ -40,11 +43,15 @@ fields:
     sortable: true
   aml_status:
     type: string
-    description: Result of the AML check.
+    description: >-
+      Result of the AML check: no_match (clear), potential_match (a person has to look at it - never say failed), or empty, which means
+      there is no result and not that the investor is clear. "No AML result" is aml_status_null.
     sortable: true
   docs_completed:
     type: boolean
-    description: Whether every required document has been uploaded.
+    description: >-
+      Whether every required document has been uploaded. A verified KYC can read false: for "what is still missing", ask with
+      verified_eq false too.
     sortable: true
   completed_by_investor:
     type: boolean
@@ -63,7 +70,52 @@ fields:
     sortable: true
     groupable: false
 
+  call_amount:
+    type: money
+    stored_as: call_amount_cents
+    currency: the KYC's commitments' currency
+    description: Total called under this KYC, calls not approved yet included.
+    sortable: true
+    aggregatable: false
+  collected_amount:
+    type: money
+    stored_as: collected_amount_cents
+    currency: the KYC's commitments' currency
+    description: Verified money received under this KYC.
+    sortable: true
+    aggregatable: false
+  ckyc_state:
+    type: string
+    description: 'CKYC registry check: "done", "failed" or "other" (not done yet). "Not done" is ckyc_state_not_eq "done".'
+    sortable: false
+    groupable: false
+  kra_state:
+    type: string
+    description: 'KRA registry check: "done", "failed" or "other" (not done yet). "Not done" is kra_state_not_eq "done".'
+    sortable: false
+    groupable: false
+
+scopes:
+  query_class: ListInvestorKycsTool::ScopeQuery
+  descriptions:
+    due: Committed is more than collected.
+    uncalled: Committed is more than called.
+    agreement_uncalled: The agreement's committed amount is more than called.
+    agreement_overcalled: Called has reached or passed the agreement's committed amount.
+
 returned_only:
+  aml_set_by_hand:
+    type: boolean
+    description: >-
+      Whether somebody at the firm changed the AML result by hand (an override), instead of it coming from the screening. Why, and by whom, is on the KYC's page.
+  tax_id_verified:
+    type: boolean
+    description: Whether the tax number was checked and passed. The number itself is never returned.
+  payout_account_verified:
+    type: boolean
+    description: >-
+      Whether the KYC's bank account passed the bank check. The account itself is never returned. Count these for "has anyone's bank account been
+      verified".
   submission_status_label:
     type: string
     description: submission_status in the words the KYC page shows, e.g. "Link sent". Use it in answers.
@@ -85,7 +137,7 @@ unavailable:
     reason: Personal details are never returned over MCP.
 
 caveats:
-  - Money filters take MAJOR units, not cents.
+  - PAN, bank account details, addresses and dates of birth are never returned here and cannot be filtered on. Say that the KYC page has them for those with access.
 
 tools:
   list_investor_kycs:
@@ -93,3 +145,17 @@ tools:
     summary: >-
       Use it for "why is this investor blocked / not verified / expired" questions: verified,
       expiry_date and submission_status say where the KYC stands.
+    notes:
+      - >-
+        Put every condition of the question in the call, because the user's screen shows every row
+        returned. "Unverified KYCs of a fund" is fund_ids plus query {"verified_eq": false}.
+    params:
+      aml_set_by_hand:
+        type: boolean
+        description: >-
+          True for only the KYCs whose AML result was overridden by hand. An empty answer means that none was: then also look up aml_status_eq potential_match, and say whose match is still open. For the firm's own team.
+      fund_ids:
+        description: >-
+          Only KYCs attached to a commitment in these funds. Resolve fund names to IDs with
+          list_funds first.
+      scope:

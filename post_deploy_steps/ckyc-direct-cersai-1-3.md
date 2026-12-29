@@ -4,7 +4,7 @@ CKYC lookups now go straight to CERSAI, signed with each fund's own key, instead
 answers only the IP a fund registered, so the calls leave through a small proxy on the CKYC host.
 
 A fund's CKYC lookups show "CKYC isn't set up for this fund yet." from the deploy until its key has been added and
-tested (the last step below). Design: `openspec/changes/ckyc-direct-cersai-1-3/design.md`.
+tested (the last step below). Design: `openspec/changes/archive/2026-12-24-ckyc-direct-cersai-1-3/design.md`.
 
 ## production_in
 
@@ -39,11 +39,9 @@ curl -s -o /dev/null --max-time 10 -w '%{http_connect}\n' -x http://<private-ip>
 Done when the first prints `200` (connected to CERSAI; its homepage itself never answers) and the second prints `403`.
 
 ### egress-env — Point the app at the proxy
-Add `CKYC_EGRESS_PROXY=http://<private-ip>:8888` to the region's env file and restart Puma and Sidekiq. Done when this
-prints `true`:
-```
-bin/rails runner 'puts ENV["CKYC_EGRESS_PROXY"].present?'
-```
+Superseded: the app no longer reads `CKYC_EGRESS_PROXY`, and the env files no longer set it. Each fund's CKYC and KRA
+connections name their proxy in **Server IP** (`post_deploy_steps/ckyc-server-per-client.md`). Answer
+`skip superseded by Server IP`.
 
 ### proxy-monitor — Check the app's own proxy check
 After the deploy and the step above, on **each** app server:

@@ -59,13 +59,15 @@ class GenericChatAgent < SupportAgentService
   # record and channel), else the latest unless idle past SESSION_IDLE_TIMEOUT, else a new one.
   # Shared by this operation and the Support Assistant's chat window, which saves the question first.
   #
+  # @param support_user_id [Integer, nil] CapHive support signed in as the analyst: the conversation is support's
   # @return [AgentChatSession]
-  def self.session_for(support_agent:, target:, analyst:, channel:, session_id: nil, new_session: false)
+  def self.session_for(support_agent:, target:, analyst:, channel:, session_id: nil, new_session: false, support_user_id: nil)
     # H49 — a deleted conversation is never continued: a question naming one starts a new conversation
     sessions = AgentChatSession.kept.where(
       chattable: target,
       support_agent: support_agent,
       analyst_id: analyst&.id,
+      support_user_id: support_user_id,
       channel: channel
     )
     # ai-chat-kit decision 6 — the chat window names the conversation a question belongs to: a
@@ -77,7 +79,7 @@ class GenericChatAgent < SupportAgentService
     # Starts a new session if the previous one has been idle for more than 30 minutes,
     # preventing unbounded context growth across unrelated support queries.
     if new_session || existing_session.nil? || (requested_session.nil? && session_expired?(existing_session))
-      AgentChatSession.create!(chattable: target, support_agent: support_agent, analyst_id: analyst&.id, channel: channel)
+      AgentChatSession.create!(chattable: target, support_agent: support_agent, analyst_id: analyst&.id, support_user_id: support_user_id, channel: channel)
     else
       existing_session
     end
@@ -105,6 +107,8 @@ class GenericChatAgent < SupportAgentService
                          self.class.session_for(support_agent: @support_agent, target: ctx[:target], analyst: analyst,
                                                 channel: ctx[:channel] || "web", session_id: ctx[:session_id],
                                                 new_session: ctx[:new_session])
+    # Support under "Login as": the lookups run as they do on the client's screens in that session
+    analyst.support_user_id = ctx[:chat_session].support_user_id if analyst
     ctx[:escalation_notice] = ESCALATION_NOTICE if ctx[:chat_session].escalated?
 
     true
@@ -117,7 +121,10 @@ class GenericChatAgent < SupportAgentService
       support_agent: @support_agent,
       target: ctx[:chattable],
       analyst: ctx[:analyst],
-      channel: ctx[:channel] || "web"
+      channel: ctx[:channel] || "web",
+      # add-jarvis-slow-brain — a deep run names its provider subclass and hands it the run; every other caller leaves both nil
+      provider_class: ctx[:provider_class],
+      **ctx[:provider_options].to_h
     )
     # add-support-assistant — the turn's code version, request and progress callback (no-op by default)
     ctx[:provider].turn_context(code_rev: ctx[:code_rev], request_id: ctx[:request_id], on_progress: ctx[:on_progress],
@@ -154,7 +161,8 @@ class GenericChatAgent < SupportAgentService
     chat.with_tools(*ctx[:tools]) if ctx[:tools].any?
 
     # A background turn has already saved this question and its placeholder; they are not history.
-    load_conversation_history(ctx[:chat_session], chat, exclude_ids: [ctx[:question_message]&.id, ctx[:assistant_message]&.id].compact)
+    current = [ctx[:question_message]&.id, ctx[:assistant_message]&.id].compact
+    load_conversation_history(ctx[:chat_session], chat, exclude_ids: current, provider_class: ctx[:provider_class])
     # The provider may decide which tools the model is shown (no-op for other providers)
     provider.chat_ready(chat)
     ctx[:chat] = chat
@@ -182,6 +190,9 @@ class GenericChatAgent < SupportAgentService
     auto_escalate(ctx)
     true
   rescue StandardError => e
+    # add-jarvis-slow-brain — a cancelled deep run ends the engine, it is not an LLM failure to be saved as an apology
+    raise if ctx[:provider].respond_to?(:cancelled?) && ctx[:provider].cancelled?
+
     Rails.logger.error "[GenericChatAgent] chat.ask failed: #{e.class} — #{e.message}"
     ctx[:ai_response] = ERROR_ANSWER
     # E7 — a background turn shows "Not answered" with the reason instead of the apology
@@ -240,7 +251,8 @@ class GenericChatAgent < SupportAgentService
 
   # E8 — questions and answers only: WhatsApp menus, taps and refusals (whatsapp_in / whatsapp_out) are in the
   # transcript, never in the model's history
-  def load_conversation_history(chat_session, chat, exclude_ids: [])
+  # @param provider_class [Class, nil] one with its own rule for what its model may read of the history (JarvisSlowBrainProvider.history_text)
+  def load_conversation_history(chat_session, chat, exclude_ids: [], provider_class: nil)
     messages = chat_session.agent_chat_messages.model_history.order(:created_at)
     messages = messages.where.not(id: exclude_ids) if exclude_ids.any?
     # Only the Support Assistant's history is tidied; every other chat keeps its history as saved
@@ -248,6 +260,7 @@ class GenericChatAgent < SupportAgentService
     messages.each do |msg|
       # The escalation note is the app's, not the model's: sent back, the model repeats it in its own words
       content = customer_support_agent? ? msg.content.to_s.delete_prefix("#{ESCALATION_NOTICE}\n\n") : msg.content
+      content = provider_class.history_text(content) if provider_class.respond_to?(:history_text)
       chat.add_message(role: msg.role, content: content)
     end
   end
@@ -321,6 +334,9 @@ class GenericChatAgent < SupportAgentService
       # one email per open issue
       ctx[:ai_response] = "I wasn't able to find a complete answer after several attempts. " \
                           "Your conversation is already with the Caphive support team, who may contact you directly."
+    elsif session&.support_user_id
+      # CapHive support is the one asking: nothing is passed to the support team in the client's name
+      ctx[:ai_response] = "I wasn't able to find a complete answer after several attempts. Try a narrower question."
     elsif session && analyst && entity
       CustomerSupportEscalationService.escalate!(
         session: session,

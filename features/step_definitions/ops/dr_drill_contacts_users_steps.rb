@@ -139,3 +139,15 @@ end
 After do
   ActionMailer::Base.unregister_interceptor(DrillStack::MailInterceptor) if @dr_unregister_interceptor
 end
+
+# A stand-in for Ethon::Easy, so the guard is not left on for the rest of the run
+class DrProbeCurl
+  attr_accessor :url
+
+  prepend DrillStack::CurlGuard
+end
+
+Then(/^a guarded curl request to "([^"]+)" is (refused|allowed)$/) do |url, outcome|
+  attempt = -> { DrProbeCurl.new.url = url }
+  outcome == "refused" ? expect(&attempt).to(raise_error(DrillStack::Blocked)) : expect(&attempt).not_to(raise_error)
+end

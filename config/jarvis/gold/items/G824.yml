@@ -1,0 +1,21 @@
+# Gold item G824 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G824
+status: ready
+source: synthetic
+area: calls
+persona: cfo
+kind: judgement
+question: When did we last call money in the Credit Fund?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Call 1766: call_date 2025-07-10, due 2025-07-25,
+  five payments dated 2025-07-20 adding to 30.00; no later call in fund 438.'
+expect:
+  type: A
+  facts:
+  - 'Call 2, the second tranche of loans: 30.00 crore rupees, called on 10 July 2025'
+  - paid in full on 20 July 2025, five days before it was due
+  must_not:
+  - a call in 2026

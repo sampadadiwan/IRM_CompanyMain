@@ -1,0 +1,31 @@
+<%# What a default changes, before it is sent and again for the approver (H55). Locals: loan, decision %>
+<div id="loan_default_summary">
+  <% if decision.open? || decision.new_record? %>
+    <%# The same check that runs on approval: it also works the figures out for this date %>
+    <% problems = LoanCreditEffects::Default.check(decision) %>
+    <% if problems.any? %>
+      <div class="alert alert-warning"><%= problems.to_sentence %>.</div>
+    <% else %>
+      <% back = LoanNonAccrual.reversal(loan, decision.effective_on) %>
+      <div class="table-responsive"><table class="table table-bordered align-middle" id="default_before_after">
+        <thead><tr><th>On <%= l(decision.effective_on) %></th><th class="text-end">Before</th><th class="text-end">After</th></tr></thead>
+        <tbody>
+          <tr><td>Interest and fees due and unpaid, counted as income<%= loan_tip("The borrower still owes them. Only what the fund counts as income changes") %></td><td class="text-end"><%= loan_money(back.unpaid, loan.currency) %></td><td class="text-end"><%= loan_money(0, loan.currency) %></td></tr>
+          <tr><td>Accrued interest<%= loan_tip("Interest earned since the last due date and not due yet") %></td><td class="text-end"><%= loan_money(back.accrued, loan.currency) %></td><td class="text-end"><%= loan_money(0, loan.currency) %></td></tr>
+          <% unless back.ahead.zero? %>
+            <tr><td>Less what was paid before it was due</td><td class="text-end">−<%= loan_money(back.ahead, loan.currency) %></td><td class="text-end"><%= loan_money(0, loan.currency) %></td></tr>
+          <% end %>
+          <tr class="fw-bold"><td>Income reversed</td><td></td><td class="text-end" id="default_reversed"><%= loan_money(back.total, loan.currency) %></td></tr>
+          <tr><td>Principal owed</td><td class="text-end"><%= loan_money(decision.principal_cents, loan.currency) %></td><td class="text-end"><%= loan_money(decision.principal_cents, loan.currency) %></td></tr>
+        </tbody>
+      </table></div>
+      <%= loan_default_summary(loan, decision) %>
+    <% end %>
+  <% elsif decision.approved? %>
+    <p id="default_done">Interest stopped counting from <%= l(decision.effective_on) %>. <%= loan_money(decision.amount_cents, loan.currency) %> was reversed.</p>
+  <% else %>
+    <p id="default_done">Default from <%= l(decision.effective_on) %>. It didn’t take effect.</p>
+  <% end %>
+  <% if !decision.suggested? && decision.persisted? && decision.reason.present? %><p class="mt-3 mb-0" id="default_reason"><strong>Reason:</strong> <%= decision.reason %></p><% end %>
+  <% unless decision.requested? || decision.approved? %><h6 class="mt-3">Is this the right action?</h6><%= loan_status_guide %><% end %>
+</div>

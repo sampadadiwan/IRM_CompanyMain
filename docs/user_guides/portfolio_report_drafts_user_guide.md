@@ -79,7 +79,7 @@ The **Portfolio Report** is the container that groups your sections and template
 2. Enter a **Name** (e.g. "Quarterly LP Update"). The entity is filled in for you.
 3. Save.
 
-> The Portfolio Reports list shows a **Setup Complete** badge — green **Ready** or amber **Incomplete**. A report is ready once it has at least one section and one output template.
+> The Portfolio Reports list shows a **Setup Complete** badge — green **Ready** or amber **Incomplete**. A report is ready once it has at least one output template. Sections are optional: without them a draft has the KPI table and no written narrative.
 
 ### 2. Add Sections (manually or AI-suggested)
 
@@ -166,7 +166,7 @@ The [**Bulk Generate Drafts**](/portfolio_reports/bulk_generate) button (and **B
 | Action (exact label) | What it does | Shown when |
 |---|---|---|
 | **Select all** / **Clear all** | Ticks or unticks every portfolio company in the list (every Stakeholder with category *Portfolio Company*, not limited by fund). | At least one portfolio company exists |
-| **Queue Drafts for Selected Companies** | Creates one new draft per ticked company for the chosen output template, period, tag, **N periods** (1–24) and dates, and queues its background generation. | At least one report has sections and an output template; otherwise the page shows "No report types are ready yet" with **Create a Report Type** |
+| **Queue Drafts for Selected Companies** | Creates one new draft per ticked company for the chosen output template, period, tag, **N periods** (1–24) and dates, and queues its background generation. | At least one report has an output template; otherwise the page shows "No report types are ready yet" with **Create a Report Type** |
 
 The page returns to the Portfolio Reports list with "Queued N report drafts — you'll be notified as each completes." Each draft reads that company's last **N periods** of KPI reports up to the **End date** and its "show in report" metrics; the bulk form has no data-availability badge and does not pre-fill from earlier drafts. You get a green on-screen alert with an **Open to review** link per finished draft, or a red "Draft generation failed" alert (the draft stays in **Configuring**); nothing is emailed. Drafts cannot be deleted, so there is no undo — re-running simply creates more drafts.
 
@@ -360,7 +360,10 @@ Define reusable report types and templates, generate drafts for one or all portf
 Portfolio monitoring and investor relations teams preparing quarterly LP updates, investment committee packs or internal portco reviews, with a company admin setting up the report types and templates once.
 
 **What happens if I don't set up sections and a template?**
-The report shows **Incomplete** on the [Portfolio Reports list](/portfolio_reports) and does not appear in the report-type dropdown; the company's Portfolio Report page shows "No report types are ready yet" with **Create a Report Type**. A report needs at least one section and one output template.
+Without an output template the report shows **Incomplete** on the [Portfolio Reports list](/portfolio_reports) and is not offered when you generate a draft. Without sections you can still generate: the draft holds the KPI table only, with no written narrative. Add sections when you want AI to write commentary.
+
+**Can I make a report with only the KPI table and no AI text?**
+Yes. Sections are optional. Create the report, add an output template with the KPI layout you want, and leave the sections out. Each draft then has the **KPI Data** tab and no narrative tabs, and you can still correct figures, approve and export it.
 
 ### What happens when I…
 
@@ -436,7 +439,10 @@ To the company's documents folder, and it is downloadable directly from the draf
 Yes. Click **Reopen for Editing** on an Approved, Exporting or Exported draft to return it to Review.
 
 **Why doesn't my report type appear in the dropdown, or Bulk Generate Drafts says no report types are ready?**
-Only reports with at least one section and one output template are offered. Open the [Portfolio Reports list](/portfolio_reports), look for the **Incomplete** badge and add the missing piece.
+Only reports with at least one output template are offered; sections are optional. Open the [Portfolio Reports list](/portfolio_reports), look for the **Incomplete** badge and add a template to that report.
+
+**Why does the KPI table show 11.32 instead of the full amount?**
+Figures are shown in the unit set for each KPI, with the unit beside the name, for example 11.32 with "(millions)". Type corrections in that same unit: 12.5, not 12500000. Drafts made before this change still show full amounts; generate a new draft if you want the shorter figures.
 
 **Why can't I click New Template?**
 Creating, editing and deleting output templates needs the *Company Admin* role. Ask a company admin to add the template or grant you the role.

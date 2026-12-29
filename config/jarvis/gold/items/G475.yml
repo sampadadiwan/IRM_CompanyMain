@@ -1,0 +1,20 @@
+# Gold item G475 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G475
+status: ready
+source: synthetic
+area: fees
+persona: cfo
+kind: figure
+question: How much GST have we charged on management fees so far?
+firm: Demo Capital 1
+rationale: Tax on fees
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 2.75 crore rupees, at 18%
+  - Fund I 2.41 crore and Fund II 34.2 lakh
+  - up to 30 September 2026
+  must_not:
+  - says the GST has been paid to the government

@@ -1,0 +1,22 @@
+# Gold item G847 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G847
+status: ready
+source: synthetic
+area: investors_kyc
+persona: fund_manager
+kind: list
+question: Where are most of our investors based?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: investors.city for the 18 LP and GP records of entity 2061:
+  Mumbai 9, then New Delhi, Varanasi, Chennai, Gurugram, Bengaluru, Hyderabad, Singapore,
+  Coimbatore, Ooty.'
+expect:
+  type: A
+  facts:
+  - 'Mumbai: 9 of the 18'
+  - the other nine are in nine different cities, one each
+  must_not:
+  - says all investors are in Mumbai

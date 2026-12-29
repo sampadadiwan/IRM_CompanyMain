@@ -25,6 +25,38 @@ class CapitalRemittance < ApplicationRecord
   watches_approval_figures APPROVAL_FIGURES, parent: :capital_call, creates_are_catch_up: true
   include RansackerAmounts.new(fields: %w[call_amount collected_amount capital_fee other_fee arrear_amount])
 
+  # What is still owed (due_amount, but an overpayment never offsets another investor's dues) and money that has arrived
+  # but is not verified yet, so the MCP tools filter and total both instead of the model subtracting. SQL twins are
+  # listed in FundAssistantDataManager::DERIVED_MONEY_FIELDS.
+  OUTSTANDING_CENTS_SQL = "CASE WHEN capital_remittances.call_amount_cents + capital_remittances.other_fee_cents > capital_remittances.collected_amount_cents " \
+                          "THEN capital_remittances.call_amount_cents + capital_remittances.other_fee_cents - capital_remittances.collected_amount_cents ELSE 0 END".freeze
+  UNVERIFIED_COLLECTED_CENTS_SQL = "CASE WHEN capital_remittances.verified THEN 0 ELSE capital_remittances.collected_amount_cents END".freeze
+
+  { outstanding: OUTSTANDING_CENTS_SQL, unverified_collected: UNVERIFIED_COLLECTED_CENTS_SQL }.each do |name, sql|
+    ransacker name, formatter: proc { |v| v.to_d } do |_parent|
+      Arel.sql("(#{sql}) / 100.0")
+    end
+  end
+
+  # Up to this much still owed counts as paid (the same allowance the Paid status gives)
+  LATE_ALLOWANCE_CENTS = 1000
+
+  # The one meaning of "late" for Jarvis and the lookups, whatever the row's status: the call is approved and past its due
+  # date, and money is still owed. Status alone misses it: an unverified row reads Pending, a verified one Overdue, and a
+  # Pending row of a call not yet due is not late at all.
+  scope :late, lambda {
+    where(capital_call_id: CapitalCall.where(approved: true, due_date: ...Time.zone.today).select(:id))
+      .where("(#{OUTSTANDING_CENTS_SQL}) > ?", LATE_ALLOWANCE_CENTS)
+  }
+
+  # What is still owed per call, summed the way `outstanding` is (money received but not yet verified counts as received).
+  # The call's own due_amount uses verified collections only, so Jarvis read a call's 3.4 crore "outstanding" where the
+  # remittances owed 2.6 crore (owner, 2026-12-20)
+  # @return [Hash{Integer => Integer}] capital_call_id => cents
+  def self.outstanding_cents_by_call(scope)
+    scope.unscope(:order).group(:capital_call_id).sum(Arel.sql(OUTSTANDING_CENTS_SQL))
+  end
+
   STANDARD_COLUMNS = {
     "Investing Entity; text-col" => "investing_entity_name; text-col",
     "Folio No; text-col" => "folio_id; text-col",
@@ -194,17 +226,27 @@ class CapitalRemittance < ApplicationRecord
   # Empty means it's safe to send. Used to grey out the action in the UI (with an
   # explanatory tooltip) and to guard the controller so a direct request can't silently
   # no-op the way send_notification's own internal checks would otherwise allow.
+  # The words of each reason, shared with AgentOutboxKinds (add-jarvis-outbox, E211) so a draft the Outbox refuses today says
+  # exactly what the Send Reminder button's grey-out says
+  BLOCKED_REASON_WORDS = {
+    call_not_approved: "the call is not approved",
+    notices_off: "the call is set up to not send notifications",
+    skip_doc_gen: "the commitment has 'Skip Doc Gen' set to Yes",
+    notice_pending_approval: "the generated call notice for this remittance is pending approval",
+    no_subscribers: "no investor contacts are subscribed to Capital Call notifications"
+  }.freeze
+
   def notification_blocked_reasons
     reasons = []
-    reasons << "the call is not approved" unless capital_call.approved?
-    reasons << "the call is set up to not send notifications" unless capital_call.send_call_notice_flag
-    reasons << "the commitment has 'Skip Doc Gen' set to Yes" if capital_commitment.skip_doc_gen?
+    reasons << BLOCKED_REASON_WORDS[:call_not_approved] unless capital_call.approved?
+    reasons << BLOCKED_REASON_WORDS[:notices_off] unless capital_call.send_call_notice_flag
+    reasons << BLOCKED_REASON_WORDS[:skip_doc_gen] if capital_commitment.skip_doc_gen?
     # Mirrors CapitalRemittanceRuleContextProvider#notice_not_approved, promoted from a
     # client-side-only blocker rule to a real server-side gate.
-    reasons << "the generated call notice for this remittance is pending approval" if Document.exists?(
+    reasons << BLOCKED_REASON_WORDS[:notice_pending_approval] if Document.exists?(
       owner_type: "CapitalRemittance", owner_id: id, owner_tag: "Generated", approved: false
     )
-    reasons << "no investor contacts are subscribed to Capital Call notifications" unless investor.capital_call_subscribers?(fund)
+    reasons << BLOCKED_REASON_WORDS[:no_subscribers] unless investor.capital_call_subscribers?(fund)
     # Attachment size, checked HERE and not only at send time. This button is the one call path
     # with no batch preflight - it sends a single remittance directly - so without this the
     # controller reports "Sent notification.", the mailer then refuses the oversized attachment,
@@ -245,11 +287,13 @@ class CapitalRemittance < ApplicationRecord
     reasons
   end
 
-  def send_notification(reminder: false)
+  # @param outbox_message_id [Integer, nil] add-jarvis-outbox — the approved Outbox draft this reminder carries; its note is
+  #   shown above the template in the email. nil (every other caller) changes nothing.
+  def send_notification(reminder: false, outbox_message_id: nil)
     if capital_call.send_call_notice_flag && capital_call.approved && !capital_commitment.skip_doc_gen? # skip sending notification if skip_doc_gen is set to yes
       investor.notification_users(fund, with_tag: 'CapitalCall').each do |user|
         email_method = reminder ? :reminder_capital_remittance : :notify_capital_remittance
-        CapitalRemittanceNotifier.with(record: self, entity_id:, email_method:).deliver_later(user)
+        CapitalRemittanceNotifier.with(record: self, entity_id:, email_method:, agent_outbox_message_id: outbox_message_id).deliver_later(user)
       end
 
       update_column(:notification_sent, true)
@@ -435,7 +479,7 @@ class CapitalRemittance < ApplicationRecord
     # notification_sent is whitelisted so the remittance search page can be filtered down to
     # exactly the investors to change before running the bulk "Mark Notification Sent / Unsent"
     # actions — see CapitalRemittanceSetNotificationSent.
-    %w[call_amount collected_amount capital_fee other_fee folio_id investor_name payment_date remittance_date status verified notification_sent arrear_amount fund_id capital_call_id capital_commitment_id].sort
+    %w[call_amount collected_amount capital_fee other_fee folio_id investor_name payment_date remittance_date status verified notification_sent arrear_amount outstanding unverified_collected fund_id capital_call_id capital_commitment_id].sort
   end
 
   def self.ransackable_associations(_auth_object = nil)

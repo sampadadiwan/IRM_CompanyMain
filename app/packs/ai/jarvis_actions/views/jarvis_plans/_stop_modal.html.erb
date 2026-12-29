@@ -1,0 +1,44 @@
+<%# Stop asks first, and says what stays. Local: plan %>
+<% finished = plan.steps.select { |step| step.saved? || step.running? } %>
+<% rest = plan.steps.to_a - finished %>
+<div class="modal fade" id="jarvis_plan_modal" tabindex="-1" aria-labelledby="jarvis_plan_modal_label" aria-hidden="true" data-controller="jarvis-plan-popup">
+  <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="jarvis_plan_modal_label"><i class="ti ti-player-stop me-1"></i>Stop after this step: <%= plan.title %></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="action-summary__intro">
+          <div class="fw-bold text-dark">If you stop now</div>
+          <div class="text-muted">The step being done is finished first. Then the plan stops.</div>
+        </div>
+        <div class="action-summary__list">
+          <% if finished.any? %><div class="action-summary__item action-summary__item--blue">
+            <span class="action-summary__icon"><i class="ti ti-circle-check"></i></span>
+            <div><div class="action-summary__title"><%= pluralize(finished.size, "step") %> <%= finished.one? ? "stays" : "stay" %> done</div>
+              <% finished.each do |step| %><div class="action-summary__desc text-break"><%= step.position %>. <%= step.title %>: <%= step.shown["desc"] %></div><% end %></div>
+          </div><% end %>
+          <% if rest.any? %>
+            <div class="action-summary__item action-summary__item--amber">
+              <span class="action-summary__icon"><i class="ti ti-minus"></i></span>
+              <div><div class="action-summary__title"><%= pluralize(rest.size, "step") %> won't happen</div>
+                <% rest.each do |step| %><div class="action-summary__desc text-break"><%= step.position %>. <%= step.title %>: <%= step.shown["desc"] %></div><% end %></div>
+            </div>
+          <% end %>
+          <div class="action-summary__item action-summary__item--grey">
+            <span class="action-summary__icon"><i class="ti ti-list-check"></i></span>
+            <div><div class="action-summary__title">You can finish later</div>
+              <div class="action-summary__desc">The plan stays in Jarvis until you finish or dismiss it.</div></div>
+          </div>
+        </div>
+        <div id="jarvis_plan_popup_message" aria-live="polite"></div>
+      </div>
+      <div class="modal-footer" id="jarvis_plan_popup_footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Keep going</button>
+        <%= button_to stop_jarvis_plan_path(plan), class: "btn btn-outline-danger", form_class: "d-inline", id: "jarvis_plan_stop",
+                      form: { data: { action: "turbo:submit-end->jarvis-plan-popup#submitted" } } do %><i class="ti ti-player-stop"></i> Stop after this step<% end %>
+      </div>
+    </div>
+  </div>
+</div>

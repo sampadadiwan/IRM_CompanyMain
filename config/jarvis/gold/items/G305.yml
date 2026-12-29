@@ -1,0 +1,19 @@
+# Gold item G305 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G305
+status: ready
+source: synthetic
+area: access
+persona: fund_manager
+kind: figure
+question: And how much have they committed?
+follows: G304
+firm: Demo Capital 1
+rationale: 'Before a notice: the money behind them'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - '16.00 crore rupees: Sundaram 7.00, Nilgiri 5.00, Kapoor 2.25 and Mehta 1.75'
+  must_not:
+  - the three investors nobody can email added in

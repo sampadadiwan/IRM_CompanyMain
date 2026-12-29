@@ -67,7 +67,8 @@ class FundLedgerChartBuilder
           next
         end
 
-        account = FinancialStatementAccount.create!(fund: @fund, entity_id: @fund.entity_id, name: spec["name"], account_type: spec["type"],
+        # entity: the fund's loaded one - with entity_id every create! below read the same entity again to validate it
+        account = FinancialStatementAccount.create!(fund: @fund, entity: @fund.entity, name: spec["name"], account_type: spec["type"],
                                                     behaviour: spec["behaviour"].presence, flip_sign: spec["flip_sign"] || false)
         setup.place_account(account)
         existing[key] = created[key] = account
@@ -91,7 +92,7 @@ class FundLedgerChartBuilder
       account = accounts[self.class.normalise(rule.account&.name)] unless rule.excluded
       next false unless rule.excluded || account
 
-      FinancialStatementMappingRule.create!(fund: @fund, entity_id: @fund.entity_id, entry_type: rule.entry_type, name: rule.name,
+      FinancialStatementMappingRule.create!(fund: @fund, entity: @fund.entity, entry_type: rule.entry_type, name: rule.name,
                                             excluded: rule.excluded, account:)
       taken << [rule.entry_type, rule.name.to_s]
       true
@@ -111,7 +112,7 @@ class FundLedgerChartBuilder
       account = accounts[self.class.normalise(spec["name"])]
       next false unless account && account.account_type == FundLedgerSystemAccount.required_type(kind)
 
-      FundLedgerSystemAccount.create!(fund: @fund, entity_id: @fund.entity_id, kind:, account:)
+      FundLedgerSystemAccount.create!(fund: @fund, entity: @fund.entity, kind:, account:)
       taken << kind
       true
     end
@@ -129,7 +130,7 @@ class FundLedgerChartBuilder
       tax = spec["tax_type"] if FundLedgerAccountSetting::TAXED_TYPES.include?(account.account_type)
       next if settles.nil? && tax.blank?
 
-      FundLedgerAccountSetting.create!(fund: @fund, entity_id: @fund.entity_id, account:, settles_against: settles, tax_type: tax)
+      FundLedgerAccountSetting.create!(fund: @fund, entity: @fund.entity, account:, settles_against: settles, tax_type: tax)
     end
   end
 end

@@ -72,7 +72,9 @@ module CallReview
     # AllocateUnits: verified remittances without units
     def without_units
       verified = remittances(@call).where(verified: true)
-      verified.where.not(id: ::FundUnit.where(owner_type: "CapitalRemittance", owner_id: verified.select(:id)).select(:owner_id))
+      waiting = verified.where.not(id: ::FundUnit.where(owner_type: "CapitalRemittance", owner_id: verified.select(:id)).select(:owner_id))
+      # As the check: not those whose units came with a transfer
+      waiting.where.not(id: TransferredUnits.for_remittances(waiting).settled)
     end
   end
 end

@@ -1,0 +1,21 @@
+# Gold item G919 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G919
+status: ready
+source: synthetic
+area: general
+persona: cfo
+kind: figure
+question: How many funds do we run, and how big is each?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: funds 437 to 440 of entity 2108 and the sum
+  of their commitments.'
+expect:
+  type: A
+  facts:
+  - four, with 573.49 crore rupees committed in all
+  - Fund I 251.99, Fund II 200.00, Credit Fund I 100.00 and the Open-ended Fund 21.50
+  must_not:
+  - three funds, which leaves out the Credit Fund

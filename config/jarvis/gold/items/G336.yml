@@ -1,0 +1,20 @@
+# Gold item G336 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G336
+status: ready
+source: synthetic
+area: deals
+persona: fund_manager
+kind: figure
+question: On the current plan, will everyone be through before Monsoon's closing date?
+firm: Banyan Ridge Capital
+rationale: Moving investors on
+notes: Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital.
+  Several answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'no: Silverline''s last step is due 16 March 2027 and Ganga''s 7 March, after
+    the 10 February closing date'
+  - Bharat's and Iyer's are due on 10 February
+  must_not:
+  - everyone will finish by 10 February

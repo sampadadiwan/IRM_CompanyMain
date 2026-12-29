@@ -469,6 +469,13 @@ Then("the tool result lists {int} rows") do |count|
   expect(rows.size).to eq(count)
 end
 
+# A cut list comes back in two text parts, which the client step joins with a newline: the rows, then the notice with the true count
+Then("the tool result has {int} rows and says it was cut from {int}") do |count, total|
+  rows, notice = @mcp_tool_text.split("\n", 2).map { |part| JSON.parse(part) }
+  expect(rows.size).to eq(count)
+  expect(notice).to include("truncated" => true, "returned" => count, "total_count" => total)
+end
+
 # E12 — the note's text: plain, cut to the limit with "…"
 Then("the note text in the tool result has {int} characters, ending {string}") do |length, ending|
   text = JSON.parse(@mcp_tool_text).first.fetch("text")

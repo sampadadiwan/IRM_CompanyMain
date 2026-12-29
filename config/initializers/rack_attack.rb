@@ -213,7 +213,7 @@ module Rack
       req.ip if req.post? && req.path == "/document_page_reads"
     end
 
-    # CKYC 2.0 (openspec/changes/ckyc-2-0-digio, Security item 10): each of these is a call to the fund's paid
+    # CKYC 2.0 (openspec/changes/archive/2026-12-24-ckyc-2-0-digio, Security item 10): each of these is a call to the fund's paid
     # registry service (lookup, OTP, download, consent, face check, register, update, duplicate decision).
     # People are capped by the OTP limits per identity; this stops a script, per IP, signed in or not. 30 a
     # minute leaves room for a fund's office behind one address (POST /kyc_datas is a KRA lookup too).
@@ -351,6 +351,20 @@ module Rack
       # Devise's warden key holds [[user_id], salt]; the path's own id is the fallback (self-only actions)
       session_user_id = req.env['rack.session']&.[]('warden.user.user.key')&.first&.first
       (session_user_id || req.path[%r{\A/users/(\d+)/}, 1]).to_s
+    end
+
+    # add-jarvis-outbox (lld.md > Security Review): passkey registration and Outbox approval confirmations. TwoFactorVerifier and
+    # the approval's own 3-attempt cap bound code guesses; these bound raw request volume per IP and per signed-in user.
+    OUTBOX_CONFIRM_PATH = %r{\A/(?:(?:agent_outbox_approvals|distribution_action_proposals)/\d+/confirm|jarvis_plans/\d+/approve|passkeys|passkey_sudo(?:/options)?)(?:\.\w+)?\z}
+
+    throttle('outbox/confirm/ip', limit: 20, period: 60.seconds) do |req|
+      client_ip(req) if req.post? && OUTBOX_CONFIRM_PATH.match?(req.path)
+    end
+
+    throttle('outbox/confirm/user', limit: 10, period: 60.seconds) do |req|
+      next unless req.post? && OUTBOX_CONFIRM_PATH.match?(req.path)
+
+      req.env['rack.session']&.[]('warden.user.user.key')&.first&.first.to_s.presence
     end
 
     # Throttle the public demo-form endpoint by IP.

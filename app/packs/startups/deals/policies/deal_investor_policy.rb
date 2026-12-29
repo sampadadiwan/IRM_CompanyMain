@@ -35,6 +35,13 @@ class DealInvestorPolicy < DealBasePolicy
     investor_side || permissioned_employee? || support?
   end
 
+  # The firm's own working notes on an investor: next task, why they declined, nudges. The investor side can
+  # open the same record and JSON, so those must never be sent to it.
+  # Cheap on purpose (no permission queries): the grid asks it per row, after its scope has decided what is visible.
+  def crm?
+    !user.curr_role_investor? && (belongs_to_entity?(user, record) || support?)
+  end
+
   def create?
     deal_update_permission = if record.deal.present?
                                # D: the investor is the deal firm's too

@@ -59,6 +59,7 @@ class KycDatasController < ApplicationController
 
     # If the entity is not explicitly set, inherit it from the linked investor_kyc
     @kyc_data.entity ||= @kyc_data.investor_kyc.entity
+    prefill_company_date
 
     # Authorization check
     authorize(@kyc_data)
@@ -85,7 +86,7 @@ class KycDatasController < ApplicationController
     @kyc_data.api_version = 2 if @kyc_data.ckyc? && Ckyc.v2? # CKYC 2.0: no mobile number needed (E13: 1.0 rows stay 1)
     authorize(@kyc_data)
 
-    if @kyc_data.save
+    if KycDataCorrection.new(@kyc_data, user: current_user).save
       if @kyc_data.kra?
         # If KRA, immediately fetch the KRA data
         kra_success, msg = CkycKraService.new.get_kra_data(@kyc_data)
@@ -99,8 +100,8 @@ class KycDatasController < ApplicationController
           redirect_to kyc_data_path(@kyc_data), alert: "Failed to fetch KRA Data. #{msg}"
         end
       else
-        # If CKYC, start OTP process
-        UserAlert.new(message: "Sending OTP", user_id: current_user.id, level: :info).broadcast
+        # If CKYC, start OTP process (a company has none: CKYC checks its date of incorporation)
+        UserAlert.new(message: ckyc_progress_message, user_id: current_user.id, level: :info).broadcast
         return kyc_data_api_answer(:accepted, "otp_required", nil) if api_request?
 
         redirect_to send_ckyc_otp_kyc_data_path(id: @kyc_data.id, back_to: kyc_data_path(@kyc_data))
@@ -116,6 +117,7 @@ class KycDatasController < ApplicationController
   # Renders edit form for KYCData, allowing correction of PAN, DOB, etc.
   def edit
     authorize(@kyc_data)
+    prefill_company_date
     respond_to do |format|
       format.html
     end
@@ -125,8 +127,8 @@ class KycDatasController < ApplicationController
   def update
     authorize(@kyc_data)
 
-    if @kyc_data.update(kyc_data_update_params)
-      carry_pan_to_kyc
+    @kyc_data.assign_attributes(kyc_data_update_params)
+    if KycDataCorrection.new(@kyc_data, user: current_user).save
       if @kyc_data.kra?
         kra_success, msg = CkycKraService.new.get_kra_data(@kyc_data)
         return kyc_data_api_answer(kra_success ? :ok : :unprocessable_entity, kra_success ? "kra_fetched" : "kra_failed", msg) if api_request?
@@ -141,7 +143,7 @@ class KycDatasController < ApplicationController
         end
       elsif @kyc_data.ckyc?
         # If CKYC, re-trigger OTP flow (performs search if CKYC Number is not set)
-        UserAlert.new(message: "Sending OTP", user_id: current_user.id, level: :info).broadcast
+        UserAlert.new(message: ckyc_progress_message, user_id: current_user.id, level: :info).broadcast
         return kyc_data_api_answer(:accepted, "otp_required", nil) if api_request?
 
         # from_form: a refused send comes back to this form (send_ckyc_otp)
@@ -427,19 +429,21 @@ class KycDatasController < ApplicationController
 
   # Saving the form changes what is looked up, never which KYC the data belongs to or its source (the email
   # link edits this form: a different investor_kyc_id would move the data to another KYC)
-  # A PAN corrected on this form is the KYC's PAN too. The KYC finds its CKYC/KRA data by its own PAN, so the data
-  # then downloaded for the corrected PAN was not found: "No CKYC/KRA Data found" right after a good OTP (staging,
-  # KYC 2056). Saved without the full form's checks, like the lookup step's own save of the PAN
-  def carry_pan_to_kyc
-    investor_kyc = @kyc_data.investor_kyc
-    return unless investor_kyc && @kyc_data.saved_change_to_PAN? && investor_kyc.PAN != @kyc_data.PAN
-
-    investor_kyc.PAN = @kyc_data.PAN
-    investor_kyc.save(validate: false)
-  end
-
   def kyc_data_update_params
     params.require(:kyc_data).permit(:PAN, :birth_date, :phone)
+  end
+
+  # A company's CKYC form always shows its date of incorporation: the data's own, else the KYC's (the link from the
+  # KYC's Kyc Data tab passes none). Only in memory: nothing is saved until the form is submitted.
+  def prefill_company_date
+    return unless @kyc_data.ckyc_business? && @kyc_data.birth_date.blank?
+
+    @kyc_data.birth_date = @kyc_data.investor_kyc.birth_date
+  end
+
+  # A company has no OTP; CKYC is asked with its date of incorporation
+  def ckyc_progress_message
+    @kyc_data.ckyc_business? ? "Fetching CKYC Data" : "Sending OTP"
   end
 
   # After a fetch from the form: where it was opened from (the lookup's "Change it" / "Re-fetch"), else this

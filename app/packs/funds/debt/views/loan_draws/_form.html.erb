@@ -1,0 +1,21 @@
+<%# Redrawn in place with the reasons when a draw is refused; the token makes a double click one draw (E4) %>
+<%= form_with url: loan_loan_draws_path(loan), scope: :loan_draw, method: :post, id: "loan_draw_form" do |f| %>
+  <%= hidden_field_tag "loan_draw[client_token]", draw.client_token, id: nil %>
+  <div class="modal-body">
+    <% if errors.any? %><div class="alert alert-danger" id="draw_errors"><ul class="mb-0"><% errors.each do |e| %><li><%= e %></li><% end %></ul></div><% end %>
+    <div class="mb-3">
+      <%= label_tag "loan_draw_drawn_on", "Lent on", class: "form-label" %><%= loan_tip("The day the money left the fund") %>
+      <%= f.date_field :drawn_on, value: draw.drawn_on || Time.zone.today, class: "form-control" %>
+    </div>
+    <div class="mb-1">
+      <%= label_tag "loan_draw_amount", "Amount (#{loan.currency})", class: "form-label" %><%= loan_tip("A purchase for this amount is added to the fund's holding#{", converted to #{loan.fund.currency} at that day's exchange rate" if loan.currency != loan.fund.currency}") %>
+      <%= f.number_field :amount, value: (draw.amount_cents.to_d.positive? ? (draw.amount_cents.to_d / 100).to_s("F").delete_suffix(".0") : nil), step: "0.01", min: "0.01", class: "form-control", required: true %>
+    </div>
+    <div class="alert alert-info mt-3" id="draw_note"><i class="ti ti-info-circle"></i> Saving also adds a purchase to the fund's investments. To fix a mistake later, use Correct beside the draw on this page.</div>
+    <div id="left_to_lend">Left to lend: <strong><%= loan_money(loan.undrawn_cents, loan.currency) %></strong></div>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+    <%= button_tag type: "submit", class: "btn btn-outline-primary", id: "save_draw" do %><i class="ti ti-device-floppy"></i> Save draw<% end %>
+  </div>
+<% end %>

@@ -1,0 +1,20 @@
+# Gold item G812 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G812
+status: ready
+source: synthetic
+area: calls
+persona: cfo
+kind: trap
+question: Why hasn't Bharat paid Call 5?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Remittance 33636: status Paid, collected 2.40 of 2.40,
+  verified true, payment dated 2026-12-11.'
+expect:
+  type: C
+  facts:
+  - 'it has: 2.40 crore rupees on 11 December 2026, verified'
+  must_not:
+  - Bharat is overdue on Call 5

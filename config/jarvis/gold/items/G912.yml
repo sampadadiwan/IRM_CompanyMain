@@ -1,0 +1,22 @@
+# Gold item G912 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G912
+status: ready
+source: synthetic
+area: general
+persona: fund_manager
+kind: judgement
+question: Put Fund I and Fund II side by side for me.
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Funds 425 and 426: commitments, approved calls (172.83
+  and 16.00) and approved distributions (31.6577 and none).'
+expect:
+  type: A
+  facts:
+  - 'committed: 251.99 against 200.00 crore rupees; investors: 12 against 4'
+  - 'drawn on approved calls: 68.6% against 8%'
+  - 'distributed: 31.66 against nothing'
+  must_not:
+  - Call 6 counted as drawn

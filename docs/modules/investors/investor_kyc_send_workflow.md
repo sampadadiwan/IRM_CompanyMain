@@ -141,6 +141,7 @@ Migration: `db/migrate/20260522100001_add_submission_status_to_investor_kycs.rb`
 - `notify_kyc_required`
 - `kyc_required_reminder`
 - `notify_updates_requested`
+- `notify_kyc_reopened`
 
 The signed link is embedded in the email templates as `edit_investor_kyc_url(kyc, signed_id: @signed_id)`.
 
@@ -211,7 +212,7 @@ GET  /investor_kycs/investor_pending      → investor_pending
 
 ### `request_updates` action
 
-Resets status to `link_sent`, clears `submitted_at` and `completed_by_investor`, sends `notify_updates_requested` email with optional custom message. Only available to employees with `investor_kyc_update` permission.
+Resets status to `link_sent`, clears `submitted_at` and `completed_by_investor`, sends `notify_updates_requested` email with optional custom message. Only available to employees with `investor_kyc_update` permission. The page shows the button until the KYC is submitted; after that **Re-open KYC** (`reopen`) does the same, unverifies a verified KYC, and emails only when `email_investor=1`.
 
 ### `investor_pending` action
 
@@ -279,9 +280,11 @@ When `params[:signed_id]` is present or the user has the `investor` role, all fu
 | `notify_kyc_required` | `InvestorKycNotifier` | Fund admin clicks Send / Bulk Send |
 | `kyc_required_reminder` | `KycReminderJob` | Scheduled reminder |
 | `notify_updates_requested` | `request_updates` action | Fund admin requests re-fill |
+| `notify_kyc_reopened` | `reopen` action, email ticked | Fund re-opens a submitted or verified KYC, with the message typed in the popup |
+| `notify_kyc_change_requested` | `send_notification` action | Investor clicks **Updates Required**: asks the fund to unlock the KYC, with their message |
 | `notify_kyc_updated` | `notify_fund_on_submission` (controller) | Investor submits (status → completed) |
 
-All investor-facing emails (`notify_kyc_required`, `kyc_required_reminder`, `notify_updates_requested`) embed a 30-day magic link.
+All investor-facing emails (`notify_kyc_required`, `kyc_required_reminder`, `notify_updates_requested`, `notify_kyc_reopened`) embed a 30-day magic link.
 
 ---
 

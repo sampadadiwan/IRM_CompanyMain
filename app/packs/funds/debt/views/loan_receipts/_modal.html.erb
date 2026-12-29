@@ -1,0 +1,8 @@
+<%# The receipt popup, empty until a link opens it. Render once per page (loan page, Overview, Dues), outside any other frame.
+    Open it with an ordinary link; the popup shows itself once the form has loaded:
+      link_to "Record receipt", new_loan_loan_receipt_path(loan, return_to: "overview"), data: { turbo_frame: "loan_receipt_frame" }
+    Don't add data-bs-toggle to the link: Bootstrap would stop the link, and the form would never load.
+    return_to — "overview" or "dues": answers with streams instead of going to the loan page. due_id — settles that payment %>
+<div class="modal fade" id="loan_receipt_modal" tabindex="-1" aria-hidden="true" data-controller="loan-popup" data-action="turbo:frame-load->loan-popup#open">
+  <div class="modal-dialog modal-lg"><div class="modal-content"><%= turbo_frame_tag "loan_receipt_frame" %></div></div>
+</div>

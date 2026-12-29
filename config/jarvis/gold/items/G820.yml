@@ -1,0 +1,22 @@
+# Gold item G820 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G820
+status: ready
+source: synthetic
+area: calls
+persona: cfo
+kind: figure
+question: How much has the open-ended fund taken in on each dealing day?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Subscription settlement calls 1712 to 1718 of fund 427:
+  13.5, 1.25, 4.0, 1.0, 0.25, 1.0 and 0.5 (collected 0.25).'
+expect:
+  type: A
+  facts:
+  - 21.00 crore rupees over six dealing days, July to December 2026
+  - 13.50 in July, then 1.25, 4.00, 1.00, 0.25 and 1.00
+  - 0.50 more is set for 1 January 2027, 0.25 of it paid
+  must_not:
+  - the January settlement counted as settled

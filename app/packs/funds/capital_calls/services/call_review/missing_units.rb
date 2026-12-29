@@ -19,6 +19,7 @@ module CallReview
       "No unit type in commitment" => "Set the unit type on the investor's commitment, then press Allocate Units",
       "Invalid unit price in call, for unit type" => "Edit the call to add a price for this unit type, then press Allocate Units"
     }.freeze
+    TRANSFERRED = "Nothing to do for this call"
 
     def initialize(remittance)
       @remittance = remittance
@@ -31,6 +32,13 @@ module CallReview
       units = unit_rows
       # H9 — it has units
       return base.merge(units:) if units.any?
+
+      # Bought from another investor: the units came in one block with the transfer, and nothing has been paid since
+      moved = TransferredUnits.for_remittances([@remittance.id])
+      if moved.settled.any?
+        words = "No units are missing: they came with a transfer, not from this call (#{moved.with_units[@remittance.id]})"
+        return base.merge(reasons: [words], what_to_do: [TRANSFERRED])
+      end
 
       base.merge(reasons:, what_to_do: reasons.filter_map { |reason| WHAT_TO_DO[reason] }.uniq.presence).compact
     end

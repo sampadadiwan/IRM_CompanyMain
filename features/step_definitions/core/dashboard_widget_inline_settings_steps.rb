@@ -152,6 +152,15 @@ Then('the {string} should have its default widgets saved once, in order') do |da
   expect(rows.pluck(:position)).to eq((1..rows.count).to_a)
 end
 
+# Company setup saves the FM Landing Page starter widgets; older firms have none and see the built-in defaults
+Given('my firm has no saved widgets for the {string}') do |dashboard_name|
+  DashboardWidget.where(entity_id: @user.entity_id, dashboard_name:).delete_all
+end
+
+When('the company setup runs again for my firm') do
+  SetupCompany.call(entity: @user.entity)
+end
+
 # --- Direct requests (rack_test) ----------------------------------------------------------------------------
 
 When('I save the settings {string} with size {string} for the default {string} widget on the {string}') do |metadata, size, widget_name, dashboard_name|

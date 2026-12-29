@@ -33,7 +33,7 @@ The agent runs at the entity level, then works through every fund listed in its 
    - **Net position** = cash available minus upcoming investments minus estimated expenses minus the required buffer.
    - **Runway (in days)** = cash available divided by the average daily outflow (investments plus expenses, spread over the 90-day window). Shown as "180+ days" in the email when there's no outflow at all to divide by.
    - **Status** — a fund is marked "shortfall" if its net position is negative, "watch" if its runway is under 90 days, and "surplus" otherwise.
-   - **Recommended capital call** — for a fund in shortfall, this is the size of the gap plus the required buffer, i.e. enough to cover the shortfall and top the reserve back up.
+   - **Recommended capital call** — for a fund in shortfall, this is the size of the gap. The gap already includes the required buffer, so the call covers the outflows and leaves the reserve full. Example: cash 100, outflows 170, buffer 30 gives a net position of −100 and a recommended call of 100.
 3. **Generates reports** — saves (or overwrites) one report per fund, and for any fund that wasn't blocked, also saves a formatted report document into that fund's private Reports folder.
 4. **Sends an email** — a single consolidated report covering all configured funds is emailed to everyone on the recipient list.
 
@@ -213,7 +213,7 @@ The fund list and thresholds are stored and used from the next run; existing fun
 There is nothing to undo in your data, because the agent only reads it. Each run does overwrite the per-fund report and replace the "Cash Flow Analysis" file, so the previous figures are not kept anywhere except the email already sent.
 
 **What happens when I cancel a run?**
-Clicking **Cancel** in the progress panel marks the run's report as cancelled with who and when. The background job is not stopped, so fund reports, files and the email may still be produced.
+Clicking **Cancel** in the progress panel stops the run at its next step and marks the report as cancelled with who and when; **Execution History** shows "Cancelled by user". Steps already finished stay done, so some fund reports may have been updated, and an email already sent can't be recalled.
 
 ### Troubleshooting and edge cases
 
@@ -245,7 +245,10 @@ There are no upcoming proforma investments and no estimated expenses, so there i
 No. It answers from the most recent completed fund reports, so re-run the agent first if balances have changed. For "what if" questions it must use its stress-scenario tool rather than compute numbers itself.
 
 **Does the agent create the recommended capital call?**
-It recommends a call size but never creates a capital call. Create the call yourself from the fund's **Calls** tab; see [Capital Calls](../capital_calls_user_guide).
+It recommends a call size but never creates a capital call. Create the call yourself from the fund's **Cash Flows ▾ → Calls** tab; see [Capital Calls](../capital_calls_user_guide).
+
+**Why is the recommended call smaller than it used to be?**
+Reports made before December 2026 added the reserve buffer twice, so they asked for too much by the size of the buffer. The recommended call is now the shortfall itself, which already includes refilling the reserve. Run the agent again to replace an old report before you size a call from it.
 
 ## Related Guides
 

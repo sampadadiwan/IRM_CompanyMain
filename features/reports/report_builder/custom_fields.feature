@@ -227,8 +227,9 @@ Feature: Report Builder custom fields as columns
     And the report has the columns "full_name"
 
   # E13 — Edge case: custom columns add no query per row — 3 KYCs and 30 KYCs run the same queries.
-  # The ceiling counts the whole page: 17 includes the favorites heart's state query and the Favorites menu's two
-  # queries (pinned, mine), which test's :null_store never caches (entity-level-favorites).
+  # The ceiling counts the whole page: 18 includes the favorites heart's state query and the Favorites menu's two
+  # queries (pinned, mine), which test's :null_store never caches (entity-level-favorites), and the menu's one check
+  # for past Jarvis sessions when the firm has Jarvis off (JarvisTurnPolicy#index?).
   Scenario: Query count independent of rows
     Given Acme's "Investor" form has the custom fields:
       | name | label | field_type | meta_data |
@@ -237,7 +238,7 @@ Feature: Report Builder custom fields as columns
     And the report has related data "investor"
     When I note the queries the report page runs
     And Acme has 27 more KYCs for "Nova LP"
-    Then opening the report page again runs the same number of queries, at most 17
+    Then opening the report page again runs the same number of queries, at most 18
 
   # H8 — Happy path: a question naming a KYC custom field drafts a commitment report with that column
   Scenario: The AI drafts with a custom field

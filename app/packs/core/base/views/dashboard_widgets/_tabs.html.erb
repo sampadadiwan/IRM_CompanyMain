@@ -1,0 +1,13 @@
+<%# One tab per dashboard. Counts are live: they are one grouped query, so nothing is cached. %>
+<%# Equal-width columns: one full-width row on a desktop, even rows on a narrower screen. The theme's 160px minimum pill width is
+    switched off because the columns set the width. %>
+<nav id="dashboard_widget_tabs" class="nav nav-pills p-3 mb-3 rounded card" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0.25rem; font-size: 0.875rem" aria-label="Dashboards">
+  <%= link_to dashboard_widgets_path, class: "nav-link d-flex align-items-center justify-content-center text-nowrap px-1 m-0 #{'active' unless tab}", style: "min-width: 0 !important; font-size: inherit", aria: { current: ("page" unless tab) } do %><i class="ti ti-layout-grid me-1" aria-hidden="true"></i>All<% end %>
+  <% dashboard_widget_tabs(tab).each do |item| %>
+    <% open = item[:name] == tab %>
+    <%= link_to dashboard_widgets_path(tab: item[:name]), class: "nav-link d-flex align-items-center justify-content-center text-nowrap px-1 m-0 #{'active' if open}", title: item[:name], style: "min-width: 0 !important; font-size: inherit", aria: { current: ("page" if open) } do %>
+      <i class="ti ti-<%= item[:icon] %> me-1" aria-hidden="true"></i><%= item[:label] %>
+      <span class="badge rounded-pill px-2 ms-1 <%= open ? 'bg-white text-primary' : 'bg-primary-subtle text-primary' %>" data-tab-count="<%= item[:name] %>"><%= item[:count] %></span>
+    <% end %>
+  <% end %>
+</nav>

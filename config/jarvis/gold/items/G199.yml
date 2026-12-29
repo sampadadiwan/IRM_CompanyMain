@@ -1,0 +1,18 @@
+# Gold item G199 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G199
+status: ready
+source: synthetic
+area: loans
+persona: cfo
+kind: figure
+question: What loan payments are due next quarter?
+firm: Banyan Ridge Capital
+rationale: Cash planning
+notes: "Answer worked out on 27 December 2026 from the records of Banyan Ridge Capital Credit Fund I (Demo Capital 1 has no loans). Many answers move with the date."
+expect:
+  type: A
+  facts:
+  - 2.81 crore rupees and 16,500 US dollars, January to March 2027
+  - 0.20 of it is Orion's, whose loan is in default, so 2.61 without it
+  must_not:
+  - 2.81 as money certain to come in

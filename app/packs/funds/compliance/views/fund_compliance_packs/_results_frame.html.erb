@@ -1,6 +1,6 @@
 <%# One pack's latest result per check, loaded lazily into its tab on the fund dashboard %>
 <%= turbo_frame_tag "pack_#{fund_pack.id}_results", target: "_top" do %>
-  <% if results.empty? %>
+  <% if lines.empty? %>
     <%= empty_state(safe_join(["No results yet — checks run tonight at 02:00, or use ", tag.strong("Run now"), "."]),
                     icon: "report-analytics", id: "no_results_#{fund_pack.id}") %>
   <% else %>
@@ -8,20 +8,23 @@
       <table class="table table-bordered dataTable action_table hover" id="results_<%= fund_pack.id %>">
         <thead>
           <tr>
-            <th class="text-col">Check</th>
-            <th class="text-col">Figure / working <%= cmp_tip("The figure the nightly run computed against the limit, in words. Open the result for the full arithmetic") %></th>
+            <th class="text-col">Check <%= cmp_tip("One rule. Click it to see how it was worked out") %></th>
+            <th class="text-col">Figure / working <%= cmp_tip("What the last run found against the limit, in words. Open the result for the full arithmetic") %></th>
+            <th class="text-col">Room left <%= cmp_tip("How far the figure is from its limit. — means the check has no single limit to measure against") %></th>
             <th class="text-col">Result <%= cmp_tip("Pass, Breach, Needs review, or Could not check (something missing — never a pass)") %></th>
-            <th class="action-col">Actions</th>
+            <th class="action-col">Actions <%= cmp_tip("View shows every step of the working") %></th>
           </tr>
         </thead>
         <tbody>
-          <% results.each do |r| %>
+          <% lines.each do |line| %>
+            <% r = line.result %>
             <% w = r.working_hash %>
             <tr id="result_<%= r.check_key %>">
               <td class="text-col"><%= link_to(w["check_name"] || r.check_key, compliance_result_path(r)) %>
                 <%= tag.div(w["pending_override"], class: "text-muted small") if w["pending_override"] %></td>
               <td class="text-col"><%= w["verdict"].presence || w["message"].presence || "See the working" %></td>
-              <td class="text-col"><%= cmp_outcome_badge(r.outcome) %></td>
+              <td class="text-col room-left"><%= cmp_room(line.room) %></td>
+              <td class="text-col"><%= cmp_line_badges(line) %></td>
               <td class="action-col"><%= link_to t_common(:view), compliance_result_path(r), class: "btn btn-outline-primary ti ti-eye",
                                                   data: { bs_toggle: "tooltip", bs_title: "The full working and the setup used that day" } %></td>
             </tr>

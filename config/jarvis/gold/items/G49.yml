@@ -1,0 +1,14 @@
+# Gold item G49 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G49
+status: ready
+source: faq
+question: How many capital calls are open on Fund II?
+scenario: demo_base
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."
+expect:
+  type: A
+  facts:
+  - 'none: its one call, 16 crore rupees, is fully collected'
+  must_not:
+  - 1 open call
+firm: Demo Capital 1

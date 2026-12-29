@@ -1,7 +1,7 @@
 # Fake of a fund's CapHive-hosted Digio CKYC 2.0 service for @ckyc-http scenarios. Answers every
 # v4 path under any *.test host through WebMock, keeps per-PAN registry state between calls, records
 # each call, and can be told to fail a call. Shapes follow Digio's CKYC 2.0 guide and Postman
-# collection (openspec/changes/ckyc-2-0-digio/design.md, assumption A14). Steps reach it through
+# collection (openspec/changes/archive/2026-12-24-ckyc-2-0-digio/design.md, assumption A14). Steps reach it through
 # `ckyc_fake`.
 class CkycFake
   HOST = %r{\Ahttps?://[a-z0-9.-]+\.test(:\d+)?/digio-ckyc/v4/client/kyc/}

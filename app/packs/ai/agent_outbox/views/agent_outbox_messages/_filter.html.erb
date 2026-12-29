@@ -1,0 +1,41 @@
+<%# Fund, kind, batch, requested by, and a search on the investor's name. Open when a filter is applied. %>
+<% narrowed = @filters.present? %>
+<div class="mb-3">
+  <button class="btn btn-outline-primary btn-sm mb-2" type="button" id="outbox_filter_button" data-bs-toggle="collapse" data-bs-target="#outbox_filters"
+          aria-expanded="<%= narrowed %>" aria-controls="outbox_filters"><i class="ti ti-filter"></i>&nbsp;Filter</button>
+  <div class="collapse <%= 'show' if narrowed %>" id="outbox_filters">
+    <div class="card card-body shadow-sm border-0">
+      <%= form_with url: agent_outbox_messages_path, method: :get, id: "outbox_filter_form" do %>
+        <input type="hidden" name="tab" value="<%= @tab %>">
+        <div class="row g-2">
+          <div class="col-md-3">
+            <label class="form-label" for="q_fund_id_eq">Fund</label>
+            <%= select_tag "q[fund_id_eq]", options_for_select(@fund_options, @filters["fund_id_eq"]), include_blank: "All", class: "form-select", id: "q_fund_id_eq" %>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label" for="q_kind_eq">Kind</label>
+            <%= select_tag "q[kind_eq]", options_for_select(AgentOutboxKinds::KINDS.map { |key, kind| [kind.label, key] }, @filters["kind_eq"]), include_blank: "All", class: "form-select", id: "q_kind_eq" %>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label" for="q_batch_ref_eq">Batch
+              <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Drafts made together share a batch reference, like OB-7K2Q. Jarvis reads it out when it drafts."></i>
+            </label>
+            <%= text_field_tag "q[batch_ref_eq]", @filters["batch_ref_eq"], class: "form-control", id: "q_batch_ref_eq", placeholder: "OB-7K2Q" %>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label" for="q_requested_by_id_eq">Requested by</label>
+            <%= select_tag "q[requested_by_id_eq]", options_for_select(@requester_options, @filters["requested_by_id_eq"]), include_blank: "All", class: "form-select", id: "q_requested_by_id_eq" %>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label" for="q_investor_name_cont">Investor</label>
+            <%= text_field_tag "q[investor_name_cont]", @filters["investor_name_cont"], class: "form-control", id: "q_investor_name_cont", placeholder: "Search investor" %>
+          </div>
+        </div>
+        <div class="mt-3 d-flex gap-2">
+          <button type="submit" class="btn btn-primary" id="outbox_filter_apply">Apply</button>
+          <%= link_to "Clear", agent_outbox_messages_path, class: "btn btn-outline-secondary", id: "outbox_filter_clear" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

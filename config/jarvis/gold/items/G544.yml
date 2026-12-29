@@ -1,0 +1,21 @@
+# Gold item G544 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G544
+status: ready
+source: synthetic
+area: ledger
+persona: operations
+kind: how_to
+question: How do I import journals from Excel?
+firm: Demo Capital 1
+rationale: Bringing journals in
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: B
+  facts:
+  - 'Journal vouchers, Import from Excel, with the sample file: one row for each line,
+    the same Journal Ref for one journal'
+  - debits must equal credits
+  - someone else approves them before they count
+  must_not:
+  - they count as soon as they are uploaded

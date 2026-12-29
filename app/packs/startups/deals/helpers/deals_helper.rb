@@ -93,6 +93,24 @@ module DealsHelper
     }
   end
 
+  # [[reason, investors], ...] for the deal's declined investors, most common first; blank reasons last
+  def deal_decline_reason_counts(deal)
+    counts = deal.deal_investors.where(status: DealInvestor::DECLINED).group(:decline_reason).count
+    # nil and "" are both "no reason": declined by an import, or before reasons were asked for
+    given, blank = counts.partition { |reason, _count| reason.present? }
+    rows = given.sort_by { |reason, count| [-count, reason] }
+    rows << ["No reason given", blank.sum(&:last)] if blank.any?
+    rows
+  end
+
+  def deal_decline_reasons_chart(counts)
+    bar_chart counts, id: "chart-decline-reasons", library: {
+      yAxis: { title: { text: 'Investors' }, allowDecimals: false },
+      plotOptions: { series: { dataLabels: { enabled: true, format: '{point.y}' } } },
+      **chart_theme_color
+    }
+  end
+
   def deal_conversion_funnel(deal)
     counts = deal.deal_investors.group(:status).count
     data = DealInvestor::STATUS.map { |stage| [stage, counts[stage] || 0] }
@@ -132,6 +150,8 @@ module DealsHelper
     probabilities = {
       'New' => 0.05,
       'Interested' => 0.25,
+      # The status an investor gets on deals without their own status list
+      'Active' => 0.25,
       'In Progress' => 0.50,
       'Committed' => 1.0,
       'Complete' => 1.0

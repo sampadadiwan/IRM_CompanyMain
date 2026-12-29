@@ -77,6 +77,26 @@ Given('the portfolio company has a KPI {string} with no percentage change') do |
                                  investor_kpi_mapping: mapping)
 end
 
+Given('the portfolio company has a KPI {string} last reported {int} months ago') do |kpi_name, months|
+  mapping = FactoryBot.create(:investor_kpi_mapping, investor: @portfolio_company, entity: @entity,
+                                                     reported_kpi_name: kpi_name, standard_kpi_name: kpi_name)
+  @old_as_of = months.months.ago.to_date.end_of_month
+  kpi_report = FactoryBot.create(:kpi_report, entity: @entity, portfolio_company: @portfolio_company, user: @user, as_of: @old_as_of)
+  FactoryBot.create(:kpi, kpi_report: kpi_report, entity: @entity, portfolio_company: @portfolio_company,
+                          name: kpi_name, value: '100', investor_kpi_mapping: mapping)
+end
+
+When('I list portfolio KPIs for the portfolio company reported in the last {int} months') do |months|
+  @kpis = @data_manager.list_portfolio_kpis(portfolio_company_ids: [@portfolio_company.id],
+                                            query: { "kpi_report_as_of_gteq" => months.months.ago.to_date })
+end
+
+Then('the KPI list should include {string} as of {int} months ago') do |kpi_name, _months|
+  row = @kpis.find { |k| k[:name] == kpi_name }
+  expect(row).not_to be_nil
+  expect(row[:as_of]).to eq(I18n.l(@old_as_of))
+end
+
 When('I list portfolio KPIs for the portfolio company') do
   @kpis = @data_manager.list_portfolio_kpis(portfolio_company_ids: [@portfolio_company.id])
 end
@@ -169,10 +189,10 @@ end
 
 Then('the sum should be one total per fund currency') do
   totals = @aggregate[:totals_by_currency].to_h { |t| [t[:currency], t[:total]] }
-  # One total per fund currency, each equal to that fund's stored fmv_cents (never mixed)
+  # One total per fund currency, each equal to that fund's stored FMV in major units (never mixed; totals were cents until Dec 19, 2026)
   expect(totals.keys).to match_array(@holdings_by_fund_currency.keys)
   @holdings_by_fund_currency.each do |currency, pi|
-    expect(totals[currency]).to eq(pi.reload.fmv_cents)
+    expect(totals[currency]).to eq((pi.reload.fmv_cents / 100.0).round(2))
   end
 end
 

@@ -11,7 +11,12 @@ class QuickCapturePolicy < ApplicationPolicy
     fund_side?
   end
 
-  # The Quick view sidebar (a record's latest tasks, notes and upcoming events)
+  # The Document tab's folder picker for one record
+  def document_target?
+    fund_side?
+  end
+
+  # The Quick view sidebar (a record's latest tasks, notes, documents and upcoming events)
   def quick_view?
     fund_side?
   end

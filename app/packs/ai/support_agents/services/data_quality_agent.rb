@@ -25,7 +25,7 @@ class DataQualityAgent < SupportAgentService
 
     Checks:
     • Commitment Overflows — flags any LP whose total called amount exceeds their commitment.
-    • Missing Valuations — identifies portfolio companies without a valuation in the past N days
+    • Missing Valuations — identifies portfolio companies the fund still holds without a valuation in the past N days
       (configurable via stale_valuation_days, default 90).
     • Stale FX Rates — flags currencies whose exchange rate hasn't been updated in N days
       (configurable via stale_fx_days, default 30).
@@ -171,7 +171,9 @@ class DataQualityAgent < SupportAgentService
 
     total_stale = 0
     ctx[:funds].each do |fund|
-      pc_ids = fund.portfolio_investments.pluck(:portfolio_company_id).uniq
+      # Only what the fund still holds: a company sold in full, or a loan repaid, needs no new valuation. net_quantity is
+      # what is left of each purchase
+      pc_ids = fund.portfolio_investments.where("portfolio_investments.net_quantity > 0").unscope(:order).distinct.pluck(:portfolio_company_id)
       stale = Investor.where(id: pc_ids).select { |pc| pc.valuations.where(valuation_date: cutoff..).empty? }
       items = stale.map { |pc| quality_issue(:missing_valuation, pc.investor_name, "No valuation in the last #{stale_days} days") }
       ctx[:issues][:valuation_issues].concat(items)

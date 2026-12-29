@@ -1,0 +1,17 @@
+# Gold item G81 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G81
+status: ready
+source: synthetic
+area: portfolio
+persona: analyst
+kind: list
+question: Which companies are growing but still losing money?
+firm: Demo Capital 1
+rationale: Joins growth and profit
+notes: "Answer worked out on 27 December 2026 from the records and papers of Demo Capital 1."
+expect:
+  type: A
+  facts:
+  - 'Urban Loom: revenue up 18.5% on June, EBITDA -1.52 crore'
+  - 'Tandoor: revenue up 0.2% on a year ago, EBITDA -0.13 crore'
+  - says which period growth is measured over

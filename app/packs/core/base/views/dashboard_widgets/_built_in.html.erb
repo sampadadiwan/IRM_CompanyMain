@@ -1,0 +1,19 @@
+<%# A dashboard whose Default layout has no enabled widget shows the built-in ones, so an empty list here does not mean an empty dashboard %>
+<div class="card mb-4" id="built_in_widgets">
+  <div class="card-body">
+    <h5 class="mb-1"><strong><%= tab %>.</strong> <%= dashboard_tab_details.dig(tab, :about) %></h5>
+    <p class="text-muted mb-3">
+      Shows all the widgets below by default. If you add widgets, it shows only the ones you added. Click a widget to add it.
+    </p>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <% widgets.each do |widget| %>
+        <%# The same description the form shows. to_str: plain text, so the attribute is escaped and Bootstrap reads it as HTML %>
+        <% about = render("dashboard_widgets/explanation_text", widget_name: widget.widget_name, explanation: widget.explanation).to_str if widget.explanation %>
+        <%= link_to widget.widget_name, new_dashboard_widget_path(dashboard_widget: { dashboard_name: tab, widget_name: widget.widget_name }),
+                    class: "badge bg-primary-subtle text-primary",
+                    data: { bs_toggle: "tooltip", bs_html: "true", bs_custom_class: "wide-tooltip", bs_title: about }.compact %>
+      <% end %>
+    </div>
+    <%= link_to new_dashboard_widget_path(dashboard_widget: { dashboard_name: tab }), class: "btn btn-outline-primary btn-sm" do %><i class="ti ti-plus"></i> Add widget<% end %>
+  </div>
+</div>

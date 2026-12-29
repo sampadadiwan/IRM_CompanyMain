@@ -29,6 +29,8 @@ module RatioReview
     def call
       working = stored
       return unless working
+      # A loan ratio's working lists loans, not flows or parts, and comes with no rebuild to compare
+      return definition if working["kind"] == DebtRatioWorking::KIND
 
       cur = @parts.flow_currency
       out = { source: "Stored with the ratio when it was computed on #{date(@ratio.created_at)}", kind: working["kind"],
@@ -57,6 +59,24 @@ module RatioReview
     def ids_truncated = Array(stored && stored["ids_truncated"]).map(&:to_s)
 
     private
+
+    # H61: the two figures, their sum, and each loan with whether it counted and why. No claim that today's records
+    # still give the same figure: nothing was checked again
+    def definition
+      working = DebtRatioWorking.new(stored)
+      top = working.top
+      bottom = working.bottom
+      amount = ->(cents) { cents ? money(cents, working.currency) : "Not known" }
+      { source: "Worked out on #{date(@ratio.created_at)}, from the records at that time", kind: DebtRatioWorking::KIND,
+        question: working.definition&.question, rule: working.definition&.help, definition_version: working.version,
+        top: { label: top.label, value: amount.call(top.cents) }, bottom: { label: bottom.label, value: amount.call(bottom.cents) },
+        arithmetic: ("#{amount.call(top.cents)} / #{amount.call(bottom.cents)} = #{@ratio.display_value}" if @ratio.value),
+        missing: working.missing.map { |_, what, fix| "#{what} #{fix}" }.presence,
+        loans: working.rows.map do |row|
+          { borrower: row.borrower, view_link: "/loans/#{row.loan_id}", top: amount.call(row.top), top_counted: row.top_counted,
+            bottom: amount.call(row.bottom), bottom_counted: row.bottom_counted, why: row.note }.compact
+        end.presence }.compact
+    end
 
     def stored_result(working)
       working["result"].nil? ? "Not defined" : working["result"].to_s

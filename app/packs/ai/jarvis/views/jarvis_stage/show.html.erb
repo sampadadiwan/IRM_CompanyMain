@@ -1,0 +1,10 @@
+<%# Stage page (add-jarvis-wow card ⑧): the one panel partial, in the stage surface. content_for :jarvis_inline (set by the partial)
+    stops the layout drawing a second floating panel. The fixed label tells the room this is a demo firm, so nobody mistakes it for a
+    client's data. %>
+<div class="jarvis-stage">
+  <div class="jarvis-stage__bar d-flex align-items-center gap-2 mb-2">
+    <span class="badge bg-warning-subtle text-warning-emphasis" data-testid="jarvis-stage-label">Demo firm · <%= current_user.entity.name %></span>
+    <%= link_to "Exit stage", root_path, class: "btn btn-outline-secondary btn-sm ms-auto" %>
+  </div>
+  <%= render "jarvis/panel", surface: "stage" %>
+</div>

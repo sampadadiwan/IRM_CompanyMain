@@ -99,6 +99,19 @@ get "integrations/plaid/simulated_link", to: "plaid_connections#simulated_link",
 post "integrations/plaid", to: "plaid_connections#create", as: :plaid_connections
 post "integrations/plaid/webhook", to: "plaid_webhooks#create", as: :plaid_webhook
 
+# granola-notes-sync ① — Granola: connected by pasting an API key; edit / update reconnect with a new one
+# granola-notes-sync ⑥ — the meetings read from Granola: the page, and the Meetings tab of a connection
+resources :granola_meetings, only: %i[index], path: "integrations/granola/meetings" do
+  post :rematch_all, on: :collection
+  member do
+    get :file_form
+    post :file
+    post :discard
+    post :rematch
+  end
+end
+resources :granola_connections, only: %i[new create edit update], path: "integrations/granola", constraints: { id: /\d+/ }
+
 resources :tally_connections, only: :create, path: "integrations/tally" do
   member do
     post :upload
@@ -108,9 +121,17 @@ end
 post "integrations/connect/:token/upload", to: "integration_connect_links#upload", as: :connect_link_upload,
                                            constraints: { token: /[A-Za-z0-9_-]{20,100}/ }
 
+# slack-firm-owned-app ① — the firm's own Slack app: its description, keys and channels
+resource :slack_app, only: %i[show update destroy], path: "integrations/slack/app" do
+  get :manifest
+end
+
 # slack-capture D1 — signed requests from another system (no session)
 post "integrations/inbound/:provider", to: "integration_inbound#create", as: :integration_inbound,
                                        constraints: { provider: /[a-z0-9_]{1,30}/ }
+# slack-firm-owned-app D3 — the same, at a firm's own address (the token names the firm; its own secret signs)
+post "integrations/inbound/:provider/:token", to: "integration_inbound#create", as: :integration_inbound_firm,
+                                              constraints: { provider: /[a-z0-9_]{1,30}/, token: /[A-Za-z0-9_-]{20,100}/ }
 
 post "integrations/:provider/connect", to: "integration_oauth#start", as: :integration_connect,
                                        constraints: { provider: /[a-z0-9_]{1,30}/ }

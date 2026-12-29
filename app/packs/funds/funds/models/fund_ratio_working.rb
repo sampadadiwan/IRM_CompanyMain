@@ -3,6 +3,8 @@
 #
 # A table of its own, not a column on fund_ratios: FundRatio is audited on every column and read with SELECT *, so a
 # working column would copy tens of KB into `audits` on every run and into every list read. Deliberately not Trackable.
+#
+# A loan ratio's working has another shape, marked kind "definition": DebtRatioCalcs writes it and DebtRatioWorking reads it.
 class FundRatioWorking < ApplicationRecord
   belongs_to :fund_ratio
 

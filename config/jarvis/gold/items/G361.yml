@@ -1,0 +1,20 @@
+# Gold item G361 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G361
+status: ready
+source: synthetic
+area: investors_kyc
+persona: fund_manager
+kind: list
+question: Which investors are in more than one of our funds?
+firm: Demo Capital 1
+rationale: Who our investors are
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'Four, all in Fund I and Fund II: Bharat Pension Trust, Vridhi Insurance, Silverline
+    and Banyan Ridge Sponsor'
+  - The last is our own sponsor, not an outside investor
+  must_not:
+  - anyone in the Open-ended Fund, whose six investors are in no other fund

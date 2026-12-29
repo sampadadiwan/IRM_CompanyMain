@@ -1,0 +1,30 @@
+<%# Jarvis Approve card (add-jarvis-outbox phase 6, card ①): the proposal Jarvis made, in the "Immediate Actions" look of the approval popup.
+    Approve opens THAT popup (GET agent_outbox_approvals/:id appends it to <body>); sending needs the passkey in it.
+    Jarvis has no way to press this button. Locals: approval, batch_ref, sending, holding, discarding (names), notes, minutes %>
+<div class="jv-outbox-card" id="jarvis_outbox_approval_<%= approval.id %>" data-jarvis-outbox="approval">
+  <div class="action-summary__list mb-2">
+    <div class="action-summary__item action-summary__item--blue">
+      <span class="action-summary__icon"><i class="ti ti-mail"></i></span>
+      <div>
+        <div class="action-summary__title"><%= pluralize(sending.size, "reminder") %> to send<% if holding.any? %>, <%= holding.size %> held<% end %><% if discarding.any? %>, <%= discarding.size %> dropped<% end %></div>
+        <div class="action-summary__desc">
+          Batch <%= batch_ref %>: <%= sending.to_sentence.presence || "none to send" %>.
+          <% if holding.any? %>Held: <%= holding.to_sentence %>.<% end %>
+          <% if discarding.any? %>Dropped: <%= discarding.to_sentence %>.<% end %>
+        </div>
+      </div>
+    </div>
+    <% notes.each do |note| %>
+      <div class="action-summary__item action-summary__item--amber">
+        <span class="action-summary__icon"><i class="ti ti-alert-triangle"></i></span>
+        <div><div class="action-summary__desc"><%= note.sub(/\A./, &:upcase) %></div></div>
+      </div>
+    <% end %>
+  </div>
+  <div class="d-flex align-items-center gap-2 flex-wrap">
+    <%= link_to agent_outbox_approval_path(approval), id: "jarvis_outbox_approve_#{approval.id}", class: "btn btn-success btn-sm", data: { turbo_stream: true } do %>
+      <i class="ti ti-circle-check me-1"></i>Approve
+    <% end %>
+    <span class="small text-muted">Nothing is sent until you confirm with your passkey. Valid for <%= minutes %> minutes.</span>
+  </div>
+</div>

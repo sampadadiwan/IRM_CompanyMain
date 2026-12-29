@@ -16,7 +16,7 @@ class IntegrationSimulatorSchema
   MAX_RECORDS = 5_000
   MAX_FIELDS_BYTES = 16.kilobytes
   ID_FORMATS = %w[slack_ts slack_channel slack_user salesforce_id hubspot_id guid graph_item google_drive_id box_id quickbooks_id
-                  zoho_id plaid_id].freeze
+                  zoho_id plaid_id granola_id].freeze
 
   def self.for(key)
     @cache ||= {}
@@ -92,6 +92,8 @@ class IntegrationSimulatorSchema
     when "zoho_id" then (460_000_000_000_000 + SecureRandom.random_number(999_999_999)).to_s
     # plaid-bank-feed — Plaid's transaction / account ids: 37 letters and digits
     when "plaid_id" then SecureRandom.alphanumeric(37)
+    # granola-notes-sync — Granola's note ids: not_ and 14 letters and digits
+    when "granola_id" then "not_#{SecureRandom.alphanumeric(14)}"
     else SecureRandom.uuid
     end
   end

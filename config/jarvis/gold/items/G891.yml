@@ -1,0 +1,22 @@
+# Gold item G891 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G891
+status: ready
+source: synthetic
+area: access
+persona: operations
+kind: list
+question: Which advisors act for our investors?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: Entity 2108 has no investor_accesses row with
+  is_investor_advisor, no investor_advisors row and no access right held by a user;
+  12 contact rows, one unapproved.'
+expect:
+  type: A
+  facts:
+  - none is on record at Banyan Ridge Capital
+  - the only outside logins are 12 investor contacts, 11 of them approved
+  must_not:
+  - Farah Qureshi, Leela Thomas or Rohan Mehra named

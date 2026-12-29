@@ -1,0 +1,36 @@
+<%# The "Key concepts" popup of an area (KeyConceptsHelper says how a page adds one). A Bootstrap carousel in a popup, as the ledger's
+    "How CapHive fills your accounts" is; key_concepts_controller.js turns the last Next into Got it and starts again at slide 1.
+    Locals: deck (:loans or :compliance), slides { key of its title and lead => partial that draws it } %>
+<% story = "key_concepts_#{deck}_story" %>
+<div class="modal fade key-concepts" id="key_concepts_<%= deck %>" tabindex="-1" aria-labelledby="key_concepts_<%= deck %>_label" aria-hidden="true"
+     data-controller="key-concepts" data-action="show.bs.modal->key-concepts#open hidden.bs.modal->key-concepts#reset"
+     data-key-concepts-next-value="<%= t('key_concepts.next') %>" data-key-concepts-done-value="<%= t('key_concepts.done') %>">
+  <div class="modal-dialog modal-xl"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title mb-0" id="key_concepts_<%= deck %>_label"><i class="ti ti-bulb"></i> <%= t("key_concepts.#{deck}.heading") %></h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+
+    <%# Never moves by itself. No swipe either: a tap on an ⓘ that slides a little would change the page %>
+    <div id="<%= story %>" class="carousel slide" data-bs-interval="false" data-bs-wrap="false" data-bs-touch="false"
+         data-key-concepts-target="carousel" data-action="slide.bs.carousel->key-concepts#show">
+      <div class="carousel-inner">
+        <% slides.each_with_index do |(key, partial), i| %>
+          <div class="carousel-item <%= 'active' if i.zero? %>" id="<%= story %>_<%= key %>"><div class="modal-body key-concepts__slide">
+            <div class="text-muted small"><%= t("key_concepts.position", n: i + 1, total: slides.size) %></div>
+            <h4 class="mb-1"><%= t("key_concepts.#{deck}.slides.#{key}.title") %></h4>
+            <p class="text-muted"><%= t("key_concepts.#{deck}.slides.#{key}.lead") %></p>
+            <%= render partial %>
+          </div></div>
+        <% end %>
+      </div>
+      <div class="modal-footer d-flex justify-content-between">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-key-concepts-target="previous" data-action="key-concepts#previous" disabled><i class="ti ti-arrow-left"></i> <%= t("key_concepts.previous") %></button>
+        <div class="carousel-indicators key-concepts__dots position-static m-0">
+          <% slides.each_key.with_index do |key, i| %>
+            <button type="button" data-bs-target="#<%= story %>" data-bs-slide-to="<%= i %>" class="<%= 'active' if i.zero? %>" aria-label="<%= t("key_concepts.#{deck}.slides.#{key}.title") %>"></button>
+          <% end %>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-primary" data-key-concepts-target="next" data-action="key-concepts#next"><span data-key-concepts-target="nextLabel"><%= t("key_concepts.next") %></span> <i class="ti ti-arrow-right" data-key-concepts-target="nextArrow"></i></button>
+      </div>
+    </div>
+  </div></div>
+</div>

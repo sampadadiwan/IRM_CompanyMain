@@ -1,0 +1,25 @@
+# Gold item G931 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G931
+status: ready
+source: synthetic
+area: fund_performance
+persona: fund_manager
+kind: why
+question: Why has Class I done better than Class A in the open-ended fund?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: fund_navs 427: both classes 1,000.00 at 2026-06-30; at
+  2026-11-30 A 1,019.93 and I 1,023.14, perf_fee_accrued 0 for I. fund_unit_settings
+  501 A 2.0, 502 I 1.25; fee gap 0.75% a year over five months is 0.31 points, the
+  gap seen.'
+expect:
+  type: C
+  facts:
+  - from 30 June to 30 November 2026 the unit price rose 2.31% for Class I and 1.99%
+    for Class A
+  - Class I pays a 1.25% management fee and Class A pays 2%; both share the same investments
+  - no performance fee is being held back from Class I at 30 November
+  must_not:
+  - Class I holds better investments

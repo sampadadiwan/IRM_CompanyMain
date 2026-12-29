@@ -1,0 +1,24 @@
+# Gold item G311 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G311
+status: ready
+source: synthetic
+area: access
+persona: operations
+kind: list
+question: And the Call 5 one?
+follows: G310
+firm: Demo Capital 1
+rationale: 'After a notice: a recent one'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - marked sent to 11 of 12, all but Vridhi Insurance, but there is no record that
+    anyone was notified
+  - Call 5 was in November 2026, inside the 2 months, so a real notice would still
+    show
+  - the call is set not to notify investors
+  must_not:
+  - 11 investors received it
+  - the emails bounced

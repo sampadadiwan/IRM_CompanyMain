@@ -1,0 +1,4 @@
+<%# Beside What's next while a restructure waits, by who is looking (1.6 of the design). Local: decision %>
+<% rules = policy(decision) %>
+<%= loan_credit_link(rules.approve? ? "Review" : "See details", review_loan_credit_decision_path(decision), icon: "ti-eye", id: "review_restructure") %>
+<% if rules.withdraw? %><%= button_to "Withdraw", withdraw_loan_credit_decision_path(decision), class: "btn btn-sm btn-outline-secondary", id: "withdraw_restructure", data: { bs_toggle: "tooltip" }, title: "Take the request back. The loan doesn’t change" %><% end %>

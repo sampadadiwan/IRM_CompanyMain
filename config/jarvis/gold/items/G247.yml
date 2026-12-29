@@ -1,0 +1,18 @@
+# Gold item G247 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G247
+status: ready
+source: synthetic
+area: holdings
+persona: cfo
+kind: list
+question: Are we breaking any fund limits?
+firm: Demo Capital 1
+rationale: Before an investor asks
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - 'Fund I: the single-company limit and two investment committee checks'
+  - 'Fund II: none, though one check could not be made'
+  must_not:
+  - Fund II passed every check

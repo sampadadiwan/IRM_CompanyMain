@@ -1,0 +1,23 @@
+<%# The Loans screens of a fund: pills on top, one screen below. Inside the fund page's Loans tab (embedded) it is a frame,
+    otherwise a page of its own. Use: render layout: "loans/shell", locals: { current: "book" } %>
+<% embedded = params[:embedded].presence %>
+<% body = capture do %>
+  <nav class="nav nav-pills mb-3" id="loan_screens">
+    <% loan_screens(@fund, embedded).each do |key, (label, icon, path)| %>
+      <% path = "#{path}#{path.include?('?') ? '&' : '?'}#{{ feeder_id: loan_feeder.id }.to_query}" if loan_feeder %>
+      <%= link_to path, class: "nav-link #{'active' if key == current}", id: "loan_screen_#{key}", data: { turbo_frame: embedded ? "loans_screen_frame" : "_top" } do %><i class="ti <%= icon %>"></i> <%= label %><% end %>
+    <% end %>
+  </nav>
+  <%# E35: a feeder has no loans of its own, so say whose these are %>
+  <% if loan_feeder %>
+    <div class="alert alert-info" id="master_loans_note"><i class="ti ti-info-circle"></i> These are the loans of <%= link_to @fund.name, fund_path(@fund, tab: "loans-tab") %>, the master fund <%= loan_feeder.name %> invests through. You can only look at them here. To record or change anything, open <%= @fund.name %>.</div>
+  <% end %>
+  <%= yield %>
+<% end %>
+<% if embedded %>
+  <%# Two frames: the fund page loads the outer one lazily, and custom/turbo_handler.js fetches links of a lazy frame by
+      hand without running scripts, which would leave the Overview's chart empty. The pills therefore swap the inner one %>
+  <%= turbo_frame_tag("fund_loans_frame", target: "_top") { turbo_frame_tag("loans_screen_frame", target: "_top") { body } } %>
+<% else %>
+  <div class="container-fluid mw-100 p-3"><%= body %></div>
+<% end %>

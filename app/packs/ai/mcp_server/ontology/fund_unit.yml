@@ -4,6 +4,7 @@ entity: fund_unit
 label: Fund Unit
 model: FundUnit
 area: units
+importable: true
 description: >-
   Units issued against a capital commitment — the unitised representation of an investor's
   holding in a fund. Units are issued from capital remittances and cancelled by
@@ -63,15 +64,14 @@ fields:
   owner_type:
     type: string
     description: >-
-      What caused the units to move — "CapitalRemittance" for an issue, "CapitalDistribution"
-      for a cancellation.
+      The record that caused the units to move — "CapitalRemittance" for an issue, "CapitalDistributionPayment" for a
+      redemption. Empty for units that came or went by a transfer.
     sortable: true
   capital_commitment_id:
     type: reference
     target: capital_commitment
     description: >-
-      The commitment. Set by the tool from commitment_id; it was not ransackable until
-      recently, so the scoping was silently dropped and every unit the user could see came back.
+      The commitment. Prefer the commitment_id parameter.
     sortable: false
   fund_id:
     type: reference
@@ -80,6 +80,9 @@ fields:
     sortable: false
 
 returned_only:
+  cause:
+    type: string
+    description: Why the units moved - call, distribution, transfer in, transfer out, or not recorded.
   folio_id:
     type: string
     description: Folio of the owning commitment, joined for readability.
@@ -112,11 +115,11 @@ measures:
 caveats:
   - >-
     Quantities are signed. "Units issued" and "units held" are different questions — the sum
-    gives you held, and filtering owner_type_eq 'CapitalRemittance' gives you issued.
+    gives you held, and filtering owner_type_eq 'CapitalRemittance' gives you issued by calls. That leaves out units that
+    arrived by a transfer from another investor: filter reason_cont "Transfer" for those.
   - >-
-    Aggregated money sums on this entity are NOT currency-resolved and come back marked
-    currency_unresolved.
-  - Money filters take MAJOR units, not cents.
+    Money sums and group_by results are split by the fund's currency. Never add the currencies together.
+  
 
 tools:
   list_fund_units:

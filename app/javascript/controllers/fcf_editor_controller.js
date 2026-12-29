@@ -256,10 +256,11 @@ export default class extends Controller {
       position: parseInt(this.position(pane).value, 10),
       required: this.input(pane, "input[type=checkbox][data-fcf-flag='required']").checked,
       readOnly: this.input(pane, "input[type=checkbox][data-fcf-flag='read_only']").checked,
+      hidden: this.input(pane, "input[type=checkbox][data-fcf-flag='hidden']")?.checked || false,
       filter: this.input(pane, "input[type=checkbox][data-fcf-flag='filter']").checked,
       conditional: this.input(pane, "[data-fcf-condition-on]").value !== "",
       someUsers: this.userIds(pane).value.trim() !== "",
-      internal: pane.dataset.fcfInternal === "true",
+      internal: this.input(pane, "input[type=checkbox][data-fcf-flag='internal']")?.checked || false,
       clash: pane.dataset.fcfClash === "true",
       error: pane.dataset.fcfError === "true",
       isNew: pane.dataset.fcfPersisted !== "true",
@@ -355,6 +356,7 @@ export default class extends Controller {
         ${f.removed ? '<span class="grid-columns-chip">Removed on save</span>' : ""}
         ${flag(f.required, "ti-asterisk", "Required", "text-danger")}
         ${flag(f.readOnly, "ti-lock", "Read only")}
+        ${flag(f.hidden, "ti-eye-off", "Hidden")}
         ${flag(f.filter, "ti-filter", "Shown in the list's filter")}
         ${flag(f.conditional, "ti-git-branch", "Shown only when a condition matches")}
         ${flag(f.someUsers, "ti-users", "Visible to some users only")}
@@ -504,18 +506,22 @@ export default class extends Controller {
     this.renderList()
   }
 
-  // Required and Read only cannot both be on (FormCustomField#read_only_and_required): turning one on turns the other off
+  // Required cannot be on with Hidden (FormCustomField#hidden_and_required):
+  // turning one on turns the conflicting one(s) off
   flagChanged(event) {
     const pane = this.paneOf(event.target)
     const flag = event.target.dataset.fcfFlag
     const note = this.input(pane, "[data-fcf-flag-note]")
     note.classList.add("d-none")
-    if (!event.target.checked || !["required", "read_only"].includes(flag)) return
-    const other = this.input(pane, `input[type=checkbox][data-fcf-flag='${flag === "required" ? "read_only" : "required"}']`)
-    if (other.checked) {
-      other.checked = false
-      note.classList.remove("d-none")
-    }
+    if (!event.target.checked || !["required", "hidden"].includes(flag)) return
+    const others = flag === "required" ? ["hidden"] : ["required"]
+    others.forEach((o) => {
+      const other = this.input(pane, `input[type=checkbox][data-fcf-flag='${o}']`)
+      if (other?.checked) {
+        other.checked = false
+        note.classList.remove("d-none")
+      }
+    })
   }
 
   toggleChecks(event) {
@@ -803,7 +809,7 @@ export default class extends Controller {
     if (!box) return
     const f = this.fieldOf(pane)
     const label = `<label class="form-label">${esc(f.label || "New field")}${f.required ? ' <span class="text-danger">*</span>' : ""}</label>`
-    const disabled = f.readOnly ? "disabled" : ""
+    const disabled = "" // the preview is the team's form, where a Read only field can be edited
     const choices = pane.fcfChoices || []
     const blankFirst = this.input(pane, "[data-fcf-blank-first]").checked
     let control
@@ -837,7 +843,9 @@ export default class extends Controller {
         control = `<input class="form-control" ${disabled}>`
     }
     const notes = [
-      f.readOnly ? "Read only: shown, but can't be changed." : null,
+      f.readOnly ? "Read only: investors see it but can't change it." : null,
+      f.hidden ? "Hidden: not shown on the form, but its value is saved." : null,
+      f.internal ? "Internal: investors don't see it on forms." : null,
       f.conditional ? "Appears only when its condition matches." : null,
       f.someUsers ? "Only the picked users see it." : null
     ].filter(Boolean).map((n) => `<div class="small text-muted mt-1"><i class="ti ti-info-circle me-1"></i>${n}</div>`).join("")

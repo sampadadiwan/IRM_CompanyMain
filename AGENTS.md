@@ -113,3 +113,44 @@ This project uses `packs-rails` for modularization and several design patterns f
 - If you modify a model that is indexed (check for `update_index`), ensure you trigger an index update or verify it happens automatically.
 - Use `Chewy.strategy(:atomic) { ... }` for bulk updates if necessary.
 
+
+---
+
+## 5. The Rust app (irm-rs)
+
+`../irm-rs` (repo `ausangshukla/IRM-rs`, branch `master`) sits in front of Rails, draws the **list pages** and passes
+everything else to Rails. **Staging runs with it, production runs without it, so every change must work both ways.**
+Full note, including first-time setup: `docs/engineering/working_with_rust.md`.
+
+### Pull and build
+- Before work on a list page, a policy, the layout, or a column a list reads, update both repos. If `../irm-rs` has
+  uncommitted work, do not stash or discard it: ask.
+  ```bash
+  git -C ../irm-rs status --short && git -C ../irm-rs pull --ff-only
+  (cd ../irm-rs && cargo build)      # cargo not found? source ~/.cargo/env
+  ```
+- `../irm-rs` missing: follow section 2 of the note (clone, `mkdir -p tmp`, links to the Rails settings). Never commit or print those linked files.
+- Read `../irm-rs/CLAUDE.md` before editing there.
+
+### Test without and with Rust
+```bash
+TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/rust_lists/funds.feature              # without: as production
+RUST=true TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/rust_lists/funds.feature    # with: as staging
+```
+- Run both when you touch a list page, a policy or scope behind one, the layout, or a column a list reads. Otherwise the run without Rust is enough.
+- `RUST=true` builds and starts irm-rs itself. Do not start it by hand, and do not edit either repo during a run.
+- A green `RUST=true` run proves nothing if Rails drew the page. Check that the "Answered by" table at the end says `rust` for
+  your list. The reason for a hand-over is after `why:` in `../irm-rs/tmp/cucumber-rust-<n>.log`. Report which app answered.
+
+### Rules
+- **Rails is the master copy.** Change Rails first, then make irm-rs match. Never add a feature or rule in Rust only, and never
+  remove a Rails list because Rust draws it: production needs it.
+- **Same access in both.** A policy or scope change must be copied to irm-rs exactly, no looser and no tighter.
+- irm-rs only reads the database. Saving stays in Rails.
+- If you leave the Rust half undone, say so plainly in your summary.
+
+### Deploy (only when the user asks)
+- **Staging, always with Rust:**
+  `git -C ../irm-rs fetch origin && DEPLOY_RUST=true RUST_REF=origin/master bundle exec cap staging_in deploy`.
+  Then search the output for `RUST FAILED`: the deploy does not fail when only Rust does.
+- **Production, never with Rust:** no `DEPLOY_RUST`, and never `export` it. Do not weaken the staging-only check in `lib/capistrano/tasks/rust.rake`.

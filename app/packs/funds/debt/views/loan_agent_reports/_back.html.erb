@@ -1,0 +1,7 @@
+<%# To the screen the run was started from. Locals: result %>
+<% path, label = case result.type
+                 when "LoanReceiptsAgent" then [fund_loan_dues_path(@fund), "Dues"]
+                 when "LoanCovenantsAgent" then [loan_path(@loan, tab: "credit-tab"), "Credit"]
+                 else [fund_loan_overview_path(@fund), "Loans"]
+                 end %>
+<%= link_to path, class: "btn btn-outline-secondary d-inline-flex align-items-center gap-1", id: "report_back" do %><i class="ti ti-arrow-left"></i> <%= label %><% end %>

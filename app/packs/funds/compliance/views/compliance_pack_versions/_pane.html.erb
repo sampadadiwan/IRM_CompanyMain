@@ -11,12 +11,11 @@
               Add one on the Definition tab (or in Describe in words) — it is what people read in "About this check", and the version cannot be published without it.</div>
           </div>
         <% end %>
-">
         <div class="table-responsive">
           <table class="table table-bordered dataTable action_table hover" id="version_checks">
             <thead>
               <tr>
-                <th class="text-col">Check</th>
+                <th class="text-col">Check <%= cmp_tip("The rule, in a few words") %></th>
                 <th class="text-col">Kind <%= cmp_tip("Limit = a figure against a limit; Record document = every record has its signed document; Content = what a document says vs the records") %></th>
                 <th class="text-col">Applies to <%= cmp_tip("The fund classifications this check runs for") %></th>
                 <th class="text-col">Limit <%= cmp_tip("The pack's limit. A fund may have an approved stricter override") %></th>
@@ -49,7 +48,7 @@
             <table class="table table-bordered dataTable action_table hover" id="version_duties">
               <thead>
                 <tr>
-                  <th class="text-col">Duty</th>
+                  <th class="text-col">Duty <%= cmp_tip("Something a person must do and prove") %></th>
                   <th class="text-col">When <%= cmp_tip("Schedule (each quarter/year), an event (each new investor or document), or on demand") %></th>
                   <th class="text-col">Evidence <%= cmp_tip("Required: Mark done is refused without a file") %></th>
                 </tr>
@@ -88,7 +87,7 @@
     <% else %>
 
           <table class="table table-bordered dataTable action_table hover" id="preview_rows">
-            <thead><tr><th class="text-col">Check</th><th class="text-col">Result</th><th class="text-col"><%= t("compliance.how_we_checked.title") %></th></tr></thead>
+            <thead><tr><th class="text-col">Check <%= cmp_tip("The rule, in a few words") %></th><th class="text-col">Result <%= cmp_tip("What this version would show today. Nothing is saved") %></th><th class="text-col"><%= t("compliance.how_we_checked.title") %> <%= cmp_term(:how_we_checked) %></th></tr></thead>
             <tbody>
               <% @preview.rows.each do |row| %>
                 <tr><td class="text-col"><%= row.name %></td><td class="text-col"><%= cmp_outcome_badge(row.outcome) %></td>
@@ -138,12 +137,12 @@
                 <%= f.text_field :counsel_reviewer, class: "form-control" %>
               </div>
               <div class="col-md-3">
-                <%= f.label :counsel_reviewed_on, class: "form-label" do %>Reviewed on<% end %>
+                <%= f.label :counsel_reviewed_on, class: "form-label" do %>Reviewed on <%= cmp_tip("The date counsel finished the review") %><% end %>
                 <%= f.date_field :counsel_reviewed_on, class: "form-control" %>
               </div>
             <% end %>
             <div class="col-12">
-              <%= f.button type: "submit", class: "btn btn-outline-success" do %><%= cmp_icon(:publish) %>Publish<% end %>
+              <%= f.button type: "submit", class: "btn btn-outline-success", id: "publish_btn", data: cmp_confirm(:publish, http_method: "patch", version: @version.label) do %><%= cmp_icon(:publish) %>Publish<% end %>
             </div>
           <% end %>
     <% end %>

@@ -1,0 +1,15 @@
+# Gold item G17 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G17
+status: ready
+source: synthetic
+question: Why doesn't the open-ended fund's Class A NAV per unit match last quarter?
+scenario: demo_base
+expect:
+  type: C
+  facts:
+  - 1,011.63 rupees on 30 September 2026 against 1,000 on 30 June 2026
+  - 'on 30 September: NAV of 4.49 crore rupees over 44,429 units'
+  must_not:
+  - Class I figures given for Class A
+firm: Demo Capital 1
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."

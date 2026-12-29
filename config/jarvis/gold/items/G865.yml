@@ -1,0 +1,20 @@
+# Gold item G865 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G865
+status: ready
+source: synthetic
+area: onboarding
+persona: operations
+kind: judgement
+question: Have we sent any KYC reminders?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: reminder_sent is false and reminder_sent_date and link_sent_at
+  are empty on all 18 KYCs.'
+expect:
+  type: A
+  facts:
+  - 'none is recorded: no KYC is marked as reminded, and no form link has been sent'
+  must_not:
+  - a reminder was sent to Silverline

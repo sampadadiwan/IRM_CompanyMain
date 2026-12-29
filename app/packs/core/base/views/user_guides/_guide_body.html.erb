@@ -33,6 +33,19 @@
   // via a link that already includes a fragment).
   document.addEventListener('turbo:load', function() {
     scrollToHash(window.location.hash);
+    stayAtHash();
   });
+
+  // Diagrams are drawn after the page opens and change its height, which moves the section away. Stay on it until they
+  // are done or the reader moves
+  function stayAtHash() {
+    var el = window.location.hash && document.getElementById(window.location.hash.slice(1));
+    if (!el || !content) return;
+    var watcher = new ResizeObserver(function() { el.scrollIntoView({ block: 'start' }); });
+    var stop = function() { watcher.disconnect(); };
+    watcher.observe(content);
+    ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function(name) { window.addEventListener(name, stop, { once: true, passive: true }); });
+    setTimeout(stop, 5000);
+  }
 })();
 </script>

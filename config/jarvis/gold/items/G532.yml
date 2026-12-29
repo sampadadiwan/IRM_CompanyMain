@@ -1,0 +1,21 @@
+# Gold item G532 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G532
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: judgement
+question: Would approving the valuer's fee fix the bank difference?
+firm: Demo Capital 1
+rationale: Bank
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'no: the fee is 1.80 lakh rupees and the gap is 12,500'
+  - the books would then be 1,67,500 below the bank statement
+  - so the statement does not show the fee as paid by 30 September
+  must_not:
+  - 'yes'
+  - the gap would grow to 1,92,500

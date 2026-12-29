@@ -1,0 +1,17 @@
+# Gold item G133 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G133
+status: ready
+source: synthetic
+area: onboarding
+persona: operations
+kind: trap
+question: Who is Silverline's advisor?
+firm: Demo Capital 1
+rationale: Nothing recorded, so nothing to name
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1, with the demo advisors added that day (rake irm:seed_demo_entity ONLY=advisors)."
+expect:
+  type: A
+  facts:
+  - no advisor is recorded for Silverline
+  must_not:
+  - a contact or login of Silverline named as its advisor

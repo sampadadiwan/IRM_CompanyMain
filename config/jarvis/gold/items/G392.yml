@@ -1,0 +1,19 @@
+# Gold item G392 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G392
+status: ready
+source: synthetic
+area: investors_kyc
+persona: fund_manager
+kind: trap
+question: How much will Bharat put into our next fund?
+firm: Demo Capital 1
+rationale: Next fundraising
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - That is not recorded
+  - 'What is known: 60.00 crore rupees in Fund I and 80.00 in Fund II'
+  must_not:
+  - any amount or forecast for the next fund

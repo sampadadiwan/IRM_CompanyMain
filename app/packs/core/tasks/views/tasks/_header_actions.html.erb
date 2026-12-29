@@ -51,7 +51,7 @@
   # Keep the user in the view they are already in, and target a frame that
   # actually exists there.
   view_params = board ? { board: true } : {}
-  view_frame = board ? "_top" : "task_list"
+  view_link_data = board ? task_view_link_data : { turbo_frame: "task_list" }
 %>
 
 <% if investor && can_create_task %>
@@ -130,7 +130,7 @@
                       completed: :all,
                       q: base_query)),
                     class: "dropdown-item d-flex align-items-center gap-2",
-                    data: { turbo_frame: view_frame } do %>
+                    data: view_link_data do %>
           <i class="ti ti-list-check"></i> Show All
         <% end %>
 
@@ -148,7 +148,7 @@
                       embedded_task_context: embedded_task_context,
                       q: base_query)),
                     class: "dropdown-item d-flex align-items-center gap-2",
-                    data: { turbo_frame: view_frame } do %>
+                    data: view_link_data do %>
           <i class="ti ti-alert-triangle"></i> Incomplete
         <% end %>
 

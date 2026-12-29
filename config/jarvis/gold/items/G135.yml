@@ -1,0 +1,19 @@
+# Gold item G135 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G135
+status: ready
+source: synthetic
+area: onboarding
+persona: operations
+kind: how_to
+question: How do I let an outside advisor onboard investors into our fund?
+firm: Demo Capital 1
+rationale: The first step for a new partner
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."
+expect:
+  type: B
+  facts:
+  - open the fund, Onboarding Partners, enter the advisor's email and click Give Onboard
+  - the advisor must already have an advisor login in their own firm
+  - they see only the investors they advise
+  must_not:
+  - add them as a Fund Advisor of your own company

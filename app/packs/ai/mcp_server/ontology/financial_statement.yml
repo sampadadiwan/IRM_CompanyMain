@@ -10,15 +10,19 @@ description: >-
 
 unavailable:
   frozen_data:
-    reason: The locked figures are not returned; read them on the statement's screen.
+    reason: Not returned here. fund_ledger, view statement, has the figures, locked or draft.
   drift_lines:
-    reason: Not returned.
+    reason: Not returned here. changed_since_locked says whether there are any; fund_ledger, view status, has the accounts and amounts.
+
+caveats:
+  - A set is a draft or locked, nothing else. Locked means that the firm closed the period, never that it was audited.
+  - The statements are those of the fund's layout, usually a balance sheet, a profit and loss and a statement of changes. There is no cash flow statement unless the fund has added one.
 
 tools:
   list_financial_statements:
     kind: detail
     summary: >-
-      Use it to find a fund's statement for a period before asking for its checks.
+      Use it to find a fund's statement for a period before asking for its checks. For the figures of a statement use fund_ledger, view statement.
     params:
       fund_id:
         type: integer
@@ -34,12 +38,14 @@ tools:
       status: draft or locked.
       checks_passed: How many integrity checks passed.
       checks_failed: How many failed (any failed check stops the lock).
-      unmapped_count: Account entries not mapped to a statement line.
+      unmapped_count: Account entries not mapped to a statement line. Any stops the lock.
+      locked_by: Who locked it, and locked_on when.
+      changed_since_locked: Whether the records changed since, as last compared.
   get_statement_checks:
     kind: detail
     summary: >-
       Use it for "why can't this statement be locked" questions: each integrity check, its result and
-      the difference it found.
+      the difference it found, and the entries on no line by name.
     params:
       financial_statement_id:
         type: integer
@@ -47,4 +53,5 @@ tools:
         required: true
     returns:
       checks: Each check — its name, passed / failed / warning / skipped, the difference, and the bank and ledger figures for the cash check.
-      lockable: Whether it can be locked now, and if not why.
+      lockable: Whether it can be locked now, and if not why. A bank difference is a warning - locking asks for a reason and is not stopped.
+      entries_on_no_line: Entries that no rule places, by name and amount. The statement leaves them out until somebody maps or excludes them.

@@ -416,6 +416,93 @@ module AwsUtils
     parsed["IPs"] or raise "Stack #{stack_name} has no 'IPs' output — has `pulumi up` been run on it?"
   end
 
+  # Stops a drill or rebuild aimed at the stack that is serving users (Dr::LiveStack decides).
+  # Called by aws:dr_drill and aws:setup_infra before anything is changed. Read-only.
+  def dr_live_stack_guard!(stack, region, drill:)
+    stack_name = "#{stack}-#{region}"
+    alb = dr_stack_alb(stack_name)
+    # A stack with no load balancer cannot be serving anyone, so DNS need not be asked
+    dns = alb.nil? ? nil : dr_app_dns_target(stack, region)
+    result = Dr::LiveStack.check(stack_name: stack_name, region: region, home_region: ENV.fetch("AWS_REGION", nil),
+                                 dns_target: dns, stack_alb: alb, drill: drill, override: ENV.fetch("ALLOW_LIVE_STACK", nil))
+    abort "❌ #{result.message}" unless result.allowed
+
+    puts "🛡️  #{result.message}"
+  end
+
+  # The stack's load balancer DNS name; nil when the stack does not exist or was destroyed;
+  # :unknown when Pulumi could not answer, or the stack is up but reports no load balancer
+  # (stacks last applied before outputs.py exported it).
+  def dr_stack_alb(stack_name)
+    pulumi_stack_output(stack_name).dig("alb", "dns_name") || :unknown
+  rescue StandardError => e
+    e.message.match?(/no stack named|has no 'IPs' output/) ? nil : :unknown
+  end
+
+  # Where the app's address sends users now (the records aws:dns_cutover moves);
+  # nil when there is no record; :unknown when Route 53 could not answer.
+  def dr_app_dns_target(stack, region)
+    host = dr_app_host(stack, region)
+    _zone_id, records = dr_dns_zone(host.split(".", 2).last)
+    # US has no app. record, only *: looking for app. alone would call a serving US stack unused
+    Dr::DnsSwitch.target_of(records, host)
+  rescue StandardError
+    :unknown
+  end
+
+  # Points every DNS record of the site at another stack's load balancer, in one change; saves the way
+  # back first. confirmed: the operator has already said yes (aws:dr_recover)
+  def dr_switch_dns(stack_name, base_domain, record_name, alb, only_this_name: false, confirmed: false)
+    zone_id, records = dr_dns_zone(base_domain)
+    old_lb = Dr::DnsSwitch.target_of(records, record_name)
+    return puts("✅ #{record_name} already points at #{alb['dns_name']}. Nothing to change.") if Dr::LiveStack.same_lb?(old_lb, alb["dns_name"])
+
+    # Everything on the old load balancer moves (app, www, *, the bare domain); a record named by hand moves alone
+    new_lb = { new_lb: alb["dns_name"], new_zone_id: alb["zone_id"] }
+    changes = old_lb ? Dr::DnsSwitch.changes(records, old_lb: old_lb, **new_lb) : []
+    changes = changes.select { |c| Dr::DnsSwitch.same_name?(c.dig("ResourceRecordSet", "Name"), record_name) } if only_this_name
+    # A new site has nothing to move yet: add its first record
+    changes = [Dr::DnsSwitch.create(record_name, **new_lb)] if changes.empty?
+
+    puts "➡️  Point these DNS records, now at #{old_lb || 'nothing'},\n    to #{alb['dns_name']} (#{stack_name}):"
+    changes.each { |c| puts "   • #{c.dig('ResourceRecordSet', 'Name').sub('\\052', '*')} (#{c.dig('ResourceRecordSet', 'Type')})" }
+    unless confirmed
+      puts "Users go to the new site from then on. Type 'yes' to switch, anything else changes nothing:"
+      raise "Aborted by operator." unless STDIN.gets.to_s.strip.downcase == "yes"
+    end
+
+    # The way back, on disk before anything changes
+    undo_file = Rails.root.join("tmp", "dns_undo_#{base_domain}_#{Time.now.strftime('%Y_%m_%d_%H%M%S')}.json")
+    File.write(undo_file, JSON.pretty_generate("Comment" => "Undo of aws:dns_cutover", "Changes" => Dr::DnsSwitch.undo(records, changes)))
+
+    # One batch: Route 53 applies all of it or none
+    change_batch = { "Comment" => "Switch to #{stack_name} via rake aws:dns_cutover", "Changes" => changes }
+    _out, err, status = Open3.capture3(
+      "aws", "route53", "change-resource-record-sets",
+      "--hosted-zone-id", zone_id,
+      "--change-batch", change_batch.to_json
+    )
+    raise "DNS cutover failed, nothing was changed: #{err}" unless status.success?
+
+    puts "✅ #{changes.size} records now point at #{stack_name}. Users move over within about 5 minutes; check with: dig #{record_name}"
+    puts "↩️  To go back: aws route53 change-resource-record-sets --hosted-zone-id #{zone_id} --change-batch file://#{undo_file}"
+  end
+
+  # A domain's Route 53 zone: [zone id, all its records]. Raises when it cannot be read.
+  def dr_dns_zone(domain)
+    out, err, ok = Open3.capture3("aws", "route53", "list-hosted-zones-by-name", "--dns-name", domain, "--max-items", "1",
+                                  "--query", "HostedZones[0].[Id,Name]", "--output", "text")
+    zone_id, zone_name = out.split
+    # Route 53 answers with the NEXT zone when the asked one does not exist
+    raise "Could not find hosted zone for #{domain}: #{err}" unless ok.success? && zone_name == "#{domain}."
+
+    zone_id = zone_id.delete_prefix("/hostedzone/")
+    out, err, ok = Open3.capture3("aws", "route53", "list-resource-record-sets", "--hosted-zone-id", zone_id, "--output", "json")
+    raise "Could not read the DNS records of #{domain}: #{err}" unless ok.success?
+
+    [zone_id, JSON.parse(out)["ResourceRecordSets"]]
+  end
+
   # Pulumi stack naming convention: <stack>-<region> (e.g. production-ap-south-2).
   # env_variant (in/us) deliberately does NOT appear in the stack name — the region
   # already implies the variant. The variant only selects app-repo file names
@@ -802,7 +889,7 @@ module AwsUtils
   end
 
   # The point the database was recovered to: the backup chain the primary restore used, as the
-  # baked script prints it ("Found latest full backup: 2026-11-07_230001-full", then
+  # baked script prints it ("FULL     2026-11-07_230001-full", then
   # "INCREMENTAL     2026-11-08_070001-incr"). The newest key's timestamp is the recovery point.
   # nil when the run never reached the restore.
   def parse_recovery_point(transcript_path)
@@ -813,7 +900,7 @@ module AwsUtils
       line = raw.gsub(/\e\[[0-9;]*m/, "")
       next unless line.include?("[primary]")
 
-      full ||= line[/Found latest full backup: (\S+-full)/, 1]
+      full ||= line[/(?:Found latest full backup:|\bFULL)\s+(\S+-full)/, 1]
       incr ||= line[/INCREMENTAL\s+(\S+-incr)/, 1]
       break if full && incr
     end
@@ -833,8 +920,8 @@ module AwsUtils
   # answer first, every problem with what to do, every step and check explained
   # (Dr::ReportCatalog). Both files come from ONE model (Dr::ReportModel), so
   # they cannot disagree. Never raises: a report must never fail a recovery.
-  def write_dr_report(stack:, region:, env_variant:, branch:, result:, started_at:, drill: false)
-    finished = Time.now
+  # finished: when the recovery itself ended. A drill's smoke test runs after that and is not recovery time.
+  def write_dr_report(stack:, region:, env_variant:, branch:, result:, started_at:, drill: false, finished: Time.now)
     dir = Rails.root.join("docs", "operations", "dr", "runs")
     FileUtils.mkdir_p(dir)
 
@@ -916,6 +1003,163 @@ module AwsUtils
                                       verify_host_key: :never, proxy: Net::SSH::Proxy::Command.new(proxy_cmd), &)
   end
 
+  # How long pause/resume keeps retrying a new server that does not answer SSH yet.
+  AUTO_UPDATES_DEADLINE_SECONDS = 120
+
+  # Stops automatic updates on every new app and DB server, so one cannot restart SSH or MySQL in
+  # the middle of the recovery (Dr::AutoUpdates has the incident). Best effort: a recovery must not
+  # stop because an update could not be paused. The observability server is left alone: no later
+  # step depends on it.
+  def pause_auto_updates(stack, env_variant, app_ips, db_hosts)
+    # Remembered first, so resume covers every server even if a pause fails half way
+    @dr_paused_servers = { stack: stack, env_variant: env_variant, app_ips: app_ips, db_hosts: db_hosts.compact.uniq }
+    puts "⏸️  Pausing automatic updates on the new servers until this run ends"
+    on_new_servers(Dr::AutoUpdates::PAUSE, "PAUSED", "automatic updates paused", "could not confirm the pause")
+  end
+
+  # A forgotten drill must not run up a bill, even if this machine dies: its app and DB servers
+  # power themselves off after DRILL_MAX_MINUTES. Drills only - never a real recovery. Nothing on
+  # disk is lost: to look at a failed drill later, start them again from the EC2 console.
+  DRILL_MAX_MINUTES = 180
+
+  def schedule_drill_shutdown
+    on_new_servers("sudo shutdown -h +#{DRILL_MAX_MINUTES} >/dev/null 2>&1 && echo SCHEDULED", "SCHEDULED",
+                   "will power off in #{DRILL_MAX_MINUTES / 60} hours if this drill is forgotten", "could not schedule the power-off")
+  end
+
+  # What is still in the DR region after a drill's teardown, asked of AWS itself: Pulumi only knows
+  # what it tracks, and an empty network from an old drill went unnoticed until 2026-12-24.
+  # Read-only. Returns one line per leftover; the image-building network belongs there.
+  def dr_leftovers(region)
+    named = "Tags[?Key==`Name`]|[0].Value"
+    {
+      "server" => ["ec2 describe-instances", "Reservations[].Instances[?State.Name!=`terminated`][].[InstanceId,#{named}]"],
+      "disk" => ["ec2 describe-volumes", "Volumes[].[VolumeId,#{named}]"],
+      "public IP" => ["ec2 describe-addresses", "Addresses[].[PublicIp,#{named}]"],
+      "NAT gateway" => ["ec2 describe-nat-gateways", "NatGateways[?State!=`deleted`].[NatGatewayId,State]"],
+      "network" => ["ec2 describe-vpcs", "Vpcs[?IsDefault==`false`].[VpcId,#{named}]"],
+      "load balancer" => ["elbv2 describe-load-balancers", "LoadBalancers[].[LoadBalancerName]"]
+    }.flat_map do |kind, (command, query)|
+      out, err, status = Open3.capture3("aws", *command.split, "--region", region, "--query", query, "--output", "json")
+      next ["#{kind}: could not check (#{err.strip.lines.last.to_s.strip})"] unless status.success?
+
+      Array(JSON.parse(out)).map { |row| "#{kind}: #{Array(row).compact.join(' ')}" }
+    end.grep_v(/packer-build/)
+  end
+
+  # In bold at the end of a readiness check or a drill: which senders a recovery would keep and lose
+  # (EmailService.sender_report). Only informs: it never fails the run.
+  def report_email_senders(env_name, region)
+    require "aws-sdk-sesv2"
+    # Not AWS_REGION: by the end of a drill that can be the recovery region
+    home = YAML.safe_load_file(AppRegion::CONFIG).fetch(env_name).fetch("home")
+    live = begin
+      email_identities(home)
+    rescue Seahorse::Client::NetworkingError, Aws::SESV2::Errors::ServiceError
+      nil # that region is down
+    end
+    puts ""
+    EmailService.sender_report(live: live, recovery: email_identities(region), region: region).each { |line| puts "\e[1m#{line}\e[0m" }
+  rescue StandardError => e
+    puts "⚠️  EMAIL: could not check the senders: #{e.message.lines.first.to_s.strip}"
+  end
+
+  # [name, verified?] of every domain and address in a region. Gives up quickly on a region that is down.
+  def email_identities(region)
+    Aws::SESV2::Client.new(region: region, http_open_timeout: 5, http_read_timeout: 15, retry_limit: 1)
+                      .list_email_identities.flat_map(&:email_identities)
+                      .map { |identity| [identity.identity_name, identity.verification_status == "SUCCESS"] }
+  end
+
+  # Prints them after a teardown. A server just destroyed can take a few seconds to disappear.
+  def report_dr_leftovers(region)
+    left = dr_leftovers(region)
+    3.times do
+      break if left.empty?
+
+      sleep 10
+      left = dr_leftovers(region)
+    end
+    puts left.empty? ? "🧹 AWS confirms nothing is left in #{region}" : "⚠️  Still in #{region} after the teardown:\n#{left.map { |l| "   - #{l}" }.join("\n")}"
+    left
+  end
+
+  # Turns them back on. Called from setup_infra's ensure, so it also runs after a failure and must
+  # never raise: that would hide the error that stopped the run.
+  def resume_auto_updates
+    return unless @dr_paused_servers
+
+    puts "▶️  Turning automatic updates back on"
+    on_new_servers(Dr::AutoUpdates::RESUME, "RESUMED", "automatic updates on",
+                   "automatic updates may still be OFF - run: sudo systemctl start #{Dr::AutoUpdates::TIMERS}")
+    @dr_paused_servers = nil
+  end
+
+  # Runs one script on every remembered server at once and prints one line for each. Never raises.
+  # only: :app_ips or :db_hosts, else every new server. Returns whether every one of them succeeded.
+  def on_new_servers(script, success_word, success_text, failure_text, only: nil)
+    require "net/ssh"
+    servers = @dr_paused_servers
+    keys = dr_ssh_keys(servers[:stack], servers[:env_variant])
+    targets = servers[:app_ips].map { |ip| [ip, nil] } + servers[:db_hosts].map { |host| [host, servers[:app_ips].first] }
+    targets.select! { |host, _hop| servers[only].include?(host) } if only
+    results = targets.map do |host, hop|
+      Thread.new { [host, run_on_new_server(host, hop, keys, script)] }
+    end.map(&:value)
+    results.each do |host, output|
+      ok = output.include?(success_word)
+      puts "  #{ok ? '✓' : '⚠️ '} #{host}: #{ok ? success_text : "#{failure_text} (#{output.strip.lines.last.to_s.strip})"}"
+    end
+    results.any? && results.all? { |_host, output| output.include?(success_word) }
+  rescue StandardError => e
+    puts "⚠️  #{failure_text} (#{e.class}: #{e.message})"
+    false
+  end
+
+  # A drill must reach nobody, and must not write to the live backups, from its very first second.
+  # Stops the drill here, before anything is installed, if that cannot be shown for every server.
+  def prove_quiet_start!(stack, region)
+    puts "🤫 Checking that no copied app, job or alert has run on the new servers"
+    quiet = on_new_servers(Dr::QuietStart::CHECK, "QUIET", "nothing has started since it was built", "NOT quiet")
+    raise "A drill server is not held back, so it could contact people or write to live backups. The drill stopped." unless quiet
+
+    # Asked of AWS itself: the monitoring server may only talk inside its own network
+    out, err, status = Open3.capture3("aws", "ec2", "describe-security-groups", "--region", region, "--filters",
+                                      "Name=group-name,Values=observability-sg-#{region}-#{stack}-*",
+                                      "--query", "SecurityGroups[].IpPermissionsEgress[].[IpRanges[].CidrIp,Ipv6Ranges[].CidrIpv6]", "--output", "json")
+    ranges = status.success? ? JSON.parse(out).flatten : []
+    closed = ranges.any? && ranges.all? { |range| range.start_with?("10.") }
+    raise "The drill's monitoring server can reach the internet, or could not be checked (#{ranges.join(', ')}#{err.strip}). The drill stopped." unless closed
+
+    puts "  ✓ monitoring can only reach its own network (#{ranges.join(', ')})"
+    record_dr_evidence("Drill servers silent from the start",
+                       "no copied app, job or scheduler ran before the drill's own version; monitoring cut off from the internet",
+                       "transcript, phase 3")
+  end
+
+  def release_from_hold!(group, script)
+    released = on_new_servers(script, "RELEASED", "released from the hold", "NOT released", only: group)
+    raise "A drill server could not be released from its hold. The drill stopped." unless released
+  end
+
+  # One server's output, or the error text once the deadline passes. DB servers are reached through
+  # an app server (hop).
+  def run_on_new_server(host, hop, keys, script)
+    # Monotonic: a wall-clock jump must not stretch or cut the deadline
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + AUTO_UPDATES_DEADLINE_SECONDS
+    begin
+      run = ->(ssh) { ssh.exec!(script).to_s }
+      return dr_db_ssh(hop, host, keys, &run) if hop
+
+      Net::SSH.start(host, "ubuntu", keys: keys, keys_only: true, non_interactive: true, timeout: 10, verify_host_key: :never, &run)
+    rescue StandardError => e
+      return "#{e.class}: #{e.message}" if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+
+      sleep 10
+      retry
+    end
+  end
+
   # How long the early strip keeps retrying while freshly created boxes boot.
   EARLY_STRIP_DEADLINE_SECONDS = 120
 
@@ -964,6 +1208,10 @@ module AwsUtils
     DR_PHASES.clear
     DR_EVIDENCE.clear
     @dr_run_started_at = Time.now
+    # Reaches the restore, which measures the age of the restored data from here (Dr::RestoredData)
+    ENV["DR_STARTED_AT"] = @dr_run_started_at.to_i.to_s
+    # A mistyped SOURCE stops here, not at the restore after everything is built
+    Dr::BackupSource.sites(Dr::BackupSource.mode(stack: stack, drill: ENV["DR_DRILL"] == "true"))
 
     puts ""
     puts "█" * 78
@@ -978,6 +1226,8 @@ module AwsUtils
     dr_phase "Phase 2/9 · Provision infrastructure (pulumi up)"
     puts "⬆️ Running pulumi up for stack: #{stack}. (This could take a long time, please be patient)"
     # Run pulumi to setup the aws infra
+    # A drill's DR_DRILL=true reaches Pulumi through the environment: its servers start with the app,
+    # jobs and scheduler held back, and monitoring cut off from the internet (drill_quiet.py)
     run_cmd("pulumi up --stack #{stack}-#{region} --yes --color=always", "../IRM-Infra")
 
     if (upd = pulumi_update_record("#{stack}-#{region}"))
@@ -1045,7 +1295,11 @@ module AwsUtils
     # marker-blind backup job — strip it now rather than ~8 minutes from now
     # at the restore. Best effort: never fails the DR (the restore strips again).
     wait_for_ssh(stack, env_variant, app_server_ips)
+    pause_auto_updates(stack, env_variant, app_server_ips, db_hosts)
+    schedule_drill_shutdown if Dr::BackupSchedule.drill?
+    prove_quiet_start!(stack, region) if Dr::BackupSchedule.drill?
     strip_old_backup_jobs_early(stack, env_variant, app_server_ips.first, db_hosts)
+    release_from_hold!(:db_hosts, Dr::QuietStart::RELEASE_DB) if Dr::BackupSchedule.drill?
 
     if branch_name.to_s.strip.empty?
       # ------------------- LEGACY INTERACTIVE MODE -------------------
@@ -1077,6 +1331,8 @@ module AwsUtils
     end
 
     dr_phase "Phase 5/9 · Deploy the application to both app servers"
+    # Nothing starts here: the deploy below starts the app, now marked as a drill
+    release_from_hold!(:app_ips, Dr::QuietStart::RELEASE_APP) if Dr::BackupSchedule.drill?
     # Deploy the app
     run_cmd("branch=#{branch_name} LB=true bundle exec cap #{stack}_#{env_variant} recovery:delete_old_assets")
     # SKIP_MIGRATE: deploy-time migrations are meaningless before the restore
@@ -1090,7 +1346,7 @@ module AwsUtils
     # a no-op once the target is already the RVM default — so this is safe on
     # every DR run, not just the ones that actually need it.
     run_cmd("branch=#{branch_name} LB=true SKIP_NOTIFICATION=true bundle exec cap #{stack}_#{env_variant} IRM:install_ruby")
-    run_cmd("branch=#{branch_name} LB=true SKIP_NOTIFICATION=true SKIP_MIGRATE=true bundle exec cap #{stack}_#{env_variant} deploy")
+    run_cmd("branch=#{branch_name} LB=true SKIP_NOTIFICATION=true SKIP_MIGRATE=true SKIP_GUIDE_FAQS=true bundle exec cap #{stack}_#{env_variant} deploy")
     # Fresh boxes booted BEFORE whenever installed the @reboot crontab, so
     # start the services those entries would have started (xirr_py,
     # prometheus_exporter) — idempotent no-op on already-running boxes
@@ -1102,12 +1358,14 @@ module AwsUtils
 
     dr_phase "Phase 7/9 · Restore the database from S3 backups"
     # Load the DB from backups (and replay migrations in non-interactive mode)
-    restore_tasks.each do |task|
-      run_cmd("branch=#{branch_name} bundle exec cap #{stack}_#{env_variant} #{task}")
-    end
-    backup_bucket = "#{ENV.fetch('AWS_S3_BUCKET', nil)}-backup-xtra"
+    restored = restore_tasks.map do |task|
+      run_cmd("branch=#{branch_name} bundle exec cap #{stack}_#{env_variant} #{task}").to_s
+    end.join
+    # Which region and backup the restore really used (dr_choose_backup in backup_db.rake)
+    chosen = restored[/Backup chosen (\(\w+\): .+)/, 1]
+    backup_bucket = chosen.to_s[/(\S+)\)\s*\z/, 1] || "#{ENV.fetch('AWS_S3_BUCKET', nil)}-backup-xtra"
     record_dr_evidence("Data restored from real backups",
-                       "source bucket `#{backup_bucket}` (full + incremental chain; keys named in the transcript)",
+                       chosen || "source bucket `#{backup_bucket}` (full + incremental chain; keys named in the transcript)",
                        "`aws s3 ls s3://#{backup_bucket}/` — compare object timestamps against the run window")
 
     dr_phase "Phase 8/9 · Start the search rebuild (background)"
@@ -1139,6 +1397,9 @@ module AwsUtils
                        "`recovery:verify` passed on every app server at #{Time.now.utc.iso8601} (per-check scorecard in the transcript)",
                        "re-run `LB=true bundle exec cap #{stack}_#{env_variant} recovery:verify`")
 
+    # Last, because a running backup makes database changes wait. Never in a drill
+    dr_start_first_full_backup(stack, env_variant, branch_name) unless Dr::BackupSchedule.drill?
+
     dr_summary(stack: stack, region: region, env_variant: env_variant,
                branch: branch_name, result: "COMPLETE — STACK VERIFIED SERVING",
                extra: {
@@ -1157,6 +1418,19 @@ module AwsUtils
     end
 
     puts "👉 Edge check before going live: rake \"aws:dr_verify_edge[#{stack}, #{region}]\" then aws:dns_cutover"
+  ensure
+    ENV.delete("DR_STARTED_AT")
+    # Pass or fail: a recovered server must not be left without security updates
+    resume_auto_updates
+  end
+
+  # A recovered site's own backup bucket starts empty, and a 30-minute backup needs a full to build
+  # on. A failure must not undo a recovery that is serving, so it only warns.
+  def dr_start_first_full_backup(stack, env_variant, branch_name)
+    run_cmd("branch=#{branch_name} bundle exec cap #{stack}_#{env_variant} recovery:first_full_backup")
+  rescue StandardError => e
+    puts "⚠️  The first full backup was NOT started (#{e.message}). Until one is made this site has no usable backup:"
+    puts "    bundle exec cap #{stack}_#{env_variant} recovery:first_full_backup"
   end
 
   # Commits ONLY the files setup_infra just rewrote to a dedicated DR branch and
@@ -1371,6 +1645,72 @@ module AwsUtils
     puts "🔒 Encryption + public-access-block ensured on '#{bucket}'." if encrypt || block_public
   end
 
+  # Strips nil members from an SDK rule struct converted via to_h so it can
+  # be resent in a put request. Empty hashes are kept — `filter: {}` is
+  # meaningful ("whole bucket") and required on a rule.
+  def lifecycle_rule_to_request_h(value)
+    case value
+    when Hash  then value.transform_values { |v| lifecycle_rule_to_request_h(v) }.reject { |_, v| v.nil? }
+    when Array then value.map { |v| lifecycle_rule_to_request_h(v) }
+    else value
+    end
+  end
+
+  def ensure_lifecycle!(client:, bucket:, days:)
+    # Versioned buckets: when expiration (or any delete) removes an object,
+    # S3 leaves a zero-byte delete marker on top; noncurrent_version_expiration
+    # then purges the real bytes, and the markers linger FOREVER — thousands
+    # of "ghost" 0 GB snapshot prefixes cluttering every restore listing.
+    # expired_object_delete_marker removes markers whose versions are all
+    # gone. It cannot share an expiration block with `days`, hence its own rule.
+    marker_rule = {
+      id: "irm-expired-delete-marker-cleanup",
+      status: "Enabled",
+      filter: {}, # whole bucket
+      expiration: { expired_object_delete_marker: true }
+    }
+
+    begin
+      existing = client.get_bucket_lifecycle_configuration(bucket: bucket).rules
+      if existing.any? { |r| r.expiration&.expired_object_delete_marker }
+        puts "✅ Lifecycle already configured on '#{bucket}' (incl. delete-marker cleanup) — leaving as-is."
+      else
+        client.put_bucket_lifecycle_configuration(
+          bucket: bucket,
+          lifecycle_configuration: {
+            rules: existing.map { |r| lifecycle_rule_to_request_h(r.to_h) } + [marker_rule]
+          }
+        )
+        puts "🧹 Appended expired-delete-marker cleanup rule to '#{bucket}' (#{existing.size} existing rule(s) preserved verbatim)."
+      end
+      return
+    rescue Aws::S3::Errors::NoSuchLifecycleConfiguration
+      # No lifecycle yet — apply the retention + marker-cleanup rules below
+    end
+
+    client.put_bucket_lifecycle_configuration(
+      bucket: bucket,
+      lifecycle_configuration: {
+        rules: [{
+          id: "irm-backup-retention-#{days}d",
+          status: "Enabled",
+          filter: {}, # whole bucket
+          # Current backups expire after the retention window. A nightly full
+          # means ~#{days} restore points are always available.
+          expiration: { days: days },
+          # The buckets are versioned (required for replication), so expired/
+          # deleted objects linger as noncurrent versions and keep costing
+          # money — purge those 30 days after they become noncurrent.
+          noncurrent_version_expiration: { noncurrent_days: 30 },
+          # xbcloud uploads via multipart; failed uploads leave invisible,
+          # billed parts behind — abort them after a week.
+          abort_incomplete_multipart_upload: { days_after_initiation: 7 }
+        }, marker_rule]
+      }
+    )
+    puts "🗓️  Lifecycle applied to '#{bucket}': expire after #{days}d, purge noncurrent versions after 30d, clean expired delete markers."
+  end
+
   # Idempotent: create_role is guarded, put_role_policy is an upsert.
   def s3_ensure_replication_role!(iam:, role_name:, source_buckets:, dest_buckets:)
     trust_policy = {
@@ -1416,6 +1756,40 @@ module AwsUtils
     domain = YAML.load_file(stack_file).dig("config", "IRM-infra:domain_name") or
       raise "domain_name missing in #{stack_file}"
     "#{stack == 'production' ? 'app' : 'dev'}.#{domain.delete_prefix('*.')}"
+  end
+
+  # Signs in to the rebuilt site as the demo user and opens its main pages and tabs (smoke/README.md),
+  # through its own load balancer because DNS still names the live site. Read-only.
+  # Raises when a page fails.
+  # upload: also save one document as the demo user, which must land in this region's bucket (never in a drill)
+  # public: at the site's real address, once DNS has moved
+  def dr_smoke_test(stack, region, env_name, upload: false, public: false)
+    alb_dns = pulumi_stack_output("#{stack}-#{region}").dig("alb", "dns_name") or
+      raise "Stack #{stack}-#{region} has no IPs → alb → dns_name output"
+
+    settings = []
+    settings << "SMOKE_VIA=#{alb_dns}" unless public
+    if upload
+      documents = YAML.safe_load_file(AppRegion::CONFIG).dig(env_name, "regions", region)
+      raise "#{region} is not ready to keep documents (config/regions.yml)" unless documents["ready"]
+
+      settings << "SMOKE_UPLOAD_TO='#{documents['documents']} (#{region})'"
+    end
+    out = run_cmd(%(#{settings.join(' ')} bundle exec rake "smoke:run[#{env_name}]").strip).to_s
+    summary = out[/\d+ passed, \d+ failed, \d+ skipped/]
+    record_dr_evidence("Main pages opened as a signed-in user", "smoke test through the new load balancer: #{summary}",
+                       "`rake \"aws:dr_smoke[#{env_name.split('.').last}, #{region}, #{env_name}, #{stack}]\"` while the stack is up")
+    summary
+  end
+
+  # Stops a drill at the start, rather than after the whole rebuild, when the smoke test cannot sign in
+  def dr_smoke_login!(env_name)
+    require_relative "../../smoke/smoke_runner"
+    abort "❌ The drill ends with a smoke test, which has no site called #{env_name}" unless SmokeRunner::SITES.key?(env_name)
+
+    SmokeRunner.login(env_name, Rails.root.join(".env.secrets"))
+  rescue ArgumentError => e
+    abort "❌ The drill ends with a smoke test. #{e.message}"
   end
 
   # dr:verify runs ON the app servers, so it never touches what users actually hit: the load
@@ -1619,8 +1993,14 @@ module AwsUtils
 
   PULUMI_STATE_PRIMARY_REGIONS = { "in" => "ap-south-1", "us" => "us-east-1" }.freeze
 
-  # The bucket pair for an env. Single source of truth — aws:provision_pulumi_state_bucket
-  # creates exactly these names, and migrate_state_to_s3.sh expects them.
+  # Envs whose recovery stack keeps its Pulumi records in the recovery region itself, so building it
+  # needs nothing from the region that is down. The replica cannot do that job: deletes are not copied
+  # to it, so every finished run's lock file is still there and Pulumi refuses ("currently locked").
+  PULUMI_RECOVERY_STATE_ENVS = %w[production.in production.us].freeze
+
+  # The buckets for an env. Single source of truth — aws:provision_pulumi_state_bucket creates the
+  # primary and replica, aws:provision_pulumi_recovery_state the recovery one (nil: the env has none),
+  # and migrate_state_to_s3.sh expects the first two names.
   def pulumi_state_buckets(env_name)
     account, geo = env_name.to_s.split(".")
     primary_region = PULUMI_STATE_PRIMARY_REGIONS[geo] or
@@ -1630,8 +2010,18 @@ module AwsUtils
       primary_region: primary_region,
       dr_region: dr_region,
       primary: "irm-pulumi-state-#{account}-primary-#{primary_region}",
-      replica: "irm-pulumi-state-#{account}-replica-#{dr_region}"
+      replica: "irm-pulumi-state-#{account}-replica-#{dr_region}",
+      recovery: ("irm-pulumi-state-#{account}-recovery-#{dr_region}" if PULUMI_RECOVERY_STATE_ENVS.include?(env_name.to_s))
     }
+  end
+
+  # Where the records of the servers in stack_region are kept: [bucket, bucket's region].
+  # No stack_region, or the live one: the primary bucket.
+  def pulumi_state_home(env_name, stack_region = nil)
+    buckets = pulumi_state_buckets(env_name)
+    return [buckets[:recovery], buckets[:dr_region]] if buckets[:recovery] && stack_region == buckets[:dr_region]
+
+    [buckets[:primary], buckets[:primary_region]]
   end
 
   # The lock files Pulumi currently holds for one stack in the S3 backend, as
@@ -1639,15 +2029,15 @@ module AwsUtils
   # running update under .pulumi/locks/<org>/<project>/<stack>/<id>.json and
   # deletes it when the update ends — so a file left behind is a stale lock.
   # Read-only. Used by aws:dr_drill to refuse BEFORE `pulumi up` (Dr::PulumiLock).
-  def pulumi_stack_lock_files(env_name, stack_name)
+  def pulumi_stack_lock_files(env_name, stack_name, stack_region = nil)
     require "aws-sdk-s3" # explicit: aws:dr_drill runs without the Rails environment
-    buckets = pulumi_state_buckets(env_name)
-    s3 = Aws::S3::Client.new(region: buckets[:primary_region])
+    bucket, bucket_region = pulumi_state_home(env_name, stack_region)
+    s3 = Aws::S3::Client.new(region: bucket_region)
     keys = []
-    s3.list_objects_v2(bucket: buckets[:primary], prefix: ".pulumi/locks/").each_page do |page|
+    s3.list_objects_v2(bucket: bucket, prefix: ".pulumi/locks/").each_page do |page|
       keys.concat(page.contents.map(&:key).select { |k| k.include?("/#{stack_name}/") && k.end_with?(".json") })
     end
-    keys.map { |key| s3.get_object(bucket: buckets[:primary], key: key).body.read }
+    keys.map { |key| s3.get_object(bucket: bucket, key: key).body.read }
   end
 
   # Current pulumi backend URL, or nil if it cannot be determined.
@@ -1757,8 +2147,13 @@ module AwsUtils
   #     Cloud with a warning.
   #
   # PULUMI_NO_AUTO_LOGIN=true turns the switch back into an instruction.
-  def ensure_pulumi_backend!(env_name, fatal: true)
+  #
+  # stack_region: the region of the stack about to be read or built. A recovery stack's records are in
+  # its own region (pulumi_state_home); without stack_region this is the live region's bucket.
+  def ensure_pulumi_backend!(env_name, stack_region: nil, fatal: true)
     buckets = pulumi_state_buckets(env_name)
+    home, home_region = pulumi_state_home(env_name, stack_region)
+    recovery = home == buckets[:recovery]
     backend = pulumi_current_backend
 
     if backend.to_s.empty?
@@ -1768,7 +2163,8 @@ module AwsUtils
 
     current_bucket = backend.start_with?("s3://") ? backend.sub(%r{\As3://}, "").split("?").first : nil
 
-    if current_bucket == buckets[:replica]
+    # A recovery stack is never in the replica, so leaving the replica for it is always right
+    if current_bucket == buckets[:replica] && !recovery
       if ENV["PULUMI_ALLOW_REPLICA"] == "true"
         puts "⚠️  Using the REPLICA bucket #{current_bucket} (PULUMI_ALLOW_REPLICA=true)."
         puts "   Only correct during a real #{buckets[:primary_region]} outage — see IRM-Infra/PULUMI_STATE.md."
@@ -1783,10 +2179,16 @@ module AwsUtils
             "   Real failover:    re-run with PULUMI_ALLOW_REPLICA=true"
     end
 
-    if current_bucket != buckets[:primary]
-      target = "\"s3://#{buckets[:primary]}?region=#{buckets[:primary_region]}\""
+    if current_bucket != home
+      target = "\"s3://#{home}?region=#{home_region}\""
 
-      unless pulumi_state_bucket_exists?(buckets[:primary], buckets[:primary_region])
+      unless pulumi_state_bucket_exists?(home, home_region)
+        # Never fall back to the live region's bucket: that is the dependency this removes
+        if recovery
+          raise "Cannot reach #{home} (#{home_region}), where the recovery servers' Pulumi records are kept. " \
+                "If it was never created: EXECUTE=1 rake \"aws:provision_pulumi_recovery_state[#{env_name}]\""
+        end
+
         puts "⚠️  Pulumi backend is #{backend}; #{env_name} has no state bucket yet"
         puts "   (#{buckets[:primary]} does not exist), so it is still on Pulumi Cloud."
         puts "   Migrate with: IRM-Infra/migrate_state_to_s3.sh #{env_name}"
@@ -1794,26 +2196,26 @@ module AwsUtils
       end
 
       if ENV["PULUMI_NO_AUTO_LOGIN"] == "true"
-        raise "Pulumi backend is #{backend}, but #{env_name} state lives in #{buckets[:primary]}.\n" \
+        raise "Pulumi backend is #{backend}, but #{env_name} state lives in #{home}.\n" \
               "   Run: pulumi login #{target}"
       end
 
-      puts "🔀 Switching Pulumi backend: #{backend} → s3://#{buckets[:primary]}"
+      puts "🔀 Switching Pulumi backend: #{backend} → s3://#{home}"
       pulumi_login!(target)
 
       now = pulumi_current_backend.to_s
-      unless now.sub(%r{\As3://}, "").split("?").first == buckets[:primary]
-        raise "Tried to switch to #{buckets[:primary]} but the backend is now '#{now}'."
+      unless now.sub(%r{\As3://}, "").split("?").first == home
+        raise "Tried to switch to #{home} but the backend is now '#{now}'."
       end
     end
 
-    case load_pulumi_passphrase!(env_name, buckets[:primary_region])
+    case load_pulumi_passphrase!(env_name, home_region)
     when :credentials
       puts "🔑 PULUMI_CONFIG_PASSPHRASE loaded from config/credentials/#{env_name}.yml.enc"
     when :ssm
-      puts "🔑 PULUMI_CONFIG_PASSPHRASE loaded from SSM (#{buckets[:primary_region]})"
+      puts "🔑 PULUMI_CONFIG_PASSPHRASE loaded from SSM (#{home_region})"
     end
-    puts "✅ Pulumi backend: s3://#{buckets[:primary]} (#{buckets[:primary_region]})"
+    puts "✅ Pulumi backend: s3://#{home} (#{home_region})"
     :s3
   rescue StandardError => e
     raise if fatal

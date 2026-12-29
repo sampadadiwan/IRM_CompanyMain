@@ -209,8 +209,20 @@ class AggregatePortfolioInvestment < ApplicationRecord
   # H2 E2 portfolio_income sorts by amount, like fmv
   include RansackerAmounts.new(fields: %w[avg_cost bought_amount sold_amount fmv cost_of_remaining cost_of_sold net_bought_amount transfer_amount unrealized_gain portfolio_income])
 
+  # Multiple on invested capital, (FMV + sale proceeds) / (bought amount net of what was converted out). The same
+  # arithmetic as PortfolioAssistantDataManager#holding_moic, which the list_portfolio_holdings MCP tool returns; this
+  # one exists so the tool can filter and sort on it. A holding with nothing invested (a converted-out instrument)
+  # has no multiple: NULLIF makes it NULL rather than a divide-by-zero. transfer_amount is stored negative, so
+  # adding it removes the cost that moved to the new instrument; sold_amount is taken as a magnitude.
+  ransacker :moic, formatter: proc { |v| v.to_d } do |_parent|
+    Arel.sql("1.0 * (aggregate_portfolio_investments.fmv_cents + ABS(aggregate_portfolio_investments.sold_amount_cents)) / " \
+             "NULLIF(aggregate_portfolio_investments.bought_amount_cents + aggregate_portfolio_investments.transfer_amount_cents, 0)")
+  end
+
+  # fund_id, portfolio_company_id and investment_instrument_id are what "holdings of Fund 1 / of company X" filter on
+  # (MCP list_portfolio_holdings); moic is the ransacker above
   def self.ransackable_attributes(_auth_object = nil)
-    %w[avg_cost bought_amount bought_quantity cost_of_remaining cost_of_sold fmv gain net_bought_amount portfolio_company_name portfolio_income quantity sold_amount sold_quantity transfer_amount transfer_quantity unrealized_gain updated_at]
+    %w[avg_cost bought_amount bought_quantity cost_of_remaining cost_of_sold fmv fund_id gain investment_instrument_id moic net_bought_amount portfolio_company_id portfolio_company_name portfolio_income quantity sold_amount sold_quantity transfer_amount transfer_quantity unrealized_gain updated_at]
   end
 
   def self.ransackable_associations(_auth_object = nil)

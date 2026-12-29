@@ -32,9 +32,15 @@
         All KYCs
       </a>
     <% end %>
+    <%# Also the page of the firm's read-only staff, who may see its emails; never the investor (smart-email-filing E22) %>
+    <% show_emails = IncomingEmailPolicy.staff_may_file?(current_user, capital_commitment) %>
+    <% if show_emails %>
+      <a class="nav-link" data-bs-toggle="pill" href="#emails-tab" id="emails_tab_link">Emails</a>
+    <% end %>
   </nav>
 
   <div class="tab-content" data-controller="datatable">
+    <%= render "incoming_emails/tab_pane", owner: capital_commitment if show_emails %>
     <div id="docs-tab" class="tab-pane fade show active" data-datatable-responsive-details-value=false>
       <div id="docs" class="associated_entity">
         <% documents = capital_commitment.docs_for_investor %>

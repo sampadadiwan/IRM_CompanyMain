@@ -1,0 +1,18 @@
+# Gold item G116 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G116
+status: ready
+source: synthetic
+area: onboarding
+persona: cfo
+kind: figure
+question: Have we taken money from anyone whose KYC isn't verified?
+firm: Demo Capital 1
+rationale: Joins KYC and payments
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."
+expect:
+  type: A
+  facts:
+  - yes, about 38.89 crore rupees collected from three investors
+  - Silverline 28.77, Coromandel 6.57, Nilgiri 3.55
+  must_not:
+  - that a rule was broken, which the records do not say

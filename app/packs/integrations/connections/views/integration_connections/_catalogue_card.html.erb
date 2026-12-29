@@ -34,7 +34,7 @@
               <i class="ti ti-flask"></i> Try a simulated connection
             <% end %>
           <% else %>
-            <%= button_to integration_connect_path(provider.key, simulated: 1), class: "btn btn-outline-secondary btn-sm align-self-start",
+            <%= button_to integration_simulate_path(provider), class: "btn btn-outline-secondary btn-sm align-self-start",
                   id: "integration_simulate_#{provider.key}", form: { data: { turbo: false } } do %>
               <i class="ti ti-flask"></i> Try a simulated connection
             <% end %>
@@ -63,11 +63,19 @@
               id: "integration_portfolio_#{provider.key}" do %>
           <i class="ti ti-send"></i> Portfolio companies
         <% end %>
+      <% elsif provider.respond_to?(:firm_app?) && provider.firm_app? %>
+        <%# slack-firm-owned-app — connected through the firm's own app: set it up first, then connect channels %>
+        <%= render "slack_apps/catalogue_actions", provider: %>
       <% elsif provider.connect_by_form? && policy(IntegrationConnection.new(entity_id: current_user.entity_id)).add_endpoint? %>
         <%# integration-webhook-out D2 — a form, not a sign-in %>
         <%= link_to new_integration_webhook_path(provider: provider.key), class: "btn btn-outline-primary btn-sm align-self-start",
               id: "integration_connect_#{provider.key}" do %>
           <i class="ti ti-plus"></i> <%= provider.form_text[:button] %>
+        <% end %>
+      <% elsif !provider.coming_soon? && provider.connect_by_key? && policy(IntegrationConnection.new(entity_id: current_user.entity_id)).connect? %>
+        <%# granola-notes-sync ① — a form for the other system's API key, not a sign-in %>
+        <%= link_to new_granola_connection_path, class: "btn btn-outline-primary btn-sm align-self-start", id: "integration_connect_#{provider.key}" do %>
+          <i class="ti ti-plug"></i> Connect
         <% end %>
       <% elsif IntegrationProviders.connectable?(provider) && provider.respond_to?(:connect_prompt) &&
                policy(IntegrationConnection.new(entity_id: current_user.entity_id)).connect? %>
@@ -91,7 +99,7 @@
         <span class="badge bg-secondary-subtle text-secondary align-self-start mb-2"
               data-bs-toggle="tooltip" title="CapHive's <%= provider.label %> app isn't registered for this region yet">Not set up in this region</span>
         <% if IntegrationSimulatorPolicy.new(current_user, current_user.entity).simulate? %>
-          <%= button_to integration_connect_path(provider.key, simulated: 1), class: "btn btn-outline-primary btn-sm align-self-start",
+          <%= button_to integration_simulate_path(provider), class: "btn btn-outline-primary btn-sm align-self-start",
                 id: "integration_simulate_#{provider.key}", form: { data: { turbo: false } } do %>
             <i class="ti ti-flask"></i> Try a simulated connection
           <% end %>

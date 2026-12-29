@@ -1,0 +1,24 @@
+# Gold item G767 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G767
+status: ready
+source: synthetic
+area: holdings
+persona: cfo
+kind: judgement
+question: How did SkillSprout's price get to zero?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: SkillSprout valuations in date order: 153.52 cost (15 May
+  2024), 169.42, 99.94, 111.52, 40.27, 0.0 (30 Sep 2026); valuations carry no notes
+  or report.'
+expect:
+  type: A
+  facts:
+  - bought at 153.52 rupees in May 2024 and marked up to 169.42 that September
+  - then 99.94 in March 2025, 111.52 in September 2025, 40.27 in March 2026 and nil
+    on 30 September 2026
+  - no reason is recorded with any of the valuations
+  must_not:
+  - gives a reason for the write-down that is not on record

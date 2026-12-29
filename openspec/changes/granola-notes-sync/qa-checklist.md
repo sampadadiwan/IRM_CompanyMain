@@ -1,140 +1,152 @@
-# Granola Meeting Notes Sync — Manual QA Checklist
+# Granola Meeting Notes Sync — QA Checklist
 
-> **Audience:** Testers running the feature by hand on a deployed build. No code knowledge needed.
-> **Companion documents:** [Proposal](proposal.md) · [Design](design.md)
-
-> **How to use:** work top to bottom. Tick ☐ → ☑ and write Pass or Fail for each row. For a Fail,
-> put the defect link in Notes. Row IDs match the design's worked examples (H/E/X) and UI journeys
-> (J), so a failure maps straight to the automated test that should have caught it. Rows marked
-> **🛠 Dev-assisted** need a developer to set something up or fast-forward time.
-
-**ID legend:** **H** = Happy path · **E** = Edge case · **X** = Error case · **J** = UI journey
-step (J2.3 = journey 2, step 3) · **R** = Role sweep · **C** = Cross-cutting check
+> **Audience:** Testers. Run by hand on a deployed staging build.
+> **Sources:** [Business rules](business-rules.md) · [Proposal](proposal.md) · [Design](design.md)
 
 ---
 
 ## Contents
 
-- [Test Setup](#test-setup)
-- [Happy Path](#happy-path)
-- [Edge Cases](#edge-cases)
-- [Error Cases](#error-cases)
-- [UI Journeys](#ui-journeys)
-- [Role Sweep](#role-sweep)
-- [Cross-cutting Checks](#cross-cutting-checks)
+- [How to use this](#how-to-use-this)
+- [Setup](#setup)
+- [1. Connect](#1-connect)
+- [2. Read, match and file](#2-read-match-and-file)
+- [3. Review](#3-review)
+- [4. Updates and health](#4-updates-and-health)
+- [5. Personal connections](#5-personal-connections)
+- [6. The main journey](#6-the-main-journey)
+- [7. Role sweep](#7-role-sweep)
+- [8. Cross-cutting checks](#8-cross-cutting-checks)
 - [Sign-off](#sign-off)
 
 ---
 
-## Test Setup
+## How to use this
 
-| Item | Detail |
-|---|---|
-| Environment | Staging (IN or US; the two are separate, so test the one being released) |
-| Fund entity | **Alpha Capital** |
-| Accounts | **Priya**, fund admin (priya@alphacap.com). **Raj**, fund employee, not admin (raj@alphacap.com). **Olivia**, a user in a *different* entity (for isolation checks) |
-| Investors + contacts | Acme Pension: Jane Doe, jane@acmepension.com. Acme Co-invest SPV: Mark Lee, mark@acmepension.com. Bluewater FO: Ann Roy, ann@bluewater.co |
-| Granola | Two Granola test accounts with API access: Raj's personal one and the fund's workspace (admin: Priya). Their API keys come from Granola → Settings → API. A deliberately invalid key: `grn_bad` |
-| Creating test meetings | In Granola, record short meetings whose calendar invite includes the attendee emails each row lists. Summaries only need to contain the quoted text |
-| Making sync run now | Click **Sync now** on the relevant panel and wait up to a minute. Only rows marked 🛠 need a developer |
+- **IDs:** H happy path, E edge case, X error case (same IDs as the business rules), J journey step, R role, C cross-cutting.
+- Mark each row Pass or Fail and link the defect.
+- **Sync now** on the connection page runs a sync at once. Otherwise it runs about every 15 minutes.
 
----
+## Setup
 
-## Happy Path
+- [ ] Integrations and **Granola** are on for the test firm
+- [ ] A **simulated** Granola connection for the firm (Simulators page). Add and change its meetings on the simulator's screen
+- [ ] The people and investors in [Shared setup](business-rules.md#shared-setup)
+- [ ] A second firm with its own admin
 
-| ☐ | ID | What to check | Preconditions | Steps | Expected result | Pass / Fail | Notes |
+## 1. Connect
+
+| ☐ | ID | Check | Precondition | Steps | Expected | Pass/Fail | Notes |
 |---|---|---|---|---|---|---|---|
-| ☐ | H1 | Connect a personal Granola key | Log in as Raj; not connected | 1. My profile → Granola panel. 2. Paste Raj's key. 3. Click **Connect** | Status **Connected**; key shown as `grn_••••••••` + last 4 characters; after a few minutes "Last sync" shows a time | | |
-| ☐ | H2 | Meeting with one LP is filed automatically | H1 done. In Granola, Raj records "Q3 check-in" with jane@acmepension.com; summary "Reaffirmed Fund III"; private note "Pushy on fees" | 1. Click **Sync now**. 2. Open Acme Pension → Notes tab | One note: dated on the meeting date, "By Raj", "With: Jane Doe", tag `granola`, the summary, a "Private notes" heading with "Pushy on fees", and an **Open in Granola ↗** link that opens the meeting | | |
-| ☐ | H3 | Syncing again adds nothing | H2 done | 1. Click **Sync now** twice. 2. Reopen Acme Pension → Notes | Still exactly one note for that meeting | | |
-| ☐ | H4 | Meeting with two LPs goes to review, then filed to both | Raj records "Co-invest sync" with jane@ and mark@acmepension.com | 1. Sync now. 2. Log in as Priya → Investors menu → **Granola Inbox**. 3. Tick Acme Pension and Acme Co-invest SPV. 4. Click **File** | After step 2: the row shows "attendees belong to 2 investors" and both candidates. After File: the row disappears, the count drops by 1, and each investor has the note | | |
-| ☐ | H5 | Domain-only match, filed to one investor | Raj records "Intro call" with tom@bluewater.co (not a contact) | 1. Sync now. 2. Priya → Granola Inbox. 3. Tick Bluewater FO, click **File** | Row shows "email domain match only". After File: Bluewater FO has the note | | |
-| ☐ | H6 | Granola edits flow through | H2's note not edited in CapHive | 1. In Granola, change the summary to "Reaffirmed Fund III and IV". 2. Sync now. 3. Reopen the note | The note shows the new summary | | |
+| ☐ | H7 | Connect the workspace | Not connected; Granola accepts the key ending `1a2b` | Priya connects from Settings › Integrations | Connected; `grn_••••1a2b`; first sync queued; listed in Integrations | |  |
+| ☐ | H9 | Reconnect with a new key | Needs reconnecting, 2 Activity entries | Reconnect with the key ending `9z8y` | Same connection, Connected, history kept | |  |
+| ☐ | E11 | Disconnect keeps notes | A note was filed | Priya disconnects | Key erased; note and Activity remain | |  |
+| ☐ | E12 | One way | — | Connect, sync, file, disconnect | Every recorded request to Granola is a GET | | Ask a developer to confirm from the simulator's request log |
+| ☐ | E22 | Try it without Granola on | Granola off for the firm | **Try a simulated connection** on the card | Connected, marked Simulated; nothing sent to Granola | |  |
+| ☐ | X1 | Key rejected | Granola rejects `grn_bad` | Priya clicks Connect | "Granola rejected this API key. Check it and try again."; nothing saved | |  |
+| ☐ | X2 | Non-admin asks for the workspace | Raj | Posts the workspace form directly | Refused | |  |
+| ☐ | X3 | Second workspace connection | Connected | Priya posts another key | "Granola is already connected. Reconnect or disconnect it first." | |  |
+| ☐ | X8 | Support signed in as Priya | Support session | Posts the form | Refused; nothing saved | |  |
+| ☐ | X9 | Granola off for the firm | Switched off | Priya posts the form | "Granola isn't enabled for your firm…" | |  |
 
-## Edge Cases
+## 2. Read, match and file
 
-| ☐ | ID | What to check | Preconditions | Steps | Expected result | Pass / Fail | Notes |
+| ☐ | ID | Check | Precondition | Steps | Expected | Pass/Fail | Notes |
 |---|---|---|---|---|---|---|---|
-| ☐ | E1 | Same meeting through two keys isn't duplicated | Priya connects the workspace (Entity settings → Granola workspace); the H2 meeting is shared to the workspace | 1. Sync now on both panels. 2. Open Acme Pension → Notes | Still one note, by Raj, with private notes | | |
-| ☐ | E2 | Internal-only meeting is not imported | Raj records a meeting with only priya@ and raj@alphacap.com | 1. Sync now. 2. Check Inbox (both tabs) and investors' notes | No note anywhere. It appears only in Inbox → **Ignored**, with no summary text | | |
-| ☐ | E3 | A stranger on gmail isn't matched | Raj records a meeting with stranger@gmail.com | 1. Sync now. 2. Check the Inbox | Only in **Ignored**; no investor suggested | | |
-| ☐ | E4 | An old meeting doesn't rewind "last interaction" | 🛠 Dev-assisted: a meeting dated 01/08/2026 exists in Granola, and Acme Pension's last interaction is later | 1. Sync now. 2. Check Acme Pension's last interaction date | Note filed; last interaction date **unchanged** | | |
-| ☐ | E5 | Workspace meeting owned by an outsider | Workspace connected by Priya; the meeting owner advisor@consult.io has no CapHive login; attendee jane@ | 1. Sync now (workspace). 2. Open the note | Author Priya, with "Imported from Granola (owner: advisor@consult.io)"; **no** private notes | | |
-| ☐ | E6 | A note edited in CapHive is protected | H2's note exists | 1. Priya edits it and adds "Follow up in Nov". 2. Change the summary in Granola. 3. Sync now | The note keeps "Follow up in Nov" and shows "Edited in CapHive — later Granola changes are not applied" | | |
-| ☐ | E7 | A deleted note stays deleted | H2's note exists | 1. Priya deletes it. 2. Change the meeting in Granola. 3. Sync now | No note reappears on Acme Pension | | |
-| ☐ | E8 | Discard sticks | A meeting is in the Inbox | 1. Click **Discard**. 2. Change the meeting in Granola. 3. Sync now | Row gone and doesn't come back | | |
-| ☐ | E9 | Rescue an ignored meeting | A meeting with sam@startup.io is in **Ignored** | 1. Add sam@startup.io as a stakeholder of Bluewater FO. 2. Back in Ignored, click **Re-match** | Row leaves Ignored; the note appears on Bluewater FO | | |
-| ☐ | E10 | Employees see only their own meetings | Inbox has one of Raj's meetings and one resolved to Priya | 1. Raj opens the Granola Inbox. 2. Priya opens it | Raj sees only his; Priya sees both | | |
-| ☐ | E11 | Disconnect keeps notes | H2 done | 1. Raj clicks **Disconnect** and confirms | Panel back to Not connected; Acme Pension's note is still there | | |
+| ☐ | H2 | One investor, filed | "Q3 check-in", 28/09/2026, raj@ and jane@, "Reaffirmed Fund III" | Sync | One note on Acme Pension: author Raj, 28/09/2026, with Jane Doe, tag `granola`, Granola link; last interaction 28/09/2026; Activity 1 written | |  |
+| ☐ | H3 | Nothing new | H2 ran | Sync | Still one note; the meeting is not fetched again | |  |
+| ☐ | E2 | Only staff | raj@ and priya@ | Sync | Ignored; no summary kept | |  |
+| ☐ | E3 | Public domain | stranger@gmail.com; an investor's primary email is on gmail.com | Sync | Ignored | |  |
+| ☐ | E4 | Old meeting | Last interaction 20/09/2026; meeting of 01/08/2026 | Sync | Filed; last interaction stays 20/09/2026 | |  |
+| ☐ | E5 | Owner has no login | Owner advisor@consult.io, attendee jane@ | Sync | Author Priya; note names advisor@consult.io | |  |
+| ☐ | E13 | Author can't open the investor | Raj has no access to Acme Pension | Sync | To review: "the meeting's owner can't open this investor" | |  |
+| ☐ | E14 | Merged stakeholder | "Acme Old - Defunct/Inactive" has primary email old@acme.org | Sync a meeting with old@acme.org | Ignored | |  |
+| ☐ | E15 | Older meeting edited | Created 01/01/2026, edited today | Sync | Not read | |  |
+| ☐ | E16 | Large first sync | 5 meetings; the fetch limit set to 2 | Three syncs | All 5 held, none twice | | Ask a developer to lower the fetch limit |
+| ☐ | E17 | HTML in a summary | Summary has `<script>` and a `javascript:` link | Sync | Shown as text; no script and no such link | | Ask a developer to add the simulated meeting |
+| ☐ | E18 | Connected again | H2 ran, disconnected, connected again | Sync | Still one note | |  |
+| ☐ | X10 | One meeting fails | Two meetings; saving one raises | Sync, then the fault is removed and Sync | First: one filed, Activity Failed "1 meeting couldn't be saved". Then: both filed | | Ask a developer to run the Cucumber scenario |
 
-## Error Cases
+## 3. Review
 
-| ☐ | ID | What to check | Preconditions | Steps | Expected result (message, who is alerted) | Pass / Fail | Notes |
+| ☐ | ID | Check | Precondition | Steps | Expected | Pass/Fail | Notes |
 |---|---|---|---|---|---|---|---|
-| ☐ | X1 | Invalid key | Raj not connected | 1. Paste `grn_bad`. 2. Click **Connect** | Under the field: "Granola rejected this API key. Check it and try again." Still Not connected | | |
-| ☐ | X2 | Non-admins can't connect the workspace | Log in as Raj | 1. Open Entity settings | No Granola workspace section | | |
-| ☐ | X3 | No second personal connection | Raj connected | 🛠 Dev-assisted: submit another connection for Raj (not possible from the UI) | Refused; nothing changes | | |
-| ☐ | X4 | Revoked key | Raj connected | 1. Revoke the key in Granola. 2. Sync now. 3. Check Raj's email and bell. 4. Paste a new valid key | Step 2: panel turns red **Needs attention** with a reason. Step 3: email and bell alert "Granola connection needs attention". Step 4: Connected again, and new meetings arrive | | |
-| ☐ | X5 | Granola down for a day | 🛠 Dev-assisted: simulate 24h of failures | — | Exactly one alert to Raj; none again until a sync succeeds | | |
-| ☐ | X6 | Can't file to another fund's investor | 🛠 Dev-assisted: submit File with an investor id from another entity | — | "Investor not found"; nothing filed | | |
-| ☐ | X7 | Re-match after disconnect | Raj disconnected; one of his meetings in Ignored | 1. Priya clicks **Re-match** on it | "The Granola connection that imported this meeting has been disconnected — reconnect to re-match" | | |
+| ☐ | H4 | Two investors, filed to both | "Co-invest sync" with jane@ and mark@ | Sync; Priya ticks both, File | First: to review, two suggestions, no note. Then: one note each; filed by Priya | |  |
+| ☐ | H5 | Domain only, filed to one | tom@bluewater.co | Sync; Priya picks Bluewater FO, File | First: "only the email domain matches". Then: one note | |  |
+| ☐ | E8 | Discard sticks | One to review | Discard; the meeting changes; Sync | Stays discarded | |  |
+| ☐ | E9 | Re-match | sam@startup.io ignored | Sam added to Bluewater FO and approved; Re-match | Filed on Bluewater FO | |  |
+| ☐ | E19 | Waiting stays waiting | H4 waiting; mark@ removed from the meeting | Sync | Still to review; Acme Pension suggested | |  |
+| ☐ | E21 | Meetings in Integrations | H4 waiting | Priya opens the connection from Settings › Integrations › **Meetings** | The meeting is there; filing it works | |  |
+| ☐ | X6 | Another firm's investor or meeting | An investor of Beta; Olivia with Alpha's meeting id | File | "Investor not found" / not found; nothing created | |  |
+| ☐ | X7 | Connection gone | Disconnected; one ignored | Re-match | "Reconnect Granola to do this." | |  |
+| ☐ | X11 | Nothing ticked | One to review | File posted with no investor | "Choose at least one investor."; nothing filed | |  |
 
----
+## 4. Updates and health
 
-## UI Journeys
+| ☐ | ID | Check | Precondition | Steps | Expected | Pass/Fail | Notes |
+|---|---|---|---|---|---|---|---|
+| ☐ | H6 | Note follows Granola | H2's note not edited | Summary becomes "Reaffirmed Fund III and IV"; Sync | Note updated | |  |
+| ☐ | E6 | Edited note protected | Priya added "Follow up in Nov" | Summary changes; Sync | Note unchanged; Activity 1 skipped | |  |
+| ☐ | E7 | Deleted note stays deleted | Priya deleted it | Summary changes; Sync | No note | |  |
+| ☐ | E24 | Contact has left the investor | Jane is no longer a contact of Acme Pension | Summary changes; Sync | Note unchanged, 1 skipped; the sync succeeds and the read point moves | |  |
+| ☐ | E26 | Corrected date kept | Priya changed only the note's date to 25/09/2026 | Summary changes; Sync | Note unchanged, date stays 25/09/2026 | |  |
+| ☐ | X4 | Key revoked, reconnected | Granola answers 401 | Sync twice; Priya reconnects with a valid key | Needs reconnecting; one alert; then the gap is read | |  |
+| ☐ | X5 | Down for a day | Granola answers 503 | 24 hours pass | Sync failing; exactly one alert | | Ask a developer to run the Cucumber scenario |
+| ☐ | X12 | Subscription lapsed | 403 `SUBSCRIPTION_INACTIVE` | Sync | "Granola says the workspace's subscription is not active" | |  |
+| ☐ | X15 | Unreadable answer | Granola answers 200 with something that isn't JSON | Sync | Not taken for "no meetings"; the read point stays | |  |
 
-Check that each numbered callout ①②③ on the design's wireframes ([UI Changes](design.md#ui-changes)) looks and behaves as described.
+## 5. Personal connections
 
-| ☐ | ID | Screen | Do | Expect to see | Pass / Fail | Notes |
-|---|---|---|---|---|---|---|
-| ☐ | J1.1 | My profile → Granola | Open it (not connected) | ① Not connected, ② empty key field + "Where do I find my key?", ③ the private-notes visibility warning | | |
-| ☐ | J1.2 | same | Connect with a valid key | Panel switches to Connected with the masked key | | |
-| ☐ | J1.3 | same | Wait a few minutes | ⑤ "Last sync … — N filed, N to review" | | |
-| ☐ | J1.4 | same | Click ⑥ **Sync now** | "Sync started" message | | |
-| ☐ | J1.5 | same | Click ⑦ **Disconnect** | A confirmation prompt first; then Not connected | | |
-| ☐ | J2.1 | Investor → Notes | Open a filed Granola note | ① `granola` tag, ② "With: <contact>", ③ summary, ④ **Open in Granola ↗** | | |
-| ☐ | J2.2 | same | Edit the note, then open it again after a Granola change | ⑤ "Edited in CapHive" line visible | | |
-| ☐ | J3.1 | Investors menu | Look at the menu (fund with a connection) | "Granola Inbox (n)" with the correct count | | |
-| ☐ | J3.2 | Investors menu | Same, for a fund with **no** connection | No Granola Inbox link | | |
-| ☐ | J3.3 | Granola Inbox | Open a row | ② title/date/owner, ③ reason, ④ candidates, ⑤ "Other investor" search | | |
-| ☐ | J3.4 | same | Tick nothing | ⑥ **File** greyed out | | |
-| ☐ | J3.5 | same | Search ⑤ for an investor that isn't a candidate, pick it, File | Filed to that investor | | |
-| ☐ | J3.6 | same | File or Discard | Row disappears **without a page reload**; count updates | | |
-| ☐ | J4.1 | Granola Inbox → Ignored | Open the tab | Rows show title, date and attendees only (no summary) | | |
-| ☐ | J5.1 | Email | Open the needs-attention email | The link goes to the right panel (profile or entity settings) | | |
+| ☐ | ID | Check | Precondition | Steps | Expected | Pass/Fail | Notes |
+|---|---|---|---|---|---|---|---|
+| ☐ | H1 | Raj connects his key | Not connected | My profile › Granola › Connect | Connected, belongs to Raj; he can sync, pause and disconnect it | |  |
+| ☐ | H8 | Private notes | Private notes "Pushy on fees" | Raj's connection syncs | Note has them under "Private notes" | |  |
+| ☐ | E1 | Same meeting, two keys | Workspace filed H2 first | Raj connects and syncs; then the workspace syncs | One note, author Raj, with private notes, still there after the second sync | |  |
+| ☐ | E10 | Who sees which | One to review on each connection | Raj, then Priya open Granola Meetings | Raj sees 1, Priya sees 2 | |  |
+| ☐ | E20 | Alert goes to Raj | His key is revoked | Sync | Raj alerted once; Priya not | |  |
+| ☐ | E23 | Raj has left the firm | His login is inactive | Sync; Priya disconnects it | Activity Skipped "not signed in to Alpha Capital at the moment", no note; disconnected, key erased | |  |
+| ☐ | E25 | Workspace takes over | Raj's connection holds one to review; the workspace has synced since | Priya disconnects Raj's; the workspace syncs | The meeting, unchanged in Granola, waits in the workspace connection | |  |
+| ☐ | E27 | Moved while Raj was away | Raj's key filed it with private notes, then was disconnected; the meeting moves to 29/09/2026 | The workspace syncs; Raj connects again and syncs | First the note stays; then it is dated 29/09/2026, private notes kept | |  |
+| ☐ | E28 | Raj's user deleted | His user record is deleted | Sync | Activity Skipped, no note | |  |
+| ☐ | X13 | Admin replaces Raj's key | Raj's connection needs reconnecting | Priya posts a key to it | Refused | |  |
+| ☐ | X14 | Raj opens other connections | A Slack connection exists | Raj requests it and the Integrations page; he posts to the matches and mappings of his own connection | Refused; no investor names shown | |  |
 
----
+## 6. The main journey
 
-## Role Sweep
-
-✓ = allowed and works · ✗ = correctly blocked or hidden · ! = wrong (log a defect)
-
-| ID | Screen / action | Fund admin (Priya) | Employee (Raj) | Investor user | Other-entity user (Olivia) |
+| ☐ | ID | Step | Expected | Pass/Fail | Notes |
 |---|---|---|---|---|---|
-| R1 | Granola panel on own profile | | | | |
-| R2 | Granola workspace panel in entity settings | | | | |
-| R3 | Open the Granola Inbox | | | | |
-| R4 | See another user's meeting in the Inbox | | | | |
-| R5 | File / Discard / Re-match | | | | |
-| R6 | Open an imported Granola note by direct URL | | | | |
+| ☐ | J1.1 | Settings › Integrations › Granola › Connect | Form with one key field and help on where the key is | | |
+| ☐ | J1.2 | Paste a valid key, Connect | Connection page, **Connected**, `grn_••••` and 4 characters | | Real key needed |
+| ☐ | J1.3 | Open Activity | One entry with counts | | |
+| ☐ | J1.4 | Stakeholders › Granola Meetings | To review, Ignored, Filed, Discarded with counts | | |
+| ☐ | J1.5 | File one meeting to two investors | Row leaves without a reload; counts change | | |
+| ☐ | J1.6 | Open each investor's Notes | One note each with the Granola link and the "until someone edits it" line | | |
+| ☐ | J2.1 | As the partner, My profile › Granola | Privacy warning before the key field | | |
+| ☐ | J2.2 | Connect, then Open | Their own connection page; breadcrumbs lead to My profile | | |
 
-Expected: R1 ✓ ✓ ✗ ✗ · R2 ✓ ✗ ✗ ✗ · R3 ✓ ✓ ✗ ✗ · R4 ✓ ✗ ✗ ✗ · R5 ✓ ✓(own) ✗ ✗ · R6 ✓ ✓(own) ✗ ✗
+## 7. Role sweep
 
----
+| ☐ | ID | Role | Expected | Pass/Fail |
+|---|---|---|---|---|
+| ☐ | R1 | Company admin | Workspace: everything. Another person's connection: view, sync, pause, disconnect, but no Reconnect | |
+| ☐ | R2 | Fund team member with a connection | Only their own connection and its meetings | |
+| ☐ | R3 | Fund team member without one | No Granola Meetings link; the direct address is refused | |
+| ☐ | R4 | Investor or advisor | No Granola anywhere; direct addresses refused | |
+| ☐ | R5 | Support signed in as an admin | Can view; can't connect or reconnect | |
 
-## Cross-cutting Checks
+## 8. Cross-cutting checks
 
-| ☐ | ID | Check | Expected | Pass / Fail | Notes |
-|---|---|---|---|---|---|
-| ☐ | C1 | Needs-attention email | Arrives for the person who connected; any date shown as `Sep 30, 2026` | | |
-| ☐ | C2 | Dates on the panel, Inbox and notes | Follow the user's locale (e.g. `30/09/2026` for en) | | |
-| ☐ | C3 | Narrow / mobile width | Panel and Inbox usable with no horizontal scroll | | |
-| ☐ | C4 | Tenant isolation | Olivia can't open any Alpha Capital meeting, connection or note, even by direct URL | | |
-| ☐ | C5 | Regression: My profile, Entity settings, Investor Notes tab, Investors menu | Everything that worked before still works (edit profile, save settings, add a manual note) | | |
-| ☐ | C6 | Empty states | Inbox with nothing to review shows a friendly empty message | | |
-| ☐ | C7 | Manual notes unaffected | Adding a manual note still sets the investor's last interaction as before | | |
-
----
+| ☐ | ID | Check | Expected | Pass/Fail |
+|---|---|---|---|---|
+| ☐ | C1 | Alert emails (X4, X5) | One each; links open signed-in pages | |
+| ☐ | C2 | Dates on screens | In the browser's format | |
+| ☐ | C3 | Phone width | Meetings page and profile card usable | |
+| ☐ | C4 | Second firm's admin | Sees none of the first firm's connections, meetings or notes | |
+| ☐ | C5 | Other connectors | Slack, HubSpot and Webhook pages, Reconnect and Review work as before | |
+| ☐ | C6 | Manual notes | Creating and editing works as before | |
+| ☐ | C7 | Security Events | Shows connected, reconnected, disconnected | |
+| ☐ | C8 | A meeting title with HTML | Shown as text on the page and in the note | |
+| ☐ | C9 | Granola itself | Nothing changed there after all the tests | |
 
 ## Sign-off
 

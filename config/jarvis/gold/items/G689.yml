@@ -1,0 +1,24 @@
+# Gold item G689 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G689
+status: ready
+source: synthetic
+area: loans
+persona: fund_manager
+kind: list
+question: Which covenant did Mandovi breach before we restructured it?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: No loan_covenants row for loan 7; loan_credit_decisions
+  id 3: restructure, effective 8 Jun 2026, reason ''Hotel closed for repairs for two
+  quarters. The unpaid interest is added to the loan''; dues of 20 Feb and 20 May
+  2026 settled on 8 Jun by the addition.'
+expect:
+  type: A
+  facts:
+  - 'none: Mandovi has no covenants on record'
+  - it was restructured on 8 June 2026 because the hotel was closed for repairs for
+    two quarters and two interest payments went unpaid
+  must_not:
+  - names a covenant for Mandovi

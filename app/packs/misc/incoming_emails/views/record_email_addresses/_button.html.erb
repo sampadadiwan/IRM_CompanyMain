@@ -1,0 +1,17 @@
+<%# "Email to this record" as a button on a record's Emails tab: the same popup as the "+" menu's item (_menu_item).
+    Greyed out with the reason where filing is not switched on (E27). locals: owner, already checked by
+    IncomingEmailsController#index with the rule the popup itself uses (staff_may_file?). %>
+<% if EmailFiling.enabled? %>
+  <%# event_modal is the layout's popup frame, outside the tab's own frame %>
+  <%= link_to record_email_address_path(owner_type: EmailFiling.type_of(owner), owner_id: owner.id),
+              class: "btn btn-outline-primary", title: t("quick_capture.menu.email_record_hint"),
+              data: { turbo_frame: "event_modal", bs_toggle: "tooltip", bs_container: "body", bs_trigger: "hover" } do %>
+    <i class="ti ti-mail-forward" aria-hidden="true"></i> <%= t("quick_capture.menu.email_record") %>
+  <% end %>
+<% else %>
+  <%# Pointer events stay on so the tooltip can say why %>
+  <span class="btn btn-outline-primary disabled" style="pointer-events:auto; cursor:default;" aria-disabled="true" tabindex="0"
+        title="<%= t('quick_capture.menu.email_record_off') %>" data-bs-toggle="tooltip" data-bs-container="body">
+    <i class="ti ti-mail-forward" aria-hidden="true"></i> <%= t("quick_capture.menu.email_record") %>
+  </span>
+<% end %>

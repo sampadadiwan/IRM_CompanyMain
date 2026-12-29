@@ -1,0 +1,14 @@
+<%# Key concepts, slide 2: the shared portfolio split between classes, each class's own fees and its NAV per unit (the guide's example) %>
+<%= kc_chain(kc_step(:evergreen, :shared, "briefcase", :blue), kc_step(:evergreen, :class_fees, "receipt", :amber), kc_step(:evergreen, :nav, "calculator", :green)) %>
+<div class="border rounded p-3 bg-body-tertiary mt-3" data-concept="class_example">
+  <div class="fw-semibold mb-2"><%= kc_words(:evergreen, :class_example) %><%= kc_tip(kc_item(:evergreen, :class_example)[:tip]) %></div>
+  <div class="table-responsive"><table class="table table-sm mb-0 bg-transparent">
+    <thead><tr><th></th><th class="text-end"><%= kc_words(:evergreen, :class_a) %></th><th class="text-end"><%= kc_words(:evergreen, :class_b) %></th></tr></thead>
+    <tbody>
+      <tr><td><%= kc_words(:evergreen, :stake) %></td><td class="text-end">₹66,00,00,000</td><td class="text-end">₹44,00,00,000</td></tr>
+      <tr><td><%= kc_words(:evergreen, :mgmt_line) %></td><td class="text-end">− ₹10,00,000</td><td class="text-end">− ₹4,00,000</td></tr>
+      <tr><td><%= kc_words(:evergreen, :perf_line) %></td><td class="text-end">—</td><td class="text-end">− ₹19,20,000</td></tr>
+      <tr class="fw-semibold"><td><%= kc_words(:evergreen, :per_unit) %></td><td class="text-end text-success">₹10,983.33</td><td class="text-end text-success">₹21,884.00</td></tr>
+    </tbody>
+  </table></div>
+</div>

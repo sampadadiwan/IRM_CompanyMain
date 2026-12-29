@@ -1,0 +1,25 @@
+<%# The Income tab of the loan page (mock: loan_page.html, Income). Its own page too, when the address is opened directly %>
+<%= turbo_frame_tag "loan_income_frame", target: "_top" do %>
+  <% if @statement.lent? %>
+    <% unless @statement.balanced %>
+      <div class="alert alert-danger" id="income_mismatch"><i class="ti ti-alert-triangle me-1"></i>These figures don’t add up, so please don’t use them yet. We have been told and will look into it.</div>
+    <% end %>
+    <% if (due = @statement.waiting) %>
+      <div class="alert alert-warning" id="income_waiting">
+        <i class="ti ti-clock me-1"></i>Interest from <%= l(due.period_from) %> isn’t counted yet, because the <%= @loan.active_version&.terms&.dig("interest", "benchmark") %> rate for that date isn’t recorded.
+        <%= link_to "Benchmark rates", fund_benchmark_rates_path(@fund), class: "alert-link" %>
+      </div>
+    <% end %>
+    <% @statement.stops.each do |from, to| %>
+      <div class="alert alert-info" data-income-stop="<%= from.iso8601 %>">
+        <i class="ti ti-calendar-pause me-1"></i><%= loan_stop_note(from, to) %>
+      </div>
+    <% end %>
+    <%= render "loan_incomes/months" %>
+    <%= render "loan_incomes/balances" %>
+  <% else %>
+    <div class="card shadow-sm border-0 mb-4"><div class="card-body">
+      <%= empty_state("No income yet.", hint: "Interest is earned from the day money is lent.", icon: "coins", compact: true, id: "income_empty") %>
+    </div></div>
+  <% end %>
+<% end %>

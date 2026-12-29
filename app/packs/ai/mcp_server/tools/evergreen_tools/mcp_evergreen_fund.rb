@@ -15,8 +15,9 @@ module McpEvergreenFund
     [fund, nil]
   end
 
+  # Rounded, not cut: a unit price of 1,019.927 is 1,019.93 (Money.new drops the part of a paisa)
   # @return [String] cents in the fund's currency, formatted
   def fund_money(cents, fund)
-    cents.nil? ? nil : Money.new(cents, fund.currency).format
+    cents.nil? ? nil : Money.new(cents.to_d.round, fund.currency).format
   end
 end

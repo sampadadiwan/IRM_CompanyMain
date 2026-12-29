@@ -84,6 +84,19 @@ class UserMailer < ApplicationMailer
     mail(from: @from, to: @to, subject: "Two-factor authentication was turned on for your account")
   end
 
+  # Security notification: a passkey was added to, or removed from, the account (add-jarvis-outbox H214/H215). Always sent, never
+  # per-firm editable, so the owner hears about a passkey they did not add.
+  #
+  # @param entity_id [Integer] / user_id [Integer] — ApplicationMailer#setup_defaults keys on these
+  # @param nickname [String] the passkey's name
+  # @param change [String] "added" or "removed"
+  def passkey_changed
+    @nickname = params[:nickname].to_s
+    @change = params[:change].to_s == "removed" ? "removed" : "added"
+
+    mail(from: @from, to: @to, subject: "A passkey was #{@change} #{@change == 'added' ? 'to' : 'from'} your CapHive account")
+  end
+
   # Security notification: the user turned two-factor OFF with their password and a current code
   # (TwoFactorDisable, H9 / H10). Confirms the change, or warns them about one they never made.
   #

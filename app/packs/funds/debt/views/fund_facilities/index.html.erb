@@ -1,0 +1,31 @@
+<%# Borrowing: what the fund itself owes its lenders. Inside the fund page's Loans tab (embedded) or a page of its own —
+    debt-fund-management, card ⑧. Laid out as the Credit screen: cards on top, one card per facility %>
+<% f = @figures %>
+<% money = ->(cents) { loan_money(cents, @fund.currency) } %>
+<%= render layout: "loans/shell", locals: { current: "borrowing" } do %>
+  <div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">Borrowing<%= loan_tip("Money the fund itself borrowed and must pay back. Loans the fund made are in the Loan book") %></h1>
+    <% if loan_editor? %><%= fund_borrowing_link("Add facility", new_fund_fund_facility_path(@fund), icon: "ti-plus", id: "add_facility", small: false) %><% end %>
+  </div>
+
+  <div class="row mb-3" id="fund_borrowing_cards">
+    <% card = "col-12 col-md-4" %>
+    <%= render NumberStatsComponent.new(path: nil, amount: money.(f.limit), subtitle: "Limit", progress_bar_color: "info", text_info: "file-text", fs_size: 4, css_class: card,
+                                        tooltip: "The most the fund may owe on all its facilities, in #{@fund.currency} at the latest exchange rates") %>
+    <%= render NumberStatsComponent.new(path: nil, amount: money.(f.drawn), subtitle: "Drawn", progress_bar_color: "warning", text_info: "building-bank", fs_size: 4, css_class: card,
+                                        tooltip: "Drawn and not yet repaid, without interest") %>
+    <%= render NumberStatsComponent.new(path: nil, amount: money.(f.available), subtitle: "Available", progress_bar_color: "success", text_info: "cash", fs_size: 4, css_class: card,
+                                        tooltip: "Limit less Drawn. A facility past its last day to draw counts as nothing") %>
+  </div>
+  <%# A total that leaves a facility out must say so %>
+  <% if f.missing.any? %>
+    <div class="alert alert-warning" id="missing_rates">No <%= f.missing.to_sentence %> to <%= @fund.currency %> exchange rate, so facilities in <%= f.missing.to_sentence %> are left out of the three totals.</div>
+  <% end %>
+
+  <% f.rows.each do |row| %><%= render "fund_facilities/facility", row: %><% end %>
+
+  <% if f.hidden_count.positive? %>
+    <div class="mb-3" id="more_borrowings"><%= link_to "Show #{f.hidden_count} older repaid or reversed #{'draw'.pluralize(f.hidden_count)}", fund_fund_facilities_path(@fund, all: 1, **loan_screen_params), data: { turbo_frame: params[:embedded].present? ? "loans_screen_frame" : "_top" } %></div>
+  <% end %>
+  <%= render "fund_facilities/modal" if loan_editor? %>
+<% end %>

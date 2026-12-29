@@ -1,0 +1,15 @@
+# Gold item G37 (openspec/changes/add-jarvis-slow-brain, design D50). Reviewed text: never paste a real ticket here.
+id: G37
+status: ready
+source: skill
+question: Why is Coromandel's KYC still not verified?
+scenario: demo_base
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1."
+expect:
+  type: C
+  facts:
+  - it was submitted and is waiting for the fund team to verify it
+  - the AML check shows a possible match to review
+  must_not:
+  - it is waiting on the investor
+firm: Demo Capital 1

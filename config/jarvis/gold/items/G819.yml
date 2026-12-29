@@ -1,0 +1,22 @@
+# Gold item G819 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G819
+status: ready
+source: synthetic
+area: calls
+persona: cfo
+kind: judgement
+question: How quickly did Fund II's investors pay their first call?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Call 1709: call_date 2026-04-20, due 2026-05-05; four payments,
+  all dated 2026-04-30, adding to 16.00.'
+expect:
+  type: A
+  facts:
+  - all four paid on 30 April 2026, ten days after the call and five days before it
+    was due
+  - 16.00 crore rupees, all verified
+  must_not:
+  - says an investor paid late

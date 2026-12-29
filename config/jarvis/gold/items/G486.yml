@@ -1,0 +1,21 @@
+# Gold item G486 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G486
+status: ready
+source: synthetic
+area: fees
+persona: cfo
+kind: list
+question: What were Fund I's expenses last financial year?
+firm: Demo Capital 1
+rationale: Fund expenses for a year
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 57 lakh rupees, April 2025 to March 2026, besides the management fee
+  - broken deal costs 18 lakh, legal 17 lakh, custody and accounting 8 lakh, audit
+    8 lakh, trustee 6 lakh
+  - management fee with GST was another 5.83 crore
+  must_not:
+  - 1.14 crore, which counts the fund's bill and the investors' shares twice

@@ -1,0 +1,106 @@
+<%# Add or edit a covenant; redrawn in place with the reasons when refused. After the first result, what it was judged by
+    is shown and not asked for: a new limit is added with its date (S7). Locals: loan, covenant, sent, errors %>
+<% tested_to = LoanCovenantEditor.tested_to(covenant) %>
+<% rows = sent[:limit_steps].respond_to?(:values) ? sent[:limit_steps].values : Array(sent[:limit_steps]) %>
+<% rows = rows.map { |row| row.to_h.symbolize_keys } %>
+<% past, coming = rows.partition { |row| tested_to && (from = LoanTerms.date(row[:from])) && from <= tested_to } %>
+<%= form_with url: (covenant.persisted? ? loan_covenant_path(covenant) : loan_loan_covenants_path(loan)), scope: :loan_covenant, method: (covenant.persisted? ? :patch : :post), id: "loan_covenant_form",
+              data: { controller: "tooltip loan-covenant modal-form", turbo_frame: "_top", action: "turbo:submit-end->modal-form#close" } do |f| %>
+  <%= hidden_field_tag :return_to, params[:return_to], id: nil if params[:return_to].present? %>
+  <div class="modal-body">
+    <% if errors.any? %><div class="alert alert-danger" id="covenant_errors"><ul class="mb-0"><% errors.each do |e| %><li><%= e %></li><% end %></ul></div><% end %>
+    <div class="mb-3"><%= loan_covenant_form_summary(covenant, tested_to) %></div>
+
+    <div class="row">
+      <% unless tested_to %>
+        <div class="col-sm-6 mb-3">
+          <%= label_tag "loan_covenant_kind", "What was promised", class: "form-label" %><%= loan_tip("A covenant is a promise in the loan agreement: a figure to stay within, a document to send, or something not to do") %>
+          <%= f.select :kind, options_for_select(LoanCovenantEditor::KINDS.invert.to_a, sent[:kind]), {}, class: "form-select", data: { loan_covenant_target: "choice", action: "loan-covenant#toggle" } %>
+        </div>
+      <% end %>
+      <div class="col-sm-6 mb-3">
+        <%= label_tag "loan_covenant_name", "Name", class: "form-label" %>
+        <%= f.text_field :name, value: sent[:name], maxlength: 100, required: true, class: "form-control", placeholder: "e.g. Net debt to yearly earnings" %>
+      </div>
+    </div>
+    <div class="mb-3">
+      <%= label_tag "loan_covenant_plain_words", "In plain words", class: "form-label" %><%= loan_tip("Shown under the name, so anyone can tell what is being tested. Optional") %>
+      <%= f.text_field :plain_words, value: sent[:plain_words], maxlength: 250, class: "form-control", placeholder: "e.g. What it owes, less its cash, compared with a year’s earnings" %>
+    </div>
+
+    <% if tested_to %>
+      <div class="border rounded p-3 mb-3" id="covenant_locked">
+        <strong>Can’t change now that results are recorded</strong><%= loan_tip("Old results keep the limit they were judged by. To change how often it is tested, stop this covenant and add a new one") %>
+        <% if covenant.kind == "figure" %><div><%= loan_covenant_limit(covenant, covenant.limit_value, loan.currency) %><% if covenant.warning_value %>, <%= loan_covenant_warning(covenant, covenant.warning_value, loan.currency).downcase_first %><% end %></div><% end %>
+        <div><%= LoanCovenantEditor::FREQUENCIES[covenant.frequency] %><% if covenant.next_test_on %>, next on <%= l(covenant.next_test_on) %><% end %></div>
+      </div>
+    <% else %>
+      <div class="row" data-loan-covenant-target="figureOnly">
+        <div class="col-sm-3 mb-3">
+          <%= label_tag "loan_covenant_compare", "The figure must be", class: "form-label" %>
+          <%= f.select :compare, options_for_select(LoanCovenantLimit::COMPARES.invert.to_a, sent[:compare]), {}, class: "form-select" %>
+        </div>
+        <div class="col-sm-3 mb-3">
+          <%= label_tag "loan_covenant_limit_value", "Limit", class: "form-label" %><%= loan_tip("A figure exactly at the limit is a pass") %>
+          <%= f.number_field :limit_value, value: sent[:limit_value], step: "0.0001", class: "form-control" %>
+        </div>
+        <div class="col-sm-3 mb-3">
+          <%= label_tag "loan_covenant_unit", "Measured in", class: "form-label" %><%= loan_tip("Times is for ratios, such as 4.0x. Money is in #{loan.currency}, in full, such as 50000000") %>
+          <%= f.select :unit, options_for_select(LoanCovenantLimit::UNITS.invert.to_a, sent[:unit]), {}, class: "form-select" %>
+        </div>
+        <div class="col-sm-3 mb-3">
+          <%= label_tag "loan_covenant_warning_value", "Warn from", class: "form-label" %><%= loan_tip("A level inside the limit. Past it, a result shows as an early warning and not as a breach. Optional") %>
+          <%= f.number_field :warning_value, value: sent[:warning_value], step: "0.0001", class: "form-control", placeholder: "Optional" %>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-sm-6 mb-3">
+          <%= label_tag "loan_covenant_frequency", "Tested", class: "form-label" %><%= loan_tip("How often a result, a document or an answer is due") %>
+          <%= f.select :frequency, options_for_select(LoanCovenantEditor::FREQUENCIES.invert.to_a, sent[:frequency]), {}, class: "form-select" %>
+        </div>
+        <div class="col-sm-6 mb-3">
+          <%= label_tag "loan_covenant_next_test_on", "First test date", class: "form-label" %><%= loan_tip("For a figure, the date it is measured on, such as 31 March. For a document, the last day to send it") %>
+          <%= f.date_field :next_test_on, value: sent[:next_test_on], class: "form-control" %>
+        </div>
+      </div>
+    <% end %>
+
+    <% if !tested_to || covenant.kind == "figure" %>
+      <div class="mb-3" <% unless tested_to %>data-loan-covenant-target="figureOnly"<% end %>>
+        <label class="form-label mb-1">Limits that change later</label><%= loan_tip("For an agreement that tightens or loosens the limit from a date. Tests on or after that date use the new limit, and its own warning level") %>
+        <% past.each_with_index do |row, i| %>
+          <div class="mb-2"><%= loan_covenant_limit(covenant, LoanTerms.number(row[:limit]), loan.currency) %> from <%= l(LoanTerms.date(row[:from])) %> <span class="text-muted">(already used by a result)</span>
+            <% row.each { |key, value| concat hidden_field_tag("loan_covenant[limit_steps][#{i}][#{key}]", value, id: nil) } %></div>
+        <% end %>
+        <div data-loan-covenant-target="rows" id="limit_steps">
+          <% coming.each_with_index do |row, i| %><%= render "loan_covenants/row_step", index: past.size + i, row: %><% end %>
+        </div>
+        <button type="button" class="btn btn-outline-primary btn-sm" id="add_limit_step" data-action="loan-covenant#addRow"><i class="ti ti-plus"></i> Add a new limit</button>
+        <template data-loan-covenant-target="template"><%= render "loan_covenants/row_step", index: "NEW", row: {} %></template>
+      </div>
+    <% end %>
+
+    <div class="row">
+      <div class="col-sm-4 mb-3">
+        <%= label_tag "loan_covenant_cure_days", "Days to fix a breach", class: "form-label" %><%= loan_tip("Suggests the fix-by date when a breach is recorded, counted from that day. You can change it each time. Optional") %>
+        <%= f.number_field :cure_days, value: sent[:cure_days], min: 0, max: 365, class: "form-control", placeholder: "Optional" %>
+      </div>
+      <% if current_user.enable_kpis && (!tested_to || covenant.kind == "figure") %>
+        <div class="col-sm-5 mb-3" <% unless tested_to %>data-loan-covenant-target="figureOnly"<% end %>>
+          <%= label_tag "loan_covenant_kpi_name", "Fill in from this KPI", class: "form-label" %><%= loan_tip("When the borrower’s approved KPI report for the test date has this KPI, its figure is filled in for you to check. It counts only when someone saves it. Optional") %>
+          <%= f.text_field :kpi_name, value: sent[:kpi_name], maxlength: 100, class: "form-control", list: "covenant_kpi_names", autocomplete: "off", placeholder: "Optional" %>
+          <datalist id="covenant_kpi_names"><% loan_covenant_kpi_names(loan).each do |name| %><option value="<%= name %>"></option><% end %></datalist>
+        </div>
+        <div class="col-sm-3 mb-3" <% unless tested_to %>data-loan-covenant-target="figureOnly"<% end %>>
+          <%= label_tag "loan_covenant_kpi_period", "KPI period", class: "form-label" %><%= loan_tip("A month, a quarter and a year can end on the same date with different figures. Choose the one the agreement means") %>
+          <%= f.select :kpi_period, options_for_select(KpiReport::PERIODS, sent[:kpi_period]), { include_blank: "Any" }, class: "form-select" %>
+        </div>
+      <% end %>
+    </div>
+
+    <% if covenant.persisted? %><%= render "loan_covenants/guide" %><% end %>
+    <div class="text-muted">No approval is needed. Every change is kept in the loan’s History.</div>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+    <%= button_tag type: "submit", class: "btn btn-outline-primary", id: "save_covenant" do %><i class="ti ti-check"></i> <%= covenant.persisted? ? "Save covenant" : "Add covenant" %><% end %></div>
+<% end %>

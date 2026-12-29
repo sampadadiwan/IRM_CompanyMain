@@ -1,0 +1,18 @@
+# Gold item G134 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G134
+status: ready
+source: synthetic
+area: onboarding
+persona: operations
+kind: list
+question: Which advisors can onboard investors into Fund I?
+firm: Demo Capital 1
+rationale: Permission to onboard is separate from having onboarded
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1, with the demo advisors added that day (rake irm:seed_demo_entity ONLY=advisors)."
+expect:
+  type: A
+  facts:
+  - Leela Thomas and Dev Malik
+  - Dev Malik has onboarded nobody yet
+  must_not:
+  - advisors who are only linked to an investor

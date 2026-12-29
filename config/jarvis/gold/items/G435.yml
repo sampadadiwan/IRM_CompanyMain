@@ -1,0 +1,21 @@
+# Gold item G435 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G435
+status: ready
+source: synthetic
+area: fund_performance
+persona: cfo
+kind: figure
+question: How much do fees and costs take off Fund I's return?
+firm: Demo Capital 1
+rationale: Gross against net
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - '24.39% on the investments against 17.11% for the fund: 7.28 points, at 30 September
+    2026'
+  - carry is not in that gap
+  - part of the gap is cash waiting to be invested
+  must_not:
+  - the whole gap called management fees

@@ -1,0 +1,22 @@
+# Gold item G809 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G809
+status: ready
+source: synthetic
+area: calls
+persona: operations
+kind: figure
+question: How many days' notice did we give on Call 5, and is that what we usually
+  give?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: call_date and due_date of calls 1705 to 1711: 15 days on
+  Calls 1 to 4 and 6, 20 on Call 5.'
+expect:
+  type: A
+  facts:
+  - '20 days: called on 26 November and due on 16 December 2026'
+  - every other call in Fund I gives 15 days
+  must_not:
+  - says 20 days is what we usually give

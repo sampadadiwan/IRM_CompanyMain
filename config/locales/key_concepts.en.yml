@@ -1,0 +1,100 @@
+# The words in the "Key concepts" popups on the loans Overview and Compliance home (KeyConceptsHelper): two decks of three slides that
+# show someone new how the ideas fit together. Kept apart from the drawing so the words can be corrected in one place.
+#   title / desc — on the slide, a few words each
+#   tip          — behind the ⓘ: the detail for someone who wants more
+# The figures are the examples of the two user guides (managing_loans, compliance_monitoring). When a rule there changes, change it here too.
+en:
+  key_concepts:
+    button: "Key concepts"
+    button_tip: "Three short slides: the main ideas and how they fit together"
+    position: "%{n} of %{total}"
+    previous: "Previous"
+    next: "Next"
+    done: "Got it"
+    loans:
+      heading: "How loans work"
+      slides:
+        fit: { title: "How the pieces fit", lead: "A loan sits between your fund and a borrower. You record money going out and coming in; CapHive does the rest." }
+        steps: { title: "A loan from start to finish", lead: "Five steps, and the screen where each one happens." }
+        trouble: { title: "When a borrower stops paying", lead: "Every loan has a status. It changes only when a person changes it." }
+      words:
+        kept_on: "everything between them is kept on"
+        the_loan: "The loan"
+        updates_fund: "and the loan updates the fund by itself"
+        investments: "The fund’s investments"
+        ways_out: "then one of three ways out"
+        example: "Example: Kaveri Logistics"
+        principal_lent: "principal lent"
+        a_year: "a year"
+        quarters: "quarters"
+        due_each: "due each quarter"
+        earned_html: "<strong>Interest counts as it is earned</strong>, not when it is paid. At the end of each month or quarter, <strong>Period close</strong> makes those figures final."
+      items:
+        fund: { title: "Your fund", desc: "Lends the money", tip: "Only closed-ended funds can record loans. One fund can hold loans and shares together. If a feeder fund invests through a master fund, the loans are recorded on the master fund." }
+        borrower: { title: "Borrower", desc: "A portfolio company", tip: "The company that owes the money. It is an ordinary portfolio company, so one borrower can have several loans. CapHive never writes to borrowers: you send reminders yourself." }
+        draw: { title: "Draw", desc: "money lent", tip: "The fund sending money to the borrower. A loan can be lent in several draws, up to the loan amount. It can only start once the terms are approved." }
+        receipt: { title: "Receipt", desc: "money paid back", tip: "Money that arrived from the borrower: cash, plus any tax the borrower kept back (TDS in India), which counts as paid. A wrong receipt is reversed with a reason and recorded again, never edited." }
+        terms: { title: "Terms", desc: "What was agreed: amount, rate, dates", tip: "The loan amount, the interest rate (fixed, or following a benchmark such as SOFR), when interest is paid and when principal is repaid. Approved terms can’t be edited. A later change is a new version, and the first schedule is kept as the Original." }
+        dues: { title: "Payments due", desc: "Worked out from the terms", tip: "Every interest and principal payment the borrower must make, with its date and amount. You don’t type them: CapHive works them out, and works out the unpaid ones again when the terms or a benchmark rate change." }
+        covenants: { title: "Covenants", desc: "Promises the borrower must keep", tip: "A figure to stay within (net debt at most 4.0x earnings), a document to send by a date, or a promise to confirm. Each is tested on set dates. A broken one is a Breach, and an approver can waive it until a date." }
+        status: { title: "Status", desc: "Performing, Watch or Default", tip: "How healthy the loan is. CapHive suggests a change when payments are late or a covenant is broken, but a person makes it. The last slide shows how the statuses connect." }
+        purchase: { from: "Draw", title: "Purchase", tip: "Each draw adds a purchase to the fund’s investments. It carries a lock, because the loan made it: to change it, correct the draw on the loan." }
+        income: { from: "Interest received", title: "Income", tip: "Each receipt adds the interest and fees it paid as portfolio income, including tax the borrower kept back. You don’t record it a second time." }
+        sale: { from: "Principal repaid", title: "Sale", tip: "When principal comes back, the fund holds less of the loan, so CapHive records a sale for that amount." }
+        agree: { title: "Agree the terms", desc: "You enter them. An approver approves them.", where: "Loan book", tip: "Click Add loan. The form repeats the terms in plain words and shows every payment before you send it. Anyone with the Approver role who can edit the fund can approve." }
+        lend: { title: "Record the draw", desc: "The money leaves the fund.", where: "The loan’s page", tip: "Enter the day the money was lent and the amount. The loan becomes Active, and the purchase appears in the fund’s investments." }
+        fall_due: { title: "Payments fall due", desc: "CapHive works out each one.", where: "Dues", tip: "Dues lists what is overdue, due this quarter and due in the next 30 days. A payment due today is not late yet." }
+        collect: { title: "Record receipts", desc: "Oldest unpaid payment is settled first.", where: "Dues", tip: "Within a payment, fees are settled first, then interest, then principal. You see the split before saving and can choose the payments yourself. Extra money can be kept on account or used as an early repayment." }
+        close: { title: "Loan closes", desc: "When everything is repaid.", where: "Loan book", tip: "A loan closes by itself when all principal is repaid, nothing else is owed and nothing is waiting on account. It also closes when the principal is written off, forgiven or swapped for shares." }
+        example: { title: "How this is worked out", tip: "₹6.00 cr × 16% is ₹96.00 lakh a year. Paid four times a year, that is ₹24.00 lakh. ₹1 crore is 100 lakh." }
+        earned: { title: "Interest earned", tip: "Interest earned but not yet received is called interest receivable. Closing a period locks its dates, so receipts, draws and charges can’t be added to it unless an approver reopens it." }
+        performing: { title: "Performing", desc: "Paying as agreed.", where: "Nothing to do", tip: "Every loan starts here. Interest counts as income day by day as it is earned." }
+        watch: { title: "Watch", desc: "Late or slipping, but should still pay. The money doesn’t change.", where: "No approval", tip: "A flag for your team. Interest goes on counting and nothing about the loan’s money changes. Moving to Watch and back needs no approval." }
+        default: { title: "Default", desc: "Interest stops counting as income until it is received.", where: "Needs approval", tip: "Also called non-accrual. Interest that was counted but never received is taken out of income. The borrower still owes all of it, and no more can be lent on the loan. The loan’s value doesn’t change by itself: use Change value." }
+        performing_again: { title: "Return to performing", desc: "Everything overdue is paid", tip: "Interest starts counting again. Leaving Default needs approval; leaving Watch doesn’t." }
+        restructure: { title: "Restructure", desc: "You change the deal with the borrower", tip: "Give new terms, forgive part of the loan, add unpaid interest to the loan, or swap it for shares. You can restructure before a loan reaches Default too." }
+        write_off: { title: "Write off", desc: "The principal is lost for good", tip: "Possible only for a loan in Default. You can write off part or all of the principal. If money still arrives later, record it as a recovery, and all of it is income." }
+        flag: { title: "What raises the flag", desc: "A payment 30 days late or a broken covenant suggests Watch. 90 days late suggests Default; you can change the 90.", tip: "Two early covenant warnings in a row also suggest Watch. You can dismiss a suggestion with a reason. It goes away by itself when its cause does, for example when the late payment arrives. Change the 90 days in Loan settings, on the Credit screen." }
+        decides: { title: "Who decides", desc: "CapHive only suggests. You ask, and an approver confirms Default and all three ways out of it.", tip: "Asking needs edit access to the fund. Approving also needs the Approver role, and an approver may approve their own request. Every decision stays on the loan’s Credit tab." }
+    compliance:
+      heading: "How compliance works"
+      slides:
+        fit: { title: "How the pieces fit", lead: "You attach rules to a fund. CapHive tests them every night and tells you what needs attention." }
+        result: { title: "How a rule becomes a result", lead: "Most checks compare a figure from your records with a limit." }
+        breach: { title: "What happens to a breach", lead: "It stays on the register until your data clears it." }
+      words:
+        attached_to: "attached to"
+        every_night: "checked every night at 02:00"
+        rule: "Rule: no more than 25% of investable funds in one company"
+        largest: "largest company"
+        investable: "investable funds"
+        limit: "limit is 25%"
+        breach: "Breach"
+        over: "₹4.50 cr over"
+        four_ways: "A check ends in one of four ways"
+        two_ways: "two ways forward"
+        people: "What people do"
+        only_pass_html: "<strong>Only Pass means pass.</strong> A missing figure is never counted as one, and a fund with no pack shows <strong>Not monitored</strong>, never compliant."
+      items:
+        pack: { title: "Pack: a set of rules", desc: "Such as SEBI AIF, or your own fund agreement", tip: "CapHive publishes the regulator packs. You use them as they are, and for one fund you may only make a limit stricter. Your own packs are yours to write. A pack has dated versions, so you can always see which rules applied when." }
+        checks: { title: "Checks", desc: "Tested by CapHive from your data", tip: "One rule each, such as “no more than 25% in one company”. A fund’s classification, for example Category II, decides which checks and limits apply to it." }
+        duties: { title: "Duties", desc: "Done and proved by a person", tip: "Things data can’t show, such as a quarterly report filed with the regulator. Each has a due date and an owner, and some can’t be marked done without a file as proof." }
+        fund: { title: "Your fund", desc: "What the checks read", tip: "One fund can carry several packs, for example SEBI AIF and its own fund agreement. A fund with no pack is not checked at all." }
+        records: { title: "Its records", desc: "Investments, commitments, investors", tip: "The checks read what is already in CapHive, so you don’t type figures again. Some things can’t be guessed, such as who the sponsor is. You map those once, in Setup." }
+        facts: { title: "Facts from documents", desc: "Read by AI, counted once you confirm them", tip: "For example the amount approved in an investment committee note. Each fact shows the words and the page it came from. Until a person confirms it, no check uses it." }
+        results: { title: "Result", desc: "What each check found that night", tip: "Open one to see How we checked: every step, its figure and the records it came from. A result never changes afterwards; the next run writes a new one. Run now gives you one without waiting for the night." }
+        register: { title: "Register", desc: "One item for each breach, until it clears", tip: "A breach that lasts 30 nights is one item, not 30. The item shows who fails, who is dealing with it and when it must be fixed." }
+        digest: { title: "Digest", desc: "A morning email of what changed", tip: "It goes to people who carry the Compliance notification tag, and covers only the funds each of them can see." }
+        example: { title: "How this is worked out", tip: "25% of ₹270.00 cr is ₹67.50 cr. The fund holds ₹72.00 cr in one company, which is ₹4.50 cr too much. A limit can also be broken without a new investment, when investable funds shrink." }
+        pass: { title: "Pass", desc: "Within the limit", tip: "A figure exactly on the limit passes. When 90% or more of a maximum is used, it is also marked Close to limit, so look before the next investment." }
+        breach: { title: "Breach", desc: "Outside the limit. A register item opens", tip: "The result shows how far over the figure is and which records fail. The first night it fails opens an item on the register." }
+        review: { title: "Needs review", desc: "A person must look", tip: "The data alone doesn’t settle it. Open the result: it says what to look at." }
+        unknown: { title: "Could not check", desc: "Something is missing, and the result names it", tip: "Usually an input nobody has mapped, an exchange rate or a date. Fill it in, and the next run checks it." }
+        only_pass: { title: "Why this matters", tip: "A gap in your records can never look like good news. If a check could not run, you will see it, and you will see why." }
+        open: { title: "Open", desc: "The nightly run finds a breach.", where: "CapHive opens it", tip: "The item has a date to fix it by. Past that date it is overdue, and the owner and approvers are told once." }
+        progress: { title: "In progress", desc: "Someone is assigned to it.", where: "You assign it", tip: "The person is told by email and in CapHive, and the item appears under Needs you on their Compliance home." }
+        fix: { title: "Fix it", desc: "Correct the record or the holding. The next run that passes closes the item by itself.", badge: "Closed", tip: "Nobody closes an item by hand. If the same check fails again later, a new item opens." }
+        explain: { title: "Explain it", desc: "Give a reason and a review date. A second person approves. It reopens if it gets worse or the date arrives.", badge: "Explained", tip: "The breach isn’t fixed, but it no longer counts as open or overdue. The review date is 90 days away unless you change it, and 12 months at most. It also reopens when a new name fails the check." }
+        do_duties: { title: "Duties", desc: "Mark done, with proof", tip: "Add a note and the file that proves it. Duties that are overdue, or due in the next 7 days, appear under Needs you." }
+        do_facts: { title: "Facts to confirm", desc: "Check what AI read", tip: "Compare each value with its quote and page, correct it if it is wrong, then confirm it." }
+        do_approvals: { title: "Approvals", desc: "Agree to a colleague’s request", tip: "A change to how a fund is monitored needs two people: explaining a breach, changing a limit, switching a check off or taking a pack off a fund. You can’t approve your own request unless you are the only approver." }

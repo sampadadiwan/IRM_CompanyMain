@@ -1,0 +1,21 @@
+# Gold item G664 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G664
+status: ready
+source: synthetic
+area: loans
+persona: cfo
+kind: figure
+question: How much has the credit fund lent in total since it started?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: Answer worked out by Fable on 27 December 2026 from the records of Banyan Ridge
+  Capital, checked by Claude and approved by the owner on 28 December 2026. Answers
+  may move with the date.
+expect:
+  type: A
+  facts:
+  - 61.00 crore rupees and 600,000 US dollars, kept apart
+  - nine draws to eight borrowers, from February 2025 to January 2026
+  must_not:
+  - gives 51.51 crore, which is what is owed today, as the amount lent
+  - adds the dollars to the rupees

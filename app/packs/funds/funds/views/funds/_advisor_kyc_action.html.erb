@@ -1,7 +1,7 @@
 <%# The one thing an advisor can do next on a widget row's KYC, or a dash.
     A KYC can only be worked on while switched into its client, so for another client the button
     switches first and lands on the page where the action is.
-    Locals: row, report %>
+    Locals: row, report, update_request_kycs (collects the KYCs that need the "Updates Required" popup) %>
 <%
   action = report.advisor_action(row)
   client_id = row.investor.investor_entity_id
@@ -20,13 +20,12 @@
     <i class="ti ti-edit"></i> Complete KYC
   <% end %>
 <% elsif action == :request_updates && policy(row.kyc).send_notification? %>
-  <%# Same button and confirmation as on the KYC page %>
-  <%= button_to send_notification_investor_kyc_path(row.kyc, message: "Investor #{row.investor} has requested updates/changes for KYC: #{row.kyc.full_name}"),
-                method: :put, class: "btn btn-sm btn-outline-secondary advisor-kyc-action", form_class: "deleteButton",
-                data: { action: "click->confirm#popup", method: :patch,
-                        msg: "This will generate a notification to #{row.fund.entity.name}, requesting for changes to be made to the KYC #{row.kyc.full_name}. Proceed?" } do %>
+  <%# Same button and popup as on the KYC page; the table renders the popup below itself %>
+  <% update_request_kycs << row.kyc %>
+  <button type="button" class="btn btn-sm btn-outline-secondary advisor-kyc-action"
+          data-bs-toggle="modal" data-bs-target="#askForUpdatesModal_<%= row.kyc.id %>">
     <i class="ti ti-message-2"></i> Updates Required
-  <% end %>
+  </button>
 <% else %>
   —
 <% end %>

@@ -1,0 +1,22 @@
+# Gold item G878 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G878
+status: ready
+source: synthetic
+area: onboarding
+persona: operations
+kind: how_to
+question: How do I chase everyone whose KYC isn't done in one go?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: docs/user_guides/investor_kyc_user_guide.md lines 615 and
+  624.'
+expect:
+  type: B
+  facts:
+  - Funds, KYCs, filter the list (the Unverified tile, for one), then Bulk Actions,
+    Send Reminder
+  - each KYC that is not verified or completed gets a fresh 30-day link
+  must_not:
+  - that it also reminds investors whose KYC is already submitted

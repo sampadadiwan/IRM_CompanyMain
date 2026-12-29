@@ -1,0 +1,31 @@
+# Granola contract checks (integration-simulated-systems D8): each GranolaClient request and Granola's answer shape
+# (https://docs.granola.ai/api-reference). Granola has no sandbox: a live run needs integrations.granola.sandbox with a test
+# workspace's key, { credentials: { api_key } }. Every request is a read. The unknown note stands for get_note, because a
+# real note id can't be known here.
+contracts:
+  - name: list notes
+    covers: list_notes
+    request:
+      method: GET
+      url: "https://public-api.granola.ai/v1/notes?page_size=1&created_after=2020-01-01T00%3A00%3A00Z&updated_after=2020-01-01T00%3A00%3A00Z"
+      headers: { Authorization: "Bearer {{credentials.api_key}}" }
+    expect:
+      status: 200
+      body_shape:
+        notes: [{ id: string, object: string, title: "string?", created_at: string, updated_at: string, owner: { name: "string?", email: string } }]
+        hasMore: boolean
+        cursor: "string?"
+  - name: unknown note
+    covers: get_note
+    request:
+      method: GET
+      url: "https://public-api.granola.ai/v1/notes/not_00000000000000"
+      headers: { Authorization: "Bearer {{credentials.api_key}}" }
+    expect: { status: 404 }
+  - name: a key Granola doesn't know
+    covers: list_notes
+    request:
+      method: GET
+      url: "https://public-api.granola.ai/v1/notes?page_size=1"
+      headers: { Authorization: "Bearer grn_bad_contract_check" }
+    expect: { status: 401 }

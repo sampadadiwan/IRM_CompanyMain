@@ -1,0 +1,21 @@
+# Gold item G519 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G519
+status: ready
+source: synthetic
+area: account_entries
+persona: cfo
+kind: trap
+question: How much of that carry is realised and how much is unrealised?
+follows: G518
+firm: Demo Capital 1
+rationale: Carry
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - Fund I records only one estimated total, so there is no split to give
+  - 3.11 crore rupees for Bharat is an estimate; no carry has been paid
+  must_not:
+  - realised carry is zero
+  - a split worked out from the sales

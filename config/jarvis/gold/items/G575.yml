@@ -1,0 +1,19 @@
+# Gold item G575 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G575
+status: ready
+source: synthetic
+area: formulas
+persona: operations
+kind: list
+question: Could any of our rules divide by zero?
+firm: Demo Capital 1
+rationale: Before a run
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'no: in all three funds the rules divide only by fixed numbers: 100, 4 and 365'
+  - none divides by units, a percentage or a fund total, which can be zero
+  must_not:
+  - names a rule as at risk

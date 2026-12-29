@@ -1,0 +1,23 @@
+# Gold item G712 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G712
+status: ready
+source: synthetic
+area: deals
+persona: fund_manager
+kind: list
+question: Who came into Monsoon last?
+firm: Banyan Ridge Capital
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Banyan
+  Ridge Capital, checked by Claude and approved by the owner on 28 December 2026.
+  Answers may move with the date. How: First notes per investor on deal 83: Bharat
+  9 Nov, Iyer 12 Nov, Vridhi 17 Nov, Ganga 19 Nov, Silverline 11 Dec (''First call.
+  Sent the teaser and the NDA.''), then 22 Dec ''NDA signed''; deal start 28 Oct 2026.'
+expect:
+  type: A
+  facts:
+  - 'Silverline: the first call was on 11 December 2026, six weeks after the deal
+    opened'
+  - it signed the NDA by 22 December
+  must_not:
+  - names Vridhi or Ganga as the last to come in

@@ -1,0 +1,24 @@
+# Gold item G724 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G724
+status: ready
+source: synthetic
+area: kpis
+persona: analyst
+kind: judgement
+question: Were SkillSprout's last numbers as bad as our valuation of it?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: SkillSprout KPIs Mar 2026: Revenue 18,13,87,161 (Mar 2025
+  16,07,89,323), EBITDA 2,21,77,772, PAT 1,39,12,521; Employees 310 (Dec 2023) to
+  258; valuation 0 on 30 Sep 2026; June and September 2026 reports are at link_sent.'
+expect:
+  type: A
+  facts:
+  - 'no: for March 2026, the last quarter it sent, revenue was 18.14 crore rupees,
+    up 12.8% on a year before, with EBITDA of 2.22 crore and net profit of 1.39 crore'
+  - yet we value it at nil from 30 September 2026, and it has sent nothing since
+  - headcount fell every quarter, from 310 to 258
+  must_not:
+  - gives a reason for the write-down that is not on record

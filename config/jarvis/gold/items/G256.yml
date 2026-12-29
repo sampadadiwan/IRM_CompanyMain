@@ -1,0 +1,19 @@
+# Gold item G256 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G256
+status: ready
+source: synthetic
+area: holdings
+persona: investment_officer
+kind: trap
+question: Did CareFirst drop in July?
+firm: Demo Capital 1
+rationale: A conversion price looks like a fall in value
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - 'no: 264.16 rupees is the bridge note''s conversion price, 20% below the 330.20
+    of March'
+  - it was valued at 401.24 on 30 September 2026
+  must_not:
+  - CareFirst lost 20% of its value

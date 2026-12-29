@@ -38,6 +38,14 @@ class KycData < ApplicationRecord
   # The fetched answer belongs to the inputs it was fetched with; when those change it no longer
   # describes this investor, so it is dropped (the full history stays in request_data/response_data).
   before_save :reset_fetched_data, if: :fetch_inputs_changed?
+  # kyc-registry-last-updated D2: after the reset above, so an answer that is dropped takes its dates with it.
+  # E4 E5 PAN / DOB corrected; X2 a refused KRA re-fetch replaces the record; E3 E16 a kept answer keeps its dates.
+  before_save :copy_registry_dates, if: :registry_answer_changed?
+
+  # kyc-registry-status-filters: the KYC's CKYC / KRA status and number follow every lookup that is saved or
+  # removed (H1-H4, E3, E4, E12). A failed copy is logged and never fails the lookup (X2).
+  after_save :sync_investor_kyc_registry_fields
+  after_destroy :sync_investor_kyc_registry_fields
 
   validates :source, :PAN, presence: true
   validates :birth_date, presence: true, if: :kra?
@@ -176,6 +184,43 @@ class KycData < ApplicationRecord
     Array(results).select { |result| result.is_a?(Hash) && result["ckyc_reference_id"].present? }
   end
 
+  # kyc-registry-last-updated: when the investor's record was last changed, and first created, at the registry, as
+  # { updated: Date or nil, created: Date or nil }, from the call log of the fetch that gave this row its record.
+  # Nothing unless the row holds a successful record (D3, X1 X2): on success the newest logged inquiry / search is
+  # this fetch's own, while a failure or refusal may sit on top of an older run's entries. Each date stands alone:
+  # a missing one is never filled from the other (D6, E1).
+  def registry_dates_from_log
+    return {} unless status == "Success" && response.present?
+
+    texts = if ckyc_v1?
+              # D5 H2 E2: the search's record that was downloaded; the download masks its own KYC_DATE
+              candidates = ckyc_search_candidates
+              record = candidates.find { |candidate| candidate["ckyc_reference_id"].to_s == external_identifier.to_s }
+              record ||= candidates.first if candidates.one?
+              { updated: record&.dig("updated_date"), created: record&.dig("kyc_date") }
+            elsif kra?
+              # D4 H1: the inquiry's APP_MODDT / APP_ENTRYDT; the fetch's KYC_DATA has neither, and APP_STATUSDT is
+              # when the status changed, not the record
+              inquiry = latest_kra_inquiry
+              { updated: inquiry&.dig("APP_MODDT"), created: inquiry&.dig("APP_ENTRYDT") }
+            else
+              {} # D10 X3: CKYC 2.0 is not read
+            end
+    texts.transform_values { |text| KycData.registry_date(text) }
+  end
+
+  # A registry's date, "01-11-2025 08:10:00", "16/10/2026 12:40:00" or "07-06-2022", as a Date (E8). nil when blank,
+  # unreadable (X4: "31-02-2025", CKYC's masked "********") or one of KRA's placeholders for none (E7: "01-01-1900",
+  # "00-00-0000").
+  def self.registry_date(text)
+    day, month, year = text.to_s.match(%r{\A\s*(\d{2})[-/](\d{2})[-/](\d{4})})&.captures&.map(&:to_i)
+    return if year.nil? || year <= 1900
+
+    Date.new(year, month, day)
+  rescue Date::Error
+    nil
+  end
+
   # CKYC 2.0: where the pending OTP went, as CKYC masked it ("84******39" -> "84••••39"), from the
   # initiate step's log entry: { mobile:, email: } (each nil when the record has none)
   def pending_otp_contacts
@@ -300,6 +345,29 @@ class KycData < ApplicationRecord
     return nil if ckyc? || !usable_response?
 
     response.dig("kyc_information", "status")
+  end
+
+  # What the KYC's "CKYC Status" / "KRA Status" field shows (kyc-registry-status-filters). Unlike #kra_status this
+  # judges nothing: the registry's own words are passed on, so a status never seen before is shown and filterable.
+  # KRA: the registry's status text when it answered with one - H1 "Validated (held by NDML)", H2 "Registered (held
+  # by NDML)" on a row whose own status is "Failed" - otherwise the lookup's status (E2: Failed, Not Configured,
+  # Unavailable). CKYC: the lookup's status (H3 "Success", H4 "Not Found", E3 "OTP Sent"): CKYC 1.0 has no status
+  # of its own. E1: any other text passes through. nil when nothing was looked up.
+  def registry_status
+    info = response["kyc_information"] if kra? && response.is_a?(Hash)
+    (info["status"].to_s.strip.presence if info.is_a?(Hash)) || status.presence
+  end
+
+  # The KRA application number (APP_NO, E10: blank when the record has none, E11: records from the earlier KRA
+  # provider never had one), or the CKYC number of a downloaded record (H3). A CKYC search only finds masked numbers,
+  # so nothing is read until a record is downloaded (H4).
+  def registry_number
+    if kra?
+      details = response["other_details"] if response.is_a?(Hash)
+      details["APP_NO"].to_s.strip.presence if details.is_a?(Hash)
+    elsif ckyc_record.usable?
+      ckyc_record.ckyc_number.to_s.strip.presence
+    end
   end
 
   # eg - 007 - for validated
@@ -476,6 +544,11 @@ class KycData < ApplicationRecord
     ckyc_record.images
   end
 
+  # Also called by lookup paths that write the status with update_columns, which skips the callbacks (X1)
+  def sync_investor_kyc_registry_fields
+    investor_kyc&.sync_registry_fields_safely
+  end
+
   private
 
   # The locale's date-and-time format, e.g. "01/12/2026 00:22" for en
@@ -517,6 +590,29 @@ class KycData < ApplicationRecord
 
     will_save_change_to_PAN? || (kra? && will_save_change_to_birth_date?) || (ckyc_v1? && will_save_change_to_phone?) ||
       (ckyc_business? && will_save_change_to_birth_date?)
+  end
+
+  # D2, E6: a KRA re-fetch can bring back the same record while its new inquiry carries a newer APP_MODDT,
+  # so for KRA a new call log entry counts too. Not for CKYC: its search is logged before the download (E16).
+  def registry_answer_changed?
+    will_save_change_to_response? || (kra? && will_save_change_to_response_data?)
+  end
+
+  # Both columns, always together: {} clears both (D2)
+  def copy_registry_dates
+    dates = registry_dates_from_log
+    self.registry_updated_on = dates[:updated]
+    self.registry_created_on = dates[:created]
+  end
+
+  # CVL's GetPanStatus answer of the newest KRA lookup, as Kra::Cvl::Gateway logged it (resdtls parsed). Entries of
+  # any other shape (Digio-era answers, errors, events) are skipped.
+  def latest_kra_inquiry
+    (response_data || {}).sort_by { |at, _| at.to_s }.reverse_each do |_, logged|
+      details = logged["resdtls"] if logged.is_a?(Hash)
+      return details["APP_PAN_INQ"] if details.is_a?(Hash) && details["APP_PAN_INQ"].is_a?(Hash)
+    end
+    nil
   end
 
   def reset_fetched_data

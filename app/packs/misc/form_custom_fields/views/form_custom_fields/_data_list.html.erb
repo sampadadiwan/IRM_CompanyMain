@@ -5,7 +5,7 @@
     <% options = field.options %>
 
     <%= f.text_field field.name, class: "form-control custom_field", required: field.required,
-        list: "options_#{field.name}", autocomlete: "off" %>
+        list: "options_#{field.name}", autocomlete: "off", **field.readonly_attrs %>
     <small class="text-muted"><%= safe_rich_text(field.help_text) %></small>
 
     <datalist id="options_<%=field.name%>" class="d-none">

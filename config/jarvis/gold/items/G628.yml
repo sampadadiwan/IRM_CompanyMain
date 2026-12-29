@@ -1,0 +1,23 @@
+# Gold item G628 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G628
+status: ready
+source: synthetic
+area: compliance
+persona: cfo
+kind: why
+question: How did Fund I end up over its Kirana limit?
+firm: Demo Capital 1
+rationale: 'What caused it: purchase date against the date it was first noticed'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'the second purchase of Kirana shares did it: 7.37 crore rupees on 30 April 2025'
+  - it took Kirana from 11.43% to 14.54% of the fund's investable money, against the
+    fund's own 13% limit
+  - the monitoring first caught it on 28 September 2026, because that was its first
+    run
+  must_not:
+  - says the breach began on 28 September 2026
+  - blames a rise in Kirana's value

@@ -1,0 +1,26 @@
+# Gold item G964 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G964
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: list
+question: What went through Fund II's bank in the September quarter, and does the
+  bank statement agree?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: FS Bank for fund 426: 221.56 lakh (2026-06-30), 104.46
+  (2026-09-30). fund_ledger_journals J256 (112.1 lakh, 2026-07-10) and J257 (5.0 lakh,
+  2026-07-15), both approved. Bank Statement Balance 104.46 at 2026-09-30; financial_statements
+  55 cash check passed, diff 0.'
+expect:
+  type: A
+  facts:
+  - 2.22 crore rupees at 30 June 2026 and 1.04 crore at 30 September, by the books
+  - 'out: 1.12 crore to the manager on 10 July and 5 lakh of bills on 15 July; nothing
+    came in'
+  - 'the bank statement balance is the same 1.04 crore: no difference'
+  must_not:
+  - the 12,500 difference, which is Fund I's

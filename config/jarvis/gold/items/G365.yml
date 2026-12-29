@@ -1,0 +1,22 @@
+# Gold item G365 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G365
+status: ready
+source: synthetic
+area: investors_kyc
+persona: fund_manager
+kind: figure
+question: Where does Vridhi stand with us?
+firm: Demo Capital 1
+rationale: One investor's position
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'Committed 110.00 crore rupees: 50.00 in Fund I and 60.00 in Fund II'
+  - Paid in 38.19 of 40.19 called on approved calls, and got back 6.28
+  - 2.00 is overdue on Call 5, since 16 December 2026
+  - Another 2.50 is on Call 6, which is not approved
+  must_not:
+  - 42.69 called, without saying that Call 6 is not approved
+  - Fund I only

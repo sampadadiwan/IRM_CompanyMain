@@ -1,0 +1,14 @@
+<%# Locals: sentence, used (the terms it filled) %>
+<div class="border rounded p-2 mb-2" data-sentence="<%= sentence["no"] %>">
+  <div><span class="text-muted"><%= sentence["no"] %>.</span> <%= sentence["text"] %><% if sentence["page"] %> <span class="text-muted">(page <%= sentence["page"] %>)</span><% end %></div>
+  <% if used.any? %>
+    <span class="badge bg-success-subtle text-success text-wrap text-start lh-base"><i class="ti ti-check"></i> Used: <%= used.map { |path| LoanTermPaths.label(path).downcase_first }.to_sentence %></span>
+  <% elsif sentence["affects_cash"] %>
+    <span class="badge bg-warning-subtle text-warning text-wrap text-start lh-base"><i class="ti ti-alert-triangle"></i> Not modelled: changes the payments</span>
+  <% elsif sentence["listed"] %>
+    <span class="badge bg-secondary-subtle text-secondary text-wrap text-start lh-base"><i class="ti ti-minus"></i> Not modelled: no effect on the payments</span>
+  <% else %>
+    <span class="badge bg-warning-subtle text-warning text-wrap text-start lh-base"><i class="ti ti-question-mark"></i> Not used: read it yourself</span>
+  <% end %>
+  <% if sentence["why"].present? && used.empty? %><%= loan_tip(sentence["why"]) %><% end %>
+</div>

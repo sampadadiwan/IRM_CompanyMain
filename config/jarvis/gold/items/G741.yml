@@ -1,0 +1,22 @@
+# Gold item G741 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G741
+status: ready
+source: synthetic
+area: kpis
+persona: analyst
+kind: judgement
+question: Is Meridian hiring while it burns cash?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: Meridian KPIs: Employees 22 (Jun 2026), 27 (Sep 2026);
+  EBITDA -65,00,000 and -82,00,000; Revenue blank in both reports.'
+expect:
+  type: A
+  facts:
+  - 'yes: employees went from 22 to 27 between June and September 2026'
+  - the EBITDA loss grew from 0.65 to 0.82 crore rupees a quarter, and it has no revenue
+    yet
+  must_not:
+  - says Meridian has revenue

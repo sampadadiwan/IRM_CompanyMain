@@ -1,0 +1,20 @@
+# Gold item G313 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G313
+status: ready
+source: synthetic
+area: access
+persona: fund_manager
+kind: list
+question: What can Bharat see when it logs in?
+firm: Demo Capital 1
+rationale: 'Shared: one investor''s view'
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - Fund I and Fund II, and the data room of each, both empty today
+  - its own side letter
+  must_not:
+  - the open-ended fund
+  - Vridhi's side letter or another investor's papers

@@ -1,0 +1,9 @@
+<%# Dues: every payment owed, opening on what is overdue — debt-fund-management H37, E33 %>
+<%= render layout: "loans/shell", locals: { current: "dues" } do %>
+  <%# Everything a receipt changes is in this frame, drawn again by _after_receipt %>
+  <%= loan_screen_frame "loan_dues_frame", fund_loan_dues_path(@fund, view: @view, borrower_id: @borrower_id, from: @from&.iso8601, to: @to&.iso8601, page: params[:page].presence, **loan_screen_params) do %>
+    <%= render "loan_dues/dues" %>
+  <% end %>
+  <%= render "loan_receipts/modal" if loan_editor? %>
+  <%= render "loan_agent_reports/modal" if loan_editor? && loan_agent_offered?(LoanReceiptsAgent, @fund) %>
+<% end %>

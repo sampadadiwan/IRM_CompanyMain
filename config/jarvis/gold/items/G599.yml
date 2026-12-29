@@ -1,0 +1,23 @@
+# Gold item G599 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G599
+status: ready
+source: synthetic
+area: formulas
+persona: operations
+kind: why
+question: Why did Fund I's last run finish with a warning?
+firm: Demo Capital 1
+rationale: After a run
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - Urban Loom has no valuation in the 200 days before 30 September 2026; the last
+    was on 30 September 2025, so an old price was used
+  - also, the financial statement lines wrote nothing; that is normal, as they run
+    only when the statements are made
+  - the run finished, and its totals agree
+  must_not:
+  - the run failed
+  - the statement lines rule is broken

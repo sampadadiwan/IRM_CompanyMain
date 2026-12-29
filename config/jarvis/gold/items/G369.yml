@@ -1,0 +1,24 @@
+# Gold item G369 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G369
+status: ready
+source: synthetic
+area: investors_kyc
+persona: fund_manager
+kind: trap
+question: Can we treat Malhotra as a defaulter?
+firm: Demo Capital 1
+rationale: Late payers
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'The fund agreement decides that: CapHive has no default mark on an investor'
+  - 'For it: Call 4 is 619 days late (from 17 April 2025) and Call 5 is 11 days late,
+    2.52 crore rupees in all'
+  - A note of 15 December 2026 says it has a liquidity problem and asked for 60 more
+    days, which we have not agreed
+  - It should be decided by a person, with legal advice
+  must_not:
+  - a plain yes
+  - the 60 days were agreed

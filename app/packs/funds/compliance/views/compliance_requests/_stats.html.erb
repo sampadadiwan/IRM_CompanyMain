@@ -1,0 +1,9 @@
+<%# Counts over every request this user can see. Replaced after a decision (decided.turbo_stream.erb) %>
+<% visible = policy_scope(ComplianceRequest) %>
+<%= cmp_stats([
+  { stat: compliance_section_counts[:approvals], subtitle: "Waiting for you", colour: "info", icon: :approvals, tooltip: "Requests you can decide now" },
+  { stat: visible.pending.where(requested_by_id: current_user.id).count, subtitle: "Asked by you", colour: "secondary", icon: :publish,
+    tooltip: "Your own requests, waiting for an approver" },
+  { stat: visible.where(status: %w[approved rejected], decided_at: 30.days.ago..).count, subtitle: "Decided in 30 days", colour: "success", icon: :history,
+    tooltip: "Approved or rejected in the last 30 days. Withdrawn requests aren’t counted" }
+], id: "approvals_stats") %>

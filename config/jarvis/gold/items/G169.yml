@@ -1,0 +1,16 @@
+# Gold item G169 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G169
+status: ready
+source: synthetic
+area: distributions
+persona: operations
+kind: list
+question: What's left on Distribution 3?
+firm: Demo Capital 1
+rationale: Every open step
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - no payments exist yet, so everything after that is still to do
+  - it is dated 31 December 2026 and is not approved

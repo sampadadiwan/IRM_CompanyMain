@@ -14,6 +14,11 @@ MYSQL_DB="${MYSQL_DB:-IRM_development}"
 SOURCE_SQLITE_DB="${SOURCE_SQLITE_DB:-}"
 FUND_IDS="${FUND_IDS:-${FUND_ID:-}}"
 
+# Set to "true" to copy account_entries with stream_account_entries (below) instead of the
+# export -> TSV -> import -> rewrite steps. The resulting table is identical; it takes about half the
+# time on a large fund. Off by default. MySQL sources only: a SQLite source always uses the steps below.
+ALLOCATION_FAST_LOAD="${ALLOCATION_FAST_LOAD:-false}"
+
 # Where the bulk scratch files (export TSVs + the SQLite DB) live. For a real fund these
 # run to several GB, so they must land on real disk. The old default of /tmp is a tmpfs on
 # most dev machines, and a tmpfs is backed by RAM+swap rather than a device: once memory is
@@ -78,6 +83,93 @@ mysql_cmd() {
     --quick \
     --net_buffer_length=16384 \
     "$@"
+}
+
+# Copies account_entries from MySQL straight into the scratch DB, cleaning each row as it arrives.
+# Used when ALLOCATION_FAST_LOAD=true. Reads COLS, TEXT_COLS, SCHEMA, INDEX_SQL and WHERE_CLAUSE, which
+# the main loop has already set for the table.
+stream_account_entries() {
+  local select_list="" values="" columns c tc is_text step_start
+  local import_errors="$EXPORT_DIR/account_entries_import.err"
+  step_start=$(date +%s)
+
+  for c in "${COLS[@]}"; do
+    is_text=0
+    for tc in "${TEXT_COLS[@]}"; do
+      if [[ "$c" == "$tc" ]]; then is_text=1; break; fi
+    done
+
+    # What MySQL sends: explanation is copied empty and migrated is not in the source, as in Step 1 below
+    case "$c" in
+      explanation) select_list+="''," ;;
+      migrated)    select_list+="0," ;;
+      *)           select_list+="IFNULL(\`${c}\`,'')," ;;
+    esac
+
+    # What SQLite stores: '' becomes NULL, and text columns get the mysql client's escaping undone.
+    # In escaped text a backslash is always followed by \, n, t or 0, so \! can never occur in it and
+    # safely stands in for an escaped backslash while \n and \t are decoded.
+    if [[ "$c" == "id" ]]; then
+      values+="NEW.id,"
+    elif [[ $is_text -eq 1 ]]; then
+      values+="CASE WHEN instr(NEW.\`$c\`,'\\') THEN REPLACE(REPLACE(REPLACE(REPLACE(NEW.\`$c\`,'\\\\','\\!'),'\\n',CHAR(10)),'\\t',CHAR(9)),'\\!','\\') ELSE NULLIF(NEW.\`$c\`,'') END,"
+    else
+      values+="NULLIF(NEW.\`$c\`,''),"
+    fi
+  done
+  columns=$(IFS=,; echo "${COLS[*]}")
+
+  # .import can only write to a table, so it gets account_entries_in, whose trigger cleans the row, puts
+  # it in account_entries and then drops the original (RAISE(IGNORE)). The staging table stays empty.
+  sqlite3 -bail "$SQLITE_DB" "
+    CREATE TABLE account_entries ($SCHEMA);
+    CREATE TABLE account_entries_in (${columns//,/ TEXT,} TEXT);
+    CREATE TRIGGER account_entries_clean BEFORE INSERT ON account_entries_in BEGIN
+      INSERT INTO account_entries ($columns) VALUES (${values%,});
+      SELECT RAISE(IGNORE);
+    END;"
+
+  # No --raw: the client escapes tabs, newlines and backslashes itself, far cheaper than nested REPLACEs
+  # in the query. FORCE INDEX because MySQL otherwise scans the whole table, every fund's rows, for a
+  # large fund. Ascii mode because tabs mode would interpret double quotes inside json_fields.
+  if ! MYSQL_PWD="$MYSQL_PASS" mysql \
+      --host="$MYSQL_HOST" --port="$MYSQL_PORT" --user="$MYSQL_USER" --database="$MYSQL_DB" \
+      --batch --skip-column-names --quick --net_buffer_length=16384 \
+      -e "SET SESSION TRANSACTION ISOLATION LEVEL READ UNCOMMITTED; SELECT ${select_list%,} FROM account_entries FORCE INDEX (index_account_entries_on_fund_id) ${WHERE_CLAUSE};" |
+    sqlite3 -bail "$SQLITE_DB" \
+      -cmd "PRAGMA journal_mode = OFF;" \
+      -cmd "PRAGMA synchronous = OFF;" \
+      -cmd "PRAGMA cache_size = -200000;" \
+      -cmd ".mode ascii" \
+      -cmd '.separator "\t" "\n"' \
+      -cmd "BEGIN;" \
+      ".import /dev/stdin account_entries_in" \
+      "COMMIT;" \
+      "DROP TABLE account_entries_in;" > /dev/null 2> "$import_errors"; then
+    cat "$import_errors" >&2
+    echo "Streaming account_entries into SQLite failed" >&2
+    exit 1
+  fi
+
+  # .import skips a row it cannot insert and still exits 0. A missing entry would silently change the
+  # allocation, so any message it printed fails the load.
+  if [ -s "$import_errors" ]; then
+    cat "$import_errors" >&2
+    echo "Streaming account_entries into SQLite rejected rows" >&2
+    exit 1
+  fi
+  log_step_time "Stream account_entries" "$step_start"
+
+  # Same indexes, built in one connection with a larger cache. The global ANALYZE at the end of the script
+  # collects this table's statistics.
+  step_start=$(date +%s)
+  sqlite3 -bail "$SQLITE_DB" "
+    PRAGMA journal_mode = OFF;
+    PRAGMA synchronous = OFF;
+    PRAGMA cache_size = -200000;
+    PRAGMA threads = 4;
+    $INDEX_SQL" > /dev/null
+  log_step_time "Index account_entries" "$step_start"
 }
 
 ############################################
@@ -1119,6 +1211,13 @@ for table in "${TABLES[@]}"; do
         ) prior
         WHERE reporting_date = latest
       ))"
+  fi
+
+  # Fast path for the one big table. Needs a fund filter, because it forces the fund_id index.
+  if [[ "$table" == "account_entries" && "$ALLOCATION_FAST_LOAD" == "true" && -n "$FUND_IDS" &&
+        "$ADAPTER" != "sqlite3" && -z "$SOURCE_SQLITE_DB" ]]; then
+    stream_account_entries
+    continue
   fi
 
   echo "  Step 1: Exporting $table → TSV"

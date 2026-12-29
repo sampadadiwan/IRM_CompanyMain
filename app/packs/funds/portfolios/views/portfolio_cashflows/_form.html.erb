@@ -13,6 +13,14 @@
       </div>
     <% end %>
 
+    <%# Income typed here as well as on the loan would count twice (debt-fund-management) %>
+    <% form_loan = LoanMadeRows.loan_for(portfolio_cashflow) if portfolio_cashflow.new_record? %>
+    <% if form_loan && policy(form_loan).show? %>
+      <%= render "loan_draws/locked", loan: form_loan, id: "loan_income_form_note", title: "This investment is a loan" do %>
+        Interest and fees from the borrower are added here for you when you use <strong>Record receipt</strong> on the loan. Entering them here too would count them twice. Use this form only for other income.
+      <% end %>
+    <% end %>
+
     <div class="setup_content">
       <%= form.text_field :entity_id, class: "form-control", hidden: true  %>
       <%= form.text_field :fund_id, class: "form-control", hidden: true  %>

@@ -93,8 +93,8 @@
             <tr>
               <td>
                 <%= ikm.reported_kpi_name %>
-                <% if ikm.denomination.present? %>
-                  <span style="color:#888;font-size:9pt;">(<%= ikm.denomination %>)</span>
+                <% if (unit = @draft.kpi_row_unit(ikm)) %>
+                  <span style="color:#888;font-size:9pt;">(<%= unit %>)</span>
                 <% end %>
               </td>
               <% @period_labels.each do |lbl| %>

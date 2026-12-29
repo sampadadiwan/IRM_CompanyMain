@@ -1,0 +1,2 @@
+<%# kyc-registry-status-filters: the CKYC / KRA status as a badge; a status we do not know shows as plain text %>
+<%= render RegistryStatusBadgeComponent.new(registry: RegistryStatusBadgeComponent::STATUS_KEYS[custom_field.name], status: value) %>

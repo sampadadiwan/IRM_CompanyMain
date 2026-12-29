@@ -395,6 +395,12 @@ end
 5. Return `MCP::Tool::Response.new(...)`, not raw `.to_json`
 6. Do NOT include `required: []` in `input_schema` — the `mcp` gem rejects empty required arrays
 
+### Adding a new MCP tool: checklist
+
+1. Write the ontology YAML in `app/packs/ai/mcp_server/ontology/` (the tool's name, description and schema are generated from it) and the tool class (`ontology "..."` plus the data manager call).
+2. Add a scenario to the MCP features and run `features/ai/mcp_server/mcp_ontology.feature`.
+3. **Decide whether the tool goes in `app/packs/ai/jarvis/config/jarvis_tools.yml`.** Jarvis (the voice assistant) runs only the tools named there, so a new tool never reaches Jarvis by default (design D4). Add it only if it is a read-only `list_` / `get_` lookup that is safe to answer aloud; leave out anything that diagnoses, compares, explains, checks or writes.
+
 ### 4. Existing RubyLLM → MCP Tool Mapping
 
 | Existing Tool (RubyLLM) | MCP Tool | Data Manager Method |

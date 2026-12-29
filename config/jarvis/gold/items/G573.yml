@@ -1,0 +1,21 @@
+# Gold item G573 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G573
+status: ready
+source: synthetic
+area: formulas
+persona: operations
+kind: figure
+question: Does any Fund I rule use a figure before it's been worked out?
+firm: Demo Capital 1
+rationale: Before a run
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: A
+  facts:
+  - 'no: every figure a rule reads is made by a rule before it'
+  - 'seven rules read others: GST, portfolio value, cash, net current assets, carry,
+    closing capital, and fee and GST to date'
+  must_not:
+  - no rule depends on another, which is what the Dependencies page shows for this
+    fund

@@ -1,0 +1,22 @@
+# Gold item G540 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G540
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: why
+question: Why does Fund I's ledger show investors owing 2.40 crore when Call 4 is
+  short by 2.43?
+firm: Demo Capital 1
+rationale: Agreeing with the calls
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: C
+  facts:
+  - Seshadri and Nilgiri each overpaid Call 3 by 1.20 lakh rupees
+  - the ledger nets that 2.40 lakh off what Malhotra and Coromandel owe on Call 4
+  - at 30 September 2026
+  must_not:
+  - a payment is missing from the ledger
+  - Call 5, which was not due by then

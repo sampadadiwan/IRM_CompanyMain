@@ -68,8 +68,13 @@ Feature: MCP tool surfaces are generated from the ontology and match their model
 
   # The drift guards. These execute what every ontology advertises against the real models,
   # so a YAML that gets ahead of the schema fails here rather than in front of a client.
+  # E53 — Edge case: covers the four compliance files too (openspec/changes/compliance-trust-and-daily-use/business-rules.md)
   Scenario: Every filter the ontology advertises actually filters
     Then every filter the ontology advertises works against its model
+
+  # The filters a lookup accepts beyond the YAML are read from the model and its belongs_to links (McpModelFilters)
+  Scenario: Every filter read from a model actually filters
+    Then every filter read from a model works and none names personal data
 
   Scenario: Every sort key the ontology advertises actually sorts
     Then every sort option the ontology advertises is honoured by Ransack

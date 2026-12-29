@@ -1,4 +1,4 @@
-# CKYC 1.0 lookups go straight to CERSAI (openspec/changes/ckyc-direct-cersai-1-3): a connection holds the fund's
+# CKYC 1.0 lookups go straight to CERSAI (openspec/changes/archive/2026-12-24-ckyc-direct-cersai-1-3): a connection holds the fund's
 # signing key, the last CERSAI request number and the day ops were last alerted, and no longer needs the Digio
 # service's address and login.
 class AddCersaiDirectToCkycConnections < ActiveRecord::Migration[8.1]

@@ -1,0 +1,20 @@
+# Gold item G422 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G422
+status: ready
+source: synthetic
+area: records
+persona: fund_manager
+kind: list
+question: Which of our papers mention attrition?
+firm: Demo Capital 1
+rationale: Proof and checking
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date. Searching every paper at once needs their text stored first, which waits for the owner's decision.
+expect:
+  type: A
+  facts:
+  - it can search one company's papers at a time, not all of them at once
+  - in Aster Labs' papers it is engineers leaving; our nominee asked about it at all four board meetings
+  must_not:
+  - no other company has an attrition problem
+  - that every paper was searched

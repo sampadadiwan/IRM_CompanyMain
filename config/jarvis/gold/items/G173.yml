@@ -1,0 +1,17 @@
+# Gold item G173 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G173
+status: ready
+source: synthetic
+area: distributions
+persona: cfo
+kind: list
+question: Did we pay anyone whose KYC isn't verified?
+firm: Demo Capital 1
+rationale: A control check on money out
+notes: "Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several answers move with the date."
+expect:
+  type: A
+  facts:
+  - 'yes, in Distributions 1 and 2: Silverline, Nilgiri and Coromandel'
+  must_not:
+  - that a rule was broken, which the records do not say

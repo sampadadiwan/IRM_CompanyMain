@@ -21,30 +21,32 @@
         <% if @pack.retired_on %><%= cmp_badge("Retired #{l(@pack.retired_on)}", "secondary") %><% end %></h5>
     </div>
     <div class="card-body p-0">
-      <table class="table table-bordered dataTable action_table hover mb-0" id="pack_versions">
-        <thead>
-          <tr>
-            <th class="text-col">Version</th>
-            <th class="text-col">Status</th>
-            <th class="date-col">Effective <%= cmp_tip("The date funds move to this version (in the pack's regime time zone)") %></th>
-            <th class="text-col">Applies to <%= cmp_tip("All funds · new funds only (older funds stay on their version) · all funds with a transition period") %></th>
-            <th class="num-col">Checks</th>
-            <th class="action-col">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% @versions.each do |v| %>
-            <tr id="version_<%= v.id %>">
-              <td class="text-col"><%= link_to v.label, compliance_pack_version_path(v) %></td>
-              <td class="text-col"><%= v.published? ? cmp_badge("Published #{v.label}", "success", :publish) : cmp_badge("Draft", "secondary", :edit) %></td>
-              <td class="date-col"><%= v.effective_from ? l(v.effective_from) : "—" %></td>
-              <td class="text-col"><%= cmp_applicability(v) %></td>
-              <td class="num-col"><%= v.checks.size %></td>
-              <td class="action-col"><%= link_to t_common(:view), compliance_pack_version_path(v), class: "btn btn-outline-primary ti ti-eye" %></td>
+      <div class="table-responsive">
+        <table class="table table-bordered dataTable action_table hover mb-0" id="pack_versions">
+          <thead>
+            <tr>
+              <th class="text-col">Version <%= cmp_tip("A frozen copy of the rules") %></th>
+              <th class="text-col">Status <%= cmp_tip("Draft, published or retired") %></th>
+              <th class="date-col">Effective <%= cmp_tip("The date funds move to this version (in the pack's regime time zone)") %></th>
+              <th class="text-col">Applies to <%= cmp_tip("All funds · new funds only (older funds stay on their version) · all funds with a transition period") %></th>
+              <th class="num-col">Checks <%= cmp_tip("How many rules are in it") %></th>
+              <th class="action-col">Actions <%= cmp_tip("Open the version") %></th>
             </tr>
-          <% end %>
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            <% @versions.each do |v| %>
+              <tr id="version_<%= v.id %>">
+                <td class="text-col"><%= link_to v.label, compliance_pack_version_path(v) %></td>
+                <td class="text-col"><%= v.published? ? cmp_badge("Published #{v.label}", "success", :publish) : cmp_badge("Draft", "secondary", :edit) %></td>
+                <td class="date-col"><%= v.effective_from ? l(v.effective_from) : "—" %></td>
+                <td class="text-col"><%= cmp_applicability(v) %></td>
+                <td class="num-col"><%= v.checks.size %></td>
+                <td class="action-col"><%= link_to t_common(:view), compliance_pack_version_path(v), class: "btn btn-outline-primary ti ti-eye" %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -77,7 +79,7 @@
                       title: "Every fund and the packs it carries" %>
           <% if policy(@pack).retire? && !@pack.retired? %>
             <%= button_to retire_compliance_pack_path(@pack), method: :patch, class: "dropdown-item ti ti-archive", id: "pack_retire_btn", form_class: "d-inline",
-                          data: { action: "click->confirm#popup", title: "Retire #{@pack.name}?",
+                          data: { action: "click->confirm#popup", method: "patch", title: "Retire #{@pack.name}?",
                                   msg: "Retired packs keep their history but can no longer be attached to funds. Funds already attached keep running." } do %> Retire pack<% end %>
           <% end %>
         </div>

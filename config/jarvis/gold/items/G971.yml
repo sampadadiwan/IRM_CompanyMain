@@ -1,0 +1,25 @@
+# Gold item G971 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G971
+status: ready
+source: synthetic
+area: ledger
+persona: cfo
+kind: why
+question: Why do Fund I's books show 31.07 crore distributed when we approved 31.66?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: FS ''Distributions to unitholders'' -3106.57 lakh from
+  2026-03-31. capital_distributions 804 + 805 gross 10.348 + 21.310 = 31.658 crore;
+  payments completed 12 of 12 and 11 of 12, completed sum 10.348 + 20.718 = 31.066
+  crore. fund_ledger_user_guide FAQ ''Declared but not yet paid''.'
+expect:
+  type: C
+  facts:
+  - the books count a distribution only when each payment is marked completed
+  - one payment of Distribution 2, about 0.59 crore rupees to Priya Raman, is not
+    completed
+  - approving a distribution moves no money in the ledger
+  must_not:
+  - the books are wrong by 0.59 crore

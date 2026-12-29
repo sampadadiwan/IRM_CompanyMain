@@ -1,0 +1,10 @@
+<%# A repayment the fund must make, in the Overview's attention list. Same columns as a loan's row. Locals: item (LoanAttentionList::Item) %>
+<li class="list-group-item px-0 py-3" id="attention_<%= dom_id(item.borrowing) %>" data-kind="<%= item.kind %>">
+  <div class="row align-items-center g-2">
+    <div class="col-12 col-md-3"><%= link_to item.borrowing.lender_name, item.action[:path], class: "fw-semibold" %><div class="text-muted">The fund's own borrowing</div></div>
+    <div class="col-12 col-md-4"><%= item.title %> · <%= loan_money(item.amount_cents, item.currency) %><div class="text-muted"><%= loan_attention_detail(item) %></div></div>
+    <div class="col-6 col-md-3"><%= loan_attention_badge(item) %></div>
+    <%# From a feeder it can only be looked at %>
+    <div class="col-6 col-md-2 text-end"><%= link_to loan_feeder ? "Open borrowing" : item.action[:label], loan_feeder ? fund_fund_facilities_path(@fund, feeder_id: loan_feeder.id) : item.action[:path], class: "btn btn-sm btn-outline-primary text-nowrap" %></div>
+  </div>
+</li>

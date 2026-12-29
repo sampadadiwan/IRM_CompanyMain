@@ -1,7 +1,7 @@
 @kyc @kra-http
 Feature: KRA is looked up only with the fund's own CVL connection
 
-  Worked examples: openspec/changes/remove-kra-digio/design.md#worked-examples
+  Worked examples: openspec/changes/archive/2026-12-24-remove-kra-digio/design.md#worked-examples
 
   Background:
     Given an entity with a fund and an investor exists

@@ -4,6 +4,7 @@ class SetupCompany < Trailblazer::Operation
   step :setup_capital_distribution_journeys
   step :setup_investor_kyc_journeys
   step :setup_kpi_report_journeys
+  step :setup_fm_landing_page
 
   def setup_folders(_ctx, entity:, **)
     if entity.root_folder.blank?
@@ -39,6 +40,12 @@ class SetupCompany < Trailblazer::Operation
   # Worked examples H1 — openspec/changes/kpi-report-journey/design.md#worked-examples
   def setup_kpi_report_journeys(_ctx, entity:, **)
     KpiReportJourneySetup.call(entity:) if KpiReportJourneySetup.available_for?(entity)
+    true
+  end
+
+  # Fund companies start with the card5 home page widgets. Existing entities keep the look they have.
+  def setup_fm_landing_page(_ctx, entity:, **)
+    DashboardWidget.create_fm_starter_widgets(entity) if entity.is_fund?
     true
   end
   # rubocop:enable Rails/SkipsModelValidations

@@ -1,0 +1,45 @@
+<%# Jarvis answer table (design card ⑥): built only from a lookup's cached rows. Existing table, text-muted and small
+    classes only; every value is escaped by ERB (the model's title included). %>
+<div class="table-responsive" data-jarvis-table>
+  <p class="text-muted small mb-2"><%= header %></p>
+  <%# The model\'s own title is not drawn: it could name other records than the rows below ("Late on Call 5" over a
+      whole-fund table, owner 2026-12-20). The header above is written by CapHive from the lookup actually made. %>
+  <table class="table table-striped mb-2">
+    <thead>
+      <tr>
+        <% columns.each do |column| %>
+          <th><%= labels[column] %></th>
+        <% end %>
+      </tr>
+    </thead>
+    <tbody>
+      <%# local_assigns: tables kept on turns before row links have no `links` %>
+      <% rows.each_with_index do |cells, row_index| %>
+        <% link = local_assigns[:links]&.fetch(row_index, nil) %>
+        <tr>
+          <% cells.each_with_index do |cell, index| %>
+            <td><% if link && index == link_index && cell.present? %><%= link_to cell, link, target: "_blank", rel: "noopener" %><% else %><%= cell %><% end %></td>
+          <% end %>
+        </tr>
+      <% end %>
+    </tbody>
+    <% if show_totals %>
+      <tfoot>
+        <tr class="fw-semibold">
+          <% columns.each_with_index do |_column, index| %>
+            <td><%= index.zero? ? [more.positive? ? "Total of the #{total_count} shown" : "Total (#{total_count})", totals[0]].compact.join(" ") : totals[index] %></td>
+          <% end %>
+        </tr>
+      </tfoot>
+    <% end %>
+  </table>
+  <%# Deleted-records answers: the screen with the same filters, which has Restore. Shown, never read aloud. %>
+  <% if local_assigns[:restore_link] %>
+    <p class="small mb-2"><%= link_to "Deleted records with Restore ›", restore_link, target: "_blank", rel: "noopener" %></p>
+  <% end %>
+  <% if more.positive? %>
+    <p class="text-muted small mb-0">and <%= more %> more</p>
+  <% elsif local_assigns[:unknown_more] %>
+    <p class="text-muted small mb-0">and more</p>
+  <% end %>
+</div>

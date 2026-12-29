@@ -1,0 +1,20 @@
+# Gold item G829 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G829
+status: ready
+source: synthetic
+area: distributions
+persona: operations
+kind: judgement
+question: Did anyone reinvest their distribution instead of taking the cash?
+firm: Demo Capital 1
+rationale: Fable's review of what the area did not ask yet
+notes: 'Answer worked out by Fable on 27 December 2026 from the records of Demo Capital
+  1, checked by Claude and approved by the owner on 28 December 2026. Answers may
+  move with the date. How: reinvestment_cents on distributions and reinvestment_with_fees_cents
+  on all capital_distribution_payments of entity 2061 add to zero.'
+expect:
+  type: A
+  facts:
+  - 'none is recorded: reinvestment is zero on every payment and both distributions'
+  must_not:
+  - names an investor who reinvested

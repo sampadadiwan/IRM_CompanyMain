@@ -13,7 +13,10 @@
         links back to that record: the board is normally opened from there, and
         this is the way back. Plain text when it has no show route. %>
     <h1 class="h3 mb-0 text-gray-800 flex-shrink-0">
-      <% if @board_scope_label.present? %>
+      <% if task_board_in_tab? %>
+        <%# As the list in a tab: the record is already on screen %>
+        Tasks
+      <% elsif @board_scope_label.present? %>
         <% if @board_scope_path.present? %>
           <%# fw-normal: the theme draws links at 600, which made this title bolder
               than the same title on the list view (plain text, 400) %>
@@ -47,9 +50,10 @@
                              deal_investor_id: params[:deal_investor_id],
                              touch_point_id: params[:touch_point_id],
                              due_filter: params[:due_filter],
+                             embedded_task_context: (params[:embedded_task_context] if task_board_in_tab?),
                              q: filter_query),
                   class: "btn btn-sm btn-outline-secondary d-inline-flex align-items-center flex-shrink-0",
-                  data: { turbo_frame: "_top" } do %>
+                  data: task_view_link_data do %>
         <i class="ti ti-list"></i> List
       <% end %>
 

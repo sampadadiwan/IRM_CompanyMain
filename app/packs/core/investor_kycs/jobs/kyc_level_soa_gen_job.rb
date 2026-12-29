@@ -4,6 +4,8 @@ class KycLevelSoaGenJob < ApplicationJob
 
   def perform(commitment_ids:, template_id:, start_date:, end_date:, user_id:)
     @error_msg = []
+    # The KycDocGenJobs below share this job's cache: start from the fund's entries as they are now
+    UnitOfWorkCache.clear(:fund_reporting_entries)
     Chewy.strategy(:sidekiq) do
       CapitalCommitment.where(id: commitment_ids).find_each do |commitment|
         if commitment.skip_doc_gen?

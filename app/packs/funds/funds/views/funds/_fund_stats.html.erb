@@ -13,23 +13,30 @@ cards_data = [
 
 
 # Add the folio count to the cards_data array
-cards_data << { path: nil, stat: fund.capital_commitments.where(committed_amount_cents: 1..).count, raw_stat: fund.capital_commitments.where(committed_amount_cents: 1..).count, subtitle: "Folios", progress_bar_color: "warning" } if @fund.class == Fund
+if @fund.class == Fund
+  folio_count = fund.capital_commitments.where(committed_amount_cents: 1..).count
+  cards_data << { path: nil, stat: folio_count, raw_stat: folio_count, subtitle: "Folios", progress_bar_color: "warning" }
+end
 %>
 
 <%# Fund show page: no bottom margin - the cards' own m-2 (8px) + the page container's 16px top padding = 24px,
     the same gap the widget cards below leave (.card / .fund-card margin-bottom).
     Dashboard widget (rendered with a `widget:` local): the next widget sits straight below with no padding, so
     the row adds mb-3 (16px) itself - 8px + 16px = the same 24px the Fund Card widget's mb-4 leaves %>
-<div class="row <%= 'mb-3' if local_assigns[:widget] %>">
+<div class="row <%= 'mb-3' if local_assigns[:widget] %>" data-jarvis-key="fund-stats">
     <% cards_data.each do |card_data| %>
-
+        <%# data-jarvis-key: "the called amount" (config/jarvis_highlights.yml) %>
+        <% called = card_data[:subtitle] == "Called" %>
+        <% if called %><div class="col-sm col-md d-flex" data-jarvis-key="fund-called"><% end %>
         <%= render(NumberStatsComponent.new(
             path: card_data[:path],
             amount: card_data[:stat],
             # raw_amount: card_data[:stat].to_s.match(/[\d,\.]+/)[0].to_f,
             subtitle: card_data[:subtitle],
-            progress_bar_color: card_data[:progress_bar_color]
+            progress_bar_color: card_data[:progress_bar_color],
+            css_class: (called ? "d-flex flex-fill" : "")
         )) %>
+        <% if called %></div><% end %>
 
     <% end %>
 </div>

@@ -1,0 +1,22 @@
+# Gold item G605 (docs/modules/ai/jarvis/jarvis_evaluation_framework.md). Demo data only: never paste a real ticket here.
+id: G605
+status: ready
+source: synthetic
+area: formulas
+persona: operations
+kind: how_to
+question: How do I undo a change to a rule?
+firm: Demo Capital 1
+rationale: How to
+notes: Answer worked out on 27 December 2026 from the records of Demo Capital 1. Several
+  answers move with the date.
+expect:
+  type: B
+  facts:
+  - the rule's audit trail shows the old value, who changed it and when; there is
+    no undo button, so put the old value back
+  - what the rule works out can be put back only by CapHive support
+  - then run the open quarters again; a locked quarter keeps its figures
+  must_not:
+  - Jarvis has undone it
+  - figures correct themselves without a run
