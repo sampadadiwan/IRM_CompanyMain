@@ -1,0 +1,45 @@
+<%# The page shown when a "Fill in KYC" email link is refused (SignedKycLink#render_invalid_signed_link).
+    A full page of its own, rendered without a layout: the reader is not signed in, so no sidebar or topbar.
+    Local access_off: true when the link is genuine but the reader's access to the KYC is switched off. %>
+<%
+  if access_off
+    icon, colour = "ti-lock", "info"
+    heading = "Your access to this KYC is switched off"
+    what_to_do = "Please contact your fund manager."
+    hint = "Once they switch your access back on, this same link will work again."
+  else
+    icon, colour = "ti-link-off", "danger"
+    heading = "This link has expired or is invalid"
+    what_to_do = "Please contact your fund manager to request a new invitation link."
+    hint = "If you copied the link, check that the whole link was copied."
+  end
+%>
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-bs-theme="light" data-color-theme="Blue_Theme">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= heading %></title>
+  <link rel="shortcut icon" type="image/png" href="/favicon.png" />
+  <%# The app's CSS first and the theme last, the same order as the signed-in layout %>
+  <%= stylesheet_link_tag "application" %>
+  <link rel="stylesheet" href="/modernize/css/styles.css" />
+</head>
+<body class="bg-body-tertiary">
+  <div class="container py-4 py-md-5" style="max-width: 520px;">
+    <div class="text-center mb-4">
+      <img src="/img/logo_big.png" alt="CapHive" style="max-height: 48px; max-width: 100%;">
+    </div>
+    <div class="card shadow-sm border-0 mb-4">
+      <div class="card-body p-4 text-center">
+        <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-<%= colour %>-subtle text-<%= colour %> mb-3" style="width: 64px; height: 64px;">
+          <i class="ti <%= icon %>" style="font-size: 2rem;" aria-hidden="true"></i>
+        </span>
+        <h1 class="h4 mb-2"><%= heading %></h1>
+        <p class="mb-2"><%= what_to_do %></p>
+        <p class="text-muted mb-0"><%= hint %></p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

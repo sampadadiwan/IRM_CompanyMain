@@ -27,7 +27,7 @@ Feature: Shared links stop working once the recipient loses access, and each kin
     And the fund admin sends the KYC form to the investor
     And the investor user's access to the investor is removed
     When the investor user opens the "Fill in KYC" link from their KYC email
-    Then I should see "This link has expired or is invalid"
+    Then I should see "Your access to this KYC is switched off"
     And I should not see a "Save Draft" button
 
   # SG1-X2 — Edge case: a portfolio company contact the fund has since removed could still open and fill the KPI report from the emailed link

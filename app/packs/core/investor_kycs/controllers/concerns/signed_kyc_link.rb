@@ -78,15 +78,13 @@ module SignedKycLink
 
   def render_invalid_signed_link(reason: :invalid, step_kyc_id: nil)
     detail = reason == :other_kyc ? ", link kyc #{@investor_kyc&.id}, step kyc #{step_kyc_id.inspect}" : ""
+    # A genuine link whose reader's access is switched off says so, instead of "expired": the same link
+    # works again once the fund approves their access (SG1-X1)
+    access_off = reason == :invalid && InvestorKyc.shared_link_access_off?(params[:signed_id])
+    reason = :access_off if access_off
     Rails.logger.info("Rejected signed KYC link: #{reason}#{detail}, action #{controller_name}##{action_name}")
-    render inline: <<~HTML, layout: false, status: :gone
-      <!DOCTYPE html><html><body>
-      <div style="font-family:sans-serif;max-width:600px;margin:4rem auto;padding:1rem">
-        <h4>This link has expired or is invalid</h4>
-        <p>Please contact your fund manager to request a new invitation link.</p>
-      </div>
-      </body></html>
-    HTML
+    # formats: a lookup step can be a Turbo Stream request, and this page is HTML only
+    render "investor_kycs/link_refused", formats: [:html], layout: false, status: :gone, locals: { access_off: }
   end
 
   # H31: a bearer-token caller of a link action gets authenticated here (the skip line drops
