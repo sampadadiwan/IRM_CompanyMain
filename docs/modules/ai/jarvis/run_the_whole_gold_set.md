@@ -1,5 +1,7 @@
 # Run the whole gold set: a note for whoever runs it next
 
+**No funds on this computer?** Start at [Build the funds](#build-the-funds).
+
 **The job:** ask all 975 questions, mark the answers, bring the scores into the gold set page, write the report. Claude Sonnet plays Jarvis, Claude Opus marks, both on the Claude plan signed in on your computer. **Nothing goes to Gemini.**
 
 ```mermaid
@@ -38,15 +40,94 @@ flowchart LR
 | Claude Code signed in to a Claude plan (`claude` on the command line) | It plays Jarvis and marks |
 | The firms **Demo Capital 1** (775 questions) and **Banyan Ridge Capital** (200), with the same records the answers were worked out from | A different record makes a right answer look wrong |
 
-**The firms are not in git.** `irm:seed_demo_entity` ([how](../../../engineering/demo_entity.md)) builds a firm of this kind, but both firms had records added since, and nobody has checked that a fresh build gives the same answers. If you don't have them, ask the owner before running. Check:
+**The firms are not in git, so a new computer has no funds to run on.** Check what you have:
 
 ```bash
 bin/rails runner 'puts "FIRMS #{Entity.where(name: ["Demo Capital 1", "Banyan Ridge Capital"]).pluck(:name).sort.join(", ")}"' 2>/dev/null | grep '^FIRMS'
 ```
 
-Both names must be there. `check.rb` below then compares some of the figures with your records, but **skips a firm you don't have without saying so**.
+| You have | Do |
+|---|---|
+| Both firms, on the computer the answers were worked out on | Go to step 1 |
+| Neither, and you want a result you can trust | [Build the three test firms](#build-the-three-test-firms-works-on-any-computer): 60 questions in each, with right answers worked out from what you built |
+| Neither, and you need all 975 questions | [Build the two gold set firms](#build-the-two-gold-set-firms-close-not-exact), and read what won't match |
+
+## Build the funds
+
+One task builds a whole firm: investors, two closed-ended funds, a debt fund, an open-ended fund, companies with KPIs, deals and compliance. It plays the story through the app's own services.
+
+- **Needs:** Redis, Elasticsearch, the XIRR service on port 8000, the file store, and a Gemini key in the Rails credentials. The key is only saved on the firm; the build asks Gemini nothing.
+- **Never** on production or on the copy of production data (port 33066). The task refuses both. No email or message is sent.
+- Several minutes a firm. Run it in the background, **one firm at a time**.
+- `EXECUTE=0` prints the plan and creates nothing. `EXECUTE=1` builds.
+- It ends with its own checks. **If one fails, or it stops halfway, don't use that firm.** The message names it: delete it from `/admin/entities` and build again. A name already in use is refused.
+
+### Build the three test firms (works on any computer)
+
+Same names, different figures. Firm 3 is **sealed**: report its scores by area, and never read its answers or failures.
+
+```bash
+bin/rails irm:seed_demo_entity SETUP=simple  ENTITY_NAME="Larkspur Capital" EXECUTE=1
+bin/rails irm:seed_demo_entity SETUP=complex ENTITY_NAME="Tamarisk Capital" EXECUTE=1
+bin/rails irm:seed_demo_entity SETUP=messy   ENTITY_NAME="Oleander Capital" EXECUTE=1
+```
+
+Keep these names: the question file uses them. Then work out the right answers from your own records, and write the questions. The files are always called 2125, 2126 and 2127, whatever ids your firms got:
+
+```bash
+T=.claude/skills/jarvis-gold-set/tools
+W=tmp/jarvis_gold/three/new
+DAY=$(date +%F)
+mkdir -p $W
+id() { bin/rails runner "puts \"ID #{Entity.find_by!(name: '$1').id}\"" 2>/dev/null | sed -n 's/^ID //p'; }
+FIRM=$(id "Larkspur Capital") JSON_TO=$W/truth_2125.json bin/rails runner $T/three_firms_truth.rb
+FIRM=$(id "Tamarisk Capital") JSON_TO=$W/truth_2126.json bin/rails runner $T/three_firms_truth.rb
+FIRM=$(id "Oleander Capital") JSON_TO=$W/truth_2127.json bin/rails runner $T/three_firms_truth.rb
+ruby $T/three_firms_questions.rb $W
+```
+
+It must say 60 questions three times. It stops and names the question if an answer could not be worked out. Now ask and mark, one firm after another, on **the same day** as the answers:
+
+```bash
+for one in "2125:Larkspur Capital" "2126:Tamarisk Capital" "2127:Oleander Capital"; do
+  n=${one%%:*}; mkdir -p $W/run_$n
+  EXTRA=$W/questions_$n.yml FIRMS="${one#*:}" AS_OF=$DAY ruby $T/ask.rb $W/run_$n extra > $W/run_$n/run.log 2>&1
+  echo "== ${one#*:}"; grep -aE '^(STOPPED|asked|scores|main point|backed)|asked  average' $W/run_$n/run.log
+done
+```
+
+- To go on after a stop, set `DAY` to the day the answers were worked out and run the loop again.
+- **Compare with** 29 December: 97.2% main point right (firm 1 60 of 60, firm 2 58, firm 3 57).
+- These scores do **not** go into the gold set page: skip `scores.rb`. Skip `three_firms_page.rb` too, as it would replace the saved results with your firms' answers.
+
+### Build the two gold set firms (close, not exact)
+
+```bash
+bin/rails irm:seed_demo_entity ENTITY_NAME="Demo Capital 1" DEBT_FUND=0 EXECUTE=1
+bin/rails irm:seed_demo_entity ENTITY_NAME="Banyan Ridge Capital" EXECUTE=1
+```
+
+The right answers were typed from the first two firms, built on 21 and 27 December 2026. The builder counts its dates back from the day you run it.
+
+| Part | Will it match? |
+|---|---|
+| Commitments, money collected, holdings, returns up to 30 September 2026 | **Yes, if built by 31 December 2026.** The two firms were built six days apart, and these came out the same |
+| Anything counted from the build day: Fund I's Calls 5 and 6, days late, tasks, notes, deal steps | No, it moves by days |
+| Demo Capital 1's deals, what-if scenarios, account entries and fund rules | No. It was built by an older version, with one deal and 29 rules; the builder now makes more |
+| One note added to Demo Capital 1 by hand on 27 December | Missing |
+| **Anything, if built from 1 January 2027** | **No.** A new quarter has finished, so the whole story moves on by three months |
+
+So on newly built firms:
+
+1. Run step 1. "Figures gone stale" lists some differences, but only 23 questions can be checked that way.
+2. Treat a wrong main point as a question for the records first, not as Jarvis's mistake.
+3. **Don't run `scores.rb` and don't commit scores.** They would mix with those of the first two firms on the page.
+
+For scores that belong on the page, run on the computer that has the first two firms.
 
 ## 1. Check first
+
+`check.rb` compares some of the figures with your records. It **skips a firm you don't have without saying so**.
 
 Run everything from the top folder of the repo, on `main`. Pick one new `NAME` and keep it throughout.
 
