@@ -1,6 +1,6 @@
 # Removing Relationship Managers (RMs)
 
-**Status:** plan for review. Nothing has been changed yet.
+**Status:** the first release is built on the branch `rm_to_advisor` (no new RMs, the clean-up task `rake rm:cleanup`, and pieces A, B and C). Not merged and not live. Next: run the clean-up on India and US, then the second release removes the rules.
 
 **In short:** CapHive has two ways for an outsider to act for an investor: the *Relationship Manager* and the *Investor Advisor*. We want only the second. No real customer uses RMs, so removing them breaks nobody. Investor Advisors cover part of what RMs do today. Three pieces must be built to cover the rest: a way to add an advisor to a client for a sale, deal or opportunity; a way for an advisor to bring in a brand new client; and one screen where an advisor sees all their clients together.
 
@@ -380,6 +380,16 @@ sequenceDiagram
   C->>N: Nadia can see Dune's commitment
 ```
 
+**The same for deals and secondary sales.** The Onboard permission, the Onboarding Partners page and the Onboard LPs page work the same way on all of them. A permission on one record never counts for another.
+
+| On a… | What is created for the prospect | How the firm decides |
+|---|---|---|
+| Opportunity | An unapproved interest | Approves or declines it |
+| Deal | A deal investor with the status **Pending** | Changes the status |
+| Secondary sale | A **buyer's** interest, never a seller's offer: a seller already holds shares, so the firm knows them | Short-lists or rejects it |
+
+**Whose email may be used.** An advisor may bring in a new company, or one that is an investor on CapHive. The email of any other kind of company (a fund company, a portfolio company) is refused without saying why, because the advisor would become an advisor *of* that company.
+
 **One side effect.** A declined prospect stays on Juniper's stakeholder list. Under RMs, the client was created only on approval. See [decision 1](#10-decisions-for-you).
 
 ### Piece C: "My Clients", one screen for all of an advisor's clients (L)
@@ -482,7 +492,7 @@ flowchart LR
 | Step | What is done | Release | Waits for |
 |---|---|---|---|
 | **1. Stop new RMs** | New logins no longer get the RM role. The role cannot be given to advisors. The mapping screens and the "RM" access label close. The clean-up script is included | First | Nothing |
-| **2. Clean up existing RMs** | The script first **lists** what it would change, then does it when told to. It switches off the RM people's contact links, then removes their RM role. Run separately for India and the US | Between | Step 1 is live |
+| **2. Clean up existing RMs** | The script first **lists** what it would change, then does it when told to. It switches off the RM people's contact links to RM stakeholders, then removes their RM role, and takes the role off advisors' role lists. It **refuses to run** while an RM's interest for a named client is unsettled (see section 9). Run separately for India and the US | Between | Step 1 is live |
 | **3. Delete the rules** | Funds, calls, distributions, reports, formulas, deals, secondary sales, menu, badge, emails, assistants | Second | Step 2 shows zero RMs on both sites |
 | **4. Delete the RM interest flow** | The two typed boxes, and the "create client and move KYC" step on approval. Then the last shared RM checks, which that flow still uses | Second | Step 3 |
 | **5. Clean up the Rust app** | The separate `irm-rs` app hands RMs over to Rails. Remove that and its RM badge | Its own release | Step 2 on both sites |
@@ -535,6 +545,9 @@ flowchart LR
 | Risk | Example | How the plan avoids it |
 |---|---|---|
 | **Removing the role alone gives different access** | Every RM is also an investor. Without the RM role, Nadia would be treated as an ordinary investor for Bridgeway and could still open what is shared with it | Step 2 switches off her contact link **before** removing the role. She sees nothing until someone adds her properly |
+| **Approving an old RM contact again** | Bridgeway still has access rights from its time as an RM. A contact approved later would see all of it as an ordinary investor | Approving is refused until the firm removes those rights, or changes the category because Bridgeway is now an investor |
+| **An interest waiting when the role goes** | Nadia sent an interest for Dune. Approving it makes Dune an investor only while Nadia has the RM role. After that the commitment would go to Bridgeway | The clean-up lists such interests and changes nothing until each is approved or deleted. Approved ones without a KYC are listed too, until the SPV exists |
+| **A former RM opening a client's KYC by its address** | The KYC is filed under Bridgeway, her own firm | A KYC of an RM stakeholder opens only for its approved contacts |
 | **Removing a refusal too early opens a door** | The assistant refuses RMs by name. If that check goes while an RM with a staff role still exists, they get in | Step 3 starts only when a count shows zero RMs on both sites |
 | **An advisor reaching a client that is not theirs** | Nadia types the name of a stakeholder Juniper already has | The form refuses existing stakeholders, as onboarding does |
 | **Deleting a stakeholder starts to fail** | The database blocks deleting RM1 while its mapping row exists | Keep the mapping table and its link to stakeholders. Only the screens go |

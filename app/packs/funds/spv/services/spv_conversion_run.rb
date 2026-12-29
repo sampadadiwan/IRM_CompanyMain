@@ -58,6 +58,7 @@ class SpvConversionRun
 
     fund = create_fund(plan)
     plan.rows.each { |row| create_commitment(fund, row) }
+    give_advisors_the_spv(fund, plan)
     @conversion.update!(status: "completed", fund_id: fund.id, completed_at: Time.zone.now, error_message: nil)
   end
 
@@ -94,6 +95,25 @@ class SpvConversionRun
     SpvConversionLine.create!(entity_id: fund.entity_id, spv_conversion: @conversion, expression_of_interest: row.eoi,
                               investor: row.investor, investor_kyc: row.kyc, capital_commitment: commitment,
                               amount_cents: row.amount_cents)
+  end
+
+  # An advisor who follows a client's interest on the opportunity keeps following it as a commitment (docs/rm_removal_plan.md,
+  # piece B): the same personal access, for the same client only. Both links that make them that client's advisor must
+  # still stand - the client's grant and this firm's approved contact - so nobody already removed comes back.
+  def give_advisors_the_spv(fund, plan)
+    client_ids = plan.rows.map { |row| row.investor.investor_entity_id }.uniq
+    # The firm's own people (its entity) are not advisors of a client
+    pairs = AccessRight.where(owner: plan.io, entity_id: client_ids - [fund.entity_id]).where.not(user_id: nil).distinct.pluck(:entity_id, :user_id)
+    return if pairs.empty?
+
+    user_ids = pairs.map(&:last)
+    grants = InvestorAdvisor.where(entity_id: client_ids, user_id: user_ids).pluck(:entity_id, :user_id)
+    approved = InvestorAccess.approved.where(entity_id: fund.entity_id, investor_entity_id: client_ids, user_id: user_ids).pluck(:investor_entity_id, :user_id)
+
+    (pairs & grants & approved).each do |client_id, user_id|
+      result = CreateAccessRightForInvestorAdvisor.call(entity_id: client_id, owner: fund, user_id:, access_type: "Fund", metadata: "investor_advisor")
+      raise Refused, "An advisor could not be given the SPV: #{result[:errors]}" unless result.success?
+    end
   end
 
   # X15 — the firm's own blocker rules on commitments stop the whole conversion, naming the investor

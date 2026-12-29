@@ -173,7 +173,13 @@ flowchart TD
 
 > Until it is approved, the investor can **Change** the EOI (the amount only while the opportunity takes interests) or **Withdraw** it. After approval, ask the firm to unapprove it first.
 
-### How RMs submit for clients
+### How advisors submit for clients
+
+| The client is | What to do |
+|---|---|
+| Already your stakeholder | **Access Rights** tab → **Add Investor Advisor**. The advisor switches to the client and submits as the investor does |
+
+See the [Investor Advisor guide](investor_advisor_user_guide). Relationship managers (RMs) are being replaced by advisors and no new ones can be made. The next paragraph covers RM interests already sent.
 
 Relationship managers can submit on behalf of clients, additionally providing the investor's **name**, **email**, and a **KYC record** (required before approval). When an RM's EOI is approved, the system finds or creates the investor record from that name and email and links the KYC to them; unapproving reverses this.
 

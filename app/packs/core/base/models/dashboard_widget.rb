@@ -465,6 +465,8 @@ class DashboardWidget < ApplicationRecord
   LP_LANDING_PAGE_WIDGETS = [
     # Shows only to investor advisors switched into a client
     DashboardWidget.new(dashboard_name: LP_LANDING_PAGE, widget_name: "Advisor KYC Status", path: "funds/widgets/lp_advisor_kyc_status", size: "XL"),
+    # The same: only for an investor advisor switched into a client
+    DashboardWidget.new(dashboard_name: LP_LANDING_PAGE, widget_name: "My Clients", path: "my_clients/widgets/lp_my_clients", size: "XL"),
     DashboardWidget.new(dashboard_name: LP_LANDING_PAGE, widget_name: "Funds", path: "entities/widgets/lp_funds", size: "XL", metadata_help: "{card_type: card/card2/stats_card}"),
     DashboardWidget.new(dashboard_name: LP_LANDING_PAGE, widget_name: "Offers", path: "entities/widgets/lp_offers", size: "XL"),
     DashboardWidget.new(dashboard_name: LP_LANDING_PAGE, widget_name: "Interests", path: "entities/widgets/lp_interests", size: "XL"),
@@ -509,11 +511,11 @@ class DashboardWidget < ApplicationRecord
   # Landing pages show only the first few catalogue widgets by default, to avoid context-specific widget crashes
   LANDING_PAGES = [FM_LANDING_PAGE, LP_LANDING_PAGE, OPS_LANDING_PAGE].freeze
   LANDING_PAGE_DEFAULT_COUNT = 4
-  # One more on the LP page: Advisor KYC Status, which draws nothing for an LP who is not an advisor
-  LP_LANDING_PAGE_DEFAULT_COUNT = 5
+  # Two more on the LP page: Advisor KYC Status and My Clients, which draw nothing for an LP who is not an advisor
+  LP_LANDING_PAGE_DEFAULT_COUNT = 6
 
   # The default widgets a dashboard shows when its layout has no enabled widget: the whole catalogue, or the
-  # first four (LP: five) on the landing pages. Unsaved catalogue entries. The settings popup saves exactly this set on the
+  # first four (LP: six) on the landing pages. Unsaved catalogue entries. The settings popup saves exactly this set on the
   # first save (openspec/changes/archive/2026-11-07-dashboard-widget-inline-settings — H5, E4)
   def self.default_widgets_for(dashboard_name)
     catalogue = WIDGETS.fetch(dashboard_name, [])

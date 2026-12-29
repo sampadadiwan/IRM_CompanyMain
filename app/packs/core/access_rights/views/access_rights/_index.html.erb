@@ -11,6 +11,12 @@
     access_right ||= entity_id.present? ? AccessRight.new(access_to_investor_id: params[:access_to_investor_id], owner_id: owner_id, owner_type: owner_type, entity_id: entity_id, access_type: access_type) : nil
   %>
   <span>
+    <%# An advisor of one stakeholder on this opportunity, sale or deal (from a fund it is offered on the folio) %>
+    <% if access_right && (InvestorAdvisor::CLIENT_ACCESS_TYPES - ["Fund"]).include?(access_right.owner_type) &&
+          InvestorAdvisorPolicy.new(current_user, { fund: access_right.owner }).new_for_owner? %>
+      <%= link_to "Add Investor Advisor", new_for_investor_investor_advisors_path(owner_type: access_right.owner_type, owner_id: access_right.owner_id),
+                  id: "owner_new_investor_advisor_btn", class: "btn btn-outline-secondary mt-0", data: { turbo_frame: "_top" } %>
+    <% end %>
     <%= link_to "Grant Access",
                   new_access_right_path(
                       "access_right[access_to_investor_id]": access_right.access_to_investor_id,

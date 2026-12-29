@@ -169,9 +169,10 @@ Scenario: SEC-2 Allowed roles whitelist — import raises error for platform-lev
   Then the import row should raise an invalid roles error
 
 @security @rack_test
-Scenario: SEC-3 Allowed roles whitelist — all entity-level roles are accepted
-  # Finding 2 (positive case): employee, investor, company_admin, rm, and
+Scenario: SEC-3 Allowed roles whitelist — all entity-level roles are accepted, and rm is refused
+  # Finding 2 (positive case): employee, investor, company_admin and
   # approver must all pass validation because entity admins legitimately grant these.
+  # rm is no longer given to anyone (docs/rm_removal_plan.md).
   Given Im logged in as a user "first_name=Fund Manager" for an entity "name=AlphaVC2;entity_type=Investment Fund"
   Given the user has role "company_admin"
   And the entity has the investor advisors feature enabled
@@ -185,7 +186,7 @@ Scenario: SEC-3 Allowed roles whitelist — all entity-level roles are accepted
   When I try to build an investor advisor with allowed_roles including "approver"
   Then the investor advisor should pass allowed_roles validation
   When I try to build an investor advisor with allowed_roles including "rm"
-  Then the investor advisor should pass allowed_roles validation
+  Then the investor advisor should fail validation with "contains invalid role"
 
 @security @rack_test
 Scenario: SEC-4 IDOR blocked — user from unrelated entity cannot create advisor for another entity's investor

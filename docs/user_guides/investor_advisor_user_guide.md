@@ -110,6 +110,8 @@ Once switched into the client investor's persona, an advisor can — for the fun
 - **View permissioned funds** — dashboards, reports, and documents.
 - **Manage KYC** — view, and where permitted, update KYC details for their clients.
 - **Track investments** — follow commitments, capital calls, and distributions for their clients.
+- **Follow opportunities, secondary sales and deals** — those you added them to for that client.
+- **See all clients together** — on **My Clients**, without switching first.
 - **Receive notifications** — get alerts about fund activity relevant to their clients, and your KYC emails as described in [KYCs and KYC Emails for Advisors](#kycs-and-kyc-emails-for-advisors).
 
 ---
@@ -141,7 +143,7 @@ An advisor's notifications do not depend on which persona they are in when you p
 
 - Their roles in your organisation are the ones on **their record with you**. Being *approver* at another client does not make them one here.
 - They get the same internal emails as your employees; opening the record still needs the switch into your organisation.
-- An advisor with only the *investor* or *rm* role, a deleted advisor record, or a deactivated user gets none of these.
+- An advisor with only the *investor* role, a deleted advisor record, or a deactivated user gets none of these.
 
 ---
 
@@ -196,7 +198,7 @@ To protect your data and keep clients separate, an advisor **cannot**:
 - **See anything not shared with them** — funds, investors, or deals you haven't explicitly granted are invisible.
 - **Change your settings** — they can't manage your organisation's configuration, adjust employee permissions, or add other advisors.
 - **Act as an administrator** — they operate under the advisor record's **Allowed Roles** (`investor` when added from a commitment), not as a Company Admin unless a company admin explicitly grants that role.
-- **See across their other clients** — while switched into one client's persona, they can't see data belonging to any other client they advise.
+- **Open another client's records** — while switched into one client's persona, they can't open records of any other client they advise. Two lists cover all their clients, **My Clients** and **Advisor KYC Status**, and both show only what switching to each client would show.
 
 ---
 
@@ -253,6 +255,18 @@ The KYC belongs to a client other than the one they are switched into. The "Acce
 After logging in, the advisor picks the client from the persona dropdown in the top bar (tooltip "Choose Persona"); choosing **Self** switches back to their own firm. The dropdown only lists active entities that have set them up as an advisor.
 
 **Where do I give an advisor of my organisation access to several funds at once?**
+**Where does an advisor see everything their clients have going on?**
+On **My Clients**: the **My Clients** list on their dashboard, or **Open My Clients** under it for the full page with an Excel download. It has five sections: interests, open opportunities, bids and offers, deals, and payments. Only advisors see it, and only while switched into a client.
+
+**Why is a client or record missing from My Clients?**
+It shows only what the advisor would see by switching to each client in turn. A record is left out if you have not added the advisor to it for that client, if their contact is no longer approved, or if that feature is off for the client. In a secondary sale, an advisor added as **Buyer** sees bids only, and one added as **Seller** sees offers only.
+
+**Which payments does My Clients show?**
+Every capital call and distribution still open, and the last 12 months of those already paid. Older ones are on the client's own pages after switching.
+
+**How does an advisor work on a record in My Clients?**
+**Open** at the end of the row opens it. For another client the button is **Switch & Open**: it switches to that client first.
+
 Company menu → [**Advisors**](/investor_advisors) → **Show** on the advisor → **Fund Access**. Tick the funds, pick the permissions and click **Grant access**. It works like the employee screen: it only adds access, and funds the advisor already has are left as they are. You need the company admin role and funds enabled.
 
 **Why don't I see Fund Access on an advisor?**
@@ -294,6 +308,15 @@ Adding an advisor from a commitment needs the company admin role of the fund's e
 
 **Why use an investor advisor instead of sharing the investor's login?**
 Each advisor has their own login and audit trail, sees only the funds you grant, and can be removed without touching the investor's own users. Shared logins cannot be traced to a person and are impossible to revoke cleanly.
+**How do I add an advisor for an investor on an opportunity, secondary sale or deal?**
+Open it → **Access Rights** tab → **Add Investor Advisor**. Choose the **Stakeholder**, enter the **Advisor Email** and, for a new advisor, their firm and name. For a secondary sale also choose whether they act as **Buyer** or **Seller**. You must be a company admin. The advisor sees it only while switched into that stakeholder.
+
+**Can an advisor act as both buyer and seller for the same investor in one sale?**
+No, one side per sale and investor. To change the side, delete the advisor's access on the sale's **Access Rights** tab and add them again.
+
+**What happens to an advisor's access when I delete their contact on a stakeholder?**
+They lose the funds, opportunities, sales and deals you gave them for that stakeholder. What other companies gave them stays.
+
 
 **What does an advisor let an investor do?**
 A wealth manager, family office or consultant can follow the investor's commitments, calls, distributions, documents and KYC in the portal, and receive the same notifications for the funds they are granted, while working across several clients from one login.

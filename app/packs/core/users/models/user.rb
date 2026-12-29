@@ -594,12 +594,7 @@ class User < ApplicationRecord
       Rails.logger.debug "Setting up investor user"
       add_role :investor
       self.curr_role = :investor
-
-      # Special handling for RMs
-      if InvestorAccess.joins(:investor).where(user_id: id).where(investors: { category: "RM" }).first.present?
-        # If the user has InvestorAccess with RM category, then add the RM role
-        add_role :rm
-      end
+      # The stakeholder category "RM" is only a label: nobody is given the rm role any more (docs/rm_removal_plan.md)
     end
 
     self.permissions = User.permissions.keys if permissions.blank?

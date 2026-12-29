@@ -87,10 +87,10 @@ class InvestorKycPolicy < ApplicationPolicy
         # only reaches a KYC through a commitment on a permissioned fund, so a KYC with no
         # commitment yet was denied, and its KYC-form email skipped them.
         # Worked example E15 — openspec/changes/fix-advisor-own-investor-access/report.md#verification
-        (advisor_at_home? && user.entity_id == record.investor&.investor_entity_id)
+        (advisor_at_home? && user.entity_id == record.investor&.investor_entity_id && !former_rm?)
     else
       # Investor viewing their own KYC.
-      user.entity_id == record.investor&.investor_entity_id
+      user.entity_id == record.investor&.investor_entity_id && !former_rm?
     end
   end
 
@@ -148,7 +148,7 @@ class InvestorKycPolicy < ApplicationPolicy
   # home and magic links (signed_id_access?) are unchanged.
   # Worked examples B4-2, B4-2-H — openspec/changes/fix-tenant-isolation-batch2/report.md#verification
   def investor_owns_kyc?
-    return false unless user.entity_id == record.investor&.investor_entity_id
+    return false if user.entity_id != record.investor&.investor_entity_id || former_rm?
     return true unless user.has_cached_role?(:investor_advisor) && !advisor_at_home? && record.persisted?
     # Onboarding: nothing committed yet, so no fund grant to judge it by.
     return true if record.capital_commitments.none?
@@ -422,6 +422,15 @@ class InvestorKycPolicy < ApplicationPolicy
   end
 
   private
+
+  # The KYCs filed under a relationship manager (RM) firm are its clients'. Its people see them only through an approved
+  # contact link, which the RM clean-up closes (lib/tasks/support/rm_cleanup.rb): belonging to the firm is not enough, as
+  # it is for an investor's own KYC. Emailed links name no user and are left as they are.
+  def former_rm?
+    return false if signed_id_access? || record.investor&.category != "RM"
+
+    !InvestorAccess.approved.exists?(investor_id: record.investor_id, user_id: user.id)
+  end
 
   # Did this user make the KYC's awaiting bank change? (System- and investor-made changes are nobody's here: any
   # approver may confirm them, H10, E45)

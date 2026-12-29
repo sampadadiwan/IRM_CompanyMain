@@ -119,6 +119,8 @@ resources :investor_onboardings, only: %i[new create] do
   post 'tax_id_check', on: :collection
 end
 
+# An investor advisor's clients together: interests, open opportunities, bids and offers, deals, payments
+resource :my_clients, only: :show
 resources :investor_advisors do
   post 'switch', on: :collection
   get 'new_for_investor', on: :collection

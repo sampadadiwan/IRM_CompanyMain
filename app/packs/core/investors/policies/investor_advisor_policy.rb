@@ -26,19 +26,19 @@ class InvestorAdvisorPolicy < ApplicationPolicy
     user.has_cached_role?(:investor_advisor) && record.user_id == user.id
   end
 
-  # The Advisor KYC Status report over all of an advisor's clients: may this grant's client be in it?
-  # Yes only when switching into the client (switch?) would let the advisor see its folios as an
-  # investor, judged without switching:
+  # A screen over all of an advisor's clients (AdvisorClientAccess): may this grant's client be in it, for the records of
+  # this module (e.g. :enable_funds)? Yes only when switching into the client (switch?) would let the advisor see them
+  # as an investor, judged without switching:
   # - an active client other than their own firm. An older account with no firm recorded never counts
   #   as switched (User#investor_advisor?), so the report is refused to it for one client as well
-  # - the Funds module on for both the client and this grant, as FundPolicy#show? asks after a switch
+  # - the module on for both the client and this grant, as the record's own policy asks after a switch
   # - a client company they act for as an investor; any other kind gives them a staff role there, and
   #   the rm role swaps in the relationship manager's rules, so both are left out
-  def kyc_status_all_clients?
+  def acts_for_client?(module_flag)
     client = record.entity
     switch? && client.present? && client.active &&
       user.advisor_entity_id.present? && client.id != user.advisor_entity_id &&
-      record.permissions.enable_funds? && client.permissions.enable_funds? &&
+      record.permissions.set?(module_flag) && client.permissions.set?(module_flag) &&
       ["Investor", "Investment Advisor", "Family Office"].include?(client.entity_type) &&
       Array(record.allowed_roles).map(&:to_s).exclude?("rm")
   end
@@ -58,6 +58,13 @@ class InvestorAdvisorPolicy < ApplicationPolicy
       fund_of_investors_company?(record[:fund], investor)
   end
 
+  # The form opened from an opportunity, sale or deal, before a client is picked: a company admin of its own firm who may
+  # change its access (the same rule as Grant Access on that page). The client is checked on create (create_for_investor?).
+  def new_for_owner?
+    owner = record[:fund]
+    owner.present? && belongs_to_entity?(user, owner) && user.has_cached_role?(:company_admin) && Pundit.policy!(user, owner).update?
+  end
+
   def create_for_investor?
     investor = record[:investor]
     return false if investor.nil?
@@ -67,7 +74,7 @@ class InvestorAdvisorPolicy < ApplicationPolicy
       fund_of_investors_company?(record[:fund], investor)
   end
 
-  # The fund the advisor is granted must be one of the investor's fund company. fund_id comes from
+  # The fund (or opportunity, sale, deal) the advisor is granted must be one of the investor's fund company. Its id comes from
   # the request, and AddFolioInvestorAdvisor writes an AccessRight on whatever fund it is given, so
   # without this an admin could grant an advisor any other tenant's fund.
   # nil = a caller that names no fund (the not-found branches), which are judged as before.

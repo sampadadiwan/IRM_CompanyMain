@@ -15,7 +15,7 @@ module RoleBadgesHelper
     "advisor" => { label: "Advisor", icon: "ti-user-star", tint: "primary",
                    help: "Advisor access." },
     "rm" => { label: "RM", icon: "ti-users-group", tint: "primary",
-              help: "Relationship manager: sees the investors mapped to them." },
+              help: "Relationship manager (being removed): no longer given to anyone." },
     "holding" => { label: "Holding", icon: "ti-building", tint: "secondary",
                    help: "Holding company user." },
     "support" => { label: "Support", icon: "ti-lifebuoy", tint: "danger",
