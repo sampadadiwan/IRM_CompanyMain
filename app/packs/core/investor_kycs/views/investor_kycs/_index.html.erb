@@ -292,7 +292,7 @@
       <%# The grid's pages, so cards page through the same KYCs (links reload this frame, which keeps the view) %>
       <% if investor_kycs.any? && @pagy %>
         <div class="d-flex justify-content-between align-items-center">
-          <% pager_frame = %(data-turbo-frame="#{investor_kycs_frame}" data-remote="true") %>
+          <% pager_frame = pager_anchor(investor_kycs_frame) %>
           <% if @pagy.is_a?(Pagy::Countless) %>
             <span>Page <%= @pagy.page %></span>
             <%= raw pagy_bootstrap_nav(@pagy, size: 0, anchor_string: pager_frame) %>

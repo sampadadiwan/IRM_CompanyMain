@@ -15,7 +15,7 @@
       <% elsif report.is_dynamic? %>
         <%= report.name %>
       <% else %>
-        <%= link_to report.name, report.url, class: "fw-bolder" %>
+        <%= link_to_if linkable_url?(report.url), report.name, report.url, class: "fw-bolder" %>
       <% end %>
     </h6>
     <p class="note-date fs-2">
@@ -34,7 +34,7 @@
     <span class="note-date fs-1"><%= report.category.presence || "N/A" %></span>
     <div class="note-content">
       <% label = report.description.presence || "Go To Report" %>
-      <p class="note-inner-content" style="min-height:50px;"> <%= link_to label, report.url %> </p>
+      <p class="note-inner-content" style="min-height:50px;"> <%= link_to_if linkable_url?(report.url), label, report.url %> </p>
     </div>
     <div class="d-flex align-items-center">
         <% report.tag_list&.split(",")&.each do |tag| %>

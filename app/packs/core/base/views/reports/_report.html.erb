@@ -1,6 +1,6 @@
 <tr id="<%= dom_id report %>">
   <td class="text-col">
-    <%= link_to report.name, report.url %>
+    <%= link_to_if linkable_url?(report.url), report.name, report.url %>
   </td>
   <td class="text-col">
     <%= report.category %>

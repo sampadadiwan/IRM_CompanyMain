@@ -15,7 +15,7 @@
 
   <!-- Right side: actions -->
   <div class="d-flex flex-wrap align-items-center gap-2">
-    <%= link_to "View Report Data",
+    <%= link_to_if linkable_url?(report.url), "View Report Data",
         report.url,
         class: "btn btn-outline-primary ti ti-external-link",
         target: "_blank",

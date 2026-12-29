@@ -26,17 +26,25 @@ class ValidationRulesController < ApplicationController
                model_class.new
              end
 
-    return render json: { error: "Record not found" }, status: :not_found if record.nil?
+    # Same answer as an unknown id, so a record the user may not see is not confirmed to exist (BT3)
+    return render json: { error: "Record not found" }, status: :not_found if record.nil? || (record.persisted? && !may_check?(record))
 
     # permit! is safe here — the record is never persisted, it's only used for evaluation
+    # "id" is dropped: assigned after the check above, it would make the rules read another record's
+    # rows, of any firm (BT3-5)
     raw_attrs = params[:attributes]&.permit!&.to_h&.except(
-      "authenticity_token", "controller", "action", "files[]"
+      "id", "authenticity_token", "controller", "action", "files[]"
     ) || {}
 
     # Normalise model-specific quirks before assigning
     raw_attrs = normalise_for_evaluation(model_class, raw_attrs)
 
     record.assign_attributes(raw_attrs.slice(*assignable_attrs(model_class, raw_attrs)))
+
+    # The posted values can name any fund, for a new record too: rules read that fund's data, so the
+    # user must be able to see it (BT3)
+    fund = record.fund if record.respond_to?(:fund) && record.try(:fund_id).present?
+    return render json: { error: "Record not found" }, status: :not_found if fund && !policy(fund).show?
 
     Rails.logger.debug { "[RuleEval] #{target_model} attrs after assign: #{debug_attrs(record)}" }
 
@@ -56,6 +64,17 @@ class ValidationRulesController < ApplicationController
   }.freeze
 
   private
+
+  # May the user run the rules on this saved record? The question each form's own page asks:
+  # - a ratio template is run by any employee (trigger?), though only company admins pass its show?
+  # - an allocation run has no show? of its own, so its fund decides
+  def may_check?(record)
+    case record
+    when FundRatioRunTemplate then policy(record).trigger?
+    when AllocationRun then policy(record.fund).show?
+    else policy(record).show?
+    end
+  end
 
   # Per-model attribute normalisation before assignment.
   # Handles cases where form field names differ from model attribute names.

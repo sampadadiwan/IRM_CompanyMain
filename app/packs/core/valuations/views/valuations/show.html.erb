@@ -78,7 +78,7 @@
       Valuation Reports
     </td>
     <td>
-      <%= link_to "Report", @valuation.report.url, class: "btn btn-outline-success", target: "_blank" if @valuation.report.present? %>
+      <%= link_to "Report", @valuation.report.url, class: "btn btn-outline-success", target: "_blank" if @valuation.report.present? && linkable_url?(@valuation.report.url) %>
     </td>
   </tr>
 </table>
