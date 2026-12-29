@@ -7,6 +7,7 @@
 # Makes <name>_answers.md (to read) and <name>_answers.jsonl (to work with). The findings are written by hand in <name>.md.
 require "json"
 require "yaml"
+require "active_support/all" # index_by: Rails is not loaded here
 
 MAIN = { true => "yes", false => "no" }.freeze
 run, target = ARGV

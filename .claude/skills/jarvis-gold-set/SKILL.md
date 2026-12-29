@@ -156,6 +156,8 @@ $T/tests.sh run lookups features/ai/mcp_server/mcp_compliance_tools.feature    #
 Claude Code stands in for Jarvis, with Jarvis's own instructions and lookups. Nothing goes to Gemini. It shows whether the lookups lead to
 the right answer, not how Gemini would behave. Only when the owner asks.
 
+**The whole set, start to finish** (run, mark, scores, page, report): follow `docs/modules/ai/jarvis/run_the_whole_gold_set.md`.
+
 ```bash
 ruby $T/ask.rb tmp/jarvis_gold/NAME all                          # or an area, or G628,G629. Asks, then marks
 ruby $T/compare.rb tmp/jarvis_gold/BEFORE tmp/jarvis_gold/NAME [ids.txt]
