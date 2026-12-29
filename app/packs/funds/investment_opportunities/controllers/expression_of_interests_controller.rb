@@ -84,11 +84,9 @@ class ExpressionOfInterestsController < ApplicationController
   end
 
   def approve
-    if @expression_of_interest.approved
-      EoiUnapprove.wtf?(expression_of_interest: @expression_of_interest)
-    else
-      EoiApprove.wtf?(expression_of_interest: @expression_of_interest)
-    end
+    operation = @expression_of_interest.approved ? EoiUnapprove : EoiApprove
+    result = operation.wtf?(expression_of_interest: @expression_of_interest)
+    return approval_refused unless result.success?
 
     respond_to do |format|
       format.turbo_stream do
@@ -149,6 +147,17 @@ class ExpressionOfInterestsController < ApplicationController
   end
 
   private
+
+  # Nothing was saved: say why on the interest's page, also for the list's button, whose row has no place for it
+  def approval_refused
+    errors = @expression_of_interest.errors
+    respond_to do |format|
+      format.any(:turbo_stream, :html) do
+        redirect_to expression_of_interest_url(@expression_of_interest), alert: errors.full_messages.to_sentence, status: :see_other
+      end
+      format.json { render json: errors, status: :unprocessable_entity }
+    end
+  end
 
   # An allocation changed here was set by hand, so re-running Allocate keeps it (H11). Under the opportunity's row
   # lock: two set together must not pass the raise, and the allocation job must not be half way

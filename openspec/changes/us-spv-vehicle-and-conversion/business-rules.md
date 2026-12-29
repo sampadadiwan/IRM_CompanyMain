@@ -172,12 +172,17 @@ Feature: `features/funds/portfolio/eoi_manual_allocation.feature`.
 | X22 | Over the raise | Harbor hand-set 900,000 | Lena set to 1,200,000 | Refused: at most 1,100,000 |
 | X24 | Raise lowered | Raise now 800,000 | Allocate | Refused with the reason; nothing changes |
 
-Approving and new interests, any firm (`eoi_manual_allocation.feature`, `eoi_new_interest.feature`):
+Approving and new interests, any firm (`eoi_manual_allocation.feature`, `eoi_new_interest.feature`, `spv_rm_interest.feature`):
 
 | # | Scenario | Given | When | Then |
 |---|---|---|---|---|
 | H19-6 | No Approver role | Employee without it | Ticks or posts Approved | Not approved; the rest is saved |
 | H19-7 | RM's interest | Client not yet an investor | Approved under View Allocations | Client becomes an investor, as with the Approve button |
+| H19-8 | RM's KYC | RM holds the KYC they filled in for the client | Approved either way, then Create SPV | KYC moves to the client; the commitment is the client's |
+| H19-9 | Unapproved | H19-8 approved | UnApprove | KYC goes back to the RM |
+| H19-10 | Another investor's KYC | Interest names a KYC the RM does not hold | Approve | Refused with the reason; KYC not moved |
+| H19-11 | Client's own KYC | The client already held it | Approve, UnApprove | KYC stays with the client |
+| H19-12 | No client record | Client's name is taken with another email | Approve | Refused with the reason |
 | H15 | New interest | Staff tagged "IO" | An investor sends an interest | Only they are told: bell and email |
 | E23 | Nobody tagged | — | An investor sends an interest | Every active employee is told |
 | E24 | Recorded by staff | — | Staff add an interest | Nobody is told |
