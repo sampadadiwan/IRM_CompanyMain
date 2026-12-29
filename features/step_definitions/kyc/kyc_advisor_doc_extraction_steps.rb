@@ -142,6 +142,28 @@ Then("the KYC form is filled with what was read off the documents") do
   end
 end
 
+# When a document is invalid its values are not written to the form — only valid documents fill it
+Then("the KYC form is filled with what was read off the valid documents") do
+  valid_readings = ADVISOR_KYC_READINGS.except(ADVISOR_KYC_CML_DOC)
+  valid_readings.values.reduce(:merge).each do |field, value|
+    expect(page).to have_css("[name='individual_kyc[#{field}]']", visible: :all)
+    values = all("[name='individual_kyc[#{field}]']", visible: :all).map(&:value)
+    expect(values).to include(value), "#{field}: expected #{value.inspect}, the form has #{values.inspect}"
+  end
+end
+
+# When the CML is invalid, bank fields are not auto-extracted — the advisor fills them manually
+When("the advisor completes the rest of the KYC form including bank details") do
+  click_on("Next")
+  fill_in("individual_kyc_corr_address", with: "12 MG Road, Bengaluru 560001")
+  fill_in("individual_kyc_bank_name", with: "HDFC Bank")
+  fill_in("individual_kyc_bank_branch", with: "MG Road")
+  fill_in("individual_kyc_bank_account_number", with: "50100123456789")
+  fill_in("individual_kyc_ifsc_code", with: "HDFC0000123")
+  select("Savings Account", from: "individual_kyc_bank_account_type")
+  click_on("Next")
+end
+
 # Only what no document gave; everything else stays as it was read
 When("the advisor completes the rest of the KYC form") do
   click_on("Next")
