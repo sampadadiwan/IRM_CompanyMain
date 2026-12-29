@@ -44,11 +44,17 @@
 - [x] 8.3 Change all "Entered manually" labels to "Pre-filled" in `_details.html.erb` (4 places) and `extraction_indicator_controller.js` (1 place) — value could be from CKYC, FM pre-fill, etc., not necessarily manual entry
 - [x] 8.4 Verify on local: XV-only rule (blank extraction prompt) → badge shows "Pre-filled" (grey); extracted field → badge shows "Extracted" (blue)
 
-## 9. Nominee prompt config (manual step)
+## 9. Invalid doc skip — extraction report bookkeeping
 
-- [ ] 9.1 Update extraction prompt in agent config UI for nominee count field: change "Return 0 if none" to "Return empty string if none" — dropdown options are `["", "1", "2", "3"]`, not `["0", "1", "2", "3"]`
+- [x] 9.1 When skipping extraction for an invalid doc, register each field in `ctx[:extracted_data]` so `store_extraction_results` creates entries that the validation merge marks as "invalid_doc"
+- [x] 9.2 In `apply_validation`, check `current_value.present?` alongside `entry["primary_value"].present?` — when the user types a value after an invalid doc skip (stored blank), the current form value must be picked up on re-extract
+- [x] 9.3 Verify: R4/R5 (invalid doc → status "invalid_doc"), R7 (replace doc → re-extract works), R8 (user types value → preserved on re-extract)
 
-## 9. Whole-change checks
+## 10. Nominee prompt config (manual step)
 
-- [ ] 9.1 `bundle exec rubocop app/packs/ai/support_agents/services/kyc_doc_extractor_agent.rb` clean
-- [ ] 9.2 (user runs) `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/kyc/kyc_doc_extractor_agent.feature features/kyc/kyc_doc_extractor_indicators.feature` green
+- [ ] 10.1 Update extraction prompt in agent config UI for nominee count field: change "Return 0 if none" to "Return empty string if none" — dropdown options are `["", "1", "2", "3"]`, not `["0", "1", "2", "3"]`
+
+## 11. Whole-change checks
+
+- [ ] 11.1 `bundle exec rubocop app/packs/ai/support_agents/services/kyc_doc_extractor_agent.rb` clean
+- [ ] 11.2 (user runs) `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/kyc/kyc_doc_extractor_agent.feature features/kyc/kyc_doc_extractor_indicators.feature` green
