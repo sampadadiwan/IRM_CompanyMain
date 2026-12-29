@@ -255,6 +255,13 @@ Sidekiq.configure_server do |config|
     # debt-fund-management: refresh every loan's position (overdue, accrued) and send the morning summary, 07:00 LOCAL:
     # in -> 01:30 UTC; us -> 11:00 UTC (06:00 in winter)
     Sidekiq::Cron::Job.create(name: 'LoanDailyJob', cron: in_region ? '30 1 * * *' : '0 11 * * *', class: 'LoanDailyJob')
+    # us-spv-filings: work out what each US SPV owes (01:00 US Eastern, once the US day has turned), then remind an hour
+    # later; the SEC's public record is read weekly, on Sunday. Only firms with the SPV feature on
+    Sidekiq::Cron::Job.create(name: 'SpvFilingNightlyJob', cron: '0 6 * * *', class: 'SpvFilingNightlyJob')
+    Sidekiq::Cron::Job.create(name: 'SpvFilingReminderJob', cron: '0 7 * * *', class: 'SpvFilingReminderJob')
+    Sidekiq::Cron::Job.create(name: 'SpvFormDSweepJob', cron: '0 8 * * 0', class: 'SpvFormDSweepJob')
+    # us-spv-investor-onboarding: members' evidence and W-8s about to run out, and investor limits, 03:00 US Eastern
+    Sidekiq::Cron::Job.create(name: 'SpvComplianceNightlyJob', cron: '0 8 * * *', class: 'SpvComplianceNightlyJob')
     # support-console: purge conversations 90 days after their last message (and their machine
     # transcripts), and close turns left running by a restart.
     Sidekiq::Cron::Job.create(name: 'SupportConsoleRetentionJob', cron: '0 21 * * *', class: 'SupportConsoleRetentionJob')

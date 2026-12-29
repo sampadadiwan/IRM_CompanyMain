@@ -266,3 +266,83 @@ Then('that firm has no funds and loans are still off') do
   expect(@own_firm.reload.funds).to be_none
   expect(@own_firm.permissions.enable_debt_funds?).to be(false)
 end
+
+# ---------- ONLY=spvs ----------
+
+Given('a sandboxed demo firm with two people and SPVs off') do
+  @own_firm = own_firm
+  @own_firm.permissions.unset(:enable_spv)
+  @own_firm.save!(validate: false)
+  setting = @own_firm.entity_setting || @own_firm.build_entity_setting
+  setting.update!(sandbox: true, sandbox_emails: "ops@own-firm.test", test_account: true)
+  { "Asha" => %i[company_admin], "Dev" => %i[company_admin approver] }.each do |name, roles|
+    user = User.create!(entity: @own_firm, first_name: name, last_name: "Own", email: "#{name.downcase}@own-firm.test", password: "password", accept_terms: true,
+                        permissions: User.permissions.keys)
+    roles.each { |role| user.add_role(role) }
+  end
+end
+
+# What a second run could double
+def demo_spv_rows
+  firm = { entity_id: @own_firm.id }
+  models = [Investor, InvestorKyc, SpvTemplate, Fund, InvestmentOpportunity, ExpressionOfInterest, SpvConversion, CapitalCommitment, CapitalCall, CapitalRemittancePayment, FundUnit,
+            Document, InvestorEligibilityDeclaration, InvestorTaxForm, SpvFiling, SpvSale]
+  models.to_h { |model| [model.name, model.where(firm).count] }
+end
+
+When('only the SPVs are added to that firm') do
+  @demo_out = StringIO.new
+  @demo_error = nil
+  @rows_before = demo_spv_rows
+  @demo = DemoEntity::SpvDesk.new(entity: Entity.find(@own_firm.id), execute: true, out: @demo_out)
+  @demo.run
+rescue RuntimeError => e
+  @demo_error = e
+end
+
+Then('the SPV {string} has {int} members, called {int} and collected {int} dollars') do |name, members, called, collected|
+  expect(@demo_error).to be_nil, "#{@demo_error&.message}\n#{@demo_out.string}"
+  fund = Fund.find_by!(entity_id: @own_firm.id, name:, vehicle_type: "spv", currency: "USD")
+  expect(fund.capital_commitments.count).to eq(members)
+  expect([fund.call_amount_cents, fund.collected_amount_cents]).to eq([called * 100, collected * 100])
+end
+
+Then('nothing was added to that firm a second time') do
+  expect(@demo_error).to be_nil, "#{@demo_error&.message}\n#{@demo_out.string}"
+  expect(@rows_before["SpvConversion"]).to eq(1)
+  expect(demo_spv_rows).to eq(@rows_before)
+end
+
+When("the firm's administrator converts the opportunity {string} into an SPV") do |company|
+  log_in(User.find_by!(entity: @own_firm, first_name: "Asha"))
+  io = InvestmentOpportunity.find_by!(entity_id: @own_firm.id, company_name: company)
+  visit new_investment_opportunity_spv_conversion_path(io)
+  steps %(
+    When I confirm the SPV
+  )
+  eventually { expect(io.spv_conversions.completed.count).to eq(1) }
+end
+
+Then('no demo tax number could be a real one') do
+  numbers = InvestorKyc.where(entity_id: @own_firm.id).filter_map(&:tax_id)
+  expect(numbers.size).to eq(8)
+  # The US never issues an SSN from 000 or an EIN from 00
+  expect(numbers.grep_v(/\A00\d{7}\z|\AGBDEMO/)).to be_empty
+end
+
+Then("the firm's administrator sees the members' eligibility and the filings of {string}") do |name|
+  log_in(User.find_by!(entity: @own_firm, first_name: "Asha"))
+  fund = Fund.find_by!(entity_id: @own_firm.id, name:)
+  visit fund_spv_members_path(fund)
+  expect(page).to have_text("Pinehurst Retirement Plan")
+  expect(page).to have_text("Declaration waiting for review")
+  visit fund_path(fund, tab: "spv-filings-tab")
+  expect(page).to have_text("New York notice", wait: 20)
+  expect(page).to have_text("Overdue")
+  expect(page).to have_text("Evidenced")
+end
+
+Then('that firm has no funds and SPV templates') do
+  expect(Fund.where(entity_id: @own_firm.id)).to be_none
+  expect(SpvTemplate.where(entity_id: @own_firm.id)).to be_none
+end

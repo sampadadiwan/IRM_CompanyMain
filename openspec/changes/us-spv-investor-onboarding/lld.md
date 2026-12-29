@@ -3,8 +3,6 @@
 > **Audience:** The developer reviewing the plan before coding.
 > **Companion documents:** [Design](design.md) · [Spec](specs/) · [Tasks](tasks.md)
 
-> **Planning phase — no code changes.**
-
 ## Contents
 
 - [Review Summary](#review-summary)
@@ -29,8 +27,8 @@
 
 - Gate sits in [EsignJob as well as the policy](#background-jobs); it fails closed.
 - "Governing declaration" = latest reviewed, overridden by a newer pending one that discloses an event ([contracts](#method-contracts)).
-- US go-live depends on `PAN` encryption (design D9); SSNs are plaintext until then.
-- No TIN column: `masked_tin` reads `investor_kyc.PAN` (design D6).
+- `investor_kycs.tax_id` is encrypted (deterministic) and exists only on the US site: elsewhere it is an ignored column (design D6).
+- No TIN on the tax form: `masked_tin` reads `investor_kyc.tax_id`.
 - IDfy company value stays unset ([integrations](#external-integrations)).
 
 ## File Map
@@ -40,6 +38,8 @@
 | ① | `core/investor_eligibility/models/residency_codes.rb` | New | ISO countries, US states |
 | ① | `core/investor_kycs/models/investor_kyc.rb` | Modified | validations, associations |
 | ① | `core/investor_kycs/{policies,views,services/import_investor_kyc.rb}` | Modified | fields, card, import columns |
+| ① | `core/investor_eligibility/models/concerns/us_tax_identity.rb` | New | `tax_id`: encryption, normalising, validation, masking, India off-switch |
+| ① | `core/investor_eligibility/services/us_tax_id_move.rb`, `lib/tasks/us_tax_ids.rake` | New | move SSNs from `PAN` |
 | ② | `core/investor_eligibility/models/{investor_eligibility_declaration,investor_tax_form}.rb` | New | records |
 | ② | `core/investor_eligibility/{controllers,policies,views}/…` | New | declarations, tax forms |
 | ③ | `core/investor_eligibility/services/spv_eligibility.rb` | New | rules |
@@ -60,6 +60,7 @@
 |---|---|---|---|---|---|---|
 | `investor_kycs.country_code` | Added | string 2 | yes | — | — | ISO alpha-2 |
 | `investor_kycs.us_state_code` | Added | string 2 | yes | — | — | USPS |
+| `investor_kycs.tax_id` | Added | string 255 | yes | — | `(entity_id, tax_id)` | ciphertext, so no short limit; the value is limited to 15 |
 | declarations `accredited_basis`, `qp_basis` | Added | string 40 | no / yes | — | — | enum |
 | declarations booleans (`benefit_plan`, `borrowed_to_invest`, `disqualifying_event`, `excluded_from_headcount`, `gp_affiliate`) | Added | boolean | no | false | — | tri-state not needed |
 | declarations `look_through_count` | Added | integer | no | 1 | — | ≥ 1 |
@@ -72,7 +73,7 @@
 | tax forms ids | Added | bigint | as declarations | — | `(investor_kyc_id, id)` | |
 | `spv_limit_alerts` | New | entity_id, fund_id bigint; kind, level string 20 | no | — | unique `(fund_id, kind, level)` | alert once |
 
-**Migration safety:** additive only; `investor_kycs` ~8k rows (India), instant add; no backfill; reversible; hand-edit `schema.rb` and `schema_test.rb`.
+**Migration safety:** additive only; `investor_kycs` ~8k rows (India), instant add; no backfill; reversible; hand-edit `schema.rb` and `schema_test.rb`. The migration file waits in `migrations/` in this folder: a pending one would stop the running dev server.
 
 **Reviewer checks**
 - [ ] Every foreign key indexed; limits match validations
@@ -84,7 +85,9 @@
 | `SpvEligibility.for(commitments)` | relation or array | hash id → Result(status, reasons, warnings) | — | none | yes |
 | `SpvEligibility.allows_esign?(document)` | Document | true for anything not a US SPV commitment document | — | none | yes |
 | `declaration.review!(decision:, user:, note:, excluded:, affiliate:, look_through:)` | | record | `ActiveRecord::RecordInvalid` if not pending | sets `valid_until = today + 12 months` on accept; security event | second call refused |
-| `tax_form.masked_tin` | | `•••••6789` from KYC `PAN`, nil if blank | — | none | yes |
+| `tax_form.masked_tin` | | `•••••6789` from KYC `tax_id`, nil if blank | — | none | yes |
+| `InvestorKyc.us_tax_id?` | — | true on the US site only | — | none | yes |
+| `UsTaxIdMove.new(execute:).call` | | counts | `Refused` off the US site | writes only with execute | yes |
 | `SpvLimits.for(fund)` | Fund | counts, limit, shares, levels | — | none | yes |
 | `AmlEntityType.for(report)` | AmlReport | String | — | none | yes |
 
@@ -102,7 +105,7 @@
 |---|---|---|---|---|
 | `EligibilityDeclarations#new/create` | country, state, accredited_basis, qp_basis, benefit_plan, borrowed_to_invest, disqualifying_event, look_through_count, evidence | `create?` | redirect to KYC | 422 |
 | `#accept / #reject` | review_note, gp_affiliate, excluded_from_headcount, look_through_count | `review?` | turbo replace card | flash |
-| `InvestorTaxForms#new/create` | form_kind, tin_type, signed_on, treaty_country, fatca_status, file, PAN (only when KYC's is blank) | `create?` | redirect to KYC | 422 |
+| `InvestorTaxForms#new/create` | form_kind, tin_type, signed_on, treaty_country, fatca_status, file, tax_id (only when KYC's is blank) | `create?` | redirect to KYC | 422 |
 | `SpvMembers#index` | status (enum) | `FundPolicy#show?` and staff only | frame | 403 redirect |
 
 - Routes nest under `investor_kycs/:investor_kyc_id` and `funds/:fund_id`; breadcrumbs on each.
@@ -172,7 +175,7 @@
 |---|---|
 | Authorization | per action, delegating to `InvestorKycPolicy` |
 | Tenant isolation | `policy_scope`; ids copied from the KYC |
-| Secrets | no new secret column; `PAN` plaintext until D9 ships |
+| Secrets | `tax_id` encrypted from day one |
 | Sanitisation | ERB escaping; upload type and size |
 | Mass assignment | table above |
 
@@ -227,7 +230,7 @@
 | Item | Rule used | Covered by |
 |---|---|---|
 | 20 Security events | `SecurityEvents.record("eligibility.accepted"/"rejected")` + catalogue entries | security feature |
-| 21 PII | existing `/\Apan\z/i` filter and `DevPiiScrubber`; encryption from D9 | E7, go-live gate |
+| 21 PII | `/\Atax_id\z/` log filter, `DevPiiScrubber`, encryption | E7, E23 |
 
 ## Project Rules Checklist
 

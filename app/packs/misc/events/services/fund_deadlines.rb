@@ -5,6 +5,7 @@
 #   side_letters   obligations (approved, active) from side letters and portfolio investments -
 #                  next due date, plus later dates of a recurring obligation (RecurrenceDates)
 #   compliance     compliance duties not yet done (due date) and open register items (fix-by date)
+#   filings        SEC and state filings a US SPV still owes (due date) - openspec/changes/us-spv-filings
 # They are not Event rows: they cannot be edited or dragged, and they link to their own record.
 # Done duties, closed items and fulfilled / waived obligations are left out.
 #
@@ -13,14 +14,16 @@
 # Every query goes through the user's own Pundit scopes, and side letters / compliance only
 # appear for users who can use those modules (#available_sources).
 class FundDeadlines
-  SOURCES = %w[calls distributions side_letters compliance].freeze
+  SOURCES = %w[calls distributions side_letters compliance filings].freeze
   KINDS_BY_SOURCE = {
     "calls" => %i[capital_call], "distributions" => %i[distribution],
-    "side_letters" => %i[obligation], "compliance" => %i[compliance_duty register_item]
+    "side_letters" => %i[obligation], "compliance" => %i[compliance_duty register_item],
+    "filings" => %i[spv_filing]
   }.freeze
   ICONS = {
     capital_call: "ti-cash", distribution: "ti-cash-banknote", obligation: "ti-file-certificate",
-    compliance_duty: "ti-shield-check", register_item: "ti-alert-triangle"
+    compliance_duty: "ti-shield-check", register_item: "ti-alert-triangle",
+    spv_filing: "ti-file-check"
   }.freeze
 
   # state: :open or :overdue (done / closed / fulfilled never appear)
@@ -54,6 +57,7 @@ class FundDeadlines
       case source
       when "side_letters" then user.entity&.support_agents&.set?(:side_letter_obligation_agent)
       when "compliance" then ComplianceAccess.viewer?(user)
+      when "filings" then SpvFilingAccess.viewer?(user)
       else true
       end
     end
@@ -79,6 +83,7 @@ class FundDeadlines
     deadlines.concat(distributions(from, to)) if include?("distributions")
     deadlines.concat(obligations(from, to)) if include?("side_letters")
     deadlines.concat(compliance_duties(from, to) + register_items(from, to)) if include?("compliance")
+    deadlines.concat(spv_filings(from, to)) if include?("filings")
     deadlines = deadlines.select { |d| d.owner_id == @user.id } if @mine
     deadlines.sort_by { |d| [d.date, d.title] }
   end
@@ -179,6 +184,16 @@ class FundDeadlines
     relation.order(:fix_by, :id).limit(LIMIT).map do |item|
       Deadline.new(kind: :register_item, record: item, fund: item.fund, date: item.fix_by,
                    state: state_for(item.fix_by), name: item.check_name, owner_id: item.assignee_id)
+    end
+  end
+
+  # Filings have no owner, like calls. One dated from an unconfirmed first sale says so
+  def spv_filings(from, to)
+    return [] if @mine
+
+    scoped(SpvFiling).open_rows.where(due_on: from..to).includes(:fund).order(:due_on, :id).limit(LIMIT).map do |filing|
+      Deadline.new(kind: :spv_filing, record: filing, fund: filing.fund, date: filing.due_on, state: state_for(filing.due_on),
+                   name: filing.provisional ? "#{filing.name} (unconfirmed)" : filing.name)
     end
   end
 

@@ -1,0 +1,68 @@
+<%# Accept / Reject popups of a pending declaration, as SPV "Undo creation". Locals: declaration, investor_kyc %>
+<div class="modal fade" id="accept_<%= dom_id(declaration) %>" tabindex="-1" aria-labelledby="accept_title_<%= declaration.id %>" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="accept_title_<%= declaration.id %>">Accept declaration</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <%= form_with url: accept_investor_kyc_eligibility_declaration_path(investor_kyc, declaration), method: :patch do %>
+        <div class="modal-body">
+          <%= spv_action_summary([
+                ["green", "ti-circle-check", "Valid until #{l(Date.current + InvestorEligibilityDeclaration::VALID_FOR)}", "Covers every US SPV this KYC invests in."],
+                ["blue", "ti-send", "Documents can be sent to sign", "Once nothing else holds this investor back, such as an open AML match."],
+                ["amber", "ti-lock", "The decision cannot be changed", "Record a new declaration if the answers change."]
+              ], action: "Accept") %>
+          <% unless investor_kyc.individual? %>
+            <div class="form-group">
+              <%= label_tag "look_through_#{declaration.id}", "Owners to count" %>
+              <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="How many people this company counts as towards the SPV's investor limit. More than 1 when it was formed to invest here, or owns 10% or more."></i>
+              <%= number_field_tag :look_through_count, declaration.look_through_count, min: 1, max: 9999, class: "form-control", id: "look_through_#{declaration.id}" %>
+            </div>
+          <% end %>
+          <div class="form-check mb-2">
+            <%= check_box_tag :excluded_from_headcount, "1", false, class: "form-check-input", id: "excluded_#{declaration.id}" %>
+            <%= label_tag "excluded_#{declaration.id}", "Leave out of the investor count", class: "form-check-label" %>
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="For a knowledgeable employee of the manager."></i>
+          </div>
+          <div class="form-check">
+            <%= check_box_tag :gp_affiliate, "1", false, class: "form-check-input", id: "affiliate_#{declaration.id}" %>
+            <%= label_tag "affiliate_#{declaration.id}", "The manager or its affiliate", class: "form-check-label" %>
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Its money is left out of the retirement-plan share."></i>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+          <%= submit_tag "Accept", name: nil, class: "btn btn-outline-success" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="reject_<%= dom_id(declaration) %>" tabindex="-1" aria-labelledby="reject_title_<%= declaration.id %>" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="reject_title_<%= declaration.id %>">Reject declaration</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <%= form_with url: reject_investor_kyc_eligibility_declaration_path(investor_kyc, declaration), method: :patch do %>
+        <div class="modal-body">
+          <%= spv_action_summary([
+                ["red", "ti-ban", "The investor is blocked", "Even if an earlier declaration was accepted."],
+                ["blue", "ti-refresh", "They can send a new one", "They see your reason on their KYC page. No email is sent."]
+              ], action: "Reject") %>
+          <div class="form-group">
+            <%= label_tag "review_note_#{declaration.id}", "Reason" %><%= mandatory_marker %>
+            <%= text_area_tag :review_note, nil, rows: 3, maxlength: 500, required: true, class: "form-control", id: "review_note_#{declaration.id}" %>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+          <%= submit_tag "Reject", name: nil, class: "btn btn-outline-success" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

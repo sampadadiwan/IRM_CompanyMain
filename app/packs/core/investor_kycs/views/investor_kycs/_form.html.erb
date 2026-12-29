@@ -284,11 +284,16 @@
             </div>
 
             <% pan_label = sys_t('investor_kyc.tax_id') %>
+            <% if InvestorKyc.us_tax_id? %>
+              <%# us-spv-investor-onboarding H8 — the US site's encrypted tax ID and the residence, instead of PAN %>
+              <%= render "investor_kycs/us_identity_fields", form: form, is_investor: is_investor %>
+            <% else %>
             <div class="form-group">
               <%= form.label :pan, pan_label %><%= mandatory_marker %>
               <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "PAN", extraction_results: extraction_results %><% end %>
               <%= form.text_field :PAN, class: "form-control", maxlength: 15  %>
             </div>
+            <% end %>
 
 
             <div class="form-group">
@@ -296,7 +301,7 @@
               <small class="form-text text-muted">Please upload a clear image of your <%=pan_label%></small>
             </div>
 
-            <% if current_user&.entity_id == investor_kyc.entity_id %>
+            <% if current_user&.entity_id == investor_kyc.entity_id && !InvestorKyc.us_tax_id? %>
               <div class="form-group">
                 <%= form.label :pan_verified, "#{pan_label} Verified" %>
                 <%= form.check_box :pan_verified, class: "form-check-input"  %>

@@ -1,0 +1,146 @@
+# Whether each member of a US SPV may be sent documents to sign, and why not (us-spv-investor-onboarding, design
+# card ③). Computed on every read, never stored, so an expiry or a new AML result counts at once. The members tab, the
+# document page, the document policy and the e-sign job all ask here; none repeats a rule.
+#
+#   SpvEligibility.for(commitments)[commitment.id].status  # => :eligible, :needs_review or :blocked
+#   SpvEligibility.esign_refusal(document)                 # => nil, or the sentence saying why not
+class SpvEligibility
+  Result = Struct.new(:status, :reasons, :warnings, :declaration, :tax_form, keyword_init: true) do
+    def eligible? = status == :eligible
+  end
+
+  CHECK_FAILED = "Cannot send for e-signature: the member's eligibility could not be checked. Try again, or contact support.".freeze
+
+  class << self
+    # Only a US SPV on the US site: the declaration and tax form screens exist nowhere else, so a gate elsewhere
+    # could never be opened (E16)
+    def applies_to?(fund)
+      fund.present? && fund.us_spv? && InvestorKyc.us_tax_id?
+    end
+
+    # @param commitments [ActiveRecord::Relation, Array<CapitalCommitment>] members of one or more US SPVs
+    # @return [Hash{Integer => Result}] by commitment id, in a fixed number of queries
+    def for(commitments)
+      new(commitments.to_a).results
+    end
+
+    # H9, X6–X8 — nil when the document may go out. Only a commitment's own documents are gated
+    def esign_refusal(document)
+      return nil unless document.owner_type == "CapitalCommitment"
+
+      commitment = document.owner
+      return nil unless applies_to?(commitment&.fund)
+
+      result = self.for([commitment])[commitment.id]
+      return nil if result.eligible?
+
+      "Cannot send for e-signature: #{member_name(commitment)} — #{result.reasons.join('; ')}"
+    rescue StandardError => e
+      # Fail closed: an unchecked member is not sent anything to sign
+      ErrorReport.notify(e, source: "SpvEligibility", entity_id: document.entity_id)
+      CHECK_FAILED
+    end
+
+    def allows_esign?(document)
+      esign_refusal(document).nil?
+    end
+
+    def member_name(commitment)
+      commitment.investor_kyc&.full_name.presence || commitment.investor_name
+    end
+  end
+
+  def initialize(commitments)
+    @commitments = commitments
+    # One query each, whatever the member count
+    ActiveRecord::Associations::Preloader.new(records: commitments, associations: [:investor_kyc, { fund: :spv_setting }, :entity]).call
+    kyc_ids = commitments.filter_map(&:investor_kyc_id).uniq
+    @declarations = InvestorEligibilityDeclaration.where(investor_kyc_id: kyc_ids).order(:id).group_by(&:investor_kyc_id)
+    @tax_forms = InvestorTaxForm.where(investor_kyc_id: kyc_ids).order(:id).index_by(&:investor_kyc_id) # the last one wins
+    @screened_as_person = companies_screened_as_person
+  end
+
+  def results
+    @commitments.to_h { |commitment| [commitment.id, result_for(commitment)] }
+  end
+
+  private
+
+  def result_for(commitment)
+    kyc = commitment.investor_kyc
+    return Result.new(status: :blocked, reasons: ["No KYC on this commitment"], warnings: []) if kyc.nil?
+
+    declarations = @declarations.fetch(kyc.id, [])
+    declaration = governing(declarations)
+    blocked, review = declaration_reasons(declaration, commitment.fund)
+    review += aml_reasons(kyc)
+    status = if blocked.any? then :blocked
+             else
+               review.any? ? :needs_review : :eligible
+             end
+    # What closes the gate comes first
+    Result.new(status:, reasons: blocked + review, declaration:, tax_form: @tax_forms[kyc.id],
+               warnings: warnings_for(commitment, declarations, declaration))
+  end
+
+  # Which declaration counts: one still to review that discloses an event (E14), else the newest reviewed one (E6),
+  # else the newest still to review
+  def governing(declarations)
+    pending, reviewed = declarations.partition(&:pending_review?)
+    pending.reverse.find(&:disqualifying_event) || reviewed.last || pending.last
+  end
+
+  # [reasons that block, reasons that need the fund's review]
+  def declaration_reasons(declaration, fund)
+    return [["No eligibility declaration yet"], []] if declaration.nil?
+    return [[], ["Declaration waiting for review"]] if declaration.pending_review?
+    return [["Declaration rejected: #{declaration.review_note}"], []] if declaration.rejected?
+    return [["Eligibility evidence expired on #{I18n.l(declaration.valid_until)}"], []] if declaration.expired?
+
+    blocked = []
+    blocked << "Does not qualify as an accredited investor" if declaration.accredited_basis == InvestorEligibilityDeclaration::NONE
+    blocked << "This SPV needs a qualified purchaser" if qualified_purchasers_only?(fund) && [nil, "", "none"].include?(declaration.qp_basis)
+    blocked << "Disclosed a disqualifying event" if declaration.disqualifying_event
+    [blocked, []]
+  end
+
+  def qualified_purchasers_only?(fund)
+    fund.spv_setting&.ic_exemption == "3c7"
+  end
+
+  # E8, E15, H11 — a person recording "No Match" with a reason clears both
+  def aml_reasons(kyc)
+    return [] if kyc.aml_manual_override? && kyc.aml_status == "no_match"
+
+    reasons = []
+    reasons << "Possible AML match not cleared" if kyc.aml_status == "potential_match"
+    reasons << "Company screened as a person: screen it and record the result" if @screened_as_person.include?(kyc.id)
+    reasons
+  end
+
+  def warnings_for(commitment, declarations, declaration)
+    kyc = commitment.investor_kyc
+    tax_form = @tax_forms[kyc.id]
+    warnings = []
+    # A newer submission does not undo a decision, but the fund should know it is there
+    warnings << "A newer declaration is waiting for review" if !declaration&.pending_review? && declarations.last&.pending_review?
+    warnings << "No tax form" if tax_form.nil?
+    warnings << "#{tax_form.kind_label} expired on #{I18n.l(tax_form.expires_on)}" if tax_form&.expired?
+    warnings << "Not screened for AML" if kyc.aml_status.blank?
+    warnings << "Borrowed to invest" if declaration&.borrowed_to_invest
+    warnings << "No country of residence" if kyc.country_code.blank?
+    warnings << "No state" if kyc.country_code == ResidencyCodes::UNITED_STATES && kyc.us_state_code.blank?
+    warnings
+  end
+
+  # Company KYCs whose newest report about the company itself was asked for as a person
+  def companies_screened_as_person
+    companies = @commitments.filter_map(&:investor_kyc).uniq.select(&:non_individual?).map(&:id)
+    return Set.new if companies.empty?
+
+    newest = AmlReport.where(investor_kyc_id: companies, custom_name: [nil, ""]).group(:investor_kyc_id).maximum(:id).values
+    # response_data, which holds the whole answer, is left in the database
+    AmlReport.where(id: newest).select(:id, :investor_kyc_id, :request_data)
+             .select { |report| AmlEntityType.requested(report) == AmlEntityType::PERSON }.to_set(&:investor_kyc_id)
+  end
+end

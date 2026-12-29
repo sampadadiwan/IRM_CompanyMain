@@ -3,11 +3,13 @@
   <div class="d-sm-flex align-items-center justify-content-between mb-4">
     <h1 class="h3 mb-0 text-gray-800">Expression Of Interests</h1>
     <span data-controller="mobile-actions">
-      <%# Not offered while EOIs are locked, or while the opportunity has an SPV (X16) %>
+      <%# Not offered while EOIs are locked, after the last date except to staff who may add a late one, or while the
+          opportunity has an SPV (X16) %>
       <% opportunity = InvestmentOpportunity.find_by(id: params[:investment_opportunity_id]) if params[:investment_opportunity_id] %>
       <%= link_to "New Interest",
           new_expression_of_interest_path("expression_of_interest[investment_opportunity_id]":
-              params[:investment_opportunity_id] ), {class: "btn btn-outline-primary ti ti-plus"} if params[:investment_opportunity_id] && !opportunity&.lock_eoi && !opportunity&.spv_converted? %>
+              params[:investment_opportunity_id] ), {class: "btn btn-outline-primary ti ti-plus"} if params[:investment_opportunity_id] && !opportunity&.spv_converted? &&
+              policy(ExpressionOfInterest.new(investment_opportunity: opportunity, entity_id: opportunity&.entity_id)).open_to_new_eoi? %>
 
       <%= link_to "Download",
           expression_of_interests_path(format: :xlsx, "investment_opportunity_id":

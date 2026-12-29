@@ -6,7 +6,7 @@
         <% @approval_response.investor.investor_kycs.not_expired.each do |kyc| %>        
             <li>
                 <%= kyc.full_name %>, 
-                <%= kyc.PAN %>
+                <%= InvestorKyc.us_tax_id? ? kyc.masked_tax_id : kyc.PAN %>
             </li>        
         <% end %>
         </ol>

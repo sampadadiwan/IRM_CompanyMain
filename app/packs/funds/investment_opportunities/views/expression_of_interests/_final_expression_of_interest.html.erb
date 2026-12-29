@@ -13,7 +13,9 @@
     <div class="divTableCell"><%= display_boolean expression_of_interest.verified %></div>
 
     <div class="divTableCell"><%= expression_of_interest.allocation_percentage %></div>
-    <div class="divTableCell"><%= money_to_currency(expression_of_interest.allocation_amount, params) %></div>
+    <div class="divTableCell"><%= money_to_currency(expression_of_interest.allocation_amount, params) %>
+        <%= render "expression_of_interests/manual_allocation_badge" if expression_of_interest.allocation_manual %>
+    </div>
 
     <div class="divTableCell"><%= expression_of_interest.comment %></div>
 
@@ -22,6 +24,15 @@
         <%= link_to  t_common(:edit), allocation_form_expression_of_interest_path(expression_of_interest),
                 data: { turbo_frame: "tf_#{dom_id(expression_of_interest)}" },
                 class: "btn btn-outline-success ti ti-edit" if policy(expression_of_interest).allocation_form? %>
+        <%# H12 — hand the allocation back to the calculation %>
+        <%= button_to "Use Calculated", clear_manual_allocation_expression_of_interest_path(expression_of_interest),
+                method: :patch, class: "btn btn-outline-warning ti ti-calculator", form_class: "deleteButton",
+                form: { data: { turbo_frame: "_top" } },
+                data: { action: "click->confirm#popup", method: :patch,
+                        msg: spv_action_summary([
+                               ["blue", "ti-calculator", "Calculated from now on", "The next Allocate works this allocation out with the others."],
+                               ["green", "ti-lock", "Nothing changes yet", "The amount stays as it is until you run Allocate."]
+                             ], action: "Proceed") } if expression_of_interest.allocation_manual && policy(expression_of_interest).clear_manual_allocation? %>
     </div>
 
 <% end %>

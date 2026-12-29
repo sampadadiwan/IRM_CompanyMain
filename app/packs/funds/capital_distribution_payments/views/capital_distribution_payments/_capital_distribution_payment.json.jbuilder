@@ -37,7 +37,8 @@ json.tracking_net_payable capital_distribution_payment.tracking_net_payable.to_f
 json.bank_account capital_distribution_payment.investor_kyc&.bank_account_number
 json.ifsc_code capital_distribution_payment.investor_kyc&.ifsc_code
 json.investing_entity capital_distribution_payment.investor_kyc&.full_name
-json.pan capital_distribution_payment.investor_kyc&.PAN
+json.pan capital_distribution_payment.investor_kyc&.PAN unless InvestorKyc.us_tax_id?
+json.tax_id capital_distribution_payment.investor_kyc&.masked_tax_id if InvestorKyc.us_tax_id?
 
 json.investor_kyc_id capital_distribution_payment.investor_kyc&.id
 

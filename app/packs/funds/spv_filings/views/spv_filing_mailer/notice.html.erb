@@ -1,0 +1,11 @@
+<%= sa_light_banner(title: "Filings", label: @message, subtitle: h(@entity&.name), tone: :info) %>
+<% if @lines.any? %>
+  <ul>
+    <% @lines.each do |line| %>
+      <li><%= line %></li>
+    <% end %>
+  </ul>
+<% end %>
+<% if @path.present? %>
+  <%= sa_light_cta(label: "Open it in CapHive", url: "#{root_url(subdomain: @entity&.safe_sub_domain || true).chomp('/')}#{@path}") %>
+<% end %>

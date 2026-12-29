@@ -34,14 +34,16 @@
 | ☐ | H4 | Staff records for investor | Cedar Ridge, no declaration | Priya records and accepts | shows entered by and accepted by Priya | | |
 | ☐ | H5 | Reused on a second SPV | Maya accepted | she commits to Juniper SPV III | Eligible, nothing asked | | |
 | ☐ | H6 | W-9 added | Maya, SSN 123456789 on her KYC | adds W-9 with PDF | card shows W-9 •••••6789 | | |
-| ☐ | H7 | W-8BEN expiry | Wei | signed 10 Mar 2027 | expires 31 Dec 2030 | | |
-| ☐ | H8 | US label | US site | opens the KYC form | field reads "SSN / EIN / Tax ID" | | |
+| ☐ | H7 | W-8BEN expiry | Wei | signed 10 Mar 2026 | expires 31 Dec 2029 | | |
+| ☐ | H8 | US label | US site | opens the KYC form and saves an SSN | field reads "SSN / EIN / Tax ID", no PAN field; the page shows the SSN | | |
 | ☐ | H9 | Eligible member sent | Maya eligible | Priya clicks Send for eSign | envelope queued | | |
 | ☐ | H10 | Company type used | company type configured | Cedar Ridge screened | request names it | | |
 | ☐ | H11 | Company result recorded | Cedar Ridge in review | Priya records No Match with reason | gate opens | | |
 | ☐ | H12 | Counts | 15 eligible, 2 review, 1 blocked | open tab | cards total 18 | | |
 | ☐ | H13 | Near count limit | 89 counted | a 90th is added, job runs | warning and one alert | | |
 | ☐ | H14 | Near ERISA | $400,000 of $2,000,000 | open tab | 20.0%, near limit | | |
+| ☐ | H15 | Import | US site, sheet with SSN, country, state | upload the KYC sheet | KYC has all three | | |
+| ☐ | H16 | Move SSNs | US KYC with 123-45-6789 in PAN | a developer previews, runs, runs again | tax ID moved, PAN blank; second run moves 0 | | |
 
 ## Edge Cases
 
@@ -69,6 +71,9 @@
 | ☐ | E20 | Exactly 25% | $500,000 of $2,000,000 | open tab | over limit | | |
 | ☐ | E21 | Affiliate | GP commits $100,000 more | open tab | share unchanged | | |
 | ☐ | E22 | Zero money | all zero | open tab | 0.0% | | |
+| ☐ | E23 | Encrypted | US site | save an SSN on a KYC; ask a developer to read the database row and history | no readable SSN | | |
+| ☐ | E24 | Duplicate | 123456789 on Maya's KYC | give the onboarding wizard 123-45-6789 | warns that it is already on a KYC | | |
+| ☐ | E25 | India unchanged | India site | KYC form, page and Excel | PAN as before, no US field | | |
 
 ## Error Cases
 
@@ -117,7 +122,7 @@ Also check once: a member with no declaration reads "No eligibility declaration 
 | ☐ | C9 | Support signed in as client | cannot accept a declaration | | |
 | ☐ | C11 | Names with HTML | shown as text | | |
 | ☐ | C12 | Security events | accept / reject listed | | |
-| ☐ | C13 | Go-live: SSN at rest | ask ops: encryption deployed and verified on the US site; until then SSNs are plaintext (Fail) | | |
+| ☐ | C13 | Go-live: SSN at rest | ask ops: `us_tax_ids:move` reports 0 left to move (else old SSNs are still plain text in PAN: Fail) | | |
 
 ## Sign-off
 

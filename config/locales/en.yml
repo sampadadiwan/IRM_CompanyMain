@@ -63,6 +63,10 @@ en:
         full_name: Investing Entity
         # kyc-aba-routing-number — "ABA routing number must be a 9-digit …", not "Aba routing number"
         aba_routing_number: ABA routing number
+        # us-spv-investor-onboarding H8 — shown on the US site only
+        tax_id: SSN / EIN / Tax ID
+        country_code: Country of residence
+        us_state_code: State
       investor:
         investor_name: Stakeholder name
         investor_entity_id: "Stakeholder Entity"

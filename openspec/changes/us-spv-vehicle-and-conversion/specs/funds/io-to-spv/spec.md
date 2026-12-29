@@ -94,7 +94,7 @@ The system SHALL refuse adding, editing, approving, unapproving, deleting or all
 - **THEN** the opportunity is no longer frozen
 
 ### Requirement: Creation can be undone before money
-The system SHALL let a company admin remove the SPV and its commitments while no money has been received and no units, ledger entries, distributions or hand-added commitments exist.
+The system SHALL let a company admin remove the SPV and its commitments while no money has been received, nobody has signed a document of the SPV, and no units, ledger entries, distributions or hand-added commitments exist.
 
 #### Scenario: Undo
 - **WHEN** an admin undoes an SPV with none of those
@@ -103,6 +103,10 @@ The system SHALL let a company admin remove the SPV and its commitments while no
 #### Scenario: Undo refused after money
 - **WHEN** any payment has been received
 - **THEN** undo is refused and nothing changes
+
+#### Scenario: Undo refused after signature
+- **WHEN** at least one signer has signed a document of the SPV, its commitments, calls or remittances
+- **THEN** undo is refused with the reason and nothing changes
 
 #### Scenario: Undo refused for other records
 - **WHEN** units, ledger entries, distributions or hand-added commitments exist

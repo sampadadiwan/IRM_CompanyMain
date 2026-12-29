@@ -21,8 +21,8 @@ The system SHALL record the form kind, signed date, expiry and signed file. A W-
 - **WHEN** a W-9 is added and the KYC's tax ID does not have 9 digits
 - **THEN** the form is refused
 
-### Requirement: The tax ID has one home
-The tax ID MUST be held only on the KYC and MUST NOT be copied into the tax form record. New eligibility and tax screens SHALL show only its last 4 digits. A user MUST NOT see another investor's tax form.
+### Requirement: The tax ID has one encrypted home
+On the US site the tax ID MUST be held only in the KYC's own tax ID field, encrypted at rest, and MUST NOT be copied into the tax form record, logs, history or the search index. New eligibility and tax screens SHALL show only its last 4 digits. A user MUST NOT see another investor's tax form.
 
 #### Scenario: New screens show last 4
 - **WHEN** a user views the eligibility card and tax form
@@ -32,9 +32,32 @@ The tax ID MUST be held only on the KYC and MUST NOT be copied into the tax form
 - **WHEN** an investor requests another investor's tax form
 - **THEN** the request is refused
 
-### Requirement: The tax ID field is labelled by market
-The KYC tax ID field SHALL remain, labelled from the locale: "SSN / EIN / Tax ID" for US English, unchanged elsewhere.
+#### Scenario: Encrypted at rest
+- **WHEN** a tax ID is saved
+- **THEN** the database and the KYC's history hold no readable copy
+
+#### Scenario: Duplicate found
+- **WHEN** an import or the onboarding wizard is given a tax ID already on a KYC of the firm
+- **THEN** that KYC is found, however the number was punctuated
+
+### Requirement: The tax ID replaces PAN on the US site only
+On the US site KYC screens, exports and imports SHALL show "SSN / EIN / Tax ID" and MUST NOT show PAN. Every other site SHALL be unchanged and MUST NOT show the US field anywhere.
 
 #### Scenario: US label
 - **WHEN** a user opens a KYC form on the US site
-- **THEN** the field is labelled "SSN / EIN / Tax ID"
+- **THEN** the field is labelled "SSN / EIN / Tax ID" and there is no PAN field
+
+#### Scenario: Imported tax ID
+- **WHEN** a US KYC sheet with a tax ID, country and state is imported
+- **THEN** they are saved on the KYC
+
+#### Scenario: No trace elsewhere
+- **WHEN** a user of the India site opens, saves and exports a KYC
+- **THEN** PAN is shown as before and the US field appears nowhere
+
+### Requirement: Existing US tax IDs are moved
+An operator SHALL be able to move US tax IDs from PAN to the new field, previewing first. Running it again MUST change nothing.
+
+#### Scenario: Move existing tax IDs
+- **WHEN** the move runs for real after a preview
+- **THEN** the tax ID is in the new field, PAN is blank, and a second run moves nothing

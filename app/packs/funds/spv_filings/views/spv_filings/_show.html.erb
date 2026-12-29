@@ -1,0 +1,117 @@
+<% rule = filing.rule %>
+<% latest = @checks.first %>
+<% if filing.provisional %>
+  <div class="alert alert-danger"><i class="ti ti-hourglass me-1"></i>This date comes from a first sale nobody has confirmed yet.
+    <%= link_to "Confirm it on the SPV", fund_path(fund, tab: "spv-filings-tab") %> before uploading proof.</div>
+<% end %>
+<% if filing.status == "differs" %>
+  <div class="alert alert-danger" id="spv_differs"><i class="ti ti-git-compare me-1"></i>The Form D on the SEC's record differs from CapHive. Ask counsel whether an amendment is needed.</div>
+<% end %>
+
+<div class="card shadow-sm border-0 mb-4">
+  <div class="card-header border-bottom py-3 d-flex flex-wrap align-items-center gap-2">
+    <h5 class="mb-0 fw-bold"><i class="ti ti-file-check me-2 text-primary"></i><%= filing.name %></h5>
+    <%= spv_state_badge(filing) %> <%= spv_date_badges(filing) %>
+  </div>
+  <div class="card-body">
+    <div class="row g-4">
+      <%= spv_detail("SPV") do %><%= link_to fund.name, fund_path(fund, tab: "spv-filings-tab") %><% end %>
+      <%= spv_detail("Triggered by") do %><%= spv_trigger(filing, @investor_counts) %><% if filing.triggered_on %>, <%= l(filing.triggered_on) %><% end %><% end %>
+      <%= spv_detail("Due", filing.due_on && l(filing.due_on), tip: SpvFiling::COLUMN_HELP["due_on"]) %>
+      <%= spv_detail("Filed") do %><%= filing.filed_on ? l(filing.filed_on) : "Not yet" %><% if filing.filed_by %> by <%= SpvFiling::FILED_BY[filing.filed_by] %><% end %><% end %>
+      <% if filing.sec? %>
+        <%= spv_detail("Accession number", filing.accession_number, tip: "The SEC's number for this submission") %>
+        <%= spv_detail("Last checked with the SEC", filing.checked_at ? l(filing.checked_at) : "Never") %>
+      <% end %>
+      <% if filing.not_required_reason.present? %><%= spv_detail("Why not required", filing.not_required_reason) %><% end %>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2 mt-4" data-controller="mobile-actions">
+      <% if policy(filing).evidence? %>
+        <%= spv_modal_link(filing.proven? ? "Replace proof" : "Upload proof", evidence_spv_filing_path(filing, from: "page"), icon: "ti-upload", colour: "success") %>
+      <% end %>
+      <% if policy(filing).verify? %>
+        <%= button_to verify_spv_filing_path(filing), class: "btn btn-outline-primary d-inline-flex align-items-center", form_class: "d-inline" do %><i class="ti ti-refresh me-1"></i>Check again<% end %>
+        <span class="text-muted" id="spv_check_state"></span>
+      <% end %>
+      <% if policy(filing).not_required? %>
+        <%= spv_modal_link("Mark not required", not_required_spv_filing_path(filing, from: "page"), icon: "ti-minus", colour: "danger") %>
+      <% end %>
+    </div>
+    <% if policy(filing).verify? && fund.spv_offering&.cik.blank? %>
+      <div class="alert alert-info mt-3 mb-0" id="spv_needs_cik">Enter the SPV's CIK in <%= link_to "Filing details", fund_path(fund, tab: "spv-filings-tab") %> so CapHive can compare this filing with the SEC's record.</div>
+    <% end %>
+  </div>
+</div>
+
+<% if latest %>
+  <div class="card shadow-sm border-0 mb-4" id="spv_comparison">
+    <div class="card-header border-bottom py-3"><h5 class="mb-0 fw-bold"><i class="ti ti-git-compare me-2 text-primary"></i>Comparison with the SEC record</h5></div>
+    <div class="card-body">
+      <p class="text-muted">Checked <%= l(latest.created_at) %>. Filing <%= latest.accession_number %>.</p>
+      <div class="table-responsive">
+        <table class="table table-bordered">
+          <thead><tr><th>Field</th><th>SEC public record</th><th>CapHive</th><th>Result</th></tr></thead>
+          <tbody>
+            <% latest.results.each do |row| %>
+              <tr><td><%= row["field"] %></td><td><%= row["sec"].presence || "—" %></td><td><%= row["ours"].presence || "—" %></td><td><%= spv_check_badge(row["result"]) %></td></tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <% if @checks.many? %>
+        <div class="fw-semibold mb-2">Earlier checks</div>
+        <table class="table table-bordered mb-0" id="spv_check_history">
+          <thead><tr><th>Checked</th><th>Filing</th><th>Result</th></tr></thead>
+          <tbody>
+            <% @checks.drop(1).each do |check| %>
+              <tr><td><%= l(check.created_at) %></td><td><%= check.accession_number %></td><td><%= spv_check_badge(check.outcome == "differs" ? "differs" : "match") %></td></tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% end %>
+    </div>
+  </div>
+<% end %>
+
+<div class="row">
+  <div class="col-lg-6">
+    <div class="card shadow-sm border-0 mb-4">
+      <div class="card-header border-bottom py-3"><h5 class="mb-0 fw-bold"><i class="ti ti-paperclip me-2 text-primary"></i>Proof</h5></div>
+      <div class="card-body" id="spv_proof">
+        <% if @documents.empty? %>
+          <span class="text-muted">Nothing uploaded yet.</span>
+        <% else %>
+          <table class="table table-bordered mb-0">
+            <tbody>
+              <% @documents.each do |document| %>
+                <tr><td><%= link_to document.name, document_path(document) %></td><td>Uploaded <%= l(document.created_at) %></td></tr>
+              <% end %>
+            </tbody>
+          </table>
+        <% end %>
+      </div>
+    </div>
+  </div>
+  <% if filing.state.present? %>
+    <div class="col-lg-6">
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header border-bottom py-3 d-flex align-items-center gap-2"><h5 class="mb-0 fw-bold"><i class="ti ti-map-pin me-2 text-primary"></i><%= UsStateFilingRule.state_name(filing.state) %> rule</h5>
+          <%= spv_legal_review_badge if filing.pending_legal_review? %></div>
+        <div class="card-body" id="spv_rule">
+          <% if rule %>
+            <div class="row g-4">
+              <%= spv_detail("Notice", rule.required_label) %>
+              <%= spv_detail("Days after the first sale", rule.days_after_sale.to_s) %>
+              <%= spv_detail("Renewal", rule.renewal_months ? "Every #{rule.renewal_months} months" : (rule.renewal_unclear? ? "Check with counsel" : "None known")) %>
+              <%= spv_detail("Fee") do %><%= rule.fee ? rule.fee.format : "—" %><% if rule.fee_note.present? %><div class="small text-muted"><%= rule.fee_note %></div><% end %><% end %>
+              <%= spv_detail("How to file", rule.filing_method) %>
+              <%= spv_detail("Source") do %><% if rule.source_url.present? %><%= link_to "Open source", rule.source_url, target: "_blank", rel: "noopener noreferrer" %><% else %>—<% end %><% end %>
+            </div>
+          <% else %>
+            <span class="text-muted">CapHive has no rule for this state. Check the deadline with counsel.</span>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  <% end %>
+</div>

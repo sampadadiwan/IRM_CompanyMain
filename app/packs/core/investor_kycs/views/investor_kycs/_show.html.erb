@@ -53,13 +53,25 @@
             </div>
 
             <div class="col-md-6">
-               <label class="text-muted text-uppercase fw-bold fs-1 mb-1"><%= pan_label %></label>
+               <label class="text-muted text-uppercase fw-bold fs-1 mb-1"><%= InvestorKyc.us_tax_id? ? InvestorKyc.human_attribute_name(:tax_id) : pan_label %></label>
                <div class="fs-4 fw-medium ">
-                  <%= investor_kyc.pan_card.present? ? link_to(investor_kyc.PAN, investor_kyc.pan_card.url(), target: "_blank", class: "text-decoration-none text-primary") : investor_kyc.PAN   %>
+                  <%= investor_kyc.pan_card.present? ? link_to(investor_kyc.tax_identifier, investor_kyc.pan_card.url(), target: "_blank", class: "text-decoration-none text-primary") : investor_kyc.tax_identifier   %>
                </div>
             </div>
 
-            <% if investor_kyc.entity.entity_setting.pan_verification %>
+            <%# us-spv-investor-onboarding H2 — US site only %>
+            <% if InvestorKyc.us_tax_id? %>
+              <div class="col-md-6" id="kyc_residence">
+                <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Country of residence</label>
+                <div class="fs-4 fw-medium "><%= ResidencyCodes::COUNTRIES[investor_kyc.country_code] %></div>
+              </div>
+              <div class="col-md-6">
+                <label class="text-muted text-uppercase fw-bold fs-1 mb-1">State</label>
+                <div class="fs-4 fw-medium "><%= ResidencyCodes::US_STATES[investor_kyc.us_state_code] %></div>
+              </div>
+            <% end %>
+
+            <% if investor_kyc.entity.entity_setting.pan_verification && !InvestorKyc.us_tax_id? %>
               <div class="col-md-6">
                 <label class="text-muted text-uppercase fw-bold fs-1 mb-1"><%= pan_label %> Verified<%= kyc_help_icon(investor_kyc, :tax_id_verified, investor_facing:) %></label>
                 <div class="fs-4">

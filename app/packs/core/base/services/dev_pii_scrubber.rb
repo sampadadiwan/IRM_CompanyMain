@@ -28,7 +28,7 @@ class DevPiiScrubber
 
   # table => { column => kind }
   COLUMNS = {
-    "investor_kycs" => { "PAN" => :pan, "bank_account_number" => :digits, "birth_date" => :date, "ckyc_details" => :empty },
+    "investor_kycs" => { "PAN" => :pan, "bank_account_number" => :digits, "birth_date" => :date, "ckyc_details" => :empty, "tax_id" => :empty },
     # CKYC 2.0 (ckyc-2-0-digio, Security item 21): the person's PAN, what was sent to the registry, the other
     # people's records CKYC offered as possible duplicates, and the redacted call log
     "ckyc_identities" => { "pan" => :pan },
@@ -89,7 +89,7 @@ class DevPiiScrubber
   # The audited models whose history may carry the fields above, and the keys to blank in it
   AUDITED_TYPES = %w[InvestorKyc IndividualKyc NonIndividualKyc Offer Interest Fee KycData AmlReport Investor Entity
                      CapitalCommitment].freeze
-  AUDITED_KEYS = %w[PAN pan bank_account_number birth_date virtual_bank_account pan_card_data address_proof_data
+  AUDITED_KEYS = %w[PAN pan tax_id bank_account_number birth_date virtual_bank_account pan_card_data address_proof_data
                     response response_data phone].freeze
 
   BATCH = 1_000

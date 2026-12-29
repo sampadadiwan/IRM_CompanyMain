@@ -202,21 +202,21 @@ flowchart LR
 
 ### Step 1 — Lock EOIs
 
-When the opportunity closes (or sooner), stop new submissions by unticking **Show Express Interest** on the opportunity (**Edit**), which hides the **Express Interest** button on the preview. The **Allocation** menu also has **Lock EOIs** (it toggles to **Unlock EOIs**), but that only sets a **Lock EOI** flag shown on the detail page — it is not enforced, and investors can still submit and edit EOIs while it is on.
+After the **Last Date**, investors can no longer add an EOI or change its amount, and **New Interest** and **Express Interest** are not shown to them; your staff with create rights can still record a late one. To close sooner, and to your staff too, use **Allocation** → **Lock EOIs** (it toggles to **Unlock EOIs**).
 
 ### Step 2 — Run automatic allocation
 
-Click **Allocate**. The system works in the background: it first resets every EOI's allocation to zero (wiping any manual overrides), then for each approved EOI it calculates a proportional allocation, and if the raise is **over-subscribed** it applies a pro-rata haircut so the total comes back to the target. The page shows "Allocation in progress" — refresh after a moment.
+Click **Allocate**. The system works in the background: it keeps allocations marked **Set by hand**, resets the others to zero, then calculates a proportional allocation for each other approved EOI from what is left of the raise, and if the raise is **over-subscribed** it applies a pro-rata haircut so the total comes back to the target. A message says the allocation has started — refresh after a moment.
 
 > The allocation each approved investor receives = their EOI amount × (target raise ÷ total approved EOIs), capped so a fully- or under-subscribed raise gives everyone their full amount.
 
 ### Step 3 — Review and adjust
 
-Click **View Allocations** to open **Finalize Allocation**, a table of every EOI. Filter by **All Interests** / **Verified** / **Un-Verified**. Unapproved EOIs have an **Edit** button that lets you set **Allocation Amount**, **Approved**, **Verified** and **Comment** and **Save** the row in place. Approved EOIs have no **Edit** button — unapprove one on the **Interests** tab first to override its allocation. The search box on this screen does not work.
+Click **View Allocations** to open **Finalize Allocation**, a table of every EOI. Filter by **All Interests** / **Verified** / **Un-Verified**. Unapproved EOIs have an **Edit** button that lets you set **Allocation Amount**, **Approved**, **Verified** and **Comment** and **Save** the row in place. Approved EOIs have no **Edit** button — unapprove one on the **Interests** tab first to override its allocation. An amount you change is marked **Set by hand** and is kept when **Allocate** is run again; **Use Calculated** on the row hands it back to the calculation. The search box on this screen does not work.
 
 ### Step 4 — Lock allocations
 
-There is no **Lock Allocations** button. The detail page displays a **Lock Allocations** flag, but nothing sets or enforces it. To freeze allocations, restrict who has update rights on the opportunity.
+Firms with the SPV feature have **Allocation** → **Lock Allocations**. While it is on, allocations cannot be run, set by hand or cleared until someone clicks **Unlock Allocations**. Without it, restrict who has update rights on the opportunity.
 
 ### Step 5 — Notify investors
 
@@ -239,7 +239,7 @@ A deal targets a **$100M** raise. After approvals, EOIs total **$150M** — 150%
 
 If the raise had instead come in **under** target — say $80M of EOIs against the $100M raise — no haircut applies and each investor receives their full stated amount.
 
-You can still override a single allocation on the Finalize Allocation screen (for example to honour a strategic investor's full ask) after the final **Allocate** run — re-running **Allocate** wipes overrides.
+You can still override a single allocation on the Finalize Allocation screen (for example to honour a strategic investor's full ask). If Northwind LP is set to $60M by hand, the next **Allocate** keeps it and shares the remaining $40M: Briar Capital $22.2M and Kestrel Family Office $17.8M.
 
 ---
 
@@ -367,7 +367,7 @@ Its amount is removed from the **Approved EOI Amount**, and for an RM EOI the KY
 The EOI goes back to unapproved and its old amount drops out of the approved total, so an approver must approve it again. Approving again re-sends the approval email.
 
 **What happens when I click Allocate?**
-A background job first resets the allocation amount and percentage of every EOI to zero, then gives each approved EOI its amount scaled by target ÷ total approved (no haircut if the raise is not over-subscribed). Unapproved EOIs end with zero. No one is notified; refresh after a few minutes. See [Worked Allocation Example](#worked-allocation-example).
+A background job gives each approved EOI its amount scaled by target ÷ total approved (no haircut if the raise is not over-subscribed). Allocations marked **Set by hand** are kept, and the rest of the raise is shared among the other approved EOIs in proportion. Other unapproved EOIs end with zero. No one is notified; refresh after a few minutes. See [Worked Allocation Example](#worked-allocation-example).
 
 **What happens when I save a row on Finalize Allocations?**
 The allocation amount, comment, **Verified** and **Approved** values are saved and the allocation percentage is recomputed. Ticking **Approved** there approves the EOI (updating the approved total and emailing the investor) without the RM-KYC steps of the **Approve** button.
@@ -376,7 +376,7 @@ The allocation amount, comment, **Verified** and **Approved** values are saved a
 Every user with an approved access to each investor on the opportunity (users tagged for investment opportunities) gets an email and an in-app notification linking to the opportunity. Sending is immediate, cannot be recalled, and nothing checks whether you already sent it.
 
 **What happens when I click Lock EOIs?**
-The opportunity's **Lock EOI** flag switches on (the menu item becomes **Unlock EOIs**) and shows on the detail page. The flag is not enforced by the application: investors can still submit and edit EOIs, so to stop new submissions also untick **Show Express Interest** on the opportunity.
+The opportunity's **Lock EOI** flag switches on (the menu item becomes **Unlock EOIs**). No one can add a new EOI while it is on, and investors cannot change the amount of theirs. Your own staff can still edit an unapproved EOI's amount.
 
 **What happens when I toggle Show Data Room on an EOI?**
 The investor behind that EOI sees (or stops seeing) the **Data Room** section on the preview straight away. No one is notified. The toggle is on the **Interests** tab row menu only while the EOI is unapproved; afterwards change it through **Edit** after unapproving.
@@ -399,13 +399,16 @@ Those items appear only for users who hold the *Approver* role in addition to up
 **Edit** is shown only for unapproved EOIs. To override an approved EOI's allocation, **UnApprove** it on the **Interests** tab, then **Edit** the row, set the amount, tick **Approved** and **Save** (this re-sends the approval email).
 
 **Will re-running Allocate overwrite my manual overrides?**
-Yes. **Allocate** resets every EOI's allocation to zero before recalculating, so manual amounts entered on Finalize Allocations are lost. Make overrides after the final allocation run.
+No. An allocation amount you change on Finalize Allocations is marked **Set by hand**, and **Allocate** keeps it and works out the others around it, never passing the raise. It also stays reserved while its EOI is unapproved. To let the system calculate it again, click **Use Calculated** on its row, then run **Allocate**.
+
+**Why does it say my allocation should be at most a certain amount?**
+Allocations set by hand cannot add up to more than the raise. The message gives what the others leave. Enter less, or click **Use Calculated** on another hand-set row first.
 
 **How do I stop further allocation changes?**
-There is no **Lock Allocations** button on the opportunity and no lock is enforced; the detail page only displays a **Lock Allocations** flag. Restrict update rights on the opportunity (under its **Manage → Access Rights**) if you need to freeze allocations.
+While **Allocations Locked** is on, allocations cannot be run, set by hand or cleared; **Allocation** → **Unlock Allocations** releases it. **Lock Allocations** is offered only to firms with the SPV feature. Otherwise, restrict update rights on the opportunity (under its **Manage → Access Rights**).
 
 **What if I unapprove an EOI after allocating?**
-Its amount drops out of the approved total but its allocation amount stays until you re-run **Allocate**, which recalculates everyone (and wipes manual overrides).
+Its amount drops out of the approved total but its allocation amount stays until you re-run **Allocate**, which recalculates everyone except allocations marked **Set by hand**.
 
 **Can an investor edit their EOI after submitting?**
 Yes, while it is still unapproved. Once approved, **Edit** and **Delete** disappear for everyone until it is unapproved.

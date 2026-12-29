@@ -96,6 +96,8 @@ class InvestmentOpportunitiesController < ApplicationController
   end
 
   def allocate
+    return refuse_allocation if @investment_opportunity.manual_allocation_cents > @investment_opportunity.fund_raise_amount_cents
+
     InvestmentOpportunityJob.perform_later(@investment_opportunity.id)
 
     respond_to do |format|
@@ -157,6 +159,15 @@ class InvestmentOpportunitiesController < ApplicationController
   end
 
   private
+
+  # X24 — the raise was lowered below what was set by hand, so nothing can be shared out
+  def refuse_allocation
+    msg = "Allocations set by hand are more than the fund raise amount. Change or clear some under View Allocations, then allocate again."
+    respond_to do |format|
+      format.html { redirect_to finalize_allocation_investment_opportunity_path(@investment_opportunity), alert: msg }
+      format.json { render json: { errors: [msg] }, status: :unprocessable_entity }
+    end
+  end
 
   # M10 — the allowlisted preview template the request asked for, or nil
   def preview_template

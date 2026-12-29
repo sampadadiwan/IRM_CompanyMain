@@ -38,7 +38,7 @@
           <th>Folio No</th>
           <th>Kyc Investing Entity</th>
           <th>Bank Account</th>
-          <th>PAN</th>
+          <th><%= InvestorKyc.tax_identifier_header %></th>
           <th>Remittance Date</th>
           <th>Call Amount</th>
           <th>Collected Amount</th>
@@ -51,7 +51,7 @@
               <td><%=cr.folio_id%></td>
               <td><%=cr.capital_commitment.investor_kyc&.full_name%></td>
               <td><%=cr.capital_commitment.investor_kyc&.bank_account_number%></td>
-              <td><%=cr.capital_commitment.investor_kyc&.PAN%></td>
+              <td><%= InvestorKyc.us_tax_id? ? cr.capital_commitment.investor_kyc&.masked_tax_id : cr.capital_commitment.investor_kyc&.PAN %></td>
               <td><%= l cr.payment_date if cr.payment_date %></td>
               <td><%= money_to_currency(cr.call_amount, params) %></td>
               <td><%= money_to_currency(cr.collected_amount, params) %></td>

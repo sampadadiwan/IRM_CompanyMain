@@ -231,6 +231,10 @@ class InvestorKyc < ApplicationRecord
     ENV.fetch("CURRENT_SITE", "").strip.casecmp?("US")
   end
 
+  # us-spv-investor-onboarding — country, state and, on the US site, the encrypted tax_id in place of PAN.
+  # After the presence rules above: it answers the PAN one with the tax ID there
+  include UsTaxIdentity
+
   # remove spaces in esign_emails
   normalizes :esign_emails, with: ->(v) { v&.gsub(/\s+/, '') }
   validate :esign_emails_must_be_valid, if: -> { esign_emails.present? }
@@ -286,7 +290,9 @@ class InvestorKyc < ApplicationRecord
   # @return [Array<String>] e.g. ["Address", "PAN", "Cancelled Cheque"]
   def missing_required_details
     # 1. The KYC's own required columns
-    missing = REQUIRED_DETAIL_COLUMNS.select { |column| public_send(column).blank? }.map { |column| self.class.detail_label(column) }
+    # (on the US site the tax ID stands in for PAN)
+    columns = REQUIRED_DETAIL_COLUMNS.map { |column| column == :PAN ? self.class.tax_identifier_column : column }
+    missing = columns.select { |column| public_send(column).blank? }.map { |column| self.class.detail_label(column) }
     # 2. Required custom fields shown on its form (File fields are documents: step 3), as check_required_custom_fields
     if form_type.present?
       values = json_fields || {}
@@ -860,7 +866,9 @@ class InvestorKyc < ApplicationRecord
   end
 
   def self.ransackable_attributes(_auth_object = nil)
-    %w[PAN full_name investor_name kyc_type address bank_name bank_branch bank_account_type bank_account_number ifsc_code birth_date verified completed_by_investor expiry_date collected_amount committed_amount call_amount distribution_amount docs_completed created_at aml_status submission_status ckyc_state kra_state].sort
+    %w[PAN full_name investor_name kyc_type address bank_name bank_branch bank_account_type bank_account_number ifsc_code birth_date verified completed_by_investor expiry_date collected_amount committed_amount call_amount distribution_amount docs_completed created_at aml_status submission_status ckyc_state kra_state]
+      # The US site's KYCs have no PAN, and an encrypted tax ID can't be searched by part of it
+      .without(us_tax_id? ? "PAN" : nil).sort
   end
 
   def self.ransackable_associations(_auth_object = nil)

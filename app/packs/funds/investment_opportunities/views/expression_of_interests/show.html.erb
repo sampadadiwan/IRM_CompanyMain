@@ -117,6 +117,7 @@
         </td>
         <td>
           <%= money_to_currency @expression_of_interest.allocation_amount, params %>
+          <%= render "expression_of_interests/manual_allocation_badge" if @expression_of_interest.allocation_manual && policy(@expression_of_interest).firm_side? %>
         </td>
       </tr>
 

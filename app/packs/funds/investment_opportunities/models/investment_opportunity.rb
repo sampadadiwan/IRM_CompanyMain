@@ -111,6 +111,11 @@ class InvestmentOpportunity < ApplicationRecord
     last_date.present? && last_date < Time.zone.today
   end
 
+  # What people set by hand, approved or not: kept, and taken off the raise, when the allocation is run (H11)
+  def manual_allocation_cents
+    expression_of_interests.manually_allocated.sum(:allocation_amount_cents)
+  end
+
   def percentage_raised
     ((eoi_amount_cents * 100.0) / fund_raise_amount_cents).round(2)
   end

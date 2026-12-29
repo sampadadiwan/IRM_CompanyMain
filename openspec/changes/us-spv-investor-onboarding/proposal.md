@@ -4,8 +4,6 @@
 > **Companion documents:** [Design](design.md) · [Business rules](business-rules.md) · [Specs](specs/) · [LLD](lld.md) · [QA checklist](qa-checklist.md) · [Tasks](tasks.md)
 > **New to this? Start with the [Workflow Journey](#workflow-journey)**.
 
-> **Planning phase — no code changes.**
-
 > **Source:** [docs/gtm/us_spv.md](../../../docs/gtm/us_spv.md) stage 6.4, gaps G2, G3, G11–G14; screens S7 and S8 of [the mocks](../../../docs/gtm/us_spv_mocks/index.html).
 
 ---
@@ -21,13 +19,13 @@
 
 - **Eligibility declaration**: the investor says how they qualify, uploads evidence; the fund accepts or rejects it; it expires.
 - **Countersignature gate**: on a US SPV, subscription documents cannot be sent for e-signature until the member is eligible.
-- **Tax form record**: W-9 or W-8 with signed date and expiry. The tax ID stays in its one existing place on the KYC; new screens show only its last 4.
+- **Tax form record**: W-9 or W-8 with signed date and expiry. The tax ID has its own encrypted field on the US KYC; new screens show only its last 4.
 - **Country and US state** as fields on the KYC.
 - **Warnings** for the 3(c)(1) investor count and the ERISA 25% limit.
 - **Company screening**: companies are marked for a person to check until the screening vendor's company setting is confirmed.
 - **Nothing changes for Indian funds and KYCs.**
-- The KYC's tax ID field stays; on the US site it is labelled "SSN / EIN / Tax ID".
-- **Existing SSNs are plain text in the database today and stay so until [encrypt-investor-pii-at-rest](../encrypt-investor-pii-at-rest/proposal.md) ships. It must ship with or before US go-live.** A new label does not encrypt.
+- **US tax ID**: on the US site the KYC has an encrypted "SSN / EIN / Tax ID" field and no PAN. India and Japan never see it.
+- **Existing SSNs** are moved from PAN to the new field by a task run once after deploy.
 
 ### Key concepts
 
@@ -199,7 +197,7 @@ As a GP, I am warned before the investor count or ERISA share is reached.
 - State notice and Form D tracking (`us-spv-filings`), SPV setup and conversion (`us-spv-vehicle-and-conversion`).
 - Third-party accreditation vendors, qualified client test, W-8 PDF generation, TIN verification with the IRS.
 - Showing or exporting a full TIN.
-- Designing the encryption itself: it is [encrypt-investor-pii-at-rest](../encrypt-investor-pii-at-rest/proposal.md), a **go-live dependency**; see [design D9](design.md#d9-pan-encryption-is-a-go-live-dependency).
+- Encrypting Indian PANs: that is [encrypt-investor-pii-at-rest](../encrypt-investor-pii-at-rest/proposal.md), no longer needed for US go-live.
 - Automatic emails to investors about expiry (staff send the existing KYC reminder).
 
 ## Validation Rules
@@ -233,7 +231,7 @@ As a GP, I am warned before the investor count or ERISA share is reached.
 ### New Capabilities
 - `kyc/us-investor-residency`: country and US state as fields.
 - `kyc/us-eligibility-declaration`: declaration, evidence, review, expiry.
-- `kyc/us-tax-forms`: W-9 / W-8 record; US label for the one tax ID field.
+- `kyc/us-tax-forms`: W-9 / W-8 record; the encrypted US tax ID field.
 - `kyc/aml-entity-screening`: companies screened as companies, or marked for review.
 - `funds/spv-countersignature-gate`: no signature envelope for an ineligible member.
 - `funds/spv-member-limits`: investor count and ERISA warnings.
@@ -254,7 +252,7 @@ As a GP, I am warned before the investor count or ERISA share is reached.
 |---|---|
 | Are Indian funds affected? | No. The gate needs a fund that is both an SPV and US. |
 | Do existing US KYCs need filling in? | Only for members of US SPVs. Their SSN is reused, not retyped. |
-| Are existing SSNs protected? | **No. They are plain text until the encryption change is deployed and its conversion run on the US site.** |
+| Are existing SSNs protected? | Yes, once the move task has run on the US site; it encrypts them and clears the old copy. |
 | Who can accept a declaration? | Whoever may approve KYCs today. |
 | Can the gate be overridden? | No. Record a new, accepted declaration. |
 | Is this legal advice? | No. Bases, validity periods and limits need US counsel. |

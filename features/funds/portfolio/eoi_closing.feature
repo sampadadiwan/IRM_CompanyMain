@@ -13,6 +13,7 @@ Feature: Closing an investment opportunity to expressions of interest
 
   Scenario: On the last date an investor still sends an EOI
     Given the opportunity's last date is today
+    Then the LP is offered New Interest on the Interests list
     When the LP sends an EOI of 2000000 from the Express Interest button
     Then the opportunity has 1 EOI
 
@@ -22,6 +23,7 @@ Feature: Closing an investment opportunity to expressions of interest
     Then the LP is not offered Express Interest
     When the LP opens the new EOI link of the opportunity
     Then I am denied access
+    And the LP is not offered New Interest on the Interests list
     When I add an EOI of 2000000 from the opportunity's Interests tab
     Then the opportunity has 1 EOI
 

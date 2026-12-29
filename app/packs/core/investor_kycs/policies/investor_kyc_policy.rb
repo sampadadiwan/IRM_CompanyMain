@@ -117,6 +117,8 @@ class InvestorKycPolicy < ApplicationPolicy
                 agreement_unit_type agreement_committed_amount]
     # kyc-aba-routing-number — the ABA routing number only where the screens offer it (US); India's saves drop it
     fields << :aba_routing_number if InvestorKyc.aba_routing_enabled?
+    # us-spv-investor-onboarding — on the US site the tax ID and the residence, and no PAN (H8, E25)
+    fields = (fields - [:PAN]) + %i[tax_id country_code us_state_code] if InvestorKyc.us_tax_id?
     fields << :pan_verified if (user.curr_role == "employee" || support?) && !signed_id_access?
     # E12 — Verify by a KYC save only for whoever may press Verify on this KYC
     fields << :verified if may_send_verification_flag?(:toggle_verified?)

@@ -1,0 +1,15 @@
+<%# H9 — counts of every row this list covers, after its filter and search. SQL counts only %>
+<%
+  today = Time.zone.today
+  cards = [
+    [scope.due_within(today, SpvFiling::DUE_DAYS).count, "Due in #{SpvFiling::DUE_DAYS} days", "info", "calendar", "Not filed yet and due within #{SpvFiling::DUE_DAYS} days"],
+    [scope.overdue_on(today).count, "Overdue", "danger", "alert-triangle", "Not filed and past the due date"],
+    [scope.where(status: "verified").count, "Verified", "success", "shield-check", "Form D found on the SEC's public record, with no important difference"],
+    [scope.where(status: "evidenced").count, "Evidenced", "info", "file-check", "Proof uploaded, not checked against a public record"]
+  ]
+%>
+<div class="row mb-3" id="spv_filings_stats">
+  <% cards.each do |count, label, colour, icon, tip| %>
+    <%= render NumberStatsComponent.new(path: nil, amount: count.to_s, subtitle: label, progress_bar_color: colour, text_info: icon, tooltip: tip, fs_size: 4) %>
+  <% end %>
+</div>

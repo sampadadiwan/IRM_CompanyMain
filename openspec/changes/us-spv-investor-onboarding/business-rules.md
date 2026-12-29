@@ -73,14 +73,19 @@ flowchart LR
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
 | H6 | W-9 added | Maya, SSN 123456789 on her KYC | adds W-9 with PDF | card shows W-9 •••••6789 | TAX: Add a W-9 | `features/kyc/us_tax_forms.feature` |
-| H7 | W-8BEN expiry | Wei | signed 10 Mar 2027 | expires 31 Dec 2030 | TAX: W-8 expiry | `features/kyc/us_tax_forms.feature` |
-| H8 | US label | US site | opens the KYC form | field reads "SSN / EIN / Tax ID" | TAX: US label | `features/kyc/us_tax_forms.feature` |
+| H7 | W-8BEN expiry | Wei | signed 10 Mar 2026 | expires 31 Dec 2029 | TAX: W-8 expiry | `features/kyc/us_tax_forms.feature` |
+| H8 | US label | US site | opens the KYC form and saves an SSN | field reads "SSN / EIN / Tax ID", no PAN field; the page shows the SSN | TAX: US label | `features/kyc/us_tax_forms.feature` |
+| H15 | Import | US site, sheet with SSN, country, state | uploads the KYC sheet | KYC has all three | TAX: Imported tax ID | `features/kyc/us_tax_forms.feature` |
+| H16 | Move SSNs | US KYC with SSN 123-45-6789 in PAN | task previews, runs, runs again | tax ID moved, PAN blank, history cleared; second run moves 0 | TAX: Move existing tax IDs | `features/kyc/us_tax_forms.feature` |
 
 ### Edge cases
 
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
 | E7 | New screens mask | Maya's W-9 | open card and tax form | only last 4 of the SSN | TAX: New screens show last 4 | `features/kyc/us_tax_forms.feature` |
+| E23 | Encrypted | US site | KYC saved with an SSN | database column, history and JSON have no readable SSN | TAX: Encrypted at rest | `features/kyc/us_tax_forms.feature` |
+| E24 | Duplicate | 123456789 on Maya's KYC | the wizard is given 123-45-6789 | warns that it is already on a KYC | TAX: Duplicate found | `features/kyc/us_tax_forms.feature` |
+| E25 | India unchanged | India site | KYC form, page and Excel | PAN as before, no US field | TAX: No trace elsewhere | `features/kyc/us_tax_forms.feature` |
 
 ### Error cases
 
@@ -151,7 +156,7 @@ N/A — limits only warn, so there is no refusal in this group.
 | Group | Rows |
 |---|---|
 | 1. Residency and declaration — Phase 1 | 14 |
-| 2. Tax forms — Phase 2 | 6 |
+| 2. Tax forms — Phase 2 | 11 |
 | 3. Screening and gate — Phase 3 | 15 |
 | 4. Members and limits — Phase 4 | 9 |
-| Total | 44 |
+| Total | 49 |

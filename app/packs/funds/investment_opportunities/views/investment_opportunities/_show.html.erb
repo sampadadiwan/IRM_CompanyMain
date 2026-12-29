@@ -167,8 +167,8 @@
           <%= button_to "Allocate" , allocate_investment_opportunity_path(investment_opportunity),
               {class: "dropdown-item", form_class: "deleteButton",
               data: {action: "click->confirm#popup",
-              msg: "Kick off allocation process? This will take some time to complete, please be patient.",
-              method: "post"} } unless investment_opportunity.spv_converted? %>
+              msg: "Kick off allocation process? #{'Allocations set by hand are kept. ' if investment_opportunity.expression_of_interests.manually_allocated.exists?}This will take some time to complete, please be patient.",
+              method: "post"} } if policy(investment_opportunity).allocate? %>
 
           <%# IO to SPV: company admins of a firm with the SPV feature (us-spv-vehicle-and-conversion ④). H5, X6 %>
           <% if policy(SpvConversion.new(investment_opportunity: investment_opportunity, entity_id: investment_opportunity.entity_id)).create? %>
@@ -176,12 +176,12 @@
               <%= link_to "View SPV", spv_conversion_path(investment_opportunity.spv_conversion), class: "dropdown-item" %>
             <% else %>
               <%# The plan needs locked allocations (X10) %>
-              <% lock_label = investment_opportunity.lock_allocations ? "Unlock Allocations" : "Lock Allocations" %>
-              <%= button_to lock_label, toggle_investment_opportunity_path(investment_opportunity, lock_allocations: true),
-                  class: "dropdown-item", method: :patch,
-                  data: { action: "click->confirm#popup", msg: "#{lock_label}. Are you sure?", method: "patch" } %>
+              <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#lockAllocationsModal"><%= investment_opportunity.lock_allocations ? "Unlock Allocations" : "Lock Allocations" %></button>
               <%= link_to "Create SPV", new_investment_opportunity_spv_conversion_path(investment_opportunity), class: "dropdown-item" %>
             <% end %>
+          <% elsif investment_opportunity.lock_allocations && policy(investment_opportunity).toggle_lock_allocations? %>
+            <%# X21 — locked allocations cannot be run, so whoever may update can always unlock them %>
+            <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#lockAllocationsModal">Unlock Allocations</button>
           <% end %>
 
           <%= link_to "View Allocations", finalize_allocation_investment_opportunity_path(investment_opportunity),
@@ -249,5 +249,7 @@
 
     <% end %>
   </div>
+
+  <%= render "spv_conversions/lock_allocations_modal", investment_opportunity: investment_opportunity if policy(investment_opportunity).toggle_lock_allocations? %>
 
   <%= render "investment_opportunities/details", investment_opportunity: investment_opportunity %>

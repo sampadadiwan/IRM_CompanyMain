@@ -257,3 +257,27 @@ Under `app/packs/funds/spv_filings/` unless a full path is given.
 | Reviewer | Date | Decision | Notes |
 |---|---|---|---|
 | | | | |
+
+## Built differently from this plan
+
+| Plan | Built | Why |
+|---|---|---|
+| Cron in `config/schedule.rb` | `config/initializers/sidekiq.rb` | That is where the app's Sidekiq cron jobs are loaded from |
+| Menu entry in `_company_menus` | Sidebar, under SPVs | Beside the SPVs entry added by the vehicle change |
+| Checks in each policy | `app/packs/funds/spv/services/spv_filing_access.rb`, used by the policies, menu, calendar and jobs | One rule for who sees filings. It also keeps the feature off until the tables exist |
+| Associations on `Fund` | On the `SpvFund` concern | `fund.rb` itself is unchanged |
+| User guide in `docs/user_guides` | [spv_filings_user_guide.md](spv_filings_user_guide.md) here | Guides there are shown to every firm |
+| Migrations in `db/migrate` | [migrations/](migrations/) here, and by hand in both schema files | A pending migration stops the shared dev server. Move it when the branch is deployed |
+| Filing documents under the fund's folder | Under `/SPV Filings` | Access granted on a fund folder is copied to everything below it, and investors never see filings |
+| Search on the SPV's tab | None | A tab has a handful of rows; the Filings list has search |
+| Non-accredited count compared with onboarding | Only the limit of 35 is checked | CapHive holds no such count yet |
+
+## Manual SEC check (task 4.9), 2026-12-29
+
+| Request | Client name sent | Answer |
+|---|---|---|
+| `data.sec.gov/submissions/CIK0000320193.json` | `Generic Form D reader` | 200; `accessionNumber`, `form`, `filingDate` are parallel arrays as `SecEdgarClient` reads them |
+| `www.sec.gov/Archives/edgar/full-index/2026/QTR3/form.idx` | same | 403 "Undeclared Automated Tool" |
+
+- **Not done:** reading a real `primary_doc.xml`. `www.sec.gov` answers only readers that name a contact mailbox (open question 6).
+- Finish it once the mailbox is chosen: the `sec-contact-staging` post-deploy step, then Check again on one real filing.

@@ -88,6 +88,22 @@ Then("I am not offered New Interest") do
   expect(page).to have_no_link("New Interest")
 end
 
+def eoi_lp_interests_list
+  sr_sign_in(@eoi_lp_user)
+  visit(expression_of_interests_path(investment_opportunity_id: @investment_opportunity.id))
+  expect(page).to have_link("Download")
+end
+
+Then("the LP is offered New Interest on the Interests list") do
+  eoi_lp_interests_list
+  expect(page).to have_link("New Interest")
+end
+
+Then("the LP is not offered New Interest on the Interests list") do
+  eoi_lp_interests_list
+  expect(page).to have_no_link("New Interest")
+end
+
 Then("the opportunity has {int} EOI(s)") do |count|
   eventually { expect(ExpressionOfInterest.where(investment_opportunity_id: @investment_opportunity.id).count).to eq(count) }
 end

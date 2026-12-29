@@ -1,0 +1,22 @@
+<% rejecting = @decision == "reject" %>
+<% current = @fund.first_sale_date || @offering.proposed_first_sale_date %>
+<%= render layout: "spv_filings/modal", locals: { icon: rejecting ? "ti-x" : "ti-calendar-event", title: rejecting ? "Not a sale" : "First sale date",
+                                                  url: first_sale_fund_spv_offering_path(@fund), method: :patch, submit: rejecting ? "Mark not a sale" : "Save date" } do %>
+  <%= hidden_field_tag :decision, @decision %>
+  <% if rejecting %>
+    <p>CapHive will ignore <strong><%= @offering.proposed_document&.name || "this document" %></strong>, signed <%= l(@offering.proposed_first_sale_date) if @offering.proposed_first_sale_date %>, and look at the next signature.</p>
+  <% else %>
+    <div class="form-group">
+      <%= label_tag :date, "First sale date" %>
+      <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="The day the first investor was irrevocably committed. Filing deadlines count from it."></i>
+      <%= date_field_tag :date, current %>
+      <small class="form-text text-muted">Filings not yet filed get new due dates. Filed ones keep theirs.</small>
+    </div>
+  <% end %>
+  <% if rejecting || current %>
+    <div class="form-group">
+      <%= label_tag :reason, "Reason" %>
+      <%= text_field_tag :reason, nil, class: "form-control", maxlength: 400, placeholder: rejecting ? "e.g. This is a side letter" : "e.g. Countersigned the next day" %>
+    </div>
+  <% end %>
+<% end %>

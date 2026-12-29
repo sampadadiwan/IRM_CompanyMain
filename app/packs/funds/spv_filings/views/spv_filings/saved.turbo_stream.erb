@@ -1,0 +1,7 @@
+<%# After any saved action on a filing or an SPV's first sale: the message, the modal closed, the screen reloaded %>
+<% fund = @fund || @spv_filing.fund %>
+<%= turbo_stream.update "user_alert", partial: "layouts/alerts", formats: :html, locals: { notice: @notice } %>
+<%= turbo_stream.update "spv_filing_modal", "" %>
+<%# The fund page's tab badge sits outside the frame %>
+<%= turbo_stream.update "spv_first_sale_badge", partial: "spv_offerings/badge", formats: :html, locals: { offering: fund.reload_spv_offering } %>
+<%= spv_reload_frame(params[:from], fund, @spv_filing) %>

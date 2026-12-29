@@ -88,6 +88,17 @@
                   <span class="hide-menu"><%= t('sidebar.spvs', default: 'SPVs') %></span>
                 </a>
               </li>
+              <%# Filings: only once the firm has a US SPV (us-spv-filings ⑦) %>
+              <% if SpvFilingAccess.viewer?(current_user) %>
+                <li class="sidebar-item">
+                  <a class="sidebar-link" href="/spv_filings">
+                    <div class="round-16 d-flex align-items-center justify-content-center">
+                      <i class="ti ti-file-check sidebar-sub-icon"></i>
+                    </div>
+                    <span class="hide-menu"><%= t('sidebar.spv_filings', default: 'Filings') %></span>
+                  </a>
+                </li>
+              <% end %>
             <% end %>
             <% if current_user.curr_role == "investor" %>
               <li class="sidebar-item">

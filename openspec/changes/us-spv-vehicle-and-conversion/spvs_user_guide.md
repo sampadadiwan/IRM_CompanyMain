@@ -42,7 +42,7 @@ You can also create an empty SPV with **Funds → SPVs → New SPV**.
 
 ## Undo a creation
 
-Open the SPV, and in **SPV details** choose **Undo creation**. The SPV and the commitments made with it are removed; investors and KYCs are kept. Undo is refused once money has been received, a document has been signed, or units, ledger entries, distributions or extra commitments exist.
+Open the SPV, and in **SPV details** choose **Undo creation**. The SPV and the commitments made with it are removed; investors and KYCs are kept. Undo is refused once money has been received, anyone has signed a document of the SPV (even if others have not yet), or units, ledger entries, distributions or extra commitments exist.
 
 ## Frequently Asked Questions
 
@@ -53,7 +53,7 @@ The preview has a blocker, listed in red at the top: allocations not locked, not
 The opportunity has an SPV. Open the SPV, choose **Undo creation**, make the change, then create the SPV again.
 
 ### Why is Undo refused?
-Money has been received, a document has been signed, or records were added to the SPV after it was made. These are records of what happened and are not removed.
+Money has been received, at least one person has signed a document, or records were added to the SPV after it was made. These are records of what happened and are not removed.
 
 ### Do investors get an email when the SPV is created?
 No. The SPV appears in their portal. Emails go out only when you send something, such as a capital call.

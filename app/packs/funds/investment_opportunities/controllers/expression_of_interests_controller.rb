@@ -1,5 +1,5 @@
 class ExpressionOfInterestsController < ApplicationController
-  before_action :set_expression_of_interest, only: %i[show edit update destroy approve allocation_form allocate generate_documentation]
+  before_action :set_expression_of_interest, only: %i[show edit update destroy approve allocation_form allocate clear_manual_allocation generate_documentation]
 
   # GET /expression_of_interests or /expression_of_interests.json
   def index
@@ -117,7 +117,7 @@ class ExpressionOfInterestsController < ApplicationController
     @expression_of_interest.approved = expression_of_interest_params[:approved]
 
     respond_to do |format|
-      if @expression_of_interest.save
+      if save_with_allocation
         format.turbo_stream do
           render turbo_stream: [
             turbo_stream.replace("tf_expression_of_interest_#{@expression_of_interest.id}", partial: "expression_of_interests/final_expression_of_interest", locals: { expression_of_interest: @expression_of_interest })
@@ -126,13 +126,36 @@ class ExpressionOfInterestsController < ApplicationController
         format.html { redirect_to expression_of_interest_url(@expression_of_interest), notice: "EOI was successfully updated." }
         format.json { render :show, status: :ok, location: @expression_of_interest }
       else
-        format.html { render :edit, status: :unprocessable_entity }
+        # The same row form again, with its errors: the edit page has no frame for the row
+        format.html { render :allocation_form, status: :unprocessable_entity }
         format.json { render json: @expression_of_interest.errors, status: :unprocessable_entity }
       end
     end
   end
 
+  # The amount stays as it is until Allocate is run again (H12). update_columns: a flag only, and an EOI that no
+  # longer passes validation (a raised minimum ticket) must still be clearable
+  def clear_manual_allocation
+    @expression_of_interest.update_columns(allocation_manual: false, updated_at: Time.zone.now)
+    respond_to do |format|
+      format.html do
+        redirect_to finalize_allocation_investment_opportunity_path(@expression_of_interest.investment_opportunity),
+                    notice: "This allocation will be calculated the next time you run Allocate.", status: :see_other
+      end
+      format.json { render :show, status: :ok, location: @expression_of_interest }
+    end
+  end
+
   private
+
+  # An allocation changed here was set by hand, so re-running Allocate keeps it (H11). Under the opportunity's row
+  # lock: two set together must not pass the raise, and the allocation job must not be half way
+  def save_with_allocation
+    @expression_of_interest.mark_manual_allocation
+    return @expression_of_interest.save unless @expression_of_interest.allocation_amount_cents_changed?
+
+    @expression_of_interest.investment_opportunity.with_lock { @expression_of_interest.save }
+  end
 
   # update, but refusing a resized EOI from someone who may no longer resize it — with a message, since
   # silently keeping the old amount would look like success
@@ -143,7 +166,7 @@ class ExpressionOfInterestsController < ApplicationController
       return false
     end
 
-    @expression_of_interest.save
+    save_with_allocation
   end
 
   # The list row again after an update or approve, with the list's columns (the firm's chosen ones or

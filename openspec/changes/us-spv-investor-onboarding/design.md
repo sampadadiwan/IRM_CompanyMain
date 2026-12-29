@@ -4,26 +4,26 @@
 > **Companion documents:** [Proposal](proposal.md) · [Specs](specs/) · [Business rules](business-rules.md) · [LLD](lld.md) · [QA checklist](qa-checklist.md) · [Tasks](tasks.md)
 > **Screens:** S7 and S8 of [the SPV mocks](../../../docs/gtm/us_spv_mocks/index.html).
 
-## Changes to existing models and code — need your approval
+## Changes to existing models and code — approved 29 Dec 2026
 
-Nothing is built until these are approved (project rule: flag before changing existing models).
+Approved by the user with one change: the US tax ID gets its **own encrypted column, `investor_kycs.tax_id`**, instead of reusing `PAN` ([D6](#d6-a-separate-encrypted-tax_id), [D9](#d9-moving-the-existing-ssns)). India and Japan show no trace of it.
 
 | # | Existing thing | Change | Why | Effect on Indian funds / KYCs |
 |---|---|---|---|---|
-| M1 | `investor_kycs` table | add `country_code`, `us_state_code` (nullable) | Gate reasons and state notices | Columns stay blank |
+| M1 | `investor_kycs` table | add `country_code`, `us_state_code`, `tax_id` (nullable) | Gate reasons, state notices, US tax ID | Columns stay blank; outside the US site the model ignores `tax_id` altogether |
 | M2 | `InvestorKyc` | two inclusion validations, run only when the value changes; `has_many` declarations and tax forms (`restrict_with_error`) | Structured values; evidence is not deleted with a KYC | None: no values, no rows |
-| M3 | `config/locales/en-US.yml` `investor_kyc.tax_id`; the tax form fills `investor_kycs.PAN` only when blank (also on a verified KYC) | US label "SSN / EIN / Tax ID"; one home for the TIN | None: `en.yml` unchanged |
+| M3 | US site: `PAN` is replaced by `tax_id` on KYC forms, page, Excel, import, onboarding wizard, completeness, duplicate checks and document fields. The AI document reader skips it on the US site, because it keeps what it reads as plain text; the tax form fills `tax_id` only when blank | One encrypted home for the SSN / EIN | None: every branch asks `InvestorKyc.us_tax_id?` |
 | M4 | `InvestorKycPolicy#permitted_attributes`, KYC form and show views | country, state, eligibility card (US site) | S7 | Not rendered |
 | M5 | `DocumentPolicy#send_for_esign?`, `resend_for_esign?`, `force_send_for_esign?` | also ask the gate | Hide and refuse | True for every non-US-SPV document |
 | M6 | `EsignJob#process_document` | ask the gate before calling the provider | Bulk and job paths skip the policy | Same as M5 |
 | M7 | `AmlApiResponseService#get_request_body` | entity type from `AmlEntityType`, not the literal `individual` | G2 | Identical payload |
 | M8 | Fund page tabs (`funds/_owner_fund_details`) | "Members eligibility" tab for US SPVs | S8 | Tab hidden |
-| M9 | `ImportInvestorKyc` | optional `Country`, `State` columns | Members often arrive by import | Columns ignored if absent |
+| M9 | `ImportInvestorKyc`, `ImportKycDocs`, onboarding import | US site: `SSN / EIN / Tax ID` header (the old `Pan/Tax Id` header still works and fills `tax_id`); optional `Residence Country`, `Residence State` (not `Country` / `State`, which firms may already use as custom fields) | Members often arrive by import | Headers unchanged |
 | M10 | `config/schedule.rb`, locales, user guide | nightly job, wording | Expiry | Job selects only US SPVs |
 
-**Go-live dependency:** `PAN` (holding US SSNs today) is plain text until `encrypt-investor-pii-at-rest` ships; see [D9](#d9-pan-encryption-is-a-go-live-dependency).
+**No go-live dependency on `encrypt-investor-pii-at-rest`.** Existing US SSNs in `PAN` are moved, encrypted, by a rake task; see [D9](#d9-moving-the-existing-ssns).
 
-Not changed: `PAN` validations and the field itself, `CapitalCommitment`, `Document`, `Investor`, `AccountEntry`, any mailer.
+Not changed: the `PAN` column and its rules outside the US site, `CapitalCommitment`, `Document`, `Investor`, `AccountEntry`, any mailer.
 
 ## Contents
 
@@ -73,7 +73,7 @@ flowchart LR
 | Declaration | One submission of eligibility answers and evidence | Income basis, accepted | `investor_eligibility_declarations` |
 | Accredited / QP basis | The category the investor claims | `income`, `net_worth` | same |
 | Tax form | One W-9 or W-8; holds no tax ID | W-9, signed 1 Mar | `investor_tax_forms` |
-| Tax ID (TIN) | SSN / EIN / ITIN / foreign ID | ••••• 6789 | `investor_kycs.PAN` only |
+| Tax ID (TIN) | SSN / EIN / ITIN / foreign ID | ••••• 6789 | `investor_kycs.tax_id` only, encrypted |
 | Member status | Eligible, Needs review, Blocked (computed) | Blocked | not stored |
 | Gate | Status is Eligible | open / closed | not stored |
 | Look-through count | People one member counts as | 5 | declaration |
@@ -244,10 +244,10 @@ Members eligibility                                   [Status: All v]
 | D3 | Gate the envelope | Countersignature itself happens at the provider |
 | D4 | No override button | An override is how ineligible investors get in |
 | D5 | Missing tax form warns | Affects tax, not the offering exemption |
-| D6 | One home for the TIN | No second copy to protect or drift |
+| D6 | A separate encrypted `tax_id` | An SSN is not a PAN; protected from day one |
 | D7 | US site switch for KYC fields; fund switch for gate | KYC has no fund |
 | D8 | Company screening value is configuration | IDfy's value is unknown |
-| D9 | PAN encryption is a go-live dependency | Already designed; i18n does not encrypt |
+| D9 | Existing SSNs are moved by a rake task | No plain-text SSN left behind |
 
 #### D1. Two new tables
 - **Problem:** "I am accredited" as a custom field neither blocks nor expires.
@@ -284,12 +284,13 @@ Members eligibility                                   [Status: All v]
 - **Not chosen:** blocking.
 - **Where:** ③.
 
-#### D6. One home for the TIN
-- **Problem:** US KYCs already hold SSNs in `investor_kycs.PAN`; a TIN column on the tax form would be a second copy.
-- **Decision:** `investor_tax_forms` stores no TIN, no last 4. It reads `investor_kyc.PAN`; the US label comes from i18n. A W-9 needs 9 digits there; the form fills it only when blank. A wrong value is fixed by the existing KYC edit / request-updates path.
-- **Why:** one value to encrypt, convert and scrub; already filtered from logs and scrubbed in dev copies.
-- **Not chosen:** encrypted `tin` column (two copies); removing the field from US KYCs (user decision: keep, relabel).
-- **Where:** ②. Existing KYC screens and exports show it as today; new screens show the last 4. The signed PDF also shows it.
+#### D6. A separate encrypted tax_id
+- **Problem:** US KYCs hold SSNs in `investor_kycs.PAN`, in plain text and under an Indian name.
+- **Decision (user, 29 Dec 2026):** a new column `investor_kycs.tax_id`, encrypted by Active Record with `deterministic: true`, stored without spaces and dashes. `investor_tax_forms` stores no TIN: it reads the KYC's.
+- **Why deterministic:** the import and the duplicate check look a tax ID up exactly; equality works on ciphertext, "contains" does not and is not offered.
+- **How India and Japan see nothing:** outside `CURRENT_SITE=US` the model lists `tax_id` in `ignored_columns`, so forms, grids, JSON, exports, reports, document fields and AI tools that list columns never learn of it. One question, `InvestorKyc.us_tax_id?`, drives every US branch.
+- **Not chosen:** reusing `PAN` (plain text, relabelled); a `tin` column on the tax form (two copies).
+- **Where:** ①②. The KYC form, page and Excel show it in full to those who see `PAN` there today; new screens and JSON show the last 4.
 
 #### D7. Two switches
 - **Problem:** a KYC is not tied to one fund.
@@ -305,27 +306,26 @@ Members eligibility                                   [Status: All v]
 - **Not chosen:** guessing `organisation` / `company`.
 - **Where:** ④, ③.
 
-#### D9. PAN encryption is a go-live dependency
-- **Problem:** `investor_kycs.PAN` holds US SSNs today in **plain text** (G3). Relabelling it does not protect it.
-- **Decision:** [encrypt-investor-pii-at-rest](../encrypt-investor-pii-at-rest/design.md), **including gaps 1 and 2 below**, ships with or before US go-live, and its conversion is run and verified on `production_us`. Until then existing SSNs are plaintext in the database, backups, history, search index and developer copies.
-- **Why:** one migration of one column, already designed.
-- **Not chosen:** designing it again here; going live first and encrypting later.
-- **Where:** that change (not yet built; its Q1–Q9 await approval; both gaps still to be added to it).
+#### D9. Moving the existing SSNs
+- **Problem:** US SSNs already sit in `PAN` in plain text.
+- **Decision:** `bin/rails us_tax_ids:move`, US site only, dry run by default, `EXECUTE=1` to write. Per KYC: copy `PAN` to `tax_id`, blank `PAN`, and blank `PAN` in that KYC's audit rows. Safe to run again.
+- **Conflicts:** a KYC whose `tax_id` already differs is listed by id and left alone.
+- **PAN-shaped values** (ABCDE1234F) are left alone and listed: they are Indian PANs.
+- **Also moved:** a notification whose PDF password is `investor_kyc.PAN` now reads `investor_kyc.tax_id`. Templates using the `PAN` field print the tax ID on the US site.
+- **Not chosen:** a data migration (not reviewable before it runs).
+- **Where:** `lib/tasks/us_tax_ids.rake`, `UsTaxIdMove`.
 
-**What encrypting PAN breaks, and how it migrates (assessment)**
+**What reads the tax ID on the US site**
 
-| Use of PAN | Effect of deterministic encryption | Covered there |
+| Use | India / Japan | US |
 |---|---|---|
-| Import match / duplicate check (`ImportInvestorKyc`, `InvestorOnboarding`, KYC doc import) | Exact match keeps working | Yes |
-| `CKYC`/`KRA` lookup, `KycData` uniqueness, AML report reuse | Exact keeps working | Yes |
-| Filter "PAN equals" / "contains" | Equals works; contains refused | Yes |
-| Search box, report sort/aggregates, chatbot SQL, DB dump, history | Handled per reader | Yes |
-| `agent_reports_query.rb:454` — `investor_kycs.PAN LIKE` | **Silently matches nothing** | **No — gap 1: use exact match on PAN** |
-| `ckyc_identities.pan` (unique per firm; `CkycIdentity.for`, `KycData#ckyc_identity`) | Stays plain text; India only (not set in US) | **No — gap 2: encrypt deterministically, convert** |
-| `investors.pan`, `entities.pan` (cross-firm uniqueness, `Entity.where(pan:)`) | Untouched; may hold US EINs | Deferred there (Q7) |
-
-- Migration there: deploy with `support_unencrypted_data`, batch-convert, verify, close the window. Deterministic keeps `where` and uniqueness working during it.
-- Existing US SSNs stay in `PAN`; that run encrypts them in place.
+| KYC form, page, Excel, fund Excel, approval KYC list | `PAN` | `tax_id` |
+| KYC import, KYC document import, onboarding wizard and import | match on `PAN` | exact match on `tax_id` |
+| Required details, KYC agent completeness | `PAN` required | `tax_id` required |
+| Search box, filters, reports | `PAN` | not offered (encrypted); agent list search matches a full tax ID exactly |
+| AML, PAN verification, CKYC / KRA | `PAN` | never sent |
+| AI document reader, Document Checks | read `PAN` | never read the tax ID: it is typed in |
+| Document fields | `investor_kyc.PAN` | `investor_kyc.tax_id`, `investor_kyc.masked_tax_id` |
 
 **FAQ**
 
@@ -379,7 +379,7 @@ Country and state of the investing entity. **Owns:** two KYC columns, code lists
 | Other firm | no | no | no |
 
 - Documents belong to the declaration / tax form, not to the KYC, so the KYC document extractor and doc checks never read them.
-- The tax form page shows the KYC's TIN masked, with an input only when it is blank.
+- The tax form page shows the KYC's tax ID masked, with an input only when it is blank.
 - Company members: beneficial owners are screened with the existing `additional_aml_report_attributes` custom field (screened as people).
 
 **Worked examples:** [H3–H8, E3–E7, X2–X5](business-rules.md)
@@ -407,7 +407,7 @@ flowchart TD
     E -->|no| F["Eligible"]
 ```
 
-- A US SPV is `fund.spv? && fund.market == "us"`. A missing `ic_exemption` is treated as `3c1`, with a warning on the tab.
+- A US SPV is `fund.us_spv?`, and the check applies on the US site only: the screens that open the gate exist nowhere else, so a US-market SPV on the India site is not held back. A missing `ic_exemption` is treated as `3c1`, with a warning on the tab.
 
 **Worked examples:** [E8, E10, E12–E15](business-rules.md#3-screening-and-gate--phase-3)
 
@@ -510,7 +510,7 @@ classDiagram
         }
         class InvestorTaxForm {
             <<model>>
-            +masked_tin() reads KYC PAN
+            +masked_tin() reads KYC tax_id
             +expired?()
         }
     }
@@ -624,12 +624,12 @@ erDiagram
 | Pack boundaries | new pack `core/investor_eligibility`; public query used by documents | `core/investor_kycs` | ②③ |
 | Thin controllers | authorize, save, render | KYC controllers | ② |
 | Deep modules | one rule object | `KycVerificationGate` | ③ |
-| Reuse | `WithFolder`, `Trackable`, `NumberStatsComponent`, `investor_kycs.PAN`, KYC reminder | — | ②⑥ |
+| Reuse | `WithFolder`, `Trackable`, `NumberStatsComponent`, `investor_kycs.tax_id`, KYC reminder | — | ②⑥ |
 | Configuration as data | not needed beyond the AML credential; thresholds are locale text | — | ④ |
 | State machine | `pending_review → accepted / rejected` | `audited` | ② |
 | Append-only | declarations, tax forms | bank detail changes | ② |
-| Background work | idempotent nightly job | `config/schedule.rb` | ⑦ |
-| Notifications | Noticed in-app only | `DeliveryMethods::UserAlerts` | ⑦ |
+| Background work | idempotent nightly job | `config/initializers/sidekiq.rb`, beside the SPV filings jobs | ⑦ |
+| Notifications | Noticed, bell only | `BaseNotifier` with no delivery methods (`UserAlerts` prints its message as raw HTML, and these name investors) | ⑦ |
 | UI | frames, FormCard | see Screen standards | ②⑥ |
 | Queries | bulk load latest rows; SQL sums | — | ③⑥ |
 | AI | not needed | — | — |
@@ -658,10 +658,10 @@ erDiagram
 | 5 | Injection | enum filter on the tab; no Ransack on new models | ⑥ | review |
 | 6 | Background jobs | `EsignJob` re-checks the gate; nightly job scoped per fund entity | ⑤⑦ | X8 |
 | 7 | Files | type/size limits, existing authorized URLs | ② | H6 |
-| 8 | AI | evidence and tax files not attached to the KYC; verify assistant and Jarvis document search exclude them | ② | task 2.4 |
+| 8 | AI and folder sharing | files belong to the declaration or tax form, so the KYC document reader never opens them; assistant and Jarvis document search list names only, through `DocumentPolicy`, and never read contents; no folder access right ever shares them (`KYC_EVIDENCE_OWNERS`) | ② | features/security |
 | 9 | Webhooks, tokens | N/A — none added; signed KYC links do not reach these pages | — | X5 |
 | 10 | Rate limiting | N/A — no AI or paid call added | — | — |
-| 11 | Audit and logging | `audited`; `PAN` already filtered; no TIN in new tables or messages | ② | E7 |
+| 11 | Audit and logging | `audited` (writes `[FILTERED]` for encrypted columns); `tax_id` filtered from logs; no TIN in new tables or messages | ② | E7 |
 | 12 | Verification | Brakeman; security feature | all | X2, X3, X5, X7 |
 | 13 | Stored paths | N/A — none stored | — | — |
 | 14 | File names from data | N/A — no import of files | — | — |
@@ -671,7 +671,7 @@ erDiagram
 | 18 | Second person | N/A — no money or payout data; investor submissions always need the fund | ② | X2 |
 | 19 | Verification flags | `status`, `gp_affiliate`, `excluded_from_headcount` only via review action | ② | X2 |
 | 20 | Security events | `SecurityEvents.record` on accept / reject | ② | features/security |
-| 21 | PII | TIN only in `PAN`: **plaintext until D9 ships**; then deterministic encryption; already filtered and in `DevPiiScrubber` | ② | E7; go-live gate |
+| 21 | PII | TIN only in `tax_id`: deterministic Active Record encryption; filtered from logs; emptied by `DevPiiScrubber`; left out of the KYC's JSON and of the search index | ② | E7, E23 |
 | 22 | Emails with access | N/A — no email added | — | — |
 | 23 | Front end | names escaped by ERB | ⑥ | QA C11 |
 | 24 | Switch-on | no flag; active by data | — | — |
@@ -690,7 +690,7 @@ erDiagram
 
 ### Worked examples
 
-See [business-rules.md](business-rules.md): H1–H14, E1–E22, X1–X8.
+See [business-rules.md](business-rules.md): H1–H16, E1–E25, X1–X8.
 
 ### Testing
 
@@ -701,9 +701,11 @@ See [business-rules.md](business-rules.md): H1–H14, E1–E22, X1–X8.
 
 | Risk | Mitigation |
 |---|---|
-| **Existing SSNs are plaintext until D9 ships** | go-live blocked on it |
+| Existing SSNs sit in `PAN`, unseen by the new screens, until the move runs | run it right after deploy (post-deploy step) |
+| Old plain-text SSNs remain in audit history and backups | the move blanks `PAN` in the KYC's audits, AI readings, Document Checks results and search index; backups age out |
+| A KYC with a declaration or tax form cannot be deleted (US site) | intended: it is evidence for the filings |
 | Signed W-9 PDF holds the full TIN | document access only through the tax form policy; no AI reads it |
-| `pan_verification` on for a US firm would send an SSN to IDfy (`VerifyPanJob`) | keep it off; post-deploy check |
+| `pan_verification` on for a US firm would send an SSN to IDfy (`VerifyPanJob`) | the PAN check is skipped on the US site in code; keep the setting off too (post-deploy check) |
 | Legal thresholds, validity, typed W-9 upload wrong | counsel review before first client |
 | Depends on sibling `funds` columns and `spv_settings` | build after `us-spv-vehicle-and-conversion` |
 | Its conversion may create commitments without a KYC (it leaves KYC creation here) | they show Blocked "No KYC"; staff use the existing New KYC / send form; no blank KYCs are auto-created |
@@ -716,7 +718,7 @@ See [business-rules.md](business-rules.md): H1–H14, E1–E22, X1–X8.
 | Q3 | Allow 506(b) non-accredited investors? Require a third-party letter type for 506(c)? | No at launch; counsel on 506(c) |
 | Q4 | Validity period 12 months; ERISA per class? | Counsel |
 | Q6 | Automatic investor expiry email? | Later, with mailer approval |
-| Q7 | Who adds gaps 1 and 2 to `encrypt-investor-pii-at-rest`, and when are its Q1–Q9 approved? | Now: it gates US go-live |
+| Q7 | Closed: US SSNs no longer wait for `encrypt-investor-pii-at-rest` | — |
 
 **Question to send IDfy (Q1):**
 
@@ -728,12 +730,13 @@ See [business-rules.md](business-rules.md): H1–H14, E1–E22, X1–X8.
 |---|---|---|---|---|
 | idfy-company-type | production_us | set credential `IDFY_AML_COMPANY_ENTITY_TYPE` once Q1 is answered | company screening | a company report shows the type sent |
 | us-residency-backfill | production_us | ask CS to fill country/state for members of existing US SPVs | filings | members tab shows no "state missing" |
-| pan-encrypted | production_us | before US go-live: deploy `encrypt-investor-pii-at-rest` with gaps 1–2, run its conversion (dry run, then `EXECUTE=1`) and verify | SSNs are plaintext until then | verify reports 0 plain values |
+| existing-spv-members | production_us | ask each firm with a US SPV to collect declarations | documents cannot go out until then | no member Blocked for want of one |
+| move-us-tax-ids | production_us | right after deploy: `bin/rails us_tax_ids:move` (dry run), then `EXECUTE=1` | existing SSNs are in `PAN`, which the US screens no longer show | the dry run reports 0 to move |
 | pan-verification-off | production_us | confirm `pan_verification` is off for every US firm | SSN must not go to IDfy | all off |
 
 **FAQ**
 
 | Question | Answer |
 |---|---|
-| Data migration? | New columns and tables only; no backfill. |
+| Data migration? | New columns and tables; on the US site one rake task moves `PAN` to `tax_id`. |
 | Rollback? | Revert code; new tables can stay. |

@@ -78,7 +78,12 @@ class ExpressionOfInterestPolicy < IoBasePolicy
   # investor, so an LP could allocate (and approve / verify) their own EOI.
   # Tests H19-5, H19-H3 — features/security/eoi_workflow_flags.feature
   def allocate?
-    unless_spv_frozen(!record.approved && permissioned_employee?(:update))
+    unless_allocations_locked(unless_spv_frozen(!record.approved && permissioned_employee?(:update)))
+  end
+
+  # Handing a hand-set allocation back to the calculation; approved ones too, as it changes no amount (H12)
+  def clear_manual_allocation?
+    unless_allocations_locked(unless_spv_frozen(permissioned_employee?(:update)))
   end
 
   def allocation_form?

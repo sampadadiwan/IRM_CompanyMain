@@ -35,7 +35,9 @@ Rails.application.config.filter_parameters += [
   :bank_account_number, :aadhaar, :pan_card_data, :address_proof_data, :bank_routing_info,
   :virtual_bank_account, :passport,
   # kyc-aba-routing-number — the LP's US routing number, filtered like ifsc_code
-  :aba_routing_number
+  :aba_routing_number,
+  # us-spv-investor-onboarding E23 — the US SSN / EIN, on KYCs and on the W-9 / W-8 form
+  /\Atax_id\z/i
 ]
 
 # CKYC 2.0 (openspec/changes/archive/2026-12-24-ckyc-2-0-digio, Security item 21): the registration details (names, addresses,

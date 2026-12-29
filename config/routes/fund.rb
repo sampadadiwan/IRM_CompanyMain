@@ -390,6 +390,7 @@ resources :fund_snapshots, controller: "funds", defaults: { snapshot: true }
 resources :expression_of_interests do
   patch 'approve', on: :member
   patch 'allocate', on: :member
+  patch 'clear_manual_allocation', on: :member
   get   'allocation_form', on: :member
   get 'search', on: :collection
   patch 'generate_documentation', on: :member

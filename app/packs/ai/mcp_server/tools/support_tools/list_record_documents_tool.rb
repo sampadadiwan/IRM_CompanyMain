@@ -101,6 +101,9 @@ class ListRecordDocumentsTool < ApplicationMcpTool
     reasons << "the document is not approved" unless document.approved
     reasons << "a signer has no email address" if signers.any? { |signer| signer.email.blank? }
     reasons << "its e-signature request is #{label(document.esign_status).downcase}" if document.esign_expired?
+    # US SPV member not eligible yet (DocumentPolicy#esign_refusal); asked only when nothing else holds it back
+    refusal = SpvEligibility.esign_refusal(document) if reasons.empty?
+    reasons << refusal.delete_prefix("Cannot send for e-signature: ") if refusal
     reasons.presence || [NOT_SENT_YET]
   end
 

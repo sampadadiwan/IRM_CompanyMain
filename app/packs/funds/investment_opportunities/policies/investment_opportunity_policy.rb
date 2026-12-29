@@ -36,7 +36,7 @@ class InvestmentOpportunityPolicy < IoBasePolicy
   end
 
   def allocate?
-    unless_spv_frozen(update?)
+    unless_allocations_locked(unless_spv_frozen(update?))
   end
 
   def toggle?

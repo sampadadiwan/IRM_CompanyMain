@@ -16,7 +16,7 @@ has_feeder_fund = feeder_fund_names.any?
 wb.add_worksheet(name: "CapitalCommitment") do |sheet|
   # Create the header row
 
-  headers = ["Fund"] + (has_feeder_fund ? ["Feeder Fund"] : []) + ["Investor", "Investing Entity", "Folio No", "Commitment Date", "Unit Type", "Percentage", "Folio Currency", "Committed (Folio Currency)", "Fund Currency", "Committed", "Called", "Collected", "Distributed", "Fund Close", "Virtual Bank Account"] + custom_headers + ["Investing Entity", "PAN", "Address", "Bank Account", "IFSC Code"] + kyc_custom_headers
+  headers = ["Fund"] + (has_feeder_fund ? ["Feeder Fund"] : []) + ["Investor", "Investing Entity", "Folio No", "Commitment Date", "Unit Type", "Percentage", "Folio Currency", "Committed (Folio Currency)", "Fund Currency", "Committed", "Called", "Collected", "Distributed", "Fund Close", "Virtual Bank Account"] + custom_headers + ["Investing Entity", InvestorKyc.tax_identifier_header, "Address", "Bank Account", "IFSC Code"] + kyc_custom_headers
 
   has_tracking_currency = false
   if params[:fund_id].present?
@@ -35,7 +35,7 @@ wb.add_worksheet(name: "CapitalCommitment") do |sheet|
     custom_field_values = get_custom_values(cc, form_type, custom_field_names)
     kyc_custom_field_values = get_custom_values(kyc, kyc_form_type, kyc_custom_field_names)
 
-    values = [cc.fund.name] + (has_feeder_fund ? [feeder_fund_names[cc.feeder_fund_id]] : []) + [cc.investor_name, cc.investor_kyc&.full_name, cc.folio_id, cc.commitment_date, cc.unit_type, cc.percentage, cc.folio_currency, cc.folio_committed_amount, cc.fund.currency, cc.committed_amount, cc.call_amount, cc.collected_amount, cc.distribution_amount, cc.fund_close, cc.virtual_bank_account] + custom_field_values + [kyc&.full_name, kyc&.PAN, kyc&.address, kyc&.bank_account_number, kyc&.ifsc_code] + kyc_custom_field_values
+    values = [cc.fund.name] + (has_feeder_fund ? [feeder_fund_names[cc.feeder_fund_id]] : []) + [cc.investor_name, cc.investor_kyc&.full_name, cc.folio_id, cc.commitment_date, cc.unit_type, cc.percentage, cc.folio_currency, cc.folio_committed_amount, cc.fund.currency, cc.committed_amount, cc.call_amount, cc.collected_amount, cc.distribution_amount, cc.fund_close, cc.virtual_bank_account] + custom_field_values + [kyc&.full_name, kyc&.tax_identifier, kyc&.address, kyc&.bank_account_number, kyc&.ifsc_code] + kyc_custom_field_values
 
     if has_tracking_currency
       values << cc.tracking_committed_amount.to_d

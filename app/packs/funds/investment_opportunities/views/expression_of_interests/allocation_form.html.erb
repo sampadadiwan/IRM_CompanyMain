@@ -21,6 +21,11 @@
         <div class="divTableCell"><%= @expression_of_interest.allocation_percentage %></div>
         <div class="divTableCell">
             <%= form.number_field :allocation_amount, class: "form-control"  %>
+            <%# The field shows its own error; this is for the ones with no field here (e.g. the interest's amount) %>
+            <% other_errors = @expression_of_interest.errors.reject { |error| error.attribute == :allocation_amount }.map(&:full_message) %>
+            <% if other_errors.any? %>
+                <span class="text-danger"><%= other_errors.to_sentence %></span>
+            <% end %>
         </div>
 
         <div class="divTableCell">

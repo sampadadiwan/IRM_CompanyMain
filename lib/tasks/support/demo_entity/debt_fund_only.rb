@@ -66,7 +66,7 @@ class DemoEntity
        ("The firm already has a fund called #{@fund_name}. Pass FUND_NAME for another" if @entity.funds.exists?(name: @fund_name)),
        ("The firm has its own investor called #{strangers.to_sentence}" if strangers.any?),
        # Each step would be posted there, dated years ago
-       ("The firm has working integrations. Pause them first" if IntegrationConnection.deliverable.exists?(entity_id: @entity.id)),
+       DemoEntity.live_connections_refusal(@entity),
        ("Every benchmark is in use in this firm" unless benchmark),
        (missing_rate if @approver)].compact
     end

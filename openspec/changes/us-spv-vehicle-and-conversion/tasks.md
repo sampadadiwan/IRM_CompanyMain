@@ -44,3 +44,9 @@
 - [x] 4.4 Write `post_deploy_steps/us-spv-vehicle-and-conversion.md`; `bin/rails post_deploy:lint`; `features/core/post_deploy_steps.feature` green
 - [ ] 4.5 Give the user numbered manual test steps on localhost:3001
 - [ ] 4.6 (QA, not the apply agent) Run qa-checklist.md on staging and record sign-off
+
+## 5. Follow-ups approved after phase 3
+
+- [x] 5.1 Keep allocations set by hand (G4) and honour `lock_allocations` (H11, H12, E18–E20, X21, X22, X24); move `migrations/20270104110000_*` to `db/migrate` at release
+- [x] 5.2 Undo blocked by any signature or collected money (E21, X25–X27)
+- [x] 5.3 "New Interest" hidden from investors after the last date (`features/funds/portfolio/eoi_closing.feature`)

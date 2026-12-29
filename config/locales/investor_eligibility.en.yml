@@ -1,0 +1,44 @@
+# US SPV investor eligibility (openspec/changes/us-spv-investor-onboarding). The dollar figures are those of Rule 501(a)
+# and section 2(a)(51); counsel must confirm the wording before US go-live (design open question).
+en:
+  investor_eligibility:
+    accredited_basis:
+      income: Income over $200,000 in each of the last two years, and expected this year
+      joint_income: Income with a spouse or partner over $300,000 in each of the last two years, and expected this year
+      net_worth: Net worth over $1,000,000, alone or with a spouse or partner, not counting the main home
+      professional_licence: Holds a Series 7, 65 or 82 license in good standing
+      entity_assets: Total assets over $5,000,000, and not formed to make this investment
+      all_owners_accredited: Every equity owner is an accredited investor
+      regulated_institution: A bank, insurance company, registered adviser or other regulated institution
+      none: None of these
+    # For tables, where the full wording does not fit
+    accredited_basis_short:
+      income: Income
+      joint_income: Joint income
+      net_worth: Net worth
+      professional_licence: Professional license
+      entity_assets: Assets over $5,000,000
+      all_owners_accredited: All owners accredited
+      regulated_institution: Regulated institution
+      none: None of these
+    qp_basis:
+      individual_investments: A person owning at least $5,000,000 in investments
+      family_company: A family-owned company with at least $5,000,000 in investments
+      entity_investments: A company investing at least $25,000,000 on a discretionary basis
+      none: None of these
+  activerecord:
+    attributes:
+      investor_eligibility_declaration:
+        accredited_basis: How the investor qualifies
+        qp_basis: Qualified purchaser
+        look_through_count: Owners to count
+        review_note: Reason
+        country_code: Country of residence
+        us_state_code: State
+      investor_tax_form:
+        form_kind: Form
+        tin_type: Type of tax ID
+        signed_on: Date signed
+        treaty_country: Treaty country
+        fatca_status: FATCA status
+        tax_id: SSN / EIN / Tax ID

@@ -52,12 +52,13 @@ class SpvConversionUndo
   def refusal(fund)
     return "This SPV creation cannot be undone." unless @conversion.completed? && fund
 
-    money_refusal(fund) || records_refusal(fund) || signed_refusal
+    money_refusal(fund) || records_refusal(fund) || signed_refusal(fund)
   end
 
-  # X18
+  # X18 — a collected amount can stand on a remittance without a payment row, or before it is verified
   def money_refusal(fund)
     paid = CapitalRemittancePayment.exists?(fund_id: fund.id) ||
+           CapitalRemittance.where(fund_id: fund.id).where("collected_amount_cents > 0").exists? ||
            CapitalCommitment.where(fund_id: fund.id).where("collected_amount_cents > 0").exists?
     MONEY_MESSAGE if paid
   end
@@ -71,10 +72,16 @@ class SpvConversionUndo
     RECORDS_MESSAGE if other
   end
 
-  # X20 — design open decision 2: a signed document is a record of an agreement, so it blocks undo too
-  def signed_refusal
-    ids = @conversion.spv_conversion_lines.pluck(:capital_commitment_id)
-    signed = Document.exists?(owner_type: "CapitalCommitment", owner_id: ids, esign_status: Document::ESIGN_COMPLETED_STATUSES)
+  # X20, X25, X26 — a signature is a record of an agreement, so one signer on any document of the SPV, its
+  # commitments, calls or remittances is enough; the other signers may still be waiting
+  def signed_refusal(fund)
+    documents = Document.where(owner_type: "Fund", owner_id: fund.id)
+    [CapitalCommitment, CapitalCall, CapitalRemittance].each do |owner|
+      documents = documents.or(Document.where(owner_type: owner.name, owner_id: owner.where(fund_id: fund.id).select(:id)))
+    end
+
+    signed = documents.exists?(esign_status: Document::ESIGN_COMPLETED_STATUSES) || documents.exists?(owner_tag: "Signed") ||
+             ESignature.where(document_id: documents.select(:id)).exists?(status: %w[signed completed])
     SIGNED_MESSAGE if signed
   end
 

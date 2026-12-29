@@ -60,6 +60,12 @@ Feature: IO to SPV preview
     When I preview the SPV
     Then the preview is blocked with "Lock allocations on this opportunity before creating the SPV."
 
+  Scenario: allocations are locked from the opportunity page, which says what will happen
+    Given the opportunity's allocations are unlocked
+    When I lock the allocations from the opportunity page
+    And I preview the SPV
+    Then the preview has no blocker
+
   Scenario: X11 nothing allocated blocks
     Given every allocation is zero
     When I preview the SPV

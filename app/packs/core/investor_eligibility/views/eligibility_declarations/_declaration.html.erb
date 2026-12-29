@@ -1,0 +1,43 @@
+<%# One declaration's row on the card. Locals: declaration, investor_kyc %>
+<tr id="<%= dom_id(declaration) %>">
+  <td><%= l(declaration.declared_at.to_date) %><br><small class="text-muted">Entered by <%= declaration.declared_by&.full_name %></small></td>
+  <td>
+    <%= accredited_basis_cell(declaration.accredited_basis) %>
+    <% if declaration.qp_basis.present? %><br><small class="text-muted">Qualified purchaser: <%= qp_basis_label(declaration.qp_basis) %></small><% end %>
+  </td>
+  <td>
+    <% answers = [("Retirement-plan money" if declaration.benefit_plan), ("Borrowed to invest" if declaration.borrowed_to_invest),
+                  ("Counts as #{declaration.look_through_count} owners" if declaration.look_through_count > 1),
+                  ("Left out of the investor count" if declaration.excluded_from_headcount), ("Manager's side" if declaration.gp_affiliate)].compact %>
+    <% if declaration.disqualifying_event %><span class="badge bg-danger-subtle text-danger"><i class="ti ti-alert-triangle me-1"></i>Disqualifying event</span><% end %>
+    <%= answers.join(", ").presence || ("None" unless declaration.disqualifying_event) %>
+  </td>
+  <td>
+    <% declaration.documents.each do |document| %>
+      <%= link_to document.name, document_path(document) %>
+    <% end %>
+    <% if declaration.documents.empty? %><span class="text-muted">None</span><% end %>
+  </td>
+  <td>
+    <% if declaration.pending_review? %>
+      <span class="badge bg-info-subtle text-info"><i class="ti ti-clock me-1"></i><%= current_user.curr_role_investor? ? "Sent to the fund for review" : "Waiting for review" %></span>
+    <% elsif declaration.rejected? %>
+      <span class="badge bg-danger-subtle text-danger"><i class="ti ti-x me-1"></i>Rejected</span>
+      <div class="small mt-1"><%= declaration.review_note %></div>
+    <% elsif declaration.expired? %>
+      <span class="badge bg-danger-subtle text-danger"><i class="ti ti-calendar-x me-1"></i>Expired on <%= l(declaration.valid_until) %></span>
+    <% else %>
+      <span class="badge bg-success-subtle text-success"><i class="ti ti-circle-check me-1"></i>Accepted</span>
+      <div class="small mt-1">Valid until <%= l(declaration.valid_until) %></div>
+    <% end %>
+    <% if declaration.reviewed_by && !current_user.curr_role_investor? %>
+      <small class="text-muted"><%= declaration.accepted? ? "Accepted" : "Rejected" %> by <%= declaration.reviewed_by.full_name %></small>
+    <% end %>
+  </td>
+  <td>
+    <% if declaration.pending_review? && policy(declaration).review? %>
+      <button type="button" class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#accept_<%= dom_id(declaration) %>"><i class="ti ti-check"></i> Accept</button>
+      <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#reject_<%= dom_id(declaration) %>"><i class="ti ti-x"></i> Reject</button>
+    <% end %>
+  </td>
+</tr>

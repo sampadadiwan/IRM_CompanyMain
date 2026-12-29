@@ -102,3 +102,28 @@ Feature: IO to SPV creation
     And a document of the SPV has been signed
     When I undo the SPV creation
     Then the undo is refused with "A document has been signed, so this SPV cannot be undone."
+
+  Scenario Outline: X25, X26 undo is refused once anyone has signed anything for the SPV
+    Given the SPV has been created from the opportunity
+    And <signed>
+    When I undo the SPV creation
+    Then the undo is refused with "A document has been signed, so this SPV cannot be undone."
+
+    Examples:
+      | signed                                                                |
+      | one of the two signers of a "commitment" document of the SPV has signed |
+      | one of the two signers of a "fund" document of the SPV has signed       |
+      | one of the two signers of a "remittance" document of the SPV has signed |
+      | a signed copy is filed on the SPV                                     |
+
+  Scenario: E21 a document only sent for signature does not stop undo
+    Given the SPV has been created from the opportunity
+    And a commitment document of the SPV is sent for signature but not signed
+    When I undo the SPV creation
+    Then the SPV creation is undone
+
+  Scenario: X27 undo is refused when a remittance shows money collected without a payment
+    Given the SPV has been created from the opportunity
+    And a remittance of the SPV shows money collected but not verified
+    When I undo the SPV creation
+    Then the undo is refused with "Money has been received, so this SPV cannot be undone."

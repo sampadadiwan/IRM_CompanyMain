@@ -131,6 +131,7 @@ flowchart LR
 | E15 | No investor emails | H5 | Create | No mail delivered to investors | C: No investor emails | C |
 | E16 | SPV deleted by support | H6 | Fund deleted | IO unfrozen; preview works | C: Deleted SPV unfreezes | C |
 | E17 | Undo with unpaid call | Call raised, nothing paid | Undo | Allowed; call and remittances removed | C: Undo | C |
+| E21 | Sent, not signed | Commitment document out for signature, nobody signed | Undo | Allowed | C: Undo | C |
 
 ### Error cases
 
@@ -143,6 +144,28 @@ flowchart LR
 | X18 | Undo after payment | One payment recorded | Undo | "Money has been received…" | C: Undo refused after money | C |
 | X19 | Undo with other records | Hand-added commitment, or units, entries, distribution | Undo | Refused | C: Undo refused for other records | C |
 | X20 | Undo after signature | One SPV commitment document signed | Undo | "A document has been signed, so this SPV cannot be undone." | C: Undo refused after signature | C |
+| X25 | Undo when partly signed | One of two signers signed a commitment document | Undo | Same message | C: Undo refused after signature | C |
+| X26 | Undo when another SPV document is signed | Fund or remittance document signed, or a signed copy filed | Undo | Same message | C: Undo refused after signature | C |
+| X27 | Money without a payment row | Remittance shows an unverified collected amount | Undo | "Money has been received…" | C: Undo refused after money | C |
+
+## 4. Allocations set by hand (gap G4), any firm
+
+Raise 2,000,000; approved interests Harbor 1,000,000, Lena 2,000,000, Cedar 1,000,000.
+Feature: `features/funds/portfolio/eoi_manual_allocation.feature`.
+
+| # | Scenario | Given | When | Then |
+|---|---|---|---|---|
+| H11 | Hand-set kept | Harbor set to 900,000 | Allocate | Harbor 900,000; Lena 733,333.33; Cedar 366,666.66 |
+| H12 | Cleared | H11 | Use Calculated, Allocate | 500,000; 1,000,000; 500,000 |
+| E18 | None hand-set | — | Allocate | Same formula as before this change |
+| E19 | Verified only ticked | Allocation unchanged in the form | Save | Not marked as hand-set |
+| E20 | Resized below it | Harbor hand-set 900,000 | Interest resized to 600,000 | No longer hand-set |
+| X21 | Locked | Allocations locked | Run, set or clear | Refused; can be unlocked |
+| X22 | Over the raise | Harbor hand-set 900,000 | Lena set to 1,200,000 | Refused: at most 1,100,000 |
+| X24 | Raise lowered | Raise now 800,000 | Allocate | Refused with the reason; nothing changes |
+
+A hand-set allocation counts against the raise even while its interest is unapproved, so approving it later cannot
+pass the raise.
 
 ## Coverage
 
@@ -150,5 +173,6 @@ flowchart LR
 |---|---|---|---|---|
 | 1 Vehicle and templates | 4 | 4 | 9 | 17 |
 | 2 Preview | 1 | 7 | 4 | 12 |
-| 3 Create, freeze, undo | 5 | 6 | 7 | 18 |
-| **Total** | 10 | 17 | 20 | 47 |
+| 3 Create, freeze, undo | 5 | 7 | 10 | 22 |
+| 4 Allocations set by hand | 2 | 3 | 3 | 8 |
+| **Total** | 12 | 21 | 26 | 59 |

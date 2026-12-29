@@ -1,0 +1,37 @@
+<%# ① What a person has to decide about the first sale: confirm the proposal (H1, H12), look at an earlier signature (E2),
+    or enter the date when nothing was e-signed (E3) %>
+<% document = @offering.proposed_document %>
+<% if @offering.awaiting_confirmation? %>
+  <% due_on = UsBusinessDay.roll(@offering.proposed_first_sale_date + 15) %>
+  <div class="alert alert-danger" id="spv_confirm_first_sale">
+    <div class="fw-semibold"><i class="ti ti-alert-triangle me-1"></i>Confirm the first sale date: <%= l(@offering.proposed_first_sale_date) %></div>
+    <div>CapHive read it from the first signed document<% if document %>, <%= link_to document.name, document_path(document) %> (<%= document.owner&.investor_name %>)<% end %>.
+      Form D is due <%= l(due_on) %> (<%= spv_days_left(due_on) %>). Dates below are provisional until you confirm.</div>
+    <% if can_edit %>
+      <div class="d-flex flex-wrap gap-2 mt-2">
+        <%= button_to first_sale_fund_spv_offering_path(@fund), method: :patch, params: { decision: "confirm", from: "tab" }, form_class: "d-inline",
+                      class: "btn btn-outline-success d-inline-flex align-items-center" do %><i class="ti ti-check me-1"></i>Confirm<% end %>
+        <%= spv_modal_link("Use another date", first_sale_fund_spv_offering_path(@fund, decision: "change", from: "tab"), icon: "ti-calendar-event") %>
+        <%= spv_modal_link("Not a sale", first_sale_fund_spv_offering_path(@fund, decision: "reject", from: "tab"), icon: "ti-x", colour: "danger") %>
+      </div>
+    <% end %>
+  </div>
+<% elsif @offering.earlier_signature? %>
+  <div class="alert alert-danger" id="spv_earlier_signature">
+    <div class="fw-semibold"><i class="ti ti-alert-triangle me-1"></i>An earlier signature exists (<%= l(@offering.proposed_first_sale_date) %>)</div>
+    <div><% if document %><%= link_to document.name, document_path(document) %> (<%= document.owner&.investor_name %>) was signed before the first sale date<% end %>. The date has not been changed.</div>
+    <% if can_edit %>
+      <div class="d-flex flex-wrap gap-2 mt-2">
+        <%= spv_modal_link("Change first sale date", first_sale_fund_spv_offering_path(@fund, decision: "change", from: "tab"), icon: "ti-calendar-event", id: "spv_use_earlier") %>
+        <%= spv_modal_link("Not a sale", first_sale_fund_spv_offering_path(@fund, decision: "reject", from: "tab"), icon: "ti-x", colour: "danger") %>
+      </div>
+    <% end %>
+  </div>
+<% elsif @fund.first_sale_date.nil? %>
+  <div class="alert alert-info" id="spv_enter_first_sale">
+    <div>No first sale yet. CapHive proposes the date when the first investor e-signs. Signed on paper? Enter the date yourself.</div>
+    <% if can_edit %>
+      <div class="mt-2"><%= spv_modal_link("Enter first sale date", first_sale_fund_spv_offering_path(@fund, decision: "change", from: "tab"), icon: "ti-calendar-event") %></div>
+    <% end %>
+  </div>
+<% end %>

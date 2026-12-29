@@ -31,6 +31,11 @@ class ExpressionOfInterest < ApplicationRecord
   validates_format_of :investor_email, with: URI::MailTo::EMAIL_REGEXP, multiline: true, if: -> { investor_email.present? }
 
   validate :check_amount
+  validate :check_manual_allocation, if: -> { allocation_manual && allocation_amount_cents_changed? }
+
+  # Set by hand, so InvestmentOpportunityJob keeps it (H11). Declared, not only a column, so the screens that show
+  # it work before its migration has run.
+  attribute :allocation_manual, :boolean, default: false
 
   # === Counter Cache for approved EOIs only ===
   counter_culture :investment_opportunity,
@@ -88,9 +93,12 @@ class ExpressionOfInterest < ApplicationRecord
   scope :unapproved, -> { where(approved: false) }
   scope :verified, -> { where(verified: true) }
   scope :unverified, -> { where(verified: false) }
+  # none until the column's migration has run, so the opportunity page and Allocate work as before until then
+  scope :manually_allocated, -> { column_names.include?("allocation_manual") ? where(allocation_manual: true) : none }
 
   # === Callbacks ===
   before_save :update_approval
+  before_save :release_manual_allocation
   before_save :update_percentage
   before_save :notify_approved
   after_create_commit :give_access_rights
@@ -102,6 +110,25 @@ class ExpressionOfInterest < ApplicationRecord
     errors.add(:amount, "Should be greater than #{investment_opportunity.min_ticket_size}") if amount < investment_opportunity.min_ticket_size
 
     errors.add(:amount, "Should be less than #{investment_opportunity.fund_raise_amount}") if amount > investment_opportunity.fund_raise_amount
+  end
+
+  # X21, X22 — a hand-set allocation must fit in the raise together with the other hand-set ones, and allocations
+  # must be unlocked
+  def check_manual_allocation
+    return errors.add(:allocation_amount, "cannot be changed: allocations are locked") if investment_opportunity.lock_allocations
+    return errors.add(:allocation_amount, "should be zero or more") if allocation_amount_cents.nil? || allocation_amount_cents.negative?
+
+    others = investment_opportunity.expression_of_interests.manually_allocated.where.not(id:).sum(:allocation_amount_cents)
+    available = investment_opportunity.fund_raise_amount_cents - others
+    return if allocation_amount_cents <= available
+
+    errors.add(:allocation_amount, "should be at most #{Money.new([available, 0].max, investment_opportunity.currency)}: what the other allocations set by hand leave of the raise")
+  end
+
+  # Called by the screens after a person's changes are assigned. Only a changed amount counts: the allocation form
+  # always sends it, also when just Approved or Verified was ticked (E19)
+  def mark_manual_allocation
+    self.allocation_manual = true if allocation_amount_cents_changed?
   end
 
   def self.ransackable_attributes(_auth_object = nil)
@@ -117,6 +144,11 @@ class ExpressionOfInterest < ApplicationRecord
   # Reset approval if the amount changes
   def update_approval
     self.approved = false if amount_cents_changed?
+  end
+
+  # E20 — resized below its hand-set allocation: that figure was for the old amount, so the next run works it out
+  def release_manual_allocation
+    self.allocation_manual = false if amount_cents_changed? && !allocation_amount_cents_changed? && allocation_amount_cents > amount_cents
   end
 
   # Calculate percentage allocated based on approved amount

@@ -13,6 +13,14 @@ module SpvFreeze
     false
   end
 
+  # X21 — "Lock Allocations" stops running, setting and clearing allocations until they are unlocked
+  def unless_allocations_locked(allowed)
+    return allowed unless allowed && spv_frozen_opportunity&.lock_allocations
+
+    @denial_message = "Allocations are locked. Unlock them on the opportunity to change them."
+    false
+  end
+
   def spv_frozen_opportunity
     record.is_a?(InvestmentOpportunity) ? record : record.try(:investment_opportunity)
   end

@@ -1,0 +1,85 @@
+<%# Members eligibility tab of a US SPV (us-spv-investor-onboarding ⑥), as the SPVs list: cards, limits, table. H12–H14, E17–E22 %>
+<%= turbo_frame_tag "spv_members_frame", target: "_top" do %>
+  <div class="d-sm-flex align-items-center justify-content-between mb-3">
+    <h1 class="h3 mb-0 text-gray-800">Members eligibility
+      <i class="ti ti-info-circle text-muted fs-4" data-bs-toggle="tooltip" title="Worked out each time you open this tab. Only an Eligible member can be sent documents to sign."></i>
+    </h1>
+    <%= form_with url: fund_spv_members_path(@fund), method: :get, data: { turbo_frame: "spv_members_frame" }, class: "d-flex align-items-center gap-2" do %>
+      <%= label_tag :status, "Status", class: "mb-0" %>
+      <%= select_tag :status, options_for_select([["All", ""], ["Eligible", "eligible"], ["Needs review", "needs_review"], ["Blocked", "blocked"]], @status),
+                     class: "form-select", onchange: "this.form.requestSubmit()" %>
+    <% end %>
+  </div>
+
+  <div class="row" id="spv_member_counts">
+    <%= render NumberStatsComponent.new(path: nil, amount: @counts["eligible"], subtitle: "Eligible", progress_bar_color: "success", text_info: "circle-check") %>
+    <%= render NumberStatsComponent.new(path: nil, amount: @counts["needs_review"], subtitle: "Need review", progress_bar_color: "info", text_info: "clock") %>
+    <%= render NumberStatsComponent.new(path: nil, amount: @counts["blocked"], subtitle: "Blocked", progress_bar_color: "danger", text_info: "ban") %>
+  </div>
+
+  <% if @limits.exemption_missing %>
+    <div class="alert alert-warning">This SPV has no investment company exemption recorded, so it is checked against the 3(c)(1) limit.</div>
+  <% end %>
+  <% if @fund.spv_setting&.exemption == "506c" %>
+    <div class="alert alert-info">This is a 506(c) offering: the fund must take reasonable steps to verify each investor, so check the evidence before accepting.</div>
+  <% end %>
+
+  <div class="card shadow-sm border-0 mb-3" id="spv_limits">
+    <div class="card-body d-flex flex-wrap gap-4">
+      <div id="investor_count_limit">
+        Investors counted <strong><%= @limits.investor_count %></strong><%= @limits.count_limit ? " of #{@limits.count_limit}" : " (no limit under 3(c)(7))" %>
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Each investor once, however many commitments. A company counts as the number of owners on its declaration; anyone left out by a reviewer is not counted. Blocked members count too."></i>
+        <%= limit_badge(@limits.count_level) %>
+      </div>
+      <div id="erisa_limit">
+        Retirement-plan money <strong><%= number_with_precision(@limits.erisa_percent, precision: 1) %>%</strong> of 25%
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="<%= money_to_currency(Money.new(@limits.benefit_cents, @fund.currency), params) %> of retirement-plan commitments out of <%= money_to_currency(Money.new(@limits.total_cents, @fund.currency), params) %>, leaving out the manager's side. At 25% ERISA rules apply to the SPV."></i>
+        <%= limit_badge(@limits.erisa_level) %>
+      </div>
+    </div>
+  </div>
+
+  <% if @commitments.empty? %>
+    <div class="alert alert-info"><%= @status ? "No members with this status." : "No commitments yet." %></div>
+  <% else %>
+    <div class="table-responsive">
+      <table class="table table-bordered dataTable" id="spv_members">
+        <thead>
+          <tr><th>Member</th><th class="text-end">Committed</th><th>Qualifies by</th><th>State</th><th>Tax form</th><th>AML</th><th>Status</th><th>What to do</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          <% @commitments.each do |commitment| %>
+            <% result = @results[commitment.id] %>
+            <% kyc = commitment.investor_kyc %>
+            <tr id="<%= dom_id(commitment) %>">
+              <td><%= SpvEligibility.member_name(commitment) %></td>
+              <td class="text-end"><%= money_to_currency(commitment.committed_amount, params) %></td>
+              <td><%= accredited_basis_cell(result.declaration&.accredited_basis) %></td>
+              <td><%= ResidencyCodes.label(kyc.country_code, kyc.us_state_code) if kyc %></td>
+              <td><%= result.tax_form&.kind_label || "None" %></td>
+              <td><%= render "investor_kycs/aml_status", investor_kyc: kyc if kyc %></td>
+              <td>
+                <%= eligibility_badge(result.status) %>
+                <% result.reasons.each do |reason| %><div class="small mt-1"><%= reason %></div><% end %>
+                <% result.warnings.each do |warning| %><div class="small text-muted mt-1"><i class="ti ti-alert-triangle me-1"></i><%= warning %></div><% end %>
+              </td>
+              <td><%= eligibility_next_step(result) %></td>
+              <td>
+                <% if kyc %>
+                  <%= link_to investor_kyc_path(kyc, anchor: "eligibility_card"), class: "btn btn-outline-primary" do %>
+                    <i class="ti ti-eye"></i> <%= result.status == :needs_review ? "Review" : "Open KYC" %>
+                  <% end %>
+                  <% if result.status == :blocked %>
+                    <%= button_to send_kyc_reminder_investor_kyc_path(kyc), method: :post, class: "btn btn-outline-warning mt-1", form_class: "deleteButton" do %>
+                      <i class="ti ti-bell"></i> Send reminder
+                    <% end %>
+                  <% end %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+<% end %>

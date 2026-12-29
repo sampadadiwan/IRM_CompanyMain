@@ -397,6 +397,18 @@ Given("the opportunity's allocations are unlocked") do
   @io.update_columns(lock_allocations: false)
 end
 
+When("I lock the allocations from the opportunity page") do
+  visit(investment_opportunity_path(@io))
+  click_button("Allocation", exact: true)
+  click_button("Lock Allocations")
+  within("#lockAllocationsModal") do
+    ["Allocations stop changing", "Everything else stays", "Next: Create SPV"].each { |title| expect(page).to have_content(title) }
+    click_button("Lock Allocations")
+  end
+  expect(page).to have_content("Investment opportunity was successfully updated")
+  expect(@io.reload.lock_allocations).to be(true)
+end
+
 Given("every allocation is zero") do
   ExpressionOfInterest.where(investment_opportunity: @io).update_all(allocation_amount_cents: 0)
 end
@@ -504,7 +516,8 @@ Then("the investors and KYCs are kept and the opportunity can be edited again") 
   # the undo's redirect must not carry DELETE on to the opportunity or its EOIs
   io = InvestmentOpportunity.find(@io.id)
   expect(ExpressionOfInterest.where(investment_opportunity_id: io.id).count).to eq(3)
-  expect(InvestmentOpportunityPolicy.new(@admin, io).allocate?).to be(true)
+  # allocations stay locked, as they were; unlocking them is allowed again
+  expect(InvestmentOpportunityPolicy.new(@admin, io).toggle_lock_allocations?).to be(true)
   visit(investment_opportunity_path(io))
   expect(page).to have_button("Delete")
 end
@@ -672,6 +685,35 @@ end
 Given("a document of the SPV has been signed") do
   Document.create!(entity: @entity, name: "Signed Agreement", user: @user, owner: spv_commitments.first,
                    file: spv_template_file).update_columns(esign_status: "completed")
+end
+
+# Out for signature with two signers, as the e-sign providers leave it: the document says "requested" until all have signed
+def spv_document_out_for_signature(owner, signed:)
+  document = Document.create!(entity: @entity, name: "Agreement", user: @user, owner:, file: spv_template_file)
+  %w[first second].each { |who| ESignature.create!(document:, entity: @entity, email: "#{who}@example.com", label: "Other") }
+  document.e_signatures.update_all(status: "requested")
+  document.e_signatures.first.update_columns(status: "signed") if signed
+  document.update_columns(sent_for_esign: true, esign_status: "requested")
+end
+
+Given("one of the two signers of a {string} document of the SPV has signed") do |kind|
+  step "a capital call on the SPV with nothing paid" if kind == "remittance"
+  owner = { "commitment" => -> { spv_commitments.first }, "fund" => -> { @spv },
+            "remittance" => -> { CapitalRemittance.where(fund_id: @spv.id).first } }.fetch(kind).call
+  spv_document_out_for_signature(owner, signed: true)
+end
+
+Given("a commitment document of the SPV is sent for signature but not signed") do
+  spv_document_out_for_signature(spv_commitments.first, signed: false)
+end
+
+Given("a signed copy is filed on the SPV") do
+  Document.create!(entity: @entity, name: "LLC Agreement", user: @user, owner: @spv, owner_tag: "Signed", file: spv_template_file)
+end
+
+Given("a remittance of the SPV shows money collected but not verified") do
+  step "a capital call on the SPV with nothing paid"
+  CapitalRemittance.where(fund_id: @spv.id).first.update_columns(collected_amount_cents: 100, verified: false)
 end
 
 Then("the undo is refused with {string}") do |message|
