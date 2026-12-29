@@ -4,8 +4,7 @@ From an investment opportunity to a filed SPV: who does what, on which screen, a
 
 - **For:** a product owner or fund manager new to SPVs.
 - **Describes:** the code on branch `spv_phase0`, read on 29 Dec 2026. The opportunity and interest screens are under review, so labels may move.
-- **New** marks behaviour that is written but **not yet committed or fully tested**. Until it is released, the older behaviour applies: see [what is changing](#what-is-changing).
-- **Planned** marks something approved but not built. You cannot use it today.
+- **New** marks behaviour that is written and committed on this branch, but **not yet released**. Until it is released, the older behaviour applies: see [what is changing](#what-is-changing).
 - **Not built** marks other things that were designed or suggested. The full list is in [section 14](#14-designed-or-suggested-not-built).
 - **Not legal advice.** Eligibility wording and state filing rules still need review by US counsel.
 
@@ -13,17 +12,18 @@ From an investment opportunity to a filed SPV: who does what, on which screen, a
 |---|---|
 | The whole idea | Sections 1 to 3 |
 | What **you** must do, in pictures | [Role by role](#who-does-what-role-by-role) |
+| How a relationship manager (RM) sends interests for clients | [Relationship manager](#relationship-manager) |
 | Who approves what | [Section 4](#4-approvals-at-a-glance) |
 | One stage in detail | Sections 5 to 11 |
 | What to do when something went wrong | [Section 12](#12-undo-and-exceptions) |
 | One page to work from | [Section 15](#15-decision-checklist) |
-| What is new, and what is planned | [What is changing](#what-is-changing) |
+| What is new | [What is changing](#what-is-changing) |
 
 ---
 
 ## What is changing
 
-**New: written, not yet committed.** The rest of this document already describes the right-hand column.
+**New: written and committed on this branch, not yet released.** The rest of this document already describes the right-hand column.
 
 | Topic | Until it is released | New |
 |---|---|---|
@@ -38,7 +38,7 @@ From an investment opportunity to a filed SPV: who does what, on which screen, a
 | Eligibility and tax card | On every KYC on the US site | Only on KYCs of a firm that has a US SPV |
 | Country and state, off the US site | Not asked | Asked for members of a US SPV, because state notices need them. The US tax ID is never shown there |
 
-**Planned: approved, not built.** Firms will set the declaration's wording and rules themselves: see [your firm's own declaration](#planned-your-firms-own-declaration).
+**New:** firms set the declaration's wording and rules themselves: see [your firm's own declaration](#your-firms-own-declaration).
 
 ---
 
@@ -50,6 +50,8 @@ From an investment opportunity to a filed SPV: who does what, on which screen, a
 flowchart LR
     A["Investor"]:::inv ~~~ B["Fund staff"]:::staff ~~~ C["Approver"]:::appr ~~~ D["KYC approver"]:::kyc
     E["Company admin"]:::admin ~~~ F["Filings<br/>(Compliance)"]:::comp ~~~ G["CapHive"]:::sys ~~~ H["Stopped, or<br/>take care"]:::stop
+    R["Relationship<br/>manager (RM)"]:::rm
+    classDef rm fill:#c5f0ee,stroke:#0f766e,color:#1f2328
     classDef inv fill:#cfe2ff,stroke:#3b6fc4,color:#1f2328
     classDef staff fill:#d1f0e0,stroke:#2f855a,color:#1f2328
     classDef admin fill:#e2d4f7,stroke:#7048b6,color:#1f2328
@@ -169,7 +171,7 @@ flowchart LR
 | **Allocation** | What the investor actually gets | Maya gets $800,000 |
 | **Set by hand** | An allocation a person typed. **Allocate** keeps it | |
 | **SPV** | A company formed to hold one investment. In CapHive: a fund of type SPV | Northstar Robotics SPV |
-| **SPV template** | Settings every new SPV starts with: exemptions, investor cap, fees, documents. **Planned:** the declaration too | |
+| **SPV template** | Settings every new SPV starts with: exemptions, investor cap, fees, documents and the declaration | |
 | **Conversion** | Making an SPV from an opportunity | |
 | **Commitment** | An investor's place in the SPV. One is made per allocated interest | Maya, $800,000 |
 | **KYC** | The record of who the investor is | |
@@ -183,7 +185,7 @@ flowchart LR
 | **Form D** | The notice to the US regulator (the SEC) | Due 16 Mar 2027 |
 | **State notice** | The notice to each US state where an investor lives | California, New York |
 | **CIK** | The SEC's number for the SPV | |
-| **Relationship manager (RM)** | Someone who sends interests for their clients | |
+| **Relationship manager (RM)** | Someone outside your firm who sends interests for their clients. [Full explanation](#relationship-manager) | Nadia, for Dune Family |
 
 ## 3. People, and our example
 
@@ -193,6 +195,7 @@ flowchart LR
 | **Arun** | Employee with access and the **Approver** role | Approve interests, documents and capital calls |
 | **Dana** | Employee allowed to approve KYCs | Verify KYCs, accept or reject declarations |
 | **Sam** | Employee tagged **Compliance**, with update access | Handle filings. Receives the reminders |
+| **Nadia** | [Relationship manager](#relationship-manager) at Bridgeway Advisors, outside the firm | Send an interest for a client. **Not** approve |
 | **Maya, Cedar Ridge, Wei, J. Romero** | Investors | Send an interest, a declaration, a tax form; sign; pay |
 
 **Access:** a company admin reaches everything in the firm. Any other employee needs an access right on the opportunity or the SPV.
@@ -265,7 +268,7 @@ flowchart TD
 7. **The declaration.** A short form on her KYC page asking how she qualifies as an *accredited investor*, meaning someone the law treats as able to take the risk. Maya ticks "Income over $200,000 in each of the last two years, and expected this year". Other ways to qualify include a net worth over $1,000,000 without the main home. The form also asks about retirement money, borrowed money, and any securities conviction or ban.
 8. **The tax form.** It tells the SPV how to treat her for US tax. **W-9** is for US persons, so Maya and Cedar Ridge use it. **W-8** is for everyone else, so Wei in Singapore uses a W-8BEN. A missing tax form is only a warning and does not stop signing.
 9. **Did the firm accept it?** A person at the firm reads the answers. *No* means Maya sees the reason on her KYC and goes back to step 7 with a new declaration. The old one cannot be edited.
-10. **Accepted.** It is good for 12 months and covers every US SPV she joins with that KYC. **Planned:** each firm sets how long it lasts and whether it is reused ([details](#planned-your-firms-own-declaration)).
+10. **Accepted.** It is good for 12 months, unless the firm set another period, and counts in every US SPV with the same wording that takes a declaration already on file ([details](#your-firms-own-declaration)).
 
 **What if Maya's KYC is already verified?** She does both steps in the same way. The declaration and the tax form are **separate records attached to the KYC**, not part of the KYC form itself.
 
@@ -292,6 +295,204 @@ flowchart TD
 13. **The notice** is called a *capital call*: "please send your $800,000 by this date".
 14. **Paying** happens at Maya's bank, outside CapHive.
 15. **The firm records the payment.** Maya gets a confirmation email if the firm turned that on for the call.
+
+### Relationship manager
+
+A **relationship manager (RM)** is someone **outside your firm**, such as a wealth manager, who brings their own clients to your deals. In CapHive an RM is a contact of a stakeholder whose category is **RM**. They log in on the investor side, but may send an interest **for someone else**.
+
+**How an RM differs from the people around them**
+
+| | Fund staff | Relationship manager | Client (the real investor) |
+|---|---|---|---|
+| Works for | Your firm | Their own firm | Themselves |
+| Logs in to | Your firm's screens | The investor side | The investor side, only if you add them as a contact |
+| Sends an interest for | Any investor on your list | A client they name, or themselves | Themselves |
+| Can approve or allocate | Yes, with the right role | **Never** | **Never** |
+| Ends up owning the investment | No | No, unless they invest for themselves | **Yes** |
+
+**The one idea to remember:** the RM *asks*, but the client *owns*. **Approve** is the moment ownership passes from one to the other.
+
+**Example used below.** (Separate from the Northstar table in section 3, so its totals do not change.)
+
+| Who | Is |
+|---|---|
+| **Nadia** | The RM. She works at **Bridgeway Advisors**, a stakeholder of Juniper Ventures with category RM |
+| **Dune Family LLC** | Nadia's client. Not yet known to Juniper Ventures. Email `office@dune.example` |
+| **Arun** | The Approver at Juniper Ventures |
+| **Priya** | The company admin at Juniper Ventures |
+
+#### Setting an RM up (once)
+
+```mermaid
+flowchart LR
+    A["1 · Add the RM's firm,<br/>category RM"]:::staff --> B["2 · Add the RM<br/>as a contact"]:::staff
+    B --> C["3 · Give them access<br/>to the deal"]:::staff
+    C --> D["4 · Company admin adds<br/>an RM mapping"]:::admin
+    classDef staff fill:#d1f0e0,stroke:#2f855a,color:#1f2328
+    classDef admin fill:#e2d4f7,stroke:#7048b6,color:#1f2328
+```
+
+1. **Add the firm.** Bridgeway Advisors goes on your stakeholder list with the category **RM**. The category "Wealth Manager" does not make its contacts RMs.
+2. **Add Nadia as a contact**, and approve her access. CapHive gives her the RM role when her login is **first created**. If she already had a login, check that she has the role: without it she is an ordinary investor and cannot name a client.
+3. **Give access to the deal**, as for any investor. Without it she cannot see the opportunity.
+4. **Add an RM mapping.** A *mapping* is a line saying "this RM may see this stakeholder's records". For Nadia to find her own interests **in a list**, map Bridgeway Advisors **to itself**, because her interests are filed under Bridgeway. Without it she can still open an interest from its link, but her list is empty.
+
+#### The RM's journey
+
+```mermaid
+flowchart TD
+    A["1 · Open the deal"]:::rm --> B["2 · Fill in a KYC with<br/>the client's details"]:::rm
+    B --> C["3 · Express Interest: client's<br/>name, email, amount, KYC"]:::rm
+    C --> D{{"4 · Approved?"}}:::appr
+    D -->|"Not yet"| E["Wait. You may still<br/>edit it"]:::rm
+    D -->|"Refused"| X["Firm sees why. You are<br/>not told"]:::stop
+    D -->|"Yes"| F["5 · You get<br/>the email"]:::sys
+    F --> G["6 · KYC is now<br/>the client's"]:::sys
+    G --> H["7 · Client carries on:<br/>declaration, sign, pay"]:::inv
+    classDef inv fill:#cfe2ff,stroke:#3b6fc4,color:#1f2328
+    classDef rm fill:#c5f0ee,stroke:#0f766e,color:#1f2328
+    classDef appr fill:#ffe0b8,stroke:#c77700,color:#1f2328
+    classDef sys fill:#e9ecef,stroke:#6c757d,color:#1f2328
+    classDef stop fill:#f8c9c9,stroke:#c0392b,color:#1f2328
+```
+
+1. **Open the deal.** Nadia sees the same preview page as an investor.
+2. **Fill in a KYC.** Nadia does it from her own login, but writes **Dune Family's** details in it. For now it is filed under Bridgeway. Use **one KYC per client**: once it has moved to one client, it cannot be used for another.
+3. **Express Interest.** Nadia gets two boxes other investors do not: the client's **name** and **email**. She adds $100,000 and picks the KYC. If she leaves the client's name empty, the interest is for Bridgeway itself.
+4. **Approved?** Until then she can edit the interest while the deal is open. If CapHive refuses the approval, the reason appears to the firm's staff only, so they must tell her.
+5. **The email goes to Nadia**, not to Dune Family, because the interest stays under her firm.
+6. **The KYC moves** to Dune Family. Nadia can no longer open it.
+7. **Dune Family takes over** as an ordinary investor. The rest is the [investor's journey](#investor), from step 6.
+
+#### What happens to the interest, the KYC and the commitment
+
+**Part 1: from sending to approval**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor N as Nadia (RM)
+    participant C as CapHive
+    actor A as Arun (Approver)
+    N->>C: Interest for Dune Family, $100,000, with KYC
+    C-->>N: Saved, not approved
+    C-->>A: Staff told: new interest (New)
+    A->>C: Approve
+    C->>C: Is the KYC Nadia's, or the client's?
+    C->>C: Find or create Dune Family as an investor
+    C->>C: Move the KYC to Dune Family
+    C-->>N: Email and bell: approved
+```
+
+1. **Nadia sends it.** She names Dune Family and picks the KYC she filled in.
+2. **Saved.** The interest and the KYC both belong to Bridgeway. Dune Family is only a name typed on the interest.
+3. **Staff are told**, as for any new interest: employees tagged **IO**, or everyone if nobody has the tag.
+4. **Arun approves.** The button and the tick in the allocation row do the same.
+5. **Whose KYC is it?** It must be Nadia's firm's, or already Dune Family's. Anyone else's is refused.
+6. **Find or create the client.** CapHive looks on your stakeholder list for the same name **and** the same email. If there is no match it adds Dune Family with category **LP** (an ordinary investor).
+7. **The KYC moves** to Dune Family, and its history records the move.
+8. **Nadia is told.** Dune Family is not.
+
+If step 5 or 6 fails, **nothing is saved**: no approval, no new investor, no move.
+
+**Part 2: changing your mind, then making the SPV**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor A as Arun (Approver)
+    participant C as CapHive
+    actor P as Priya (admin)
+    actor D as Dune Family
+    A->>C: UnApprove
+    C->>C: KYC goes back to Bridgeway
+    A->>C: Approve again
+    C->>C: KYC moves to Dune Family again
+    Note over A,C: Staff set the allocation and lock it
+    P->>C: Create SPV
+    C->>C: Commitment made for Dune Family
+    C-->>D: "You are in the SPV" (New)
+```
+
+1. **Arun unapproves**, perhaps because the amount is wrong.
+2. **The KYC goes back** to Bridgeway, so Nadia can open it again. This happens only if approving is what moved it; a KYC Dune Family already owned stays with them. Dune Family **stays on your stakeholder list**.
+3. **Arun approves again** once it is fixed.
+4. **The KYC moves again.** Dune Family is found this time, not created twice. Nadia gets the approval email again.
+5. **Priya creates the SPV.** From here the interest is frozen: nobody can unapprove it unless she first undoes the creation.
+6. **The commitment is Dune Family's**, with their KYC. Bridgeway gets no place in the SPV and does not count towards the investor cap.
+7. **Dune Family is told**, but only if they have a contact with a login. A client CapHive has just created has none, so [add one](#after-you-approve-an-rms-interest).
+
+#### Who owns what
+
+| | Before approval | After approval | After unapproval | After Create SPV |
+|---|---|---|---|---|
+| **Interest** | RM's firm | RM's firm | RM's firm | RM's firm, frozen |
+| **Client's name on the interest** | Typed text only | Matched to a stakeholder | The stakeholder stays on your list | Same |
+| **KYC the RM filled in** | RM's firm | **Client** | RM's firm again | **Client** |
+| **KYC the client already had** | Client | Client | Client | Client |
+| **Commitment** | None | None | None | **Client** |
+
+The interest never changes hands. It is the record of who asked.
+
+#### Who sees what
+
+| Point | RM (Nadia) | Client (Dune Family) | Fund staff with access |
+|---|---|---|---|
+| Interest sent | The interest and the KYC | Nothing | Interest, and the KYC if they may see KYCs |
+| Approved | The interest and its allocation. **Not the KYC** | The KYC, once they have a login. **Not the interest** | Everything, including the KYC's history |
+| Unapproved | The interest and the KYC again | Not that KYC | Everything |
+| SPV created | The interest only. Not the client's commitment | Their commitment, KYC and documents, once they have a login | Everything |
+| Declaration, signing, calls | Nothing | Their own | Everything |
+
+An RM never sees another investor's interest, or the firm's private comment.
+
+#### After you approve an RM's interest
+
+```mermaid
+flowchart LR
+    A["1 · Approved"]:::appr --> B{{"2 · Was the client<br/>just created?"}}:::staff
+    B -->|"Yes"| C["3 · Add their contact<br/>and login"]:::staff
+    B -->|"No"| D["Check their contacts<br/>are right"]:::staff
+    C --> E["4 · Client can do the<br/>declaration and sign"]:::inv
+    D --> E
+    classDef inv fill:#cfe2ff,stroke:#3b6fc4,color:#1f2328
+    classDef staff fill:#d1f0e0,stroke:#2f855a,color:#1f2328
+    classDef appr fill:#ffe0b8,stroke:#c77700,color:#1f2328
+```
+
+1. **Approved.** The client is now on your stakeholder list.
+2. **Just created?** A new client has a name and an email, but nobody who can log in.
+3. **Add a contact** on the client's stakeholder page, and approve their access. **Do it before Create SPV**, because the "you are in the SPV" message goes out then, once.
+4. **The client carries on** by themselves. Check the signatory email on the KYC too, in case Nadia put her own there.
+
+#### When it is refused, and what to do
+
+| You see | Why | What to do |
+|---|---|---|
+| **Approve** is greyed out, or "Needs a KYC first" | An RM sent it without a KYC | The RM edits the interest and picks a KYC, or staff add it |
+| "Investor kyc belongs to another investor" | The KYC is neither the RM's nor this client's. Often the RM reused one that already moved to another client | The RM fills in a new KYC for this client and picks that one |
+| "The client could not be made an investor: … this name already exists in your stakeholder list" | The client's name is on your list with a **different email** | Ask the RM to edit the interest so the email matches your list, then approve again |
+| "The client could not be made an investor: … has already been used for a different stakeholder" | The email is on your list under a **different name** | Ask the RM to edit the interest so the name matches your list exactly, then approve again |
+| "Approve this expression of interest again so its investor record is created" on the SPV preview | The interest has no KYC and its client is not on your list | Unapprove, add the KYC, approve again |
+| No client name or email boxes on the form | The person does not have the RM role | See [setting an RM up](#setting-an-rm-up-once) |
+
+**Trap: staff typing it in for the RM.** The client step works only when **the RM's own login** sent the interest. If staff enter it and choose Bridgeway as the investor, CapHive treats it as Bridgeway's own, and Bridgeway gets the commitment. Staff should add Dune Family as a stakeholder first and choose **them** as the investor.
+
+#### The example from start to finish
+
+| Step | Who | What happens | KYC belongs to |
+|---|---|---|---|
+| 1 | Nadia | Fills in a KYC with Dune Family's details | Bridgeway |
+| 2 | Nadia | Sends an interest: Dune Family LLC, `office@dune.example`, $100,000 | Bridgeway |
+| 3 | Arun | Approves. Dune Family LLC is added to the stakeholder list | **Dune Family** |
+| 4 | Arun | Sees the amount should be $80,000 and unapproves | Bridgeway |
+| 5 | Nadia | Changes the amount to $80,000 | Bridgeway |
+| 6 | Arun | Approves again. Dune Family is found, not created twice | **Dune Family** |
+| 7 | Staff | Add a login for Dune Family; set the allocation to $80,000 and lock | **Dune Family** |
+| 8 | Priya | Creates the SPV: one commitment, **Dune Family LLC, $80,000** | **Dune Family** |
+| 9 | Dune Family | Gets the message, does the declaration, signs and pays | **Dune Family** |
+
+At the end Nadia still sees the interest she sent, and Bridgeway owns nothing in the SPV.
 
 ### Fund staff, before the SPV
 
@@ -401,7 +602,7 @@ flowchart LR
 
 **Approving an interest**
 
-1. **From an RM?** A *relationship manager* can send an interest for a client. Approving it creates the client as an investor of your firm, and that needs a KYC. Without one the button is greyed out.
+1. **From an RM?** A *relationship manager* can send an interest for a client. Approving it creates the client as an investor of your firm, and that needs a KYC. Without one the button is greyed out. See [what approving does for an RM's client](#relationship-manager).
 2. **Approve** says "we will take this investor". It does not set the amount.
 3. **Result.** The interest now counts when the raise is shared out. You can unapprove until the SPV exists.
 
@@ -615,7 +816,7 @@ flowchart LR
 | Interest (EOI) | **Approver** role, with update access to the opportunity | Lets it share the raise. Emails the investor. **New:** the tick in the allocation row needs the same role | Yes, **UnApprove**, until the SPV exists |
 | Generated document | **Approver** role, with update access | Lets it be sent to sign, and lets the investor see it | Yes, Unapprove |
 | KYC | **KYC approver**: a company admin, or an employee with Investor KYC Approve | Marks the investor verified. Commitment documents need it by default | Yes, UnVerify |
-| Eligibility declaration | **KYC approver**. Never the investor, nor CapHive support signed in as staff | Opens the way to signing for 12 months (**Planned:** a period the firm sets) | No. A new declaration replaces it |
+| Eligibility declaration | **KYC approver**. Never the investor, nor CapHive support signed in as staff | Opens the way to signing for 12 months, or the period the firm sets | No. A new declaration replaces it |
 | Capital call | **Approver** role, with update access | Allows notices to go out and payments to be verified. Sends no email | Yes, Unapprove |
 
 - **Being a company admin is not enough** for interests, documents and calls. The Approver role is separate.
@@ -677,7 +878,7 @@ flowchart LR
 
 ## 6. Stage 2: collect interests
 
-**Who:** the investor, their RM, or staff for them. **Screen:** the opportunity's preview, **Express Interest**; staff use the **Interests** tab.
+**Who:** the investor, their [RM](#relationship-manager), or staff for them. **Screen:** the opportunity's preview, **Express Interest**; staff use the **Interests** tab.
 
 ```mermaid
 sequenceDiagram
@@ -762,10 +963,10 @@ flowchart TD
 | "Should be greater than…" or "less than…" | Outside the smallest ticket and the raise. The exact limits are allowed | Change the amount |
 | No Express Interest button | Locked, past the last date, switched off, or an SPV exists | Staff may add a late one, unless it is locked or frozen |
 | "expressions of interest are closed" | An investor tried to resize after closing | Staff change it |
-| Approve is greyed out | An RM's interest has no KYC | Add the KYC |
+| Approve is greyed out | An RM's interest has no KYC | Add the KYC. [Other RM refusals](#when-it-is-refused-and-what-to-do) |
 | No Edit button | It is approved | An Approver unapproves it first |
 
-**Interests sent by an RM:** pressing **Approve** also creates the client as an investor of your firm and moves the KYC to them.
+**Interests sent by an RM:** pressing **Approve** also creates the client as an investor of your firm and moves the KYC to them. [The whole RM flow, with pictures](#relationship-manager).
 
 ### The life of an interest
 
@@ -890,7 +1091,7 @@ flowchart LR
 1. **The Approve button** on the interest.
 2. **The tick in the allocation row**, handy when you are working down the list.
 3. **Approver role?** Both need it. For anyone else the row shows "Needs the Approver role" instead of a tick box. If an *RM* (a relationship manager acting for a client) sent the interest without a KYC, the row shows "Needs a KYC first".
-4. **Approved.** The investor is emailed. An RM's client is also added to your list of investors, so Create SPV will not refuse them later.
+4. **Approved.** The investor is emailed. An RM's client is also added to your list of investors, so Create SPV will not refuse them later. [More on RMs](#relationship-manager).
 
 - **The tick is an approval.** **New:** it needs the Approver role, like the button. It also emails the investor, so do not tick it as a private note.
 - **A hand-set amount holds its share even when unapproved.** Set J. Romero to $100,000 without approving, and the others share $1,900,000. The SPV leaves Romero out, so it is $100,000 short.
@@ -959,7 +1160,7 @@ flowchart LR
 | Offering exemption | 506(b) or 506(c) | 506(c): the members tab reminds the reviewer to check evidence. It does not block |
 | Company exemption | 3(c)(1) or 3(c)(7) | 3(c)(7): every member must be a qualified purchaser |
 | Investor cap | A number, or blank | Creation is refused above it. Blank means no cap here, though the 3(c)(1) members tab still measures against 100 |
-| Declaration (**Planned**) | Your own wording, checkboxes, validity and reuse | Copied to each new SPV, where it can be edited. See [your firm's own declaration](#planned-your-firms-own-declaration) |
+| Declaration (**New**) | Your own wording, checkboxes, validity and reuse | Copied to each new SPV, where it can be edited. See [your firm's own declaration](#your-firms-own-declaration) |
 | Fees and carry | Percentages | Saved on the SPV's unit class |
 | Copy documents from | One of your funds, or none | Copies its commitment, call, statement and distribution templates |
 
@@ -1044,7 +1245,7 @@ flowchart TD
 | More investors than the cap; those over it are named | Two interests from one investor (two commitments, one place under the cap) |
 | The name is taken, or this opportunity already has an SPV | Total is above the raise |
 | No template or no commitment date | No signatory email for an investor, or none for the fund (**New**) |
-| An RM's client was never created as an investor | |
+| An RM's client was never created as an investor ([what to do](#when-it-is-refused-and-what-to-do)) | |
 | One of the firm's own validation rules refuses a commitment; found when the job runs | |
 
 **What freezes:** interests cannot be added, edited, approved, unapproved or deleted. Allocations cannot be run, changed or unlocked. The opportunity cannot be deleted. Its text and notices still work.
@@ -1143,13 +1344,13 @@ flowchart LR
 
 - **1. Blocked** has three kinds of cause:
   - *No KYC:* staff link the investor's identity record to the commitment.
-  - *No good declaration:* Wei fills one in, or staff do it for him. A declaration lasts 12 months (**Planned:** a period your firm sets), so an old one may have run out. A KYC that is already verified still takes a new one, and stays verified.
+  - *No good declaration:* Wei fills one in, or staff do it for him. A declaration lasts 12 months, or the period your firm sets, so an old one may have run out. A KYC that is already verified still takes a new one, and stays verified.
   - *Does not qualify:* the answers themselves rule the investor out. Only a new declaration with different, true answers would change that. Ask your lawyer.
 - **2. Needs review** is always for the KYC approver: read Wei's waiting declaration, or look into Cedar Ridge's AML result.
 
 | Decision | Options | Consequence | Reversible? | Who may |
 |---|---|---|---|---|
-| The declaration | Accept or Reject with a reason | Accept: valid 12 months, for every US SPV this KYC is in (**Planned:** validity and reuse set by the firm). Reject: Blocked, even if an older one was accepted | **No**, but a new declaration can be recorded | KYC approver |
+| The declaration | Accept or Reject with a reason | Accept: valid 12 months unless the SPV says otherwise, in every US SPV with the same wording that takes it. Reject: Blocked, even if an older one was accepted | **No**, but a new declaration can be recorded | KYC approver |
 | Owners to count (companies) | 1 or more | How many places the company takes towards the investor limit | Only by a new declaration | KYC approver, on accepting |
 | Leave out of the investor count | Yes or no | For knowledgeable employees of the manager | Same | Same |
 | The manager or its affiliate | Yes or no | Leaves its money out of the retirement-plan share | Same | Same |
@@ -1165,9 +1366,9 @@ flowchart LR
 
 **Limits only warn.** The tab shows "near" at 90% of the investor limit and "over" above it. Retirement money shows "near" at 20% and "over" at 25%. Neither stops anything. After creation, commitments added by hand are not refused at the cap.
 
-### Planned: your firm's own declaration
+### Your firm's own declaration
 
-**None of this is built yet.** Today every firm's investors see CapHive's wording, a declaration lasts 12 months, and it covers every US SPV the KYC is in.
+**New.** Company admins set it under SPV templates, **Declaration**, or on an SPV's page, **SPV details**, **Edit declaration**. If you change nothing, investors see CapHive's wording, a declaration lasts 12 months, and it covers every US SPV the KYC is in.
 
 **Why:** a firm's lawyers will want the exact words. CapHive still has to know what each answer *means*, or it could not tell who may sign.
 
@@ -1188,7 +1389,7 @@ flowchart LR
 2. **Copied.** Each new SPV starts with that wording. Changing the template later does not change SPVs already made.
 3. **Edit.** If the lawyers want other words for Northstar Robotics SPV, change them there only.
 4. **Maya answers.** She picks how she qualifies, then ticks the *acknowledgements*: statements such as "I have read the offering documents". Those are ticked for each SPV.
-5. **Kept.** If anyone asks in three years what Maya agreed to, the exact text is there, even if the firm has changed its wording since.
+5. **Kept.** **View** beside a declaration shows it. If anyone asks in three years what Maya agreed to, the exact text is there, even if the firm has changed its wording since.
 
 **How CapHive decides when the words are yours**
 
@@ -1228,11 +1429,14 @@ flowchart TD
 
 | Setting | Choices | If you leave it |
 |---|---|---|
-| Statement and choice wording | Your own text; each choice keeps one of CapHive's meanings | To be settled when it is built |
-| Which choices are offered | Hide or add; "None of these" stays | To be settled when it is built |
-| Acknowledgement checkboxes | Each one required or optional | To be settled when it is built |
+| Statement and choice wording | Your own text; each choice keeps one of CapHive's meanings | CapHive's wording, no statement. Have your lawyer review it |
+| Which choices are offered | Hide or add; "None of these" stays | All of CapHive's |
+| Acknowledgement checkboxes | Each one required or optional. A required one holds signing and calls until the investor ticks it; staff cannot | None |
 | Validity | 1 to 60 months | 12 months |
-| Reuse across SPVs | On or off | To be settled when it is built |
+| Reuse across SPVs | On or off | On |
+
+- **Changing the wording of an SPV with members** Blocks them until they answer the new words. The popup says how many, before you save.
+- **Maya sees what each SPV needs** on her KYC page, card **Eligibility and tax**.
 
 ### Stage 6: sign
 
@@ -1727,7 +1931,7 @@ This shows the automatic alerts only. The table below has the full list, includi
 |---|---|---|---|
 | Opportunity open, or allocated | Contacts of investors with access | Email and bell | No, you send it |
 | A new interest arrives, from an investor or an RM (**New**) | Employees tagged **IO**. If none, all active employees | Email and bell | Yes |
-| Interest approved | That investor's contacts | Email and bell | Yes |
+| Interest approved | That investor's contacts. For an [RM's interest](#relationship-manager): the RM, not the client | Email and bell | Yes |
 | Allocations run, set or locked | Nobody | | |
 | SPV created or failed | The admin who pressed Create | On-screen alert | Yes |
 | Investor placed in an SPV, by creation or by hand (**New**) | That investor's contacts | Email and bell, once | Yes |
@@ -1751,7 +1955,6 @@ This shows the automatic alerts only. The table below has the full list, includi
 | Not built | Until then |
 |---|---|
 | Interest screens: investor withdrawing an interest, hiding allocations until locked (proposed in the [screen review](../../openspec/changes/io-eoi-screen-refresh/review.md)) | Staff delete an unapproved interest; allocate only when you are ready for investors to see it |
-| **Planned:** your firm's own declaration wording, checkboxes, validity and reuse ([details](#planned-your-firms-own-declaration)) | CapHive's wording, 12 months, reused for every US SPV |
 | Waitlist or priority allocation | Set amounts by hand |
 | Guided way to add late investors, with the cap enforced | Add commitments by hand and watch the limits |
 | Forming the legal entity, getting an EIN, opening a bank account | Your lawyer or a partner |
