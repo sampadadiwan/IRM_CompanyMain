@@ -1,0 +1,35 @@
+<%# The SPV facts on the fund page, for SPVs only and firm staff only (design ⑦). H4, E1, E4 %>
+<% setting = fund.spv_setting %>
+<% if setting %>
+  <% conversion = SpvConversion.completed.includes(:investment_opportunity).find_by(fund_id: fund.id) %>
+  <div class="card shadow-sm border-0 mb-4" id="spv_details">
+    <div class="card-header border-bottom py-3 d-flex align-items-center justify-content-between">
+      <h6 class="mb-0"><i class="ti ti-building-bank me-1"></i> SPV details</h6>
+      <% if conversion && policy(conversion).destroy? %>
+        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#spvUndoModal">
+          <i class="ti ti-arrow-back-up"></i> Undo creation
+        </button>
+      <% end %>
+    </div>
+    <div class="card-body">
+      <table class="table table-bordered dataTable mb-0">
+        <tr><td class="show_page_label">Target company</td><td><%= setting.target_company %></td></tr>
+        <tr><td>Structure</td><td><%= setting.structure_label %><%= " (#{setting.formation_state})" if setting.formation_state.present? %></td></tr>
+        <tr><td>Market</td><td><%= fund.market.to_s.upcase.presence || "None" %></td></tr>
+        <tr><td>Exemptions</td><td><%= setting.exemption_label %> &middot; <%= setting.ic_exemption_label %></td></tr>
+        <tr>
+          <td>Investor cap <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Distinct investors in this SPV against the cap. Counts investors, not look-through owners."></i></td>
+          <td><%= fund.capital_commitments.distinct.count(:investor_id) %> of <%= setting.cap_label %></td>
+        </tr>
+        <tr>
+          <td>EIN <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Only the last four digits are shown."></i></td>
+          <td><%= setting.masked_ein || "Not set" %></td>
+        </tr>
+        <% if conversion %>
+          <tr><td>Created from</td><td><%= link_to conversion.investment_opportunity.company_name, investment_opportunity_path(conversion.investment_opportunity) %></td></tr>
+        <% end %>
+      </table>
+    </div>
+  </div>
+  <%= render "spv_conversions/undo_modal", conversion: conversion if conversion && policy(conversion).destroy? %>
+<% end %>

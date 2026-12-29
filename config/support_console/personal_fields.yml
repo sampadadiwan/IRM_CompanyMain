@@ -19,7 +19,7 @@ personal:
   ifsc: [ifsc_code, old_ifsc, new_ifsc, aba_routing_number]
   address: [address, corr_address]
   dob: [birth_date]
-  id_number: [ckyc_number, result_ckyc_number, ckyc_reference_id, current_sign_in_ip, last_sign_in_ip,
+  id_number: [ein, ckyc_number, result_ckyc_number, ckyc_reference_id, current_sign_in_ip, last_sign_in_ip,
               ip_address, request_ip, remote_address]
 
 # One column of one table, when its name means something else there.

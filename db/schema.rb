@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_02_110000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_03_110000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -3766,9 +3766,12 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_02_110000) do
     t.bigint "lp_allocation_fund_formula_id"
     t.bigint "lp_fmv_fund_formula_id"
     t.string "folio_id_prefix", limit: 10
+    t.string "vehicle_type", limit: 10
+    t.string "market", limit: 2
     t.index ["data_room_folder_id"], name: "index_funds_on_data_room_folder_id"
     t.index ["deleted_at"], name: "index_funds_on_deleted_at"
     t.index ["document_folder_id"], name: "index_funds_on_document_folder_id"
+    t.index ["entity_id", "vehicle_type"], name: "index_funds_on_entity_id_and_vehicle_type"
     t.index ["entity_id"], name: "index_funds_on_entity_id"
     t.index ["form_type_id"], name: "index_funds_on_form_type_id"
     t.index ["fund_signatory_id"], name: "index_funds_on_fund_signatory_id"
@@ -6708,6 +6711,84 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_02_110000) do
     t.index ["byte_size"], name: "index_solid_cache_entries_on_byte_size"
     t.index ["key_hash", "byte_size"], name: "index_solid_cache_entries_on_key_hash_and_byte_size"
     t.index ["key_hash"], name: "index_solid_cache_entries_on_key_hash", unique: true
+  end
+
+  create_table "spv_conversion_lines", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "spv_conversion_id", null: false
+    t.bigint "expression_of_interest_id", null: false
+    t.bigint "investor_id", null: false
+    t.bigint "investor_kyc_id"
+    t.bigint "capital_commitment_id", null: false
+    t.decimal "amount_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_spv_conversion_lines_on_entity_id"
+    t.index ["spv_conversion_id", "expression_of_interest_id"], name: "idx_spv_conversion_lines_unique_eoi", unique: true
+  end
+
+  create_table "spv_conversions", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "investment_opportunity_id", null: false
+    t.bigint "active_io_id"
+    t.bigint "fund_id"
+    t.bigint "spv_template_id", null: false
+    t.bigint "user_id", null: false
+    t.string "fund_name", null: false
+    t.date "commitment_date", null: false
+    t.string "status", limit: 10, default: "pending", null: false
+    t.string "error_message", limit: 500
+    t.datetime "completed_at"
+    t.datetime "undone_at"
+    t.bigint "undone_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["active_io_id"], name: "index_spv_conversions_on_active_io_id", unique: true
+    t.index ["entity_id"], name: "index_spv_conversions_on_entity_id"
+    t.index ["fund_id"], name: "index_spv_conversions_on_fund_id"
+    t.index ["investment_opportunity_id"], name: "index_spv_conversions_on_investment_opportunity_id"
+  end
+
+  create_table "spv_settings", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_id", null: false
+    t.bigint "spv_template_id"
+    t.string "target_company", limit: 100
+    t.string "structure", limit: 20, default: "llc", null: false
+    t.string "formation_state", limit: 2, default: "DE"
+    t.string "ein"
+    t.string "exemption", limit: 6, default: "506b", null: false
+    t.string "ic_exemption", limit: 4, default: "3c1", null: false
+    t.integer "max_investors", default: 100
+    t.string "default_unit_type", limit: 40, default: "Member", null: false
+    t.string "fund_close_name", limit: 40, default: "First Close", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_spv_settings_on_entity_id"
+    t.index ["fund_id"], name: "index_spv_settings_on_fund_id", unique: true
+  end
+
+  create_table "spv_templates", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.string "name", limit: 100, null: false
+    t.string "market", limit: 2, default: "us"
+    t.string "structure", limit: 20, default: "llc", null: false
+    t.string "formation_state", limit: 2, default: "DE"
+    t.string "exemption", limit: 6, default: "506b", null: false
+    t.string "ic_exemption", limit: 4, default: "3c1", null: false
+    t.integer "max_investors", default: 100
+    t.string "default_unit_type", limit: 40, default: "Member", null: false
+    t.string "fund_close_name", limit: 40, default: "First Close", null: false
+    t.string "folio_id_prefix", limit: 10, default: "F-"
+    t.decimal "management_fee", precision: 24, scale: 8, default: "0.0", null: false
+    t.decimal "setup_fee", precision: 24, scale: 8, default: "0.0", null: false
+    t.decimal "carry", precision: 24, scale: 8, default: "0.0", null: false
+    t.bigint "source_fund_id"
+    t.boolean "archived", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id", "name"], name: "index_spv_templates_on_entity_id_and_name", unique: true
+    t.index ["source_fund_id"], name: "index_spv_templates_on_source_fund_id"
   end
 
   create_table "stamp_papers", force: :cascade do |t|

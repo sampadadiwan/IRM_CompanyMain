@@ -88,3 +88,6 @@ Rails.application.config.filter_parameters += [/\Atext\z/]
 # debt-fund-management (X31): a loan described in words, its corrections, and what went to the AI never appear in logs, exception
 # mail or #inspect. The whole form is filtered; a bare :description or :input would hide those keys everywhere else too.
 Rails.application.config.filter_parameters += [/\Aloan_terms_draft\z/, /\Asent_context\z/]
+
+# us-spv-vehicle-and-conversion (Security item 21): an SPV's tax id. Anchored: a bare :ein would hide every *ein* key.
+Rails.application.config.filter_parameters += [/\Aein\z/i]

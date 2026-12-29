@@ -1,0 +1,24 @@
+<%# Confirm popup for Undo creation %>
+<div class="modal fade" id="spvUndoModal" tabindex="-1" aria-labelledby="spvUndoModalLabel" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="spvUndoModalLabel">Undo SPV creation</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <%= form_with url: spv_conversion_path(conversion), method: :delete, data: { turbo_frame: "_top" } do %>
+        <div class="modal-body">
+          <%= spv_action_summary([
+                ["red", "ti-trash", "SPV and commitments removed", "Including any capital call with nothing paid."],
+                ["green", "ti-users", "Investors and KYCs kept", "Only what the creation made is removed."],
+                ["blue", "ti-lock-open", "The opportunity can be edited again", "Refused if money was received or records were added."]
+              ], action: "Undo creation") %>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+          <%= submit_tag "Undo creation", name: nil, class: "btn btn-outline-success" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

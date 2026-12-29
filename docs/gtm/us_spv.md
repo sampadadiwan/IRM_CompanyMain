@@ -936,8 +936,8 @@ It works **even when counsel or a partner files**, and published filings need no
 | On time | Filing date against first sale + 15 days | Filed by Mar 16, 2027 |
 | Accepted | Status API (needs the filer token) | Accepted, not suspended |
 | Matches our books | Compare the filed fields with CapHive | Amount sold $2,000,000; 18 investors; exemption 506(b), 3(c)(1) |
-| Still true | Re-compare monthly | A 19th investor from a new state raises an amendment check and a state task |
-| States covered | Investor states against uploaded receipts | CA ✅, NY ✅, TX missing |
+| Still true | Re-compare monthly | A 19th investor from a new state shows the count has moved and raises a state task. A higher count alone does not by itself require an amendment |
+| States covered | Investor states from **our own records** (the public Form D does not list them) against uploaded receipts | CA ✅, NY ✅, TX missing |
 
 The SEC requires an identifying User-Agent and caps requests at about 10 per second.
 

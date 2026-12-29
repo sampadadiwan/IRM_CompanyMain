@@ -4,6 +4,7 @@ class InvestmentOpportunity < ApplicationRecord
   include WithDataRoom
   include WithCustomField
   include InvestorsGrantedAccess
+  include SpvSource # spv_conversions / spv_converted? (openspec/changes/us-spv-vehicle-and-conversion ③)
 
   NOTIFICATION_METHODS = %w[notify_open_for_interests notify_allocation].freeze
 
@@ -99,6 +100,15 @@ class InvestmentOpportunity < ApplicationRecord
         InvestmentOpportunityNotifier.with(record: self, investor_id: investor.id, entity_id: entity_id, email_method: :notify_allocation, msg: "Allocation completed for Investment Opportunity: #{name}").deliver_later(user)
       end
     end
+  end
+
+  # Whether investors may still send or resize an EOI: not locked, and the last date (inclusive) not passed
+  def accepting_eois?
+    !lock_eoi && !eoi_deadline_passed?
+  end
+
+  def eoi_deadline_passed?
+    last_date.present? && last_date < Time.zone.today
   end
 
   def percentage_raised

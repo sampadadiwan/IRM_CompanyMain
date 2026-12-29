@@ -1,0 +1,53 @@
+<%# SPV templates (design ①, ⑦): the list header and table copy the capital calls list. H1 %>
+<div class="container-fluid mw-100">
+  <div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">SPV templates
+      <i class="ti ti-info-circle text-muted fs-4" data-bs-toggle="tooltip" title="Settings every new SPV starts with. Changing a template never changes SPVs already made from it."></i>
+    </h1>
+    <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
+      <%= form_with url: spv_templates_path, method: :get, class: "d-flex" do %>
+        <%= search_field_tag :search, params[:search], class: "form-control", placeholder: "Search by name", aria: { label: "Search by name" } %>
+      <% end %>
+      <%= link_to new_spv_template_path, class: "btn btn-outline-primary d-inline-flex align-items-center" do %>
+        <i class="ti ti-plus"></i> New Template
+      <% end %>
+    </div>
+  </div>
+
+  <%= turbo_frame_tag "spv_templates_frame", target: "_top" do %>
+    <% if @templates.empty? %>
+      <div class="alert alert-info">No SPV templates yet. <%= link_to "Create the first template", new_spv_template_path %> to set the unit class, fees and documents once.</div>
+    <% else %>
+      <div class="table-responsive">
+        <table class="table table-bordered dataTable hover">
+          <thead>
+            <tr>
+              <th>Name</th><th>Exemptions</th><th class="text-end">Investor cap</th><th>Unit class</th>
+              <th class="text-end">Carry %</th><th>Documents from</th><th>Status</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @templates.each do |template| %>
+              <tr id="<%= dom_id(template) %>">
+                <td><%= template.name %></td>
+                <td><%= template.exemption_label %> &middot; <%= template.ic_exemption_label %></td>
+                <td class="text-end"><%= template.cap_label %></td>
+                <td><%= template.default_unit_type %></td>
+                <td class="text-end"><%= number_with_precision(template.carry, precision: 2, strip_insignificant_zeros: true) %></td>
+                <td><%= template.source_fund&.name %></td>
+                <td>
+                  <% if template.archived %>
+                    <span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-archive"></i> Archived</span>
+                  <% else %>
+                    <span class="badge bg-success-subtle text-success"><i class="ti ti-check"></i> Active</span>
+                  <% end %>
+                </td>
+                <td><%= link_to "Edit", edit_spv_template_path(template), class: "btn btn-outline-primary ti ti-edit" %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+  <% end %>
+</div>

@@ -108,6 +108,8 @@ class InvestmentOpportunitiesController < ApplicationController
   end
 
   def toggle
+    # X17 — unlocking allocations is refused while the opportunity has an SPV; locking EOIs is not affected
+    authorize @investment_opportunity, :toggle_lock_allocations? if params[:lock_allocations]
     @investment_opportunity.lock_eoi = !@investment_opportunity.lock_eoi if params[:lock_eoi]
     @investment_opportunity.lock_allocations = !@investment_opportunity.lock_allocations if params[:lock_allocations]
     @investment_opportunity.save

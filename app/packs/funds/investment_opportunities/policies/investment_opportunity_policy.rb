@@ -1,4 +1,6 @@
 class InvestmentOpportunityPolicy < IoBasePolicy
+  include SpvFreeze
+
   def index?
     user.enable_inv_opportunities
   end
@@ -28,16 +30,22 @@ class InvestmentOpportunityPolicy < IoBasePolicy
     update?
   end
 
+  # X17 — an opportunity with an SPV cannot be deleted, re-allocated or unlocked (SpvFreeze)
   def destroy?
-    permissioned_employee?(:destroy)
+    unless_spv_frozen(permissioned_employee?(:destroy))
   end
 
   def allocate?
-    update?
+    unless_spv_frozen(update?)
   end
 
   def toggle?
     update?
+  end
+
+  # Locking or unlocking the allocations (the same toggle action, lock_allocations)
+  def toggle_lock_allocations?
+    unless_spv_frozen(toggle?)
   end
 
   def send_notification?

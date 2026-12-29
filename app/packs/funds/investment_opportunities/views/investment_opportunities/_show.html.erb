@@ -139,8 +139,9 @@
     <% if policy(investment_opportunity).update? %>
 
     <%= link_to  t_common(:edit) , edit_investment_opportunity_path(investment_opportunity), {class: "btn btn-outline-primary" } %>
+    <%# X17 — not offered while the opportunity has an SPV %>
     <%= button_to t_common(:delete) , investment_opportunity, method: :delete, class: "btn btn-outline-danger" ,
-          form_class: "deleteButton", data: {action: "click->confirm#popup" , turbo:false} %>
+          form_class: "deleteButton", data: {action: "click->confirm#popup" , turbo:false} unless investment_opportunity.spv_converted? %>
 
     <%= link_to "Preview", investment_opportunity_path(investment_opportunity, preview: 'true'), {class: "btn btn-outline-info"} %>
 
@@ -167,7 +168,21 @@
               {class: "dropdown-item", form_class: "deleteButton",
               data: {action: "click->confirm#popup",
               msg: "Kick off allocation process? This will take some time to complete, please be patient.",
-              method: "post"} } %>
+              method: "post"} } unless investment_opportunity.spv_converted? %>
+
+          <%# IO to SPV: company admins of a firm with the SPV feature (us-spv-vehicle-and-conversion ④). H5, X6 %>
+          <% if policy(SpvConversion.new(investment_opportunity: investment_opportunity, entity_id: investment_opportunity.entity_id)).create? %>
+            <% if investment_opportunity.spv_converted? %>
+              <%= link_to "View SPV", spv_conversion_path(investment_opportunity.spv_conversion), class: "dropdown-item" %>
+            <% else %>
+              <%# The plan needs locked allocations (X10) %>
+              <% lock_label = investment_opportunity.lock_allocations ? "Unlock Allocations" : "Lock Allocations" %>
+              <%= button_to lock_label, toggle_investment_opportunity_path(investment_opportunity, lock_allocations: true),
+                  class: "dropdown-item", method: :patch,
+                  data: { action: "click->confirm#popup", msg: "#{lock_label}. Are you sure?", method: "patch" } %>
+              <%= link_to "Create SPV", new_investment_opportunity_spv_conversion_path(investment_opportunity), class: "dropdown-item" %>
+            <% end %>
+          <% end %>
 
           <%= link_to "View Allocations", finalize_allocation_investment_opportunity_path(investment_opportunity),
               class: "dropdown-item" %>

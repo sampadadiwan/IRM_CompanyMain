@@ -27,6 +27,10 @@
       (16px) = 24px, matching the stats-to-card gap above %>
   <div class="container-fluid px-3 pt-3">
     <%= render "funds/show2", fund: @fund %>
+    <%# SPV facts: SPVs only, for the firm's own staff (us-spv-vehicle-and-conversion ⑦). E1 %>
+    <% if @fund.spv? && @fund.entity_id == current_user.entity_id && policy(:spv).index? %>
+      <%= render "spvs/details", fund: @fund %>
+    <% end %>
     <% if @fund.tracking_currency_change_pending? && !@fund.snapshot %>
       <%= render "funds/tracking_currency_change_banner", fund: @fund %>
     <% end %>

@@ -4,6 +4,8 @@ class InvestmentOpportunityJob < ApplicationJob
   def perform(investment_opportunity_id)
     Chewy.strategy(:sidekiq) do
       @investment_opportunity = InvestmentOpportunity.find(investment_opportunity_id)
+      # A job queued before the SPV was made must not reset its allocations (X17)
+      next if @investment_opportunity.spv_converted?
 
       @investment_opportunity.expression_of_interests.update_all(allocation_amount_cents: 0, allocation_percentage: 0)
 

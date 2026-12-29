@@ -54,7 +54,7 @@
                     </div>
 
                      <!-- Sticky CTA for Mobile/Desktop -->
-                    <% if investment_opportunity.show_express_interest? %>
+                    <% if investment_opportunity.show_express_interest? && investment_opportunity.accepting_eois? && !investment_opportunity.spv_converted? %>
                         <div class="card border-0 shadow-sm rounded-4 bg-primary text-white overflow-hidden position-relative">
                             <div class="card-body p-4 text-center position-relative" style="z-index: 2;">
                                 <h4 class="text-white fw-bold mb-2">Ready to Invest?</h4>

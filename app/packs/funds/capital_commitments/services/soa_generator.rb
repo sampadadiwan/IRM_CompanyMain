@@ -74,11 +74,11 @@ class SoaGenerator
     committed_folio_amounts_between_dates = committed_folio_amounts_before_end_date - committed_folio_amounts_before_start_date
 
     @context = {
-      date: Time.zone.today.strftime("%d %B %Y"),
+      date: document_date(Time.zone.today),
       start_date:,
-      format_start_date: Time.zone.parse(start_date).strftime("%d %B %Y"),
+      format_start_date: document_date(Time.zone.parse(start_date)),
       end_date:,
-      format_end_date: Time.zone.parse(end_date).strftime("%d %B %Y"),
+      format_end_date: document_date(Time.zone.parse(end_date)),
       capital_commitment: CapitalCommitmentTemplateDecorator.decorate(capital_commitment),
       # Sometimes we need committed_amounts before start and end date
       committed_amounts: TemplateDecorator.decorate(CommittedAmounts.new(

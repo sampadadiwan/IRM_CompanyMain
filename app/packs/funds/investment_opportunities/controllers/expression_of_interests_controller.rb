@@ -63,7 +63,7 @@ class ExpressionOfInterestsController < ApplicationController
   # PATCH/PUT /expression_of_interests/1 or /expression_of_interests/1.json
   def update
     respond_to do |format|
-      if @expression_of_interest.update(expression_of_interest_params)
+      if save_changes
         format.turbo_stream do
           render turbo_stream: [eoi_row_stream]
         end
@@ -133,6 +133,18 @@ class ExpressionOfInterestsController < ApplicationController
   end
 
   private
+
+  # update, but refusing a resized EOI from someone who may no longer resize it — with a message, since
+  # silently keeping the old amount would look like success
+  def save_changes
+    @expression_of_interest.assign_attributes(expression_of_interest_params)
+    if @expression_of_interest.amount_cents_changed? && !policy(@expression_of_interest).change_amount?
+      @expression_of_interest.errors.add(:amount, "cannot be changed: expressions of interest are closed")
+      return false
+    end
+
+    @expression_of_interest.save
+  end
 
   # The list row again after an update or approve, with the list's columns (the firm's chosen ones or
   # ExpressionOfInterest::LIST_COLUMNS) and the decorated record the row's cells read

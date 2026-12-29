@@ -36,7 +36,7 @@ class FundDocGenerator
     capital_commitments_before_end_date = in_period(fund.capital_commitments, :commitment_date, nil, end_date)
 
     context = {
-      date: Time.zone.today.strftime("%d %B %Y"),
+      date: document_date(Time.zone.today),
       entity: fund.entity,
       fund: TemplateDecorator.decorate(fund),
       fund_unit_settings: TemplateDecorator.decorate(fund.fund_unit_settings),
