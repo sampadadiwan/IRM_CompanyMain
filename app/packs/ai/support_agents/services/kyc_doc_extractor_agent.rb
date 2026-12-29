@@ -218,13 +218,14 @@ class KycDocExtractorAgent < SupportAgentService
 
           # Register skipped fields in extracted_data so store_extraction_results creates entries
           # that the validation merge can mark as "invalid_doc" (same as the extraction path).
+          # Use value_source: VALUE_ON_FORM because these values were never read from the document.
           if doc_valid == false
             doc_rules.each do |rule|
               tf = rule["target_field"].to_s.strip
               next if tf.blank?
 
               ctx[:results] << { status: :invalid_doc, field: tf, message: "Document invalid — '#{doc_label}'." }
-              ctx[:extracted_data][tf] ||= { value: read_field(investor_kyc, tf).to_s, primary_doc: doc_label }
+              ctx[:extracted_data][tf] ||= { value: read_field(investor_kyc, tf).to_s, primary_doc: doc_label, value_source: VALUE_ON_FORM }
             end
           end
         rescue StandardError => e
@@ -262,11 +263,12 @@ class KycDocExtractorAgent < SupportAgentService
         # Skip writing extracted values when the document is invalid — the values aren't trustworthy.
         # Still register each field in extracted_data so store_extraction_results creates entries
         # that the validation merge can then mark as "invalid_doc".
+        # Use value_source: VALUE_ON_FORM because we're reading the current form value, not extracting.
         if doc_valid == false
           extractable_rules.each do |rule|
             tf = rule["target_field"].to_s.strip
             ctx[:results] << { status: :invalid_doc, field: tf, message: "Document invalid — values not extracted from '#{doc_label}'." }
-            ctx[:extracted_data][tf] ||= { value: read_field(investor_kyc, tf).to_s, primary_doc: doc_label }
+            ctx[:extracted_data][tf] ||= { value: read_field(investor_kyc, tf).to_s, primary_doc: doc_label, value_source: VALUE_ON_FORM }
           end
           Rails.logger.info("[KycDocExtractorAgent] Skipping extraction from '#{doc_label}' — document is invalid")
           next
@@ -761,7 +763,7 @@ class KycDocExtractorAgent < SupportAgentService
         "target_field" => target_field,
         "primary_doc" => data[:primary_doc],
         "primary_value" => data[:value],
-        "value_source" => VALUE_READ, # see VALUE_READ
+        "value_source" => data[:value_source] || VALUE_READ,
         "status" => "extracted",
         "extracted_at" => Time.current.iso8601
       }
