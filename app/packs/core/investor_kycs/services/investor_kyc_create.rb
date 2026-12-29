@@ -62,15 +62,23 @@ class InvestorKycCreate < InvestorKycAction
     true
   end
 
-  # X31 — the interest's id comes from the request: a KYC of another investor is never attached to it, nor is one
-  # attached to a withdrawn interest or, by an investor, one they already use on another interest there
+  # X31 — the owner's id comes from the request: a KYC of another investor is never attached to it. The KYC itself is
+  # saved either way
   def may_attach?(ctx, owner, investor_kyc)
-    return true unless owner.is_a?(ExpressionOfInterest)
-
-    allowed = !owner.withdrawn? && owner.linkable_kycs.exists?(id: investor_kyc.id) &&
-              !(ctx[:investor_user] && owner.other_interests.exists?(investor_kyc_id: investor_kyc.id))
-    Rails.logger.warn { "InvestorKycCreate: KYC #{investor_kyc.id} not attached to expression of interest #{owner.id}" } unless allowed
+    allowed = if owner.is_a?(ExpressionOfInterest)
+                may_attach_to_interest?(ctx, owner, investor_kyc)
+              else
+                # A commitment takes only its own investor's KYC
+                owner.investor_id == investor_kyc.investor_id
+              end
+    Rails.logger.warn { "InvestorKycCreate: KYC #{investor_kyc.id} not attached to #{owner.class.name} #{owner.id}" } unless allowed
     allowed
+  end
+
+  # Nor is a KYC attached to a withdrawn interest or, by an investor, one they already use on another interest there
+  def may_attach_to_interest?(ctx, interest, investor_kyc)
+    !interest.withdrawn? && interest.linkable_kycs.exists?(id: investor_kyc.id) &&
+      !(ctx[:investor_user] && interest.other_interests.exists?(investor_kyc_id: investor_kyc.id))
   end
   # rubocop:enable Rails/SkipsModelValidations
 end

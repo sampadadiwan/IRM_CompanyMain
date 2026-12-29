@@ -95,6 +95,15 @@ Feature: A support agent runs only over its own firm's records
     Then I am refused
     And Zeta's report is still running
 
+  # N8-S — Edge case: the step details take a report id too. Through her own agent Zeta's report is not found; her own
+  # report still opens
+  Scenario: N8-S Opening a step of another firm's report is refused
+    Given Zeta Capital has a running "PortfolioCompanyAgent" report on "Zeta Labs"
+    When Priya opens step 1 of Zeta's report through her own "PortfolioCompanyAgent" agent
+    Then I am refused
+    When Priya opens step 1 of her own "PortfolioCompanyAgent" report on "Golden Robotics"
+    Then the step shown is "Golden KPI check"
+
   # N8-D — Edge case: a run's output (Execution History) takes a log id. Through her own agent the
   # lookup is scoped to that agent, so Zeta's run is not found; through Zeta's agent the policy refuses.
   # Either way nothing of Zeta's result is shown.

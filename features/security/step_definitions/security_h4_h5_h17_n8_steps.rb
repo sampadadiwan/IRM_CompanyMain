@@ -304,7 +304,9 @@ end
 
 Given("the firm has an expression of interest from {string}") do |name|
   opportunity = FactoryBot.create(:investment_opportunity, entity: @entity)
-  investor = FactoryBot.create(:investor, entity: @entity, investor_name: name, category: "LP")
+  # An entity of its own: the factory picks any startup, whose email another stakeholder may already use
+  lp_entity = FactoryBot.create(:entity, name:, entity_type: "Investor")
+  investor = FactoryBot.create(:investor, entity_id: @entity.id, investor_entity_id: lp_entity.id, investor_name: name, category: "LP")
   @n8_interest = ExpressionOfInterest.create!(investment_opportunity: opportunity, entity: @entity, investor:, user: @user,
                                               eoi_entity: investor.investor_entity, amount_cents: opportunity.min_ticket_size_cents)
 end
@@ -357,6 +359,23 @@ end
 
 When("Priya opens Zeta's run output through Zeta's agent") do
   c3_send(:get, execution_report_support_agent_path(@n8_zeta_agent, log_id: @n8_zeta_log.id))
+end
+
+# N8-S: a step circle of the progress panel, clicked with a report id of the caller's choosing
+When("Priya opens step 1 of Zeta's report through her own {string} agent") do |agent_type|
+  @n8_zeta_report.update!(json_fields: { "steps" => [{ "step" => 1, "label" => "Zeta KPI check", "status" => "success" }] })
+  c3_send(:get, step_details_support_agent_path(@agents.fetch(agent_type)), { report_id: @n8_zeta_report.id, step_num: 1 })
+end
+
+When("Priya opens step 1 of her own {string} report on {string}") do |agent_type, company|
+  report = SupportAgentReport.create!(owner: Investor.find_by!(investor_name: company), support_agent: @agents.fetch(agent_type), status: :completed,
+                                      json_fields: { "steps" => [{ "step" => 1, "label" => "Golden KPI check", "status" => "success" }] })
+  c3_send(:get, step_details_support_agent_path(@agents.fetch(agent_type)), { report_id: report.id, step_num: 1 })
+end
+
+Then("the step shown is {string}") do |label|
+  expect(@c3_response.status).to eq(200)
+  expect(@c3_response.body).to include(label)
 end
 
 Then("Zeta's report is still running") do

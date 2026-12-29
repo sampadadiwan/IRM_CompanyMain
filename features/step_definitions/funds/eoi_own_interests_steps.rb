@@ -42,6 +42,31 @@ Then("it is refused and {string} still has {int} interest without a KYC") do |na
   expect(ExpressionOfInterest.where(investment_opportunity_id: @io.id).count).to eq(4)
 end
 
+# ---------------------------------------------------------------- a new KYC for a commitment
+
+Given("{string} and {string} each have a commitment without a KYC") do |first, second|
+  fund = FactoryBot.create(:fund, entity: @entity, name: "Northstar Fund")
+  @oi_commitments = [first, second].index_with do |name|
+    FactoryBot.create(:capital_commitment, fund:, entity: @entity, investor: @lps[name][:investor], investor_kyc: nil)
+  end
+end
+
+# As the KYC form posts it when it was opened for a commitment (owner_id and owner_type are hidden fields)
+When("they post the new KYC {string} for the commitment of {string}") do |kyc_name, owner|
+  browser_submit(:post, investor_kycs_path,
+                 validate: "false", owner_type: "CapitalCommitment", owner_id: @oi_commitments.fetch(owner).id,
+                 investor_kyc: { entity_id: @entity.id, investor_id: @lps["Delta"][:investor].id, kyc_type: "individual", full_name: kyc_name })
+end
+
+Then("the KYC {string} is saved and the commitment of {string} has no KYC") do |kyc_name, owner|
+  expect(InvestorKyc.find_by!(full_name: kyc_name).investor).to eq(@lps["Delta"][:investor])
+  expect(@oi_commitments.fetch(owner).reload.investor_kyc_id).to be_nil
+end
+
+Then("the commitment of {string} has the KYC {string}") do |owner, kyc_name|
+  expect(@oi_commitments.fetch(owner).reload.investor_kyc&.full_name).to eq(kyc_name)
+end
+
 # ---------------------------------------------------------------- a second interest
 
 Then("they are not offered another interest") do

@@ -24,6 +24,15 @@ Feature: An investor's own interests
     When they change their interest to the investor "Lena"
     Then it is refused and "Delta" still has 1 interest without a KYC
 
+  # X31 — Error case: the same for the commitment a new KYC is to go on, whose id also comes from the request
+  Scenario: X31 a new KYC goes on the investor's own commitment, never on another's
+    Given "Delta" and "Lena" each have a commitment without a KYC
+    When the LP "Delta" is signed in
+    And they post the new KYC "Delta Two" for the commitment of "Lena"
+    Then the KYC "Delta Two" is saved and the commitment of "Lena" has no KYC
+    When they post the new KYC "Delta Three" for the commitment of "Delta"
+    Then the commitment of "Delta" has the KYC "Delta Three"
+
   # H17, X32, X33 — a second interest is for another KYC, never the same one twice
   Scenario: H17 an investor sends a second interest for another of their KYCs
     Given "Delta" also has the KYC "Delta Trust"
