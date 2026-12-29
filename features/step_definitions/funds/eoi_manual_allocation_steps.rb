@@ -183,3 +183,51 @@ end
 Then("I am told the allocations set by hand are more than the raise") do
   expect(page).to have_content("Allocations set by hand are more than the fund raise amount")
 end
+
+# ---------------------------------------------------------------- approving under View Allocations (H19-6, H19-7)
+
+Given("I no longer have the Approver role") do
+  @admin.remove_role(:approver)
+  sr_sign_in(@admin)
+end
+
+When("I look at the row of {string} under View Allocations") do |name|
+  visit(finalize_allocation_investment_opportunity_path(@io))
+  within(ma_row(name)) { click_link("Edit") }
+end
+
+Then("the row of {string} says approval {string}") do |name, words|
+  within(ma_row(name)) do
+    expect(page).to have_field("expression_of_interest_verified")
+    expect(page).to have_content(words)
+    expect(page).to have_no_field("expression_of_interest_approved")
+  end
+end
+
+When("I post an approval of {string} through the allocation and the edit form") do |name|
+  eoi = ma_eoi(name)
+  browser_submit(:patch, allocate_expression_of_interest_path(eoi), expression_of_interest: { allocation_amount: 900_000, approved: 1 })
+  browser_submit(:patch, expression_of_interest_path(eoi), expression_of_interest: { approved: 1 })
+end
+
+Then("the interest of {string} is not approved") do |name|
+  expect(ma_eoi(name).approved).to be(false)
+  expect(ma_eoi(name).allocation_amount_cents.to_i).to eq(90_000_000)
+end
+
+Given("a relationship manager sent an interest for {string} with the client's KYC") do |name|
+  spv_lp("Bridge Advisors")
+  @lps["Bridge Advisors"][:user].add_role(:rm)
+  client_kyc = spv_kyc("Bridge Advisors")
+  eoi = spv_eoi("Bridge Advisors", 50_000, 0, approved: false)
+  eoi.update_columns(investor_name: name, investor_email: "client@example.com", investor_kyc_id: client_kyc.id)
+end
+
+When("I approve the relationship manager's interest under View Allocations") do
+  ma_edit_row("Bridge Advisors") { check("expression_of_interest_approved") }
+  eventually { expect(ma_eoi("Bridge Advisors").approved).to be(true) }
+end
+
+Then("{string} is an investor of the firm") do |name|
+  eventually { expect(Investor.where(entity_id: @entity.id, investor_name: name, primary_email: "client@example.com").count).to eq(1) }
+end

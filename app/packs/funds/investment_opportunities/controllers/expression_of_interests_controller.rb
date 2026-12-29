@@ -49,6 +49,7 @@ class ExpressionOfInterestsController < ApplicationController
     authorize @expression_of_interest
 
     result = EoiCreate.wtf?(expression_of_interest: @expression_of_interest)
+    NewInterestNotifier.announce(@expression_of_interest, submitted_by: current_user) if result.success?
     respond_to do |format|
       if result.success?
         format.html { redirect_to expression_of_interest_url(@expression_of_interest), notice: "Expression of interest was successfully created." }
@@ -114,7 +115,8 @@ class ExpressionOfInterestsController < ApplicationController
     @expression_of_interest.allocation_amount = expression_of_interest_params[:allocation_amount]
     @expression_of_interest.comment = expression_of_interest_params[:comment]
     @expression_of_interest.verified = expression_of_interest_params[:verified]
-    @expression_of_interest.approved = expression_of_interest_params[:approved]
+    # Sent only for an approver: anyone else's tick is dropped and the rest is saved (H19-6)
+    @expression_of_interest.approved = expression_of_interest_params[:approved] if expression_of_interest_params.key?(:approved)
 
     respond_to do |format|
       if save_with_allocation
@@ -152,9 +154,17 @@ class ExpressionOfInterestsController < ApplicationController
   # lock: two set together must not pass the raise, and the allocation job must not be half way
   def save_with_allocation
     @expression_of_interest.mark_manual_allocation
-    return @expression_of_interest.save unless @expression_of_interest.allocation_amount_cents_changed?
+    return save_or_approve unless @expression_of_interest.allocation_amount_cents_changed?
 
-    @expression_of_interest.investment_opportunity.with_lock { @expression_of_interest.save }
+    @expression_of_interest.investment_opportunity.with_lock { save_or_approve }
+  end
+
+  # Ticking Approved does all that the Approve button does, e.g. making an RM's client an investor and moving the KYC
+  # to them (H19-7). A changed amount resets the approval (ExpressionOfInterest#update_approval), so that is a plain save
+  def save_or_approve
+    eoi = @expression_of_interest
+    approving = eoi.approved && eoi.approved_changed? && !eoi.amount_cents_changed?
+    approving ? EoiApprove.wtf?(expression_of_interest: eoi).success? : eoi.save
   end
 
   # update, but refusing a resized EOI from someone who may no longer resize it — with a message, since

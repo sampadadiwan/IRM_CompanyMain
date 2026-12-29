@@ -112,3 +112,28 @@ Feature: US eligibility declaration
     Then the page does not show the KYC of "Maya Chen"
     When the user of another firm posts an acceptance for "Maya Chen"
     Then the declaration of "Maya Chen" is still waiting for review
+
+  # E26 — Edge case: on the India site a member of a US SPV gives country and state, never a US tax ID
+  Scenario: India-site member of a US SPV
+    Given "Asha Rao" is an individual investor with a KYC
+    And the firm has the SPV feature
+    And "Asha Rao" has committed $100000 to "Northstar SPV I"
+    When I set the residence of "Asha Rao" to "United States", "New York" on the India KYC form
+    Then the KYC of "Asha Rao" has the residence "US-NY"
+    And the India KYC page of "Asha Rao" shows "New York" and no tax ID or eligibility card
+
+  # E26 — Edge case: another investor of the same firm, not in the SPV, sees the form as before
+  Scenario: India-site investor outside the SPV
+    Given "Asha Rao" is an individual investor with a KYC
+    And the firm has the SPV feature
+    And "Vik Shah" is an individual investor with a KYC
+    And "Vik Shah" has committed $100000 to "Northstar SPV I"
+    Then the KYC form of "Asha Rao" saves with no US fields
+
+  # E27 — Edge case: a US firm that runs no SPV
+  @us_site
+  Scenario: No SPV, no eligibility card
+    Given "Maya Chen" is an individual investor with a KYC
+    Then the KYC page of "Maya Chen" has the eligibility card
+    When the firm has no SPV
+    Then the KYC page of "Maya Chen" has no eligibility card

@@ -272,3 +272,13 @@ Feature: US SPV filings
       | screen |
       | list   |
       | tab    |
+
+  # H1 — Happy case: the proposal is there as soon as the last signer signs, without the nightly run or Refresh
+  Scenario: H1 the first sale is proposed at signing
+    Given the firm's US SPV "Northstar SPV I" on "2027-03-02"
+    And these investors committed to the SPV:
+      | investor | place | committed  |
+      | Asha     | US-CA | 2027-03-01 |
+    When the last signer signs the agreement of "Asha"
+    And I open the Filings tab of the SPV
+    Then the first sale is proposed as "2027-03-02" from "Asha"

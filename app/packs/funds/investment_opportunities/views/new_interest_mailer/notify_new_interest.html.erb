@@ -1,0 +1,8 @@
+<%= sa_light_banner(title: "Investment opportunities", label: "New expression of interest", subtitle: h(@eoi.investment_opportunity.company_name), tone: :info) %>
+<ul>
+  <li>Investor: <%= @investor_name %></li>
+  <li>Amount: <%= money_to_currency(@eoi.amount) %></li>
+  <li>Sent by: <%= @eoi.user.full_name %></li>
+</ul>
+<p>Check the KYC and approve it when you are ready.</p>
+<%= sa_light_cta(label: "Open it in CapHive", url: expression_of_interest_url(@eoi, subdomain: @entity&.safe_sub_domain || true)) %>

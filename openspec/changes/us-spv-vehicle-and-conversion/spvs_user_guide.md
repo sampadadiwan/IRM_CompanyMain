@@ -36,7 +36,7 @@ flowchart LR
 1. On the opportunity, allocate, then choose **Allocation → Lock Allocations**.
 2. Choose **Allocation → Create SPV**. The preview lists one commitment per approved, allocated expression of interest.
 3. Fix anything shown as a blocker. Warnings (for example a missing KYC) do not stop creation.
-4. Choose **Create SPV** and confirm. No email is sent to investors.
+4. Choose **Create SPV** and confirm. Each investor is told once, in the app and by email, what to do next.
 
 You can also create an empty SPV with **Funds → SPVs → New SPV**.
 
@@ -56,7 +56,7 @@ The opportunity has an SPV. Open the SPV, choose **Undo creation**, make the cha
 Money has been received, at least one person has signed a document, or records were added to the SPV after it was made. These are records of what happened and are not removed.
 
 ### Do investors get an email when the SPV is created?
-No. The SPV appears in their portal. Emails go out only when you send something, such as a capital call.
+Yes, one. It names the SPV, says what to do next and links to their KYC. A member added directly to an SPV gets it too; imported commitments do not.
 
 ### What happens if creation fails part way?
 Nothing is saved. The status page says why and names the investor concerned. Fix it and create again.

@@ -65,3 +65,19 @@ Feature: Allocations set by hand survive a re-allocation
     When I ask for Allocate on the opportunity
     Then I am told the allocations set by hand are more than the raise
     And the allocations are Harbor 900000.00, Lena 0.00 and Cedar 0.00
+
+  # H19-6 — Error case: approving takes the Approver role under View Allocations and on a posted edit too
+  Scenario: H19-6 someone without the Approver role allocates but does not approve
+    Given I unapprove the interest of "Harbor"
+    And I no longer have the Approver role
+    When I look at the row of "Harbor" under View Allocations
+    Then the row of "Harbor" says approval "Needs the Approver role"
+    When I set the allocation of "Harbor" to 900000 by hand
+    And I post an approval of "Harbor" through the allocation and the edit form
+    Then the interest of "Harbor" is not approved
+
+  # H19-7 — Happy path: approving here does all that the Approve button does
+  Scenario: H19-7 approving a relationship manager's interest under View Allocations makes their client an investor
+    Given a relationship manager sent an interest for "Dune Family" with the client's KYC
+    When I approve the relationship manager's interest under View Allocations
+    Then "Dune Family" is an investor of the firm

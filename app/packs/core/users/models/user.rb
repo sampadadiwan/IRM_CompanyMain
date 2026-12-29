@@ -38,7 +38,8 @@ class User < ApplicationRecord
   # other tags remain valid, e.g. per-entity Support Agent "notify_tag" config values.
   # "FundAccounting" gates recipients of FinancialStatementNotifier (FinancialStatementUnlockGuard::RECIPIENT_TAG).
   # "FundOps", "FundAccounting" and "Compliance" pick recipients for evergreen fund alerts (EvergreenRecipients).
-  NOTIFICATION_TAGS = %w[Kpi Tasks db_dump_notification FundOps FundAccounting Compliance].freeze
+  # "IO" picks who hears of a new expression of interest (NewInterestNotifier); with nobody tagged, all employees do.
+  NOTIFICATION_TAGS = %w[Kpi Tasks db_dump_notification FundOps FundAccounting Compliance IO].freeze
 
   # CKYC 2.0: the fund's verifying officers are its employees with this tag (exact match). Their designation,
   # employee code and own CKYC number, which go on every CKYC registration they verify, are kept in json_fields

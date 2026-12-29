@@ -12,7 +12,14 @@
 
         <div class="divTableCell"><%= money_to_currency @expression_of_interest.amount, params %></div>
         <div class="divTableCell">
-            <%= form.check_box :approved, class: "form-control form-check-input"  %>
+            <%# Only an approver may approve; an RM's interest needs its KYC first, as on the Approve button %>
+            <% needs_kyc = @expression_of_interest.investor_kyc.nil? && @expression_of_interest.user.has_cached_role?(:rm) %>
+            <% if policy(@expression_of_interest).approve? && !needs_kyc %>
+                <%= form.check_box :approved, class: "form-control form-check-input"  %>
+            <% else %>
+                <%= display_boolean @expression_of_interest.approved %>
+                <small class="text-muted d-block"><%= needs_kyc ? "Needs a KYC first" : "Needs the Approver role" %></small>
+            <% end %>
         </div>
         <div class="divTableCell">
             <%= form.check_box :verified, class: "form-control form-check-input"  %>

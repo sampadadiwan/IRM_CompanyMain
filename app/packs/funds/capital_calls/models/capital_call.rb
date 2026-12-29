@@ -286,7 +286,8 @@ class CapitalCall < ApplicationRecord
   def reminder_capital_call(triggered_by_user_id = nil)
     return unless approved?
 
-    pending = capital_remittances.where(status: %w[Pending Overdue])
+    # H17 — Blocked members of a US SPV are not reminded (no ids, and no query, for any other fund)
+    pending = capital_remittances.where(status: %w[Pending Overdue]).where.not(capital_commitment_id: SpvEligibility.blocked_commitment_ids(fund))
 
     # Same size preflight as the initial call notice (CapitalCallJob#notify): stop the whole
     # reminder run rather than letting an oversized attachment bounce recipient by recipient.

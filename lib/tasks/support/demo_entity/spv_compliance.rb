@@ -35,9 +35,12 @@ class DemoEntity
     def eligibility? = InvestorKyc.us_tax_id? && places? && InvestorEligibilityDeclaration.table_exists? && InvestorTaxForm.table_exists?
     def filings? = SpvFilingAccess.ready?
 
-    def add_compliance
+    def add_eligibility
       @cast.each_value { |member| place(member) } if places?
       ANSWERS.each { |key, answers| eligibility(@cast[key], answers) } if eligibility?
+    end
+
+    def add_compliance
       file_with_regulators if places? && filings?
     end
 

@@ -50,7 +50,7 @@
           <%= button_tag type: "submit", name: nil, class: "btn btn-outline-secondary" do %><i class="ti ti-refresh"></i> Update preview<% end %>
         </div>
       <% end %>
-      <p class="text-muted">Unit class: <%= @template&.default_unit_type %></p>
+      <p class="text-muted">Unit class: <%= @template&.default_unit_type %> &middot; Fund signatory: <%= SpvFactory.fund_signatory_emails(@template)&.split(",")&.join(", ") || "Not set" %></p>
     <% end %>
 
     <div class="table-responsive">
@@ -62,6 +62,7 @@
             <th class="text-end">Commitment <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="The allocation on the expression of interest."></i></th>
             <th>Account <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="The number the investor gets in the SPV, in this order."></i></th>
             <th>KYC</th>
+            <th>Signatory emails <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Who signs for the investor. Taken from the KYC, or the signatory on the expression of interest, and copied to the commitment."></i></th>
             <th>Note</th>
           </tr>
         </thead>
@@ -81,6 +82,7 @@
                   <span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-clock"></i> Not verified</span>
                 <% end %>
               </td>
+              <td class="text-break"><%= row.signatory_emails&.split(",")&.join(", ") %></td>
               <td><%= row.notes.join(". ") %></td>
             </tr>
           <% end %>

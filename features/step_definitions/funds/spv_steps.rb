@@ -559,10 +559,41 @@ Then("the commitment of {string} has no KYC and no KYC was made") do |name|
   expect(InvestorKyc.where(investor_id: commitment.investor_id)).to be_empty
 end
 
-Then("no email went to any investor") do
-  addresses = @lps.values.map { |lp| lp[:user].email }
-  sent = ActionMailer::Base.deliveries.flat_map { |mail| Array(mail.to) + Array(mail.cc) + Array(mail.bcc) }
-  expect(sent & addresses).to be_empty
+def spv_member_notices
+  Noticed::Notification.where(type: "SpvMemberNotifier::Notification")
+end
+
+Then("{string} are each told once of their commitment in the new SPV") do |names|
+  spv = SpvConversion.completed.last.fund
+  users = names.split(", ").map { |name| @lps.fetch(name)[:user] }
+  eventually { expect(spv_member_notices.pluck(:recipient_id)).to match_array(users.map(&:id)) }
+  expect(spv_member_notices.map(&:message).uniq).to eq(["You have a commitment in #{spv.name}: check your KYC, then sign"])
+  eventually do
+    mails = ActionMailer::Base.deliveries.select { |mail| mail.subject == "Your commitment in #{spv.name}: what to do next" }
+    expect(mails.flat_map(&:to)).to match_array(users.map(&:email))
+  end
+end
+
+Then("the notice of {string} opens her KYC") do |name|
+  sr_sign_in(@lps[name][:user])
+  visit(notifications_path)
+  expect(page).to have_content("Your commitment in Northstar Robotics SPV: what to do next")
+  visit(spv_member_notices.find_by!(recipient_id: @lps[name][:user].id).url)
+  expect(page).to have_content(@lena_kyc.full_name)
+  expect(page).to have_current_path(investor_kyc_path(@lena_kyc), ignore_query: true)
+end
+
+When("the member notice jobs run again") do
+  CapitalCommitment.where(fund_id: SpvConversion.completed.last.fund_id).pluck(:id).each { |id| SpvMemberNoticeJob.perform_now(id) }
+end
+
+# The New Commitment form's service; the form itself is covered by the commitment features
+When("{string} is added by hand to the new SPV and to an ordinary fund") do |name|
+  investor = spv_lp(name)[:investor]
+  [@spv, FactoryBot.create(:fund, entity: @entity, name: "Flagship II", currency: "USD")].each do |fund|
+    commitment = FactoryBot.build(:capital_commitment, fund:, entity: @entity, investor:, unit_type: fund.unit_types.split(",").first, fund_close: "First Close")
+    expect(CapitalCommitmentCreate.call(capital_commitment: commitment)).to be_success
+  end
 end
 
 # Support removes a fund outside the undo flow (soft delete; fund-delete jobs are not what is under test)
@@ -771,4 +802,105 @@ Then("an expression of interest can still be added from the Interests tab") do
   fill_in("expression_of_interest_amount", with: 75_000)
   click_on("Save")
   expect(page).to have_content("Expression of interest was successfully created")
+end
+
+# ---------------------------------------------------------------- filings that stop an undo (X28, E25)
+
+def spv_form_d(**attributes)
+  SpvFiling.create!(entity: @entity, fund: @spv, kind: "form_d", state: "", sequence: 1, triggered_on: Time.zone.today,
+                    due_on: Time.zone.today + 15, **attributes)
+end
+
+Given("the first sale of the new SPV is confirmed") do
+  expect(SpvFirstSale.confirm(@spv, user: @admin, date: Time.zone.today, entered: true)).to be_success
+end
+
+Given("proof of the Form D of the new SPV was uploaded") do
+  spv_form_d(status: "evidenced", filed_on: Time.zone.today, filed_by: "counsel")
+end
+
+Given("the Form D of the new SPV was found on the SEC site") do
+  spv_form_d(status: "verified", filed_on: Time.zone.today, accession_number: "0001999999-26-000001")
+end
+
+Given("the new SPV owes a Form D") do
+  spv_form_d(status: "open", provisional: true)
+end
+
+# ---------------------------------------------------------------- signatory emails (H13, E22)
+
+Given("the fund {string} has the signatory {string}") do |name, email|
+  spv_fund(name).update!(esign_emails: email)
+end
+
+Given("{string} has a KYC signed by {string}") do |name, email|
+  spv_kyc(name).update_columns(esign_emails: email)
+end
+
+Given("{string} named a signatory on the expression of interest") do |name|
+  @signatory = @lps[name][:user]
+  ExpressionOfInterest.find_by!(investment_opportunity: @io, investor: @lps[name][:investor]).update_columns(investor_signatory_id: @signatory.id)
+end
+
+Then("the preview shows the signatory of {string} as {string}") do |name, email|
+  expect(find("#spv_plan_rows tbody tr", text: name)).to have_content(email)
+end
+
+Then("the preview does not warn about the fund's signatory") do
+  expect(page).to have_content("Fund signatory: gp@example.com")
+  expect(page).to have_no_content("No fund signatory email")
+end
+
+Then("the SPV is signed for the fund by {string}") do |email|
+  @spv = SpvConversion.completed.last.fund
+  expect(@spv.esign_emails).to eq(email)
+end
+
+Then("the commitments are signed by {string} for {string} and the named signatory for {string}") do |email, first, second|
+  emails = spv_commitments.pluck(:investor_id, :esign_emails).to_h
+  expect(emails[@lps[first][:investor].id]).to eq(email)
+  expect(emails[@lps[second][:investor].id]).to eq(@signatory.email)
+end
+
+# ---------------------------------------------------------------- editing the SPV details (H14, X29, X30)
+
+When("I change the SPV {string} to EIN {string}, {string}, {string} and a cap of {string}") do |name, ein, exemption, ic_exemption, cap|
+  # wait for the creation, or the last save, to land before navigating away
+  expect(page).to have_css("#spv_details")
+  visit(fund_path(spv_fund(name)))
+  within("#spv_details") { click_link("Edit") }
+  # The stored EIN is never sent back to the browser
+  expect(find_field("spv_setting_ein").value).to be_blank
+  fill_in("spv_setting_ein", with: ein)
+  select(exemption, from: "spv_setting_exemption")
+  select(ic_exemption, from: "spv_setting_ic_exemption")
+  fill_in("spv_setting_max_investors", with: cap)
+  click_button("Save")
+end
+
+When("{int} investors are in the SPV {string}") do |count, name|
+  expect(page).to have_css("#spv_details")
+  @lps = {}
+  count.times do |index|
+    FactoryBot.create(:capital_commitment, fund: spv_fund(name), entity: @entity, investor: spv_lp("Member #{index}")[:investor],
+                                           unit_type: "Member", fund_close: "First Close")
+  end
+end
+
+Given("my firm has the SPV {string}") do |name|
+  fund = FactoryBot.create(:fund, entity: @entity, name:, currency: "USD", vehicle_type: "spv", market: "us")
+  fund.create_spv_setting!(entity: @entity, exemption: "506b", ic_exemption: "3c1", structure: "llc", formation_state: "DE", ein: "12-3454471")
+end
+
+When("I open and post the details of the SPV {string}") do |name|
+  fund = Fund.find_by!(name:)
+  visit(edit_spv_path(fund))
+  expect(page).to have_text(/Access Denied|doesn't exist|not found/i)
+  browser_submit(:patch, spv_path(fund), spv_setting: { ein: "00-0000000", exemption: "506c", max_investors: 5 })
+end
+
+Then("the details of the SPV {string} are unchanged") do |name|
+  expect(page).to have_text(/Access Denied|doesn't exist|not found/i)
+  setting = Fund.find_by!(name:).spv_setting
+  expect([setting.ein, setting.exemption, setting.max_investors]).to eq(["12-3454471", "506b", 100])
 end

@@ -215,6 +215,15 @@
                   <%= pluralize(skip_doc_gen_count, "remittance") %> will NOT be notified because its commitment has 'Skip Doc Gen' set to Yes.
                 </p>
               <% end %>
+              <%# US SPVs only: the members CapitalCallJob#notify holds back %>
+              <% spv_blocked_ids = SpvEligibility.blocked_commitment_ids(@capital_call.fund) %>
+              <% spv_blocked_names = spv_blocked_ids.any? ? @capital_call.capital_remittances.unscope(:order).where(capital_commitment_id: spv_blocked_ids).order(:investor_name).pluck(:investor_name) : [] %>
+              <% if spv_blocked_names.any? %>
+                <p class="text-danger" id="spv_blocked_not_notified" style="font-size:0.875rem;margin-bottom:0.5rem">
+                  <i class="ti ti-alert-triangle"></i>
+                  <%= spv_blocked_names.to_sentence %> will NOT be notified: Blocked for this SPV (see the fund's Members eligibility tab).
+                </p>
+              <% end %>
             <% end %>
             <p class="text-danger" style="font-size:0.875rem;margin-bottom:0.5rem">
               <i class="ti ti-alert-triangle"></i>

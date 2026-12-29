@@ -13,7 +13,7 @@
         <div class="modal-body">
           <%= spv_action_summary([
                 ["blue", "ti-building-bank", "The SPV is created", "A fund with its unit class, fees and document templates."],
-                ["green", "ti-file-certificate", "#{pluralize(@plan.rows.size, 'commitment')} created", "#{money.(@plan.total_cents)} in total. Investors can see the SPV in their portal; no email is sent."],
+                ["green", "ti-file-certificate", "#{pluralize(@plan.rows.size, 'commitment')} created", "#{money.(@plan.total_cents)} in total. Each investor is told in the app and by email what to do next, with a link to their KYC."],
                 ["red", "ti-lock", "The opportunity is frozen", "Expressions of interest and allocations cannot change until you undo."]
               ], action: "Create SPV") %>
         </div>

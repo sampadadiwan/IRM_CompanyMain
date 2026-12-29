@@ -70,3 +70,27 @@ Feature: SPV vehicle and templates
     When I create the SPV "Flagship I" from the template "US co-invest"
     Then the SPV is refused with "A fund called Flagship I already exists."
     And there are 0 SPV funds
+
+  # H14 — Happy path: a company admin completes the SPV's facts after it was made; a blank EIN keeps the stored one
+  Scenario: H14 a company admin edits the EIN, exemptions and cap of an SPV
+    Given the SPV template "US co-invest"
+    When I create the SPV "Northstar SPV I, LLC" from the template "US co-invest"
+    And I change the SPV "Northstar SPV I, LLC" to EIN "98-7651234", "506(c)", "3(c)(7)" and a cap of "250"
+    Then the SPV details card of "Northstar SPV I, LLC" shows:
+      | 506(c)    |
+      | 3(c)(7)   |
+      | 0 of 250  |
+      | •••••1234 |
+    When I change the SPV "Northstar SPV I, LLC" to EIN "", "506(b)", "3(c)(7)" and a cap of ""
+    Then the SPV details card of "Northstar SPV I, LLC" shows:
+      | 506(b)      |
+      | 0 of No cap |
+      | •••••1234   |
+
+  # X30 — Error case: a cap below the investors already in
+  Scenario: X30 the cap cannot go below the investors in the SPV
+    Given the SPV template "US co-invest"
+    When I create the SPV "Northstar SPV I, LLC" from the template "US co-invest"
+    And 2 investors are in the SPV "Northstar SPV I, LLC"
+    And I change the SPV "Northstar SPV I, LLC" to EIN "", "506(b)", "3(c)(1)" and a cap of "1"
+    Then the SPV is refused with "can't be below the 2 investors already in this SPV"

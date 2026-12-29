@@ -19,6 +19,20 @@ class SpvFactory
     "A fund called #{normalized} already exists."
   end
 
+  # The source fund's signatories, who sign for the new SPV too; nil when there are none, or one is not an email address
+  def self.fund_signatory_emails(template)
+    source = template&.source_fund
+    return nil if source.nil? || source.entity_id != template.entity_id
+
+    usable_emails(source.esign_emails)
+  end
+
+  # A list saved before addresses were checked would stop the new record from saving
+  def self.usable_emails(emails)
+    list = emails.to_s.split(",").map(&:strip).compact_blank
+    list.join(",") if list.any? && list.all?(URI::MailTo::EMAIL_REGEXP)
+  end
+
   def self.call(template:, name:, currency:, user:, target_company: nil, ein: nil)
     new(template, user).call(name:, currency:, target_company:, ein:)
   end
@@ -47,7 +61,8 @@ class SpvFactory
     # entity first, so the new fund gets the firm's feature defaults
     fund = Fund.new(entity_id: @template.entity_id)
     fund.assign_attributes(name:, currency:, vehicle_type: "spv", market: @template.market,
-                           unit_types: @template.default_unit_type, folio_id_prefix: @template.folio_id_prefix)
+                           unit_types: @template.default_unit_type, folio_id_prefix: @template.folio_id_prefix,
+                           esign_emails: self.class.fund_signatory_emails(@template))
     # H2 — investor account numbers are assigned automatically (F-0001, F-0002…)
     fund.features.set(:auto_folio_id)
     fund

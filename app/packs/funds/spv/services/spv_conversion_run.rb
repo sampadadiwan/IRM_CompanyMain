@@ -81,7 +81,7 @@ class SpvConversionRun
     commitment = CapitalCommitment.new(entity: fund.entity, fund:, investor: row.investor, investor_kyc: row.kyc,
                                        commitment_date: @conversion.commitment_date, fund_close: fund.spv_setting.fund_close_name,
                                        unit_type: fund.spv_setting.default_unit_type, folio_currency: fund.currency,
-                                       orig_folio_committed_amount_cents: row.amount_cents)
+                                       orig_folio_committed_amount_cents: row.amount_cents, esign_emails: row.signatory_emails)
     refuse_blocked(commitment, row)
 
     # The operation behind the commitment screen: access rights, percentages, folders (D4)

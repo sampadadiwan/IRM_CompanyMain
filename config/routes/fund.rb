@@ -496,7 +496,7 @@ resources :dealing_dates, only: [] do
 end
 
 # SPVs (openspec/changes/us-spv-vehicle-and-conversion). An SPV's own page is its fund page.
-resources :spvs, only: %i[index new create]
+resources :spvs, only: %i[index new create edit update]
 resources :spv_templates, except: %i[show destroy]
 # "IO to SPV": preview (new) and confirm (create) hang off the opportunity; status and undo off the conversion
 resources :investment_opportunities, only: [] do

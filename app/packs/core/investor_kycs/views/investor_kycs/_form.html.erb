@@ -293,6 +293,10 @@
               <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "PAN", extraction_results: extraction_results %><% end %>
               <%= form.text_field :PAN, class: "form-control", maxlength: 15  %>
             </div>
+              <%# E26 — a member of a US SPV: its state notices need the residence %>
+              <% if investor_kyc.residency_fields? %>
+                <%= render "investor_kycs/residency_fields", form: form, required: is_investor %>
+              <% end %>
             <% end %>
 
 

@@ -56,6 +56,8 @@ flowchart LR
 | E3 | Last valid day | valid until = today | open members | Eligible | DEC: Valid on the last day | `features/kyc/us_eligibility.feature` |
 | E4 | Day after | valid until = yesterday | open members | Blocked, expiry date shown | DEC: Expired | `features/kyc/us_eligibility.feature` |
 | E5 | Alert once | expires in 20 days | job runs twice | one alert | DEC: One expiry alert | `features/kyc/us_eligibility.feature` |
+| E26 | India-site member | member of a US SPV on the India site | KYC form | country and state asked, never the tax ID | RES: Other deployments unchanged | `features/kyc/us_eligibility.feature` |
+| E27 | Firm without SPVs | US site, no SPV | KYC page | no eligibility card | DEC: Investor submits | `features/kyc/us_eligibility.feature` |
 | E6 | Newer rejected | accepted, then a new one | Priya rejects the new one | Blocked with note | DEC: Reject after acceptance | `features/kyc/us_eligibility.feature` |
 
 ### Error cases
@@ -101,6 +103,7 @@ flowchart LR
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
 | H9 | Eligible member sent | Maya eligible | Priya clicks Send for eSign | envelope queued | GATE: Eligible member | `features/funds/spv_countersignature_gate.feature` |
+| H17 | Call held back | Romero Blocked | notices and reminders sent | others emailed, sender told; Romero once eligible | GATE: Eligible member | `features/funds/spv_blocked_calls.feature` |
 | H10 | Company type used | company type configured | Cedar Ridge screened | request names it | AML: Company type configured | `features/funds/spv_countersignature_gate.feature` |
 | H11 | Company result recorded | Cedar Ridge in review | Priya records No Match with reason | gate opens | AML: Result recorded | `features/funds/spv_countersignature_gate.feature` |
 
@@ -108,6 +111,7 @@ flowchart LR
 
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
+| E28 | Call off the US site | India site, no declaration | send and pay a call | as before | GATE: Other funds unchanged | `features/funds/spv_blocked_calls.feature` |
 | E8 | Company screened as person | no company type configured | Cedar Ridge screened | Needs review, no send button | AML: Company needs review | `features/funds/spv_countersignature_gate.feature` |
 | E9 | Indian screening unchanged | India company KYC | screened | same request as today | AML: Indian screening unchanged | `features/funds/spv_countersignature_gate.feature` |
 | E10 | No tax form | Wei accepted, no W-8 | send | sent, warning shown | GATE: Missing tax form warns only | `features/funds/spv_countersignature_gate.feature` |
@@ -124,6 +128,8 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | X6 | Button hidden | Romero Blocked | open document | no button, reason shown | GATE: Button hidden | `features/funds/spv_countersignature_gate.feature` |
 | X7 | Forged send | Romero | post send, resend, force-send | nothing queued | GATE: Direct request refused | `features/funds/spv_countersignature_gate.feature` |
+| X9 | Payment refused | Romero Blocked | payment recorded | refused with the reason | GATE: Direct request refused | `features/funds/spv_blocked_calls.feature` |
+| X10 | Call created as paid | Romero Blocked | remittances generated | his stays Pending, no payment | GATE: Direct request refused | `features/funds/spv_blocked_calls.feature` |
 | X8 | Folder send | Maya + Romero documents | send folder | Maya sent, Romero named as skipped | GATE: Bulk send skips | `features/funds/spv_countersignature_gate.feature` |
 
 ## 4. Members and limits — Phase 4

@@ -112,6 +112,8 @@ module WithESignatures
       # CKYC 2.0: a signed CKYC consent form downloads the investor's record (Ckyc::ConsentDocuments);
       # only with CKYC_VERSION=2 (restore-ckyc-1-0 E18)
       Ckyc::ConsentDocuments.signed(self, signed_doc) if Ckyc.v2?
+      # A US SPV investor has signed: the first sale date is proposed now, not at night (us-spv-filings H1)
+      SpvFirstSaleJob.perform_later(owner.fund_id) if owner.is_a?(CapitalCommitment) && owner.fund.us_spv?
       true
     else
       Rails.logger.debug { "Document #{name} #{id} already marked as completed, hence skipping" }

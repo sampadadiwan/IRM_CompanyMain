@@ -11,11 +11,18 @@ class SpvEligibility
 
   CHECK_FAILED = "Cannot send for e-signature: the member's eligibility could not be checked. Try again, or contact support.".freeze
 
+  CALL_CHECK_FAILED = "The member's eligibility for this SPV could not be checked. Try again, or contact support".freeze
+
   class << self
     # Only a US SPV on the US site: the declaration and tax form screens exist nowhere else, so a gate elsewhere
     # could never be opened (E16)
     def applies_to?(fund)
       fund.present? && fund.us_spv? && InvestorKyc.us_tax_id?
+    end
+
+    # Whether a KYC page has the "Eligibility and tax" card: only where the KYC's firm runs a US SPV (E27)
+    def card?(investor_kyc)
+      InvestorKyc.us_tax_id? && SpvFilingAccess.us_spvs.exists?(entity_id: investor_kyc.entity_id)
     end
 
     # @param commitments [ActiveRecord::Relation, Array<CapitalCommitment>] members of one or more US SPVs
@@ -39,6 +46,28 @@ class SpvEligibility
       # Fail closed: an unchecked member is not sent anything to sign
       ErrorReport.notify(e, source: "SpvEligibility", entity_id: document.entity_id)
       CHECK_FAILED
+    end
+
+    # H17, X9 — nil when this member may be sent calls and pay them, else the sentence saying why not. Only Blocked
+    # members are held back; "Needs review" is the fund's own work and does not stop the money
+    def call_refusal(commitment)
+      return nil unless applies_to?(commitment&.fund)
+
+      result = self.for([commitment])[commitment.id]
+      return nil unless result.status == :blocked
+
+      "#{member_name(commitment)} is Blocked for this SPV — #{result.reasons.join('; ')}"
+    rescue StandardError => e
+      # Fail closed, as for signatures
+      ErrorReport.notify(e, source: "SpvEligibility", entity_id: commitment.entity_id)
+      CALL_CHECK_FAILED
+    end
+
+    # The same for a whole fund, in a fixed number of queries; none at all for anything but a US SPV
+    def blocked_commitment_ids(fund)
+      return [] unless applies_to?(fund)
+
+      self.for(fund.capital_commitments).filter_map { |id, result| id if result.status == :blocked }
     end
 
     def allows_esign?(document)

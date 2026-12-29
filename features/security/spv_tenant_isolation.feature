@@ -55,3 +55,18 @@ Feature: SPV access
     Then nothing was created or removed
     When I post an undo of the SPV creation
     Then the SPV creation is still in place
+
+  # X29 — Error case: only a company admin of the SPV's own firm edits its EIN, exemptions and cap
+  Scenario Outline: X29 editing an SPV's details is refused to others
+    Given I am the admin of an SPV firm
+    And Orion Capital, another firm with the SPV feature
+    And Sam, an employee of my firm who is not an admin
+    And my firm has the SPV "Quarry SPV"
+    When <who> is signed in
+    And I open and post the details of the SPV "Quarry SPV"
+    Then the details of the SPV "Quarry SPV" are unchanged
+
+    Examples:
+      | who           |
+      | Orion's admin |
+      | Sam           |

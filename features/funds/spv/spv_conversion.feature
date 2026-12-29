@@ -50,9 +50,19 @@ Feature: IO to SPV creation
     When I create the SPV from the opportunity
     Then the commitment of "Cedar" has no KYC and no KYC was made
 
-  Scenario: E15 no email goes to investors
+  Scenario: H16, E26 each investor is told once what to do next
+    Given the SPV investor "Lena" has a verified KYC
+    And a second expression of interest from "Harbor" allocated 30000
     When I create the SPV from the opportunity
-    Then no email went to any investor
+    Then "Harbor, Lena, Cedar" are each told once of their commitment in the new SPV
+    And the notice of "Lena" opens her KYC
+    When the member notice jobs run again
+    Then "Harbor, Lena, Cedar" are each told once of their commitment in the new SPV
+
+  Scenario: H16 a member added to an SPV by hand is told, a member of an ordinary fund is not
+    Given the SPV has been created from the opportunity
+    When "Dune" is added by hand to the new SPV and to an ordinary fund
+    Then "Harbor, Lena, Cedar, Dune" are each told once of their commitment in the new SPV
 
   Scenario: E16 an SPV deleted by support unfreezes the opportunity
     Given the SPV has been created from the opportunity
@@ -127,3 +137,23 @@ Feature: IO to SPV creation
     And a remittance of the SPV shows money collected but not verified
     When I undo the SPV creation
     Then the undo is refused with "Money has been received, so this SPV cannot be undone."
+
+  # X28 — Error case: the SEC or a state may already hold a record of the SPV
+  Scenario Outline: X28 undo is refused once the first sale is confirmed or a filing was made
+    Given the SPV has been created from the opportunity
+    And <filed>
+    When I undo the SPV creation
+    Then the undo is refused with "The first sale is confirmed or a filing has been made, so this SPV cannot be undone."
+
+    Examples:
+      | filed                                              |
+      | the first sale of the new SPV is confirmed         |
+      | proof of the Form D of the new SPV was uploaded    |
+      | the Form D of the new SPV was found on the SEC site |
+
+  # E25 — Edge case: a filing that is only owed goes with the SPV
+  Scenario: E25 a filing that is only owed does not stop undo
+    Given the SPV has been created from the opportunity
+    And the new SPV owes a Form D
+    When I undo the SPV creation
+    Then the SPV creation is undone

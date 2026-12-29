@@ -6,6 +6,8 @@ class SpvConversionUndo
   RECORDS_MESSAGE = "This SPV has units, ledger entries, distributions or commitments added by hand, so it cannot be undone.".freeze
   SIGNED_MESSAGE = "A document has been signed, so this SPV cannot be undone.".freeze
 
+  FILINGS_MESSAGE = "The first sale is confirmed or a filing has been made, so this SPV cannot be undone.".freeze
+
   Result = Struct.new(:ok, :error) do
     def success?
       ok
@@ -52,7 +54,7 @@ class SpvConversionUndo
   def refusal(fund)
     return "This SPV creation cannot be undone." unless @conversion.completed? && fund
 
-    money_refusal(fund) || records_refusal(fund) || signed_refusal(fund)
+    money_refusal(fund) || records_refusal(fund) || signed_refusal(fund) || filings_refusal(fund)
   end
 
   # X18 — a collected amount can stand on a remittance without a payment row, or before it is verified
@@ -83,6 +85,14 @@ class SpvConversionUndo
     signed = documents.exists?(esign_status: Document::ESIGN_COMPLETED_STATUSES) || documents.exists?(owner_tag: "Signed") ||
              ESignature.where(document_id: documents.select(:id)).exists?(status: %w[signed completed])
     SIGNED_MESSAGE if signed
+  end
+
+  # X28 — the SEC or a state may hold a record of this SPV: a confirmed first sale, uploaded proof, or a Form D found
+  # on the public record. A date that is only proposed, and filings that are only owed, go with the SPV
+  def filings_refusal(fund)
+    filed = fund.first_sale_date.present? ||
+            (SpvFilingAccess.ready? && SpvFiling.exists?(fund_id: fund.id, status: SpvFiling::PROVEN))
+    FILINGS_MESSAGE if filed
   end
 
   def remove(fund)

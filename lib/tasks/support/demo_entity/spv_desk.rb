@@ -97,6 +97,8 @@ class DemoEntity
       @converted_io = opportunity(CONVERTED)
       @converted = convert(@converted_io)
       @ready_io = opportunity(READY)
+      # Before the calls: the app takes no payment from a member who is Blocked for want of answers
+      add_eligibility
       [[@direct, DIRECT], [@converted, CONVERTED]].each { |fund, plan| first_call(fund, plan) if fund }
       add_compliance
     end

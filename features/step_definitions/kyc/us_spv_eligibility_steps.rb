@@ -767,3 +767,140 @@ end
 When("the KYC folder of {string} is shared with {string}") do |name, other|
   AccessRight.create!(owner: us_kyc(name).document_folder, access_to_investor_id: us_kyc(other).investor_id, entity_id: @entity.id, notify: false)
 end
+
+# ── capital calls and Blocked members (features/funds/spv_blocked_calls.feature) ──
+
+module UsSpvCallWorld
+  def us_call(fund, names, **attributes)
+    names.each { |name| us_commit(name, fund: us_fund(fund)) }
+    @call = FactoryBot.create(:capital_call, fund: us_fund(fund), entity: @entity, call_basis: "Percentage of Commitment", percentage_called: 10,
+                                             fund_closes: ["First Close"], close_percentages: { "First Close" => 10 }, **attributes)
+    CapitalCallJob.perform_now(@call.id, "Generate") if CapitalRemittance.where(capital_call_id: @call.id).none?
+    @call.update_columns(approved: true, send_call_notice_flag: true, manual_generation: false)
+  end
+
+  def us_remittance(name)
+    CapitalRemittance.find_by!(capital_call_id: @call.id, investor_id: us_kyc(name).investor_id)
+  end
+
+  def us_send_notices
+    UserAlertSpy.sent.clear
+    visit(capital_call_path(@call))
+    within("#capital_call_#{@call.id}_actions") { click_on("Actions") }
+    click_on("Send Notification")
+    expect(page).to have_css("#ruleValidationModal.show")
+    within("#ruleValidationModal.show") do
+      yield if block_given?
+      click_on("Confirm & Save")
+    end
+    expect(page).to have_no_css("#ruleValidationModal.show")
+  end
+end
+World(UsSpvCallWorld)
+
+Given("an approved call of {string} with {string}, {string} and {string}") do |fund, *names|
+  us_call(fund, names)
+end
+
+Given("a call of {string} created as paid with {string}, {string} and {string}") do |fund, *names|
+  us_call(fund, names, generate_remittances_verified: true)
+end
+
+When("I send the notices of the call, warned that {string} is Blocked") do |name|
+  us_send_notices { expect(page).to have_content("#{name} will NOT be notified: Blocked for this SPV") }
+end
+
+When("I send the notices of the call") do
+  us_send_notices { expect(page).to have_no_content("Blocked for this SPV") }
+end
+
+When("the call's reminder is sent") do
+  # The button posts here; its confirm popup is not what is under test
+  browser_submit(:post, reminder_capital_call_path(@call))
+  expect(page).to have_content("Reminder sent for capital call")
+end
+
+Then("the call notice went to {string}") do |names|
+  wanted = names.split(", ")
+  eventually do
+    told = Noticed::Notification.where(type: "CapitalRemittanceNotifier::Notification").map(&:recipient_id).uniq
+    expect(told).to match_array(wanted.map { |name| us_logins.fetch(name).id })
+    # Marked just after the notice is made
+    expect(us_kycs.keys.select { |name| us_remittance(name).notification_sent }).to match_array(wanted)
+  end
+end
+
+Then("the remittance of {string} says it cannot be sent because the investor is Blocked") do |name|
+  visit(capital_remittance_path(us_remittance(name)))
+  click_on("Actions")
+  reason = find(".dropdown-item.disabled", text: "Send Call Notification")["data-bs-title"]
+  reason ||= find(".dropdown-item.disabled", text: "Send Call Notification")["data-bs-original-title"]
+  expect(reason).to include("the investor is Blocked for this SPV")
+end
+
+When("I record a payment from {string}") do |name|
+  visit(capital_remittance_path(us_remittance(name)))
+  click_on("New Payment")
+  fill_in("capital_remittance_payment_folio_amount", with: 10_000)
+  click_on("Save")
+end
+
+Then("the payment is refused because {string}") do |reason|
+  expect(page).to have_content("Payment not recorded: #{reason}")
+  expect(CapitalRemittancePayment.count).to eq(0)
+end
+
+Then("the payment from {string} is recorded") do |name|
+  expect(page).to have_content("Capital remittance payment was successfully")
+  expect(CapitalRemittancePayment.where(capital_remittance_id: us_remittance(name).id).count).to eq(1)
+end
+
+Then("{string} and {string} are paid and {string} is pending with no payment") do |first, second, blocked|
+  rows = [first, second, blocked].map { |name| us_remittance(name) }
+  expect(rows.map(&:status)).to eq(%w[Paid Paid Pending])
+  expect(rows.map { |row| row.capital_remittance_payments.count }).to eq([1, 1, 0])
+  expect(rows.last.verified).to be(false)
+end
+
+# ── India-site members and firms without SPVs (E26, E27) ──
+
+Given("the firm has the SPV feature") do
+  @entity.permissions.set(:enable_spv)
+  @entity.save!
+end
+
+When("I set the residence of {string} to {string}, {string} on the India KYC form") do |name, country, state|
+  visit(edit_investor_kyc_path(us_kyc(name)))
+  expect(page).to have_css("#individual_kyc_PAN", visible: :all)
+  expect(page).to have_no_css("[name*='[tax_id]']", visible: :all)
+  select(country, from: "individual_kyc_country_code")
+  select(state, from: "individual_kyc_us_state_code")
+  click_on("Next")
+  click_on("Next")
+  click_on("Save")
+  expect(page).to have_content(KYC_SAVE_RESULT)
+end
+
+Then("the India KYC page of {string} shows {string} and no tax ID or eligibility card") do |name, state|
+  visit(investor_kyc_path(us_kyc(name)))
+  expect(find("#kyc_residence")).to have_content("United States")
+  expect(page).to have_content(state)
+  expect(page).to have_content(us_kyc(name).PAN)
+  [/\bSSN\b/, /\bEIN\b/].each { |word| expect(page).to have_no_content(word) }
+  expect(page).to have_no_css("#eligibility_card")
+end
+
+When("the firm has no SPV") do
+  Fund.where(entity_id: @entity.id).update_all(vehicle_type: nil, market: nil)
+end
+
+Then("the KYC page of {string} has the eligibility card") do |name|
+  visit(investor_kyc_path(us_kyc(name)))
+  expect(page).to have_css("#eligibility_card")
+end
+
+Then("the KYC page of {string} has no eligibility card") do |name|
+  visit(investor_kyc_path(us_kyc(name)))
+  expect(page).to have_content(name)
+  expect(page).to have_no_css("#eligibility_card")
+end

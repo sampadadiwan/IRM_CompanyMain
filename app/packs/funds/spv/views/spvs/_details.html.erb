@@ -5,11 +5,16 @@
   <div class="card shadow-sm border-0 mb-4" id="spv_details">
     <div class="card-header border-bottom py-3 d-flex align-items-center justify-content-between">
       <h6 class="mb-0"><i class="ti ti-building-bank me-1"></i> SPV details</h6>
-      <% if conversion && policy(conversion).destroy? %>
-        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#spvUndoModal">
-          <i class="ti ti-arrow-back-up"></i> Undo creation
-        </button>
-      <% end %>
+      <div class="d-flex gap-2">
+        <% if policy(setting).edit? %>
+          <%= link_to edit_spv_path(fund), class: "btn btn-outline-primary" do %><i class="ti ti-edit"></i> Edit<% end %>
+        <% end %>
+        <% if conversion && policy(conversion).destroy? %>
+          <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#spvUndoModal">
+            <i class="ti ti-arrow-back-up"></i> Undo creation
+          </button>
+        <% end %>
+      </div>
     </div>
     <div class="card-body">
       <table class="table table-bordered dataTable mb-0">

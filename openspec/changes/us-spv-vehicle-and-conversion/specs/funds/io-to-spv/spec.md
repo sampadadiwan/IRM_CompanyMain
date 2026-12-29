@@ -71,9 +71,9 @@ The system SHALL create the SPV, one commitment per included EOI with amount equ
 - **WHEN** an admin edits a created commitment
 - **THEN** its commitment date can be changed
 
-#### Scenario: No investor emails
-- **WHEN** an SPV is created
-- **THEN** no email is sent to investors
+#### Scenario: Investors told once what to do next
+- **WHEN** an SPV is created, or a member is added to an SPV directly
+- **THEN** each investor's contacts are told once, in the app and by email, with a link to their KYC
 
 ### Requirement: Creation is idempotent
 The system SHALL create at most one SPV per opportunity while it is not undone.

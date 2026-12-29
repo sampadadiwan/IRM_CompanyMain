@@ -59,8 +59,8 @@
                </div>
             </div>
 
-            <%# us-spv-investor-onboarding H2 — US site only %>
-            <% if InvestorKyc.us_tax_id? %>
+            <%# us-spv-investor-onboarding H2, E26 — the US site, and members of a US SPV elsewhere %>
+            <% if investor_kyc.residency_fields? %>
               <div class="col-md-6" id="kyc_residence">
                 <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Country of residence</label>
                 <div class="fs-4 fw-medium "><%= ResidencyCodes::COUNTRIES[investor_kyc.country_code] %></div>

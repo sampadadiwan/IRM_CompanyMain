@@ -7,6 +7,15 @@ class CapitalCommitmentCreate < CapitalCommitmentAction
   step :compute_percentage
   step :touch_investor
   step :create_remittance
+  step :tell_spv_member
+
+  # A new member of an SPV is told what to do next: from an opportunity's conversion or added directly, but not when
+  # imported (openspec/changes/us-spv-vehicle-and-conversion H16). Queued after the commit, so an undone save tells nobody
+  def tell_spv_member(ctx, capital_commitment:, **)
+    member_added = ctx[:import_upload].blank? && capital_commitment.fund.spv?
+    DeferJobsToCommit.during { SpvMemberNoticeJob.perform_later(capital_commitment.id) } if member_added
+    true
+  end
 
   def create_remittance(ctx, capital_commitment:, **)
     # The import check first: an imported row never generates here, so it needn't ask whether the fund has calls

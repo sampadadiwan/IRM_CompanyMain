@@ -27,9 +27,11 @@ module UsTaxIdentity
     before_destroy :keep_eligibility_evidence, prepend: true, if: -> { self.class.us_tax_id? }
 
     validate :us_identity_valid, if: -> { self.class.us_tax_id? }
+    # On every site: an India-site member of a US SPV fills in the residence too (E26)
+    validate :residency_valid, if: :residency_changed?
     # Fund users' saves and imports skip validations (save(validate: false)), but a code that is not on the list is
     # wrong, not half-filled: refused on every save, as the ABA routing number is (X1)
-    before_save :refuse_invalid_residency, prepend: true, if: -> { self.class.us_tax_id? }
+    before_save :refuse_invalid_residency, prepend: true, if: -> { self.class.us_tax_id? || residency_changed? }
   end
 
   class_methods do
@@ -64,6 +66,15 @@ module UsTaxIdentity
     end
   end
 
+  # Whether this KYC's screens ask for country and state: always on the US site; elsewhere only for a member of a US SPV,
+  # whose state notices are worked out from them (E26). The cheap tests come first, so other firms' pages gain no query
+  def residency_fields?
+    return true if self.class.us_tax_id?
+    return false unless persisted? && has_attribute?("country_code") && entity.permissions.enable_spv?
+
+    CapitalCommitment.exists?(investor_id:, fund_id: SpvFilingAccess.us_spvs.where(entity_id:).select(:id))
+  end
+
   # The PAN (India) or the US tax ID, in full: for the KYC's own form, page and exports only
   def tax_identifier
     public_send(self.class.tax_identifier_column)
@@ -92,7 +103,16 @@ module UsTaxIdentity
   def us_identity_valid
     require_tax_id_for_pan
     errors.add(:tax_id, :too_long, count: TAX_ID_MAX_LENGTH) if will_save_change_to_tax_id? && tax_id.to_s.length > TAX_ID_MAX_LENGTH
+  end
+
+  def residency_valid
     residency_errors.each { |attribute, message| errors.add(attribute, message) }
+  end
+
+  # Asked on every save of every site, so it tolerates a table without the columns and rows loaded without them
+  def residency_changed?
+    has_attribute?("country_code") && has_attribute?("us_state_code") &&
+      (will_save_change_to_country_code? || will_save_change_to_us_state_code?)
   end
 
   # The KYC's PAN presence rule was written for India: on the US site it is the tax ID that must be filled in
@@ -103,7 +123,7 @@ module UsTaxIdentity
 
   # Only what this save changes: an old KYC with no residency stays savable
   def residency_errors
-    return {} unless will_save_change_to_country_code? || will_save_change_to_us_state_code?
+    return {} unless residency_changed?
 
     found = {}
     found[:country_code] = "is not a country on the list" if country_code.present? && !ResidencyCodes::COUNTRIES.key?(country_code)

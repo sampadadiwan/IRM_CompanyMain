@@ -5,9 +5,9 @@ class ExpressionOfInterestPolicy < IoBasePolicy
   # the signatory, the details and documents
   PARTICIPANT_ATTRIBUTES = %i[investment_opportunity_id investor_id investor_kyc_id investor_name investor_email
                               amount investor_signatory_id details].freeze
-  # H19: the opportunity firm's workflow fields - approval, verification, Data Room access and the
+  # H19: the opportunity firm's workflow fields - verification, Data Room access and the
   # allocation - plus who the EOI belongs to
-  FIRM_ATTRIBUTES = %i[entity_id user_id eoi_entity_id approved verified show_data_room allocation_percentage
+  FIRM_ATTRIBUTES = %i[entity_id user_id eoi_entity_id verified show_data_room allocation_percentage
                        allocation_amount comment].freeze
 
   def index?
@@ -97,6 +97,8 @@ class ExpressionOfInterestPolicy < IoBasePolicy
     fields = PARTICIPANT_ATTRIBUTES.dup
     # The firm's workflow flags
     fields += FIRM_ATTRIBUTES if firm_side?
+    # Approving takes the Approver role wherever the flag is sent from, as the Approve button does (approve?)
+    fields << :approved if firm_side? && user.has_cached_role?(:approver)
     fields + [{ documents_attributes: Document::NESTED_ATTRIBUTES, properties: {} }]
   end
 

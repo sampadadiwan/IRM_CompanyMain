@@ -649,3 +649,13 @@ Then("Orion sees only its own filings") do
   visit(spv_filing_path(sf_row("Form D")))
   expect(page).to have_text("Access Denied")
 end
+
+# What every e-sign provider calls when the last signer has signed (WithESignatures#signature_completed)
+When("the last signer signs the agreement of {string}") do |name|
+  commitment = @spv.capital_commitments.find_by!(investor: @lps[name][:investor])
+  document = File.open(SpvFilingWorld::PROOF) do |file|
+    Document.create!(entity: @spv.entity, owner: commitment, name: "Subscription Agreement #{name}", user: @admin, file:)
+  end
+  document.update_columns(esign_status: "requested")
+  expect(document.signature_completed(SpvFilingWorld::PROOF)).to be(true)
+end

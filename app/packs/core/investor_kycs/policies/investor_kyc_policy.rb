@@ -119,6 +119,8 @@ class InvestorKycPolicy < ApplicationPolicy
     fields << :aba_routing_number if InvestorKyc.aba_routing_enabled?
     # us-spv-investor-onboarding — on the US site the tax ID and the residence, and no PAN (H8, E25)
     fields = (fields - [:PAN]) + %i[tax_id country_code us_state_code] if InvestorKyc.us_tax_id?
+    # Off the US site, the residence only for a member of a US SPV, and never the tax ID (E26)
+    fields |= %i[country_code us_state_code] if record.is_a?(InvestorKyc) && record.residency_fields?
     fields << :pan_verified if (user.curr_role == "employee" || support?) && !signed_id_access?
     # E12 — Verify by a KYC save only for whoever may press Verify on this KYC
     fields << :verified if may_send_verification_flag?(:toggle_verified?)

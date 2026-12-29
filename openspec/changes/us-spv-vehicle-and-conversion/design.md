@@ -456,7 +456,7 @@ sequenceDiagram
 
 | FAQ | Answer |
 |---|---|
-| Does creating email investors? | No: access rights have `notify` false and no KYC is created |
+| Does creating email investors? | Once: `SpvMemberNoticeJob` tells each what to do next (H16). Access rights keep `notify` false; no KYC is created |
 
 ### ⑥ Undo
 
@@ -609,7 +609,7 @@ erDiagram
 |---|---|---|---|---|---|---|
 | SPV created / failed | job ends | the user who confirmed | in-app alert (`ApplicationJob#send_notification`) | no | on | job acts only on `pending` |
 
-- Investors: nothing is sent. Commitment access rights keep `notify` false; no KYC, no KYC email.
+- Investors: told once by `SpvMemberNotifier` (bell and email, H16, E26). Commitment access rights keep `notify` false; no KYC, no KYC email.
 - Undo: flash only.
 - Investor emails about allocation stay the existing IO buttons. No mailer changes.
 

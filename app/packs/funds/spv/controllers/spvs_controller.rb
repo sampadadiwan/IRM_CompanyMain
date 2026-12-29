@@ -1,5 +1,7 @@
 # The SPVs list and "New SPV" from a template (design ②, ⑦). An SPV's own page is its fund page.
 class SpvsController < ApplicationController
+  before_action :set_setting, only: %i[edit update]
+
   def index
     authorize :spv, :index?
     funds = policy_scope(Fund).where(vehicle_type: "spv")
@@ -31,7 +33,29 @@ class SpvsController < ApplicationController
     end
   end
 
+  # The SPV's own facts after it is made (H14). :id is the fund, as an SPV's page is its fund page
+  def edit; end
+
+  def update
+    attrs = params.require(:spv_setting).permit(:ein, :exemption, :ic_exemption, :max_investors)
+    # The stored EIN is only ever shown masked, so a blank box means "leave it"
+    attrs.delete(:ein) if attrs[:ein].blank?
+
+    if @setting.update(attrs)
+      redirect_to fund_path(@fund), notice: "SPV details were successfully updated."
+    else
+      render :edit, status: :unprocessable_entity
+    end
+  end
+
   private
+
+  def set_setting
+    @fund = Fund.find(params[:id])
+    @setting = SpvSetting.find_by!(fund_id: @fund.id)
+    authorize @setting
+    @bread_crumbs = { SPVs: spvs_path, @fund.name.to_s => fund_path(@fund), 'Edit SPV details': nil }
+  end
 
   # All or nothing: the fund, its settings and documents
   def create_spv(template)

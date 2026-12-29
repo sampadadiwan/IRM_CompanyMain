@@ -128,7 +128,11 @@ flowchart LR
 | E12 | Double confirm | H5 | Submit twice | One SPV | C: Repeated confirm | C |
 | E13 | Job runs twice | Completed | Run job again | Nothing new | C: Repeated confirm | C |
 | E14 | No KYC | Cedar has none | Create | Commitment without KYC; no KYC row, no email | C: No KYC yet | C |
-| E15 | No investor emails | H5 | Create | No mail delivered to investors | C: No investor emails | C |
+| H16 | Investors told | H5 | Create, or add a member directly | Each investor's contacts told once: bell, email, link to the KYC. Not for imports | C: Investors told once what to do next | C |
+| E26 | Told once | H16 | The notice job is retried, or a second commitment | No second notice | C: Investors told once what to do next | C |
+| H13 | Signatories carried | KYC and source fund have signatory emails | Create | On the commitments and the SPV | C: SPV created | C |
+| E22 | No signatory known | None on the KYC, interest or source fund | Preview | Warned; creation allowed | C: SPV created | P |
+| H14 | Edit SPV details | SPV exists | Company admin changes EIN, exemptions, cap | Saved; a blank EIN keeps the stored one | V: SPV details are shown | V |
 | E16 | SPV deleted by support | H6 | Fund deleted | IO unfrozen; preview works | C: Deleted SPV unfreezes | C |
 | E17 | Undo with unpaid call | Call raised, nothing paid | Undo | Allowed; call and remittances removed | C: Undo | C |
 | E21 | Sent, not signed | Commitment document out for signature, nobody signed | Undo | Allowed | C: Undo | C |
@@ -146,6 +150,10 @@ flowchart LR
 | X20 | Undo after signature | One SPV commitment document signed | Undo | "A document has been signed, so this SPV cannot be undone." | C: Undo refused after signature | C |
 | X25 | Undo when partly signed | One of two signers signed a commitment document | Undo | Same message | C: Undo refused after signature | C |
 | X26 | Undo when another SPV document is signed | Fund or remittance document signed, or a signed copy filed | Undo | Same message | C: Undo refused after signature | C |
+| E25 | Undo with a filing owed | Form D owed, not filed | Undo | Allowed | C: Undo | C |
+| X28 | Undo after a filing | First sale confirmed, proof uploaded, or Form D found at the SEC | Undo | "The first sale is confirmed or a filing has been made…" | C: Undo refused | C |
+| X29 | Details edited by others | Employee, or another firm's admin | Open or post the details | Refused | V: SPV details are shown | S |
+| X30 | Cap below investors | 2 investors in the SPV | Cap set to 1 | Refused | V: SPV details are shown | V |
 | X27 | Money without a payment row | Remittance shows an unverified collected amount | Undo | "Money has been received…" | C: Undo refused after money | C |
 
 ## 4. Allocations set by hand (gap G4), any firm
@@ -163,6 +171,16 @@ Feature: `features/funds/portfolio/eoi_manual_allocation.feature`.
 | X21 | Locked | Allocations locked | Run, set or clear | Refused; can be unlocked |
 | X22 | Over the raise | Harbor hand-set 900,000 | Lena set to 1,200,000 | Refused: at most 1,100,000 |
 | X24 | Raise lowered | Raise now 800,000 | Allocate | Refused with the reason; nothing changes |
+
+Approving and new interests, any firm (`eoi_manual_allocation.feature`, `eoi_new_interest.feature`):
+
+| # | Scenario | Given | When | Then |
+|---|---|---|---|---|
+| H19-6 | No Approver role | Employee without it | Ticks or posts Approved | Not approved; the rest is saved |
+| H19-7 | RM's interest | Client not yet an investor | Approved under View Allocations | Client becomes an investor, as with the Approve button |
+| H15 | New interest | Staff tagged "IO" | An investor sends an interest | Only they are told: bell and email |
+| E23 | Nobody tagged | — | An investor sends an interest | Every active employee is told |
+| E24 | Recorded by staff | — | Staff add an interest | Nobody is told |
 
 A hand-set allocation counts against the raise even while its interest is unapproved, so approving it later cannot
 pass the raise.

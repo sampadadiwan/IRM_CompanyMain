@@ -16,6 +16,7 @@ class SpvSetting < ApplicationRecord
   validates :target_company, length: { maximum: 100 }
   validates :ein, length: { maximum: 20 }
   validate { validate_parent_in_own_firm(:fund) }
+  validate :cap_fits_investors, on: :update, if: :will_save_change_to_max_investors?
 
   # H4 — the last four digits only, e.g. "•••••4471"
   def masked_ein
@@ -23,5 +24,15 @@ class SpvSetting < ApplicationRecord
     return nil if digits.empty?
 
     "•••••#{digits.last(4)}"
+  end
+
+  private
+
+  # X30 — a cap below the investors already in would be broken from the start
+  def cap_fits_investors
+    return if max_investors.nil?
+
+    count = fund.capital_commitments.distinct.count(:investor_id)
+    errors.add(:max_investors, "can't be below the #{count} investors already in this SPV") if max_investors < count
   end
 end

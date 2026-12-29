@@ -50,7 +50,7 @@
   <%= render "investor_kycs/show", investor_kyc: @investor_kyc, ckyc_data: ckyc_data, kra_data: kra_data %>
 
   <%# US site, signed in only: eligibility declaration and tax form (us-spv-investor-onboarding ②). Never on the KYC email link %>
-  <% if current_user && params[:signed_id].blank? && InvestorKyc.us_tax_id? %>
+  <% if current_user && params[:signed_id].blank? && SpvEligibility.card?(@investor_kyc) %>
     <%= render "eligibility_declarations/card", investor_kyc: @investor_kyc %>
   <% end %>
 

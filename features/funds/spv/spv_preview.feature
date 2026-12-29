@@ -80,3 +80,24 @@ Feature: IO to SPV preview
     Given an RM's expression of interest for "Zed Capital" with no investor record
     When I preview the SPV
     Then the preview is blocked with "Approve this expression of interest again so its investor record is created: Zed Capital."
+
+  # H13 — Happy path: whoever signs for the investor, and for the fund, is carried to the SPV
+  Scenario: H13 the signatory emails are carried over
+    Given the fund "Flagship I" with a commitment template
+    And the fund "Flagship I" has the signatory "gp@example.com"
+    And the SPV template "A with signatories"
+    And "Lena" has a KYC signed by "lena@example.com"
+    And "Harbor" named a signatory on the expression of interest
+    When I preview the SPV
+    Then the preview shows the signatory of "Lena" as "lena@example.com"
+    And the preview does not warn about the fund's signatory
+    When I create the SPV from the opportunity
+    Then the SPV is signed for the fund by "gp@example.com"
+    And the commitments are signed by "lena@example.com" for "Lena" and the named signatory for "Harbor"
+
+  # E22 — Edge case: nobody known to sign is said before anything is created, and does not stop it
+  Scenario: E22 missing signatory emails are warned about
+    When I preview the SPV
+    Then the SPV preview warns "Cedar: No signatory email"
+    And the SPV preview warns "No fund signatory email"
+    And the preview has no blocker
