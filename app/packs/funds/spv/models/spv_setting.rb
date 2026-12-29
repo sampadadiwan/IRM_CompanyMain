@@ -2,6 +2,7 @@
 # changes nothing here (E2).
 class SpvSetting < ApplicationRecord
   include SpvTerms
+  include SpvDeclarationRules # its declaration wording, checkboxes, validity and reuse
 
   audited
 

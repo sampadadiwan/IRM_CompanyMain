@@ -1,5 +1,6 @@
-
-<%= render "expression_of_interests/stats" %>
+<div class="d-sm-flex align-items-center justify-content-between mb-3">
+  <h1 class="h3 mb-0 text-gray-800">Interests <%= io_info("Expressions of interest: what investors would like to put in. Approved ones share the raise.") %></h1>
+</div>
 
 <%= turbo_frame_tag with_frame("expression_of_interests_list"), target: "_top" do %>
     <%= render "/expression_of_interests/index", expression_of_interests: @expression_of_interests %>

@@ -400,7 +400,7 @@ end
 When("I lock the allocations from the opportunity page") do
   visit(investment_opportunity_path(@io))
   click_button("Allocation", exact: true)
-  click_button("Lock Allocations")
+  click_button("Lock allocations")
   within("#lockAllocationsModal") do
     ["Allocations stop changing", "Everything else stays", "Next: Create SPV"].each { |title| expect(page).to have_content(title) }
     click_button("Lock Allocations")
@@ -689,13 +689,13 @@ Then("running allocation, unlocking and deleting the opportunity are refused") d
   spv_expect_refused
   # no button that would only be refused
   visit(expression_of_interests_path(investment_opportunity_id: @io.id))
-  expect(page).to have_content("Expression Of Interests")
-  expect(page).to have_no_link("New Interest")
+  expect(page).to have_css("h1", text: "Interests")
+  expect(page).to have_no_link("New interest")
   @io.update_columns(show_express_interest: true)
   [{ preview: true }, { preview: true, template: "light_simple" }].each do |query|
     visit(investment_opportunity_path(@io, query))
     expect(page).to have_content(@io.company_name)
-    expect(page).to have_no_link(text: "Express Interest")
+    expect(page).to have_no_link(text: /express interest/i)
   end
 end
 
@@ -780,25 +780,24 @@ def spv_open_allocation_menu
   expect(page).to have_button("Delete")
   click_button("Allocation", exact: true)
   expect(page).to have_css(".dropdown-item", text: "Allocate")
-  expect(page).to have_css(".dropdown-item", text: "Lock EOIs")
+  expect(page).to have_css(".dropdown-item", text: "Lock interests")
 end
 
 Then("the opportunity menu has no SPV items") do
   spv_open_allocation_menu
-  expect(page).to have_no_css(".dropdown-item", text: /SPV|Lock Allocations/, visible: :all)
+  expect(page).to have_no_css(".dropdown-item", text: /SPV|Lock allocations/, visible: :all)
 end
 
 Then("the opportunity menu keeps its items and adds the SPV ones") do
   spv_open_allocation_menu
   expect(page).to have_css(".dropdown-item", text: "Create SPV")
-  expect(page).to have_css(".dropdown-item", text: "Lock Allocations")
+  expect(page).to have_css(".dropdown-item", text: "Lock allocations")
 end
 
 Then("an expression of interest can still be added from the Interests tab") do
   visit(investment_opportunity_path(@io))
-  click_on "Interests"
-  click_on "New Interest"
-  select("Harbor", from: "expression_of_interest_investor_id") if page.has_select?("expression_of_interest_investor_id", wait: 0)
+  click_on "New interest"
+  select("Harbor", from: "expression_of_interest_investor_id")
   fill_in("expression_of_interest_amount", with: 75_000)
   click_on("Save")
   expect(page).to have_content("Expression of interest was successfully created")

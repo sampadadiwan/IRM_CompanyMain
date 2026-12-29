@@ -54,7 +54,7 @@
             <tr id="<%= dom_id(commitment) %>">
               <td><%= SpvEligibility.member_name(commitment) %></td>
               <td class="text-end"><%= money_to_currency(commitment.committed_amount, params) %></td>
-              <td><%= accredited_basis_cell(result.declaration&.accredited_basis) %></td>
+              <td><%= accredited_basis_cell(result.declaration) %></td>
               <td><%= ResidencyCodes.label(kyc.country_code, kyc.us_state_code) if kyc %></td>
               <td><%= result.tax_form&.kind_label || "None" %></td>
               <td><%= render "investor_kycs/aml_status", investor_kyc: kyc if kyc %></td>

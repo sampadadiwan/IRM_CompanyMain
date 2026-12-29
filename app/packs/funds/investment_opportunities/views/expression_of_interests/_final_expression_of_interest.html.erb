@@ -1,38 +1,24 @@
-<%= turbo_frame_tag "tf_#{dom_id(expression_of_interest)}", class: "divTableRow #{cycle('even', 'odd')}" do %>
-
-
-    <div class="divTableCell">
-        <%= expression_of_interest.user ? expression_of_interest.user&.full_name : expression_of_interest.investor&.investor_name %> <br>
-        <%= link_to expression_of_interest.user.email, "mailto:#{expression_of_interest.user.email}?body=Dear #{expression_of_interest.user.full_name}. View your Expression of Interest at #{expression_of_interest_url(expression_of_interest)}", target: "_blank" if expression_of_interest.user %>
+<%# One row of the Allocations page. Change swaps it for allocation_form, by Turbo Stream %>
+<% row = expression_of_interest.decorate %>
+<tr id="tf_<%= dom_id(expression_of_interest) %>">
+  <td><%= row.investor_cell %></td>
+  <td><%= row.status_badge %></td>
+  <td class="text-end"><%= money_to_currency expression_of_interest.amount, params %></td>
+  <td class="text-end"><%= row.allocated_cell %></td>
+  <td class="text-end"><%= row.share_label %></td>
+  <td><%= expression_of_interest.comment %></td>
+  <td>
+    <div class="d-flex flex-wrap gap-1">
+      <% if policy(expression_of_interest).allocation_form? %>
+        <%= link_to allocation_form_expression_of_interest_path(expression_of_interest, { filter: params[:filter], search: params[:search] }.compact_blank),
+                    data: { turbo_stream: true }, class: "btn btn-outline-primary d-inline-flex align-items-center gap-1" do %><i class="ti ti-edit"></i> Change<% end %>
+      <% end %>
+      <%# H12 — hand the allocation back to the calculation %>
+      <% if expression_of_interest.allocation_manual && policy(expression_of_interest).clear_manual_allocation? %>
+        <%= button_to clear_manual_allocation_expression_of_interest_path(expression_of_interest), method: :patch,
+                      class: "btn btn-outline-secondary d-inline-flex align-items-center gap-1", data: eoi_use_calculated_popup do %><i class="ti ti-calculator"></i> Use calculated<% end %>
+      <% end %>
+      <%= render "expression_of_interests/actions", eoi: expression_of_interest, on_allocations: true %>
     </div>
-
-    <div class="divTableCell"><%= expression_of_interest.eoi_entity.name %></div>
-
-    <div class="divTableCell"><%= money_to_currency expression_of_interest.amount, params %></div>
-    <div class="divTableCell"><%= display_boolean expression_of_interest.approved %></div>
-    <div class="divTableCell"><%= display_boolean expression_of_interest.verified %></div>
-
-    <div class="divTableCell"><%= expression_of_interest.allocation_percentage %></div>
-    <div class="divTableCell"><%= money_to_currency(expression_of_interest.allocation_amount, params) %>
-        <%= render "expression_of_interests/manual_allocation_badge" if expression_of_interest.allocation_manual %>
-    </div>
-
-    <div class="divTableCell"><%= expression_of_interest.comment %></div>
-
-    <div class="divTableCell">
-        <%= link_to  t_common(:show), expression_of_interest, class: "btn btn-outline-primary ti ti-eye", target: '_top' %>
-        <%= link_to  t_common(:edit), allocation_form_expression_of_interest_path(expression_of_interest),
-                data: { turbo_frame: "tf_#{dom_id(expression_of_interest)}" },
-                class: "btn btn-outline-success ti ti-edit" if policy(expression_of_interest).allocation_form? %>
-        <%# H12 — hand the allocation back to the calculation %>
-        <%= button_to "Use Calculated", clear_manual_allocation_expression_of_interest_path(expression_of_interest),
-                method: :patch, class: "btn btn-outline-warning ti ti-calculator", form_class: "deleteButton",
-                form: { data: { turbo_frame: "_top" } },
-                data: { action: "click->confirm#popup", method: :patch,
-                        msg: spv_action_summary([
-                               ["blue", "ti-calculator", "Calculated from now on", "The next Allocate works this allocation out with the others."],
-                               ["green", "ti-lock", "Nothing changes yet", "The amount stays as it is until you run Allocate."]
-                             ], action: "Proceed") } if expression_of_interest.allocation_manual && policy(expression_of_interest).clear_manual_allocation? %>
-    </div>
-
-<% end %>
+  </td>
+</tr>

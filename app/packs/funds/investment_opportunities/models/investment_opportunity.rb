@@ -58,10 +58,43 @@ class InvestmentOpportunity < ApplicationRecord
   # Grid-only: the money readers of the filterable valuation_cents / eoi_amount_cents, kept out of the report
   # builder (which reads STANDARD/ADDITIONAL as queryable columns)
   GRID_COLUMNS = {
+    "Status" => "status_badge",
     "Valuation" => "valuation",
     "EOI Amount" => "eoi_amount"
   }.freeze
-  LIST_COLUMNS = STANDARD_COLUMNS
+  LIST_COLUMNS = {
+    "Company Name" => "company_name",
+    "Status" => "status_badge",
+    "Tags" => "tag_list",
+    "Fund Raise Amount" => "fund_raise_amount",
+    "Approved" => "eoi_amount",
+    "Min Ticket Size" => "min_ticket_size",
+    "Last Date" => "last_date",
+    "Currency" => "currency"
+  }.freeze
+
+  # Closing soon: the last date is this near
+  CLOSING_SOON_DAYS = 7
+
+  # Taking interests or not, as #accepting_eois?
+  scope :open_to_eois, -> { where(lock_eoi: [false, nil]).where(last_date: Time.zone.today..) }
+  scope :closed_to_eois, -> { where(lock_eoi: true).or(where(last_date: ...Time.zone.today)) }
+  scope :allocations_locked, -> { where(lock_allocations: true) }
+  scope :converted_to_spv, -> { where(id: SpvConversion.live.select(:investment_opportunity_id)) }
+
+  # The list's quick filters (?filter=). An unknown one shows everything
+  QUICK_FILTERS = { "open" => :open_to_eois, "closed" => :closed_to_eois, "locked" => :allocations_locked,
+                    "converted" => :converted_to_spv }.freeze
+  def self.quick_filter(key)
+    QUICK_FILTERS.key?(key) ? public_send(QUICK_FILTERS[key]) : all
+  end
+
+  def self.search_text(text)
+    return all if text.blank?
+
+    where("investment_opportunities.company_name LIKE :like OR investment_opportunities.tag_list LIKE :like",
+          like: "%#{sanitize_sql_like(text.to_s.strip)}%")
+  end
 
   monetize :fund_raise_amount_cents, :valuation_cents,
            :min_ticket_size_cents, :eoi_amount_cents, with_model_currency: :currency
@@ -86,19 +119,23 @@ class InvestmentOpportunity < ApplicationRecord
     Investor.owner_access_rights(self, nil)
   end
 
+  # Who the notices below go to
+  def contacts
+    OpportunityContacts.new(self)
+  end
+
   def notify_open_for_interests
-    investors.each do |investor|
-      investor.notification_users(with_tag: 'InvestmentOpportunity').each do |user|
-        InvestmentOpportunityNotifier.with(record: self, investor_id: investor.id, entity_id: entity_id, email_method: :notify_open_for_interests, msg: "New Investment Opportunity: #{name}").deliver_later(user)
-      end
-    end
+    notify_contacts(email_method: :notify_open_for_interests, msg: "New Investment Opportunity: #{name}")
   end
 
   def notify_allocation
-    investors.each do |investor|
-      investor.notification_users(with_tag: 'InvestmentOpportunity').each do |user|
-        InvestmentOpportunityNotifier.with(record: self, investor_id: investor.id, entity_id: entity_id, email_method: :notify_allocation, msg: "Allocation completed for Investment Opportunity: #{name}").deliver_later(user)
-      end
+    notify_contacts(email_method: :notify_allocation, msg: "Allocation completed for Investment Opportunity: #{name}")
+  end
+
+  # One notice for each contact of each investor with access
+  def notify_contacts(**params)
+    contacts.each do |investor, user|
+      InvestmentOpportunityNotifier.with(record: self, investor_id: investor.id, entity_id:, **params).deliver_later(user)
     end
   end
 
@@ -109,6 +146,16 @@ class InvestmentOpportunity < ApplicationRecord
 
   def eoi_deadline_passed?
     last_date.present? && last_date < Time.zone.today
+  end
+
+  def closing_soon?
+    accepting_eois? && last_date <= Time.zone.today + CLOSING_SOON_DAYS
+  end
+
+  # An investor sees their allocation only once it is locked, where the firm can lock allocations (the SPV feature).
+  # The other firms cannot, so their investors see it as soon as it is worked out
+  def allocations_shown_to_investors?
+    lock_allocations || !entity.permissions.enable_spv?
   end
 
   # What people set by hand, approved or not: kept, and taken off the raise, when the allocation is run (H11)

@@ -15,6 +15,11 @@ class InvestorEligibilityDeclarationPolicy < ApplicationPolicy
     InvestorKyc.us_tax_id? && kyc_policy.show?
   end
 
+  # The words it was given on: whoever sees the declaration
+  def wording?
+    show?
+  end
+
   # X2 — the fund's KYC approvers only: never the investor, nor CapHive support signed in as an approver (item 17)
   def review?
     show? && kyc_policy.kyc_approver? && !user.curr_role_investor? && user.support_user_id.blank?

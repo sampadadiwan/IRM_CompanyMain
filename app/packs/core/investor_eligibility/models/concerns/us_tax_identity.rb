@@ -24,6 +24,7 @@ module UsTaxIdentity
     # (before_destroy below, asked on the US site only, where the records are made)
     has_many :investor_eligibility_declarations, dependent: nil
     has_many :investor_tax_forms, dependent: nil
+    has_many :spv_acknowledgements, dependent: nil
     before_destroy :keep_eligibility_evidence, prepend: true, if: -> { self.class.us_tax_id? }
 
     validate :us_identity_valid, if: -> { self.class.us_tax_id? }
@@ -135,9 +136,9 @@ module UsTaxIdentity
   end
 
   def keep_eligibility_evidence
-    return if investor_eligibility_declarations.none? && investor_tax_forms.none?
+    return if investor_eligibility_declarations.none? && investor_tax_forms.none? && spv_acknowledgements.none?
 
-    errors.add(:base, "Cannot delete a KYC that has eligibility declarations or tax forms")
+    errors.add(:base, "Cannot delete a KYC that has eligibility declarations, tax forms or ticked statements")
     throw(:abort)
   end
 

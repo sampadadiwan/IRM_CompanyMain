@@ -1,0 +1,30 @@
+<%# Links one of the investor's own KYCs, also after approval. Same modal as spv_conversions/_lock_allocations_modal %>
+<% kycs = eoi.linkable_kycs.order(:full_name).pluck(:full_name, :id).map { |name, id| [name.presence || "KYC #{id}", id] } %>
+<div class="modal fade" id="linkKycModal" tabindex="-1" aria-labelledby="linkKycModalLabel" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="linkKycModalLabel">Link a KYC</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <%= form_with url: link_kyc_expression_of_interest_path(eoi), method: :patch, data: { turbo_frame: "_top" } do |form| %>
+        <div class="modal-body">
+          <% if kycs.any? %>
+            <%= spv_action_summary([["blue", "ti-link", "This interest uses the KYC you choose", "It is the one its money will come from."],
+                                    ["green", "ti-check", "Nothing else changes", "Approval and amounts stay as they are. Nobody is notified."]], action: "Link KYC") %>
+            <%= form.label :investor_kyc_id, "KYC", class: "form-label" %>
+            <%= form.select :investor_kyc_id, options_for_select(kycs, eoi.investor_kyc_id), {}, class: "form-select" %>
+            <small class="form-text text-muted">Only KYCs of this investor are listed.</small>
+          <% else %>
+            <%= empty_state("This investor has no KYC yet.", hint: "Create one: it is linked to this interest when you save it.", icon: "id", compact: true) %>
+          <% end %>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+          <%= link_to "New KYC", new_investor_kyc_path(owner_id: eoi, owner_type: "ExpressionOfInterest", "investor_kyc[investor_id]": eoi.kyc_investor_id, "investor_kyc[entity_id]": eoi.entity_id), class: "btn btn-outline-primary" if eoi.investor_kyc.nil? && policy(InvestorKyc.new(entity_id: eoi.entity_id, investor_id: eoi.kyc_investor_id)).new? %>
+          <%= submit_tag "Link KYC", name: nil, class: "btn btn-outline-success" if kycs.any? %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

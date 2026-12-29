@@ -44,6 +44,11 @@
 | ☐ | H14 | Near ERISA | $400,000 of $2,000,000 | open tab | 20.0%, near limit | | |
 | ☐ | H15 | Import | US site, sheet with SSN, country, state | upload the KYC sheet | KYC has all three | | |
 | ☐ | H16 | Move SSNs | US KYC with 123-45-6789 in PAN | a developer previews, runs, runs again | tax ID moved, PAN blank; second run moves 0 | | |
+| ☐ | H18 | Firm's own words | SPV with a statement, own words for Income, 24 months | Maya answers, Priya accepts | meaning income, valid 24 months, exact words kept | | |
+| ☐ | H19 | Statements | 1 required, 1 optional added | Maya ticks the required one | Blocked before, ready after; words, who and when kept | | |
+| ☐ | H20 | Copied from template | template statement 'Template words' | SPV made, then the template changed | SPV keeps 'Template words' | | |
+| ☐ | H21 | Reused, ticked again | two SPVs, identical own words and one checkbox | Maya ticks in the first | second asks only for the tick | | |
+| ☐ | H22 | Call held | required statement not ticked | payment recorded | refused with the reason | | |
 
 ## Edge Cases
 
@@ -74,6 +79,17 @@
 | ☐ | E23 | Encrypted | US site | save an SSN on a KYC; ask a developer to read the database row and history | no readable SSN | | |
 | ☐ | E24 | Duplicate | 123456789 on Maya's KYC | give the onboarding wizard 123-45-6789 | warns that it is already on a KYC | | |
 | ☐ | E25 | India unchanged | India site | KYC form, page and Excel | PAN as before, no US field | | |
+| ☐ | E29 | Older declarations | accepted before words were kept | members opened; settings saved unchanged | Eligible both times | | |
+| ☐ | E30 | Different words | Maya accepted, in two SPVs | one SPV's words changed | Blocked there, Eligible in the other | | |
+| ☐ | E31 | Months differ | accepted 7 months ago | SPV set to 6, then 8 months | expired, then valid; one alert for that SPV | | |
+| ☐ | E32 | Statement changed | ticked, then reworded | members opened | asked again; old answer kept | | |
+| ☐ | E33 | Event told elsewhere | event in a newer declaration on another SPV's words | members opened; then accepted | Needs review, then Blocked | | |
+| ☐ | E34 | Limits | 5 owners here, 1 on another SPV's words | members opened | counts 5 | | |
+| ☐ | E35 | No commitment yet | every SPV has its own words | KYC opened | no declaration offered until there is a commitment | | |
+| ☐ | E36 | Changed while open | form open | words change, Maya saves | nothing saved; new words shown | | |
+| ☐ | E37 | Reuse off | accepted, identical words | reuse switched off | own declaration needed | | |
+| ☐ | E38 | Hidden and added | Income hidden, own choice meaning None | Maya picks it, Priya accepts | Income never shown; Blocked | | |
+| ☐ | E39 | India site | US SPV on the India site | SPV opened | no declaration settings | | |
 
 ## Error Cases
 
@@ -87,6 +103,13 @@
 | ☐ | X6 | Button hidden | Romero Blocked | open document | No button; "Cannot send for e-signature: {member} — {reason}" | | |
 | ☐ | X7 | Forged send | Romero | post send, resend, force-send | nothing queued | | |
 | ☐ | X8 | Folder send | Maya + Romero documents | send folder | Maya sent, Romero named as skipped | | |
+| ☐ | X11 | Bad choices | — | every choice hidden; None left out | refused | | |
+| ☐ | X12 | 61 months | — | settings posted | refused | | |
+| ☐ | X13 | Not ticked | required statement | sent unticked | refused by the server | | |
+| ☐ | X14 | Hidden choice posted | Income hidden | forged request | refused | | |
+| ☐ | X15 | Another's SPV | Maya is not in it | opens its declaration and statements | refused | | |
+| ☐ | X16 | Not an admin | employee, investor, other firm | open and post the settings | refused | | |
+| ☐ | X17 | Fund ticks | Priya | posts the statement ticked | refused | | |
 
 Also check once: a member with no declaration reads "No eligibility declaration yet"; a submitted one reads "Declaration waiting for review"; a disclosed event reads "Disclosed a disqualifying event".
 
@@ -97,6 +120,9 @@ Also check once: a member with no declaration reads "No eligibility declaration 
 | ☐ | J1.1 | SPV › Members eligibility | open the tab | ① three counts adding to the commitments | | |
 | ☐ | J1.2 | same | hover ⓘ on limits | ② how each figure is worked out | | |
 | ☐ | J1.3 | same | click Review on a row | ③ KYC page card with Accept / Reject | | |
+| ☐ | J2.1 | SPV › SPV details › Edit declaration | read a choice | words, meaning and effect side by side | | |
+| ☐ | J2.2 | same | Save | popup says who must answer again | | |
+| ☐ | J2.3 | KYC › What each SPV needs (as investor) | read What to do | one step per SPV, no mention of AML | | |
 
 ## Role Sweep
 
@@ -107,6 +133,8 @@ Also check once: a member with no declaration reads "No eligibility declaration 
 | R3 | See a tax form | | | | | |
 | R4 | Members eligibility tab | | | | | |
 | R5 | Send documents of a Blocked member | | | | | |
+| R6 | Edit declaration settings (company admins only) | | | | | |
+| R7 | Tick statements | | | | | |
 
 ## Cross-cutting Checks
 

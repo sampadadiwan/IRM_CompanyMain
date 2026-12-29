@@ -30,13 +30,14 @@ Given("my firm already has an investor {string} with another email") do |name|
   spv_lp(name)
 end
 
-# The Approve / UnApprove button of the interest's row in the list
+# The Approve / Unapprove button of the interest's row in the list
 def rm_press(button)
   visit(expression_of_interests_path(investment_opportunity_id: @io.id))
   within("#expression_of_interest_#{@rm_eoi.id}") do
     click_button("Actions")
-    click_button(button, exact: true)
+    click_button(button)
   end
+  within("#confirmModal") { click_button(button) }
 end
 
 When("I try to approve the interest for {string} with the Approve button") do |_client|
@@ -44,7 +45,7 @@ When("I try to approve the interest for {string} with the Approve button") do |_
 end
 
 When("I try to approve the interest for {string} under View Allocations") do |_client|
-  ma_edit_row("Bridge Advisors") { check("expression_of_interest_approved") }
+  ma_edit_row("Bridge Advisors") { check(ma_field("Bridge Advisors", "approved")) }
 end
 
 When(/^I approve the interest for "([^"]*)" (with the Approve button|under View Allocations)$/) do |client, where|
@@ -53,7 +54,7 @@ When(/^I approve the interest for "([^"]*)" (with the Approve button|under View 
 end
 
 When("I unapprove the relationship manager's interest") do
-  rm_press("UnApprove")
+  rm_press("Unapprove")
   eventually { expect(@rm_eoi.reload.approved).to be(false) }
 end
 

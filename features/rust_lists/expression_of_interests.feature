@@ -16,37 +16,37 @@ Feature: Expressions of interest list
     And the opportunity "Someone Elses Company" of another firm has expressions of interest from "Outside Partners"
     When I open the "/expression_of_interests" page
     Then the page should come from the app being tested
-    And the "expression_of_interests" table headings should be "Created By, Stakeholder, Amount, Approved, Verified, Data Room Access, Allocation Percentage, Allocation Amount"
+    And the "expression_of_interests" table headings should be "Investor, Status, KYC, Asked, Allocated, Share, Data room"
     And the "expression_of_interests" list should show "Alpha Partners, Beta Partners, Gamma Partners" and not "Outside Partners"
-    And in the "expression_of_interests" list the row "Alpha Partners" should have "No" under "Approved"
-    And the row menu of "Alpha Partners" in the "expression_of_interests" list should offer "Show, Show Data Room"
+    And in the "expression_of_interests" list the row "Alpha Partners" should have "Waiting" under "Status"
+    And the row menu of "Alpha Partners" in the "expression_of_interests" list should offer "Show, Set allocation, Mark as verified, Open data room, Edit"
     When I search the DataTables list for "gamma"
     Then the "expression_of_interests" list should show only "Gamma Partners"
     When I clear the DataTables search
-    And I sort the "expression_of_interests" list by "Stakeholder"
+    And I sort the "expression_of_interests" list by "Investor"
     Then the "expression_of_interests" list should show "Alpha Partners, Beta Partners, Gamma Partners" in this order
-    When I sort the "expression_of_interests" list by "Stakeholder"
+    When I sort the "expression_of_interests" list by "Investor"
     Then the "expression_of_interests" list should show "Gamma Partners, Beta Partners, Alpha Partners" in this order
     # One opportunity's interests, which can be added to
     When I open the interests in the opportunity "Apex Foods"
     Then the page should come from the app being tested
     And the "expression_of_interests" list should show "Alpha Partners, Beta Partners" and not "Gamma Partners"
-    And I should see the "New Interest" button above the list
+    And I should see the "New interest" button above the list
     When I open the "/expression_of_interests" page
     And I open the columns panel
-    And I remove the column "created_by_name"
+    And I remove the column "data_room_status"
     And I add the column "Investor Email"
     And I save the columns
     Then the "expression_of_interests" table headings should include "Investor Email"
     When I open the "/expression_of_interests" page
     Then the page should come from the app being tested
-    And the "expression_of_interests" table headings should be "Stakeholder, Amount, Approved, Verified, Data Room Access, Allocation Percentage, Allocation Amount, Investor Email"
+    And the "expression_of_interests" table headings should be "Investor, Status, KYC, Asked, Allocated, Share, Investor Email"
 
   Scenario: An approver may approve; an employee sees only the opportunities they were given
     Given the user has role "approver"
     When I open the "/expression_of_interests" page
     Then the page should come from the app being tested
-    And the row menu of "Alpha Partners" in the "expression_of_interests" list should offer "Show, Approve, Show Data Room"
+    And the row menu of "Alpha Partners" in the "expression_of_interests" list should offer "Show, Approve, Set allocation, Mark as verified, Open data room, Edit"
     Given I am signed in as a plain employee of my firm
     And my firm opened the opportunity "Apex Foods" to me with the permissions "read"
     When I open the "/expression_of_interests" page

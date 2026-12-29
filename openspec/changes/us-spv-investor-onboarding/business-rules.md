@@ -13,17 +13,18 @@
 - [2. Tax forms — Phase 2](#2-tax-forms--phase-2)
 - [3. Screening and gate — Phase 3](#3-screening-and-gate--phase-3)
 - [4. Members and limits — Phase 4](#4-members-and-limits--phase-4)
+- [5. Declaration settings — Phase 6](#5-declaration-settings--phase-6)
 - [Coverage](#coverage)
 
 ## How to read this
 
 ```mermaid
 flowchart LR
-    G1["1 Declaration"] --> G2["2 Tax forms"] --> G3["3 Gate"] --> G4["4 Limits"]
+    G1["1 Declaration"] --> G2["2 Tax forms"] --> G3["3 Gate"] --> G4["4 Limits"] --> G5["5 Settings"]
 ```
 
 - **H** happy path, **E** edge case, **X** error case. IDs run across the file.
-- Spec scenario prefixes: RES residency, DEC declaration, TAX tax forms, AML screening, GATE countersignature gate, LIM member limits.
+- Spec scenario prefixes: RES residency, DEC declaration, TAX tax forms, AML screening, GATE countersignature gate, LIM member limits, SET declaration settings.
 
 ## Shared setup
 
@@ -157,12 +158,53 @@ flowchart LR
 
 N/A — limits only warn, so there is no refusal in this group.
 
+## 5. Declaration settings — Phase 6
+
+### Happy path
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| H18 | Firm's own words | SPV with a statement, own words for Income, 24 months | Maya answers, Priya accepts | meaning income, valid 24 months, exact words kept | SET: Own wording | `features/kyc/spv_declaration_settings.feature` |
+| H19 | Statements | 1 required, 1 optional added | Maya ticks the required one | Blocked before, ready after; words, who and when kept | SET: Required statement | `features/kyc/spv_declaration_settings.feature` |
+| H20 | Copied from template | template statement 'Template words' | SPV made, then the template changed | SPV keeps 'Template words' | SET: Copied to a new SPV | `features/kyc/spv_declaration_settings.feature` |
+| H21 | Reused, ticked again | two SPVs, identical own words and one checkbox | Maya ticks in the first | second asks only for the tick | SET: Identical wording reused | `features/kyc/spv_declaration_settings.feature` |
+| H22 | Call held | required statement not ticked | payment recorded | refused with the reason | SET: Required statement holds money | `features/kyc/spv_declaration_settings.feature` |
+
+### Edge cases
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| E29 | Older declarations | accepted before words were kept | members opened; settings saved unchanged | Eligible both times | SET: Existing declarations stay valid | `features/kyc/spv_declaration_settings.feature` |
+| E30 | Different words | Maya accepted, in two SPVs | one SPV's words changed | Blocked there, Eligible in the other | SET: Different wording | `features/kyc/spv_declaration_settings.feature` |
+| E31 | Months differ | accepted 7 months ago | SPV set to 6, then 8 months | expired, then valid; one alert for that SPV | SET: Validity per SPV | `features/kyc/spv_declaration_settings.feature` |
+| E32 | Statement changed | ticked, then reworded | members opened | asked again; old answer kept | SET: Changed statement | `features/kyc/spv_declaration_settings.feature` |
+| E33 | Event told elsewhere | event in a newer declaration on another SPV's words | members opened; then accepted | Needs review, then Blocked | SET: Event disclosed elsewhere | `features/kyc/spv_declaration_settings.feature` |
+| E34 | Limits | 5 owners here, 1 on another SPV's words | members opened | counts 5 | SET: Limits use this SPV's declaration | `features/kyc/spv_declaration_settings.feature` |
+| E35 | No commitment yet | every SPV has its own words | KYC opened | no declaration offered until there is a commitment | SET: Before a commitment | `features/kyc/spv_declaration_settings.feature` |
+| E36 | Changed while open | form open | words change, Maya saves | nothing saved; new words shown | SET: Wording changed while answering | `features/kyc/spv_declaration_settings.feature` |
+| E37 | Reuse off | accepted, identical words | reuse switched off | own declaration needed | SET: Reuse off | `features/kyc/spv_declaration_settings.feature` |
+| E38 | Hidden and added | Income hidden, own choice meaning None | Maya picks it, Priya accepts | Income never shown; Blocked | SET: Hidden and added choices | `features/kyc/spv_declaration_settings.feature` |
+| E39 | India site | US SPV on the India site | SPV opened | no declaration settings | SET: Other deployments unchanged | `features/kyc/spv_declaration_settings.feature` |
+
+### Error cases
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| X11 | Bad choices | — | every choice hidden; None left out | refused | SET: Choices refused | `features/kyc/spv_declaration_settings.feature` |
+| X12 | 61 months | — | settings posted | refused | SET: Months out of range | `features/kyc/spv_declaration_settings.feature` |
+| X13 | Not ticked | required statement | sent unticked | refused by the server | SET: Required statement missing | `features/kyc/spv_declaration_settings.feature` |
+| X14 | Hidden choice posted | Income hidden | forged request | refused | SET: Hidden choice refused | `features/kyc/spv_declaration_settings.feature` |
+| X15 | Another's SPV | Maya is not in it | opens its declaration and statements | refused | SET: SPV of somebody else | `features/security/us_spv_eligibility.feature` |
+| X16 | Not an admin | employee, investor, other firm | open and post the settings | refused | SET: Only company admins | `features/security/us_spv_eligibility.feature` |
+| X17 | Fund ticks | Priya | posts the statement ticked | refused | SET: Only the investor ticks | `features/security/us_spv_eligibility.feature` |
+
 ## Coverage
 
 | Group | Rows |
 |---|---|
-| 1. Residency and declaration — Phase 1 | 14 |
+| 1. Residency and declaration — Phase 1 | 16 |
 | 2. Tax forms — Phase 2 | 11 |
-| 3. Screening and gate — Phase 3 | 15 |
+| 3. Screening and gate — Phase 3 | 19 |
 | 4. Members and limits — Phase 4 | 9 |
-| Total | 49 |
+| 5. Declaration settings — Phase 6 | 23 |
+| Total | 78 |

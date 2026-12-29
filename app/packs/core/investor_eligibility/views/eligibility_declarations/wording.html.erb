@@ -1,0 +1,38 @@
+<%# One declaration word for word, as the investor read it, with what they chose (us-spv-investor-onboarding ⑧). H18, E29 %>
+<% shown = @declaration.shown %>
+<% questions = shown["questions"] %>
+<% picked = { "accredited" => @declaration.accredited_choice || @declaration.accredited_basis, "qp" => @declaration.qp_choice || @declaration.qp_basis } %>
+<div class="row justify-content-md-center">
+  <div class="col-md-8" id="declaration_wording">
+    <%= render FormCard.new(title: "Eligibility declaration : #{@investor_kyc.full_name}",
+                            note: "Sent on #{l(@declaration.declared_at.to_date)} by #{@declaration.declared_by&.full_name}#{" for #{@declaration.fund.name}" if @declaration.fund}. These are the exact words shown then.") do %>
+      <% if shown["intro"].present? %>
+        <div class="border rounded p-3 mb-3" id="declaration_statement"><%= simple_format(h(shown["intro"])) %></div>
+      <% end %>
+      <% { "accredited" => "accredited_basis", "qp" => "qp_basis" }.each do |list, key| %>
+        <div class="form-group">
+          <label><%= questions[key]["text"] %></label> <%= declaration_help(questions[key]) %>
+          <% shown[list].each do |choice| %>
+            <% chosen = picked[list] == choice["id"] %>
+            <div class="<%= chosen ? "fw-bold chosen" : "text-muted" %>"><i class="ti <%= chosen ? 'ti-circle-check text-success' : 'ti-circle' %> me-1"></i><%= choice["text"] %></div>
+          <% end %>
+          <% if picked[list].blank? %><div class="fw-bold">Not answered</div><% end %>
+        </div>
+      <% end %>
+      <div class="form-group">
+        <label><%= questions["tick_any"]["text"] %></label> <%= declaration_help(questions["tick_any"]) %>
+        <% %w[benefit_plan borrowed_to_invest disqualifying_event].each do |key| %>
+          <% ticked = @declaration.public_send(key) %>
+          <div class="<%= ticked ? "fw-bold chosen" : "text-muted" %>"><i class="ti <%= ticked ? 'ti-square-check text-success' : 'ti-square' %> me-1"></i><%= questions[key]["text"] %></div>
+        <% end %>
+      </div>
+      <% if questions["look_through_count"] %>
+        <div class="form-group">
+          <label><%= questions["look_through_count"]["text"] %></label> <%= declaration_help(questions["look_through_count"]) %>
+          <div><%= @declaration.look_through_count %></div>
+        </div>
+      <% end %>
+      <%= link_to "Back", investor_kyc_path(@investor_kyc, anchor: "eligibility_card"), class: "btn btn-outline-secondary" %>
+    <% end %>
+  </div>
+</div>

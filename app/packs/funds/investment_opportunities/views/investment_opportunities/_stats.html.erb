@@ -1,70 +1,20 @@
-<div class="row">
-  <div class="col-lg-3 col-md-6">
-    <div class="card border-top stat-card-accent border-success shadow-sm">
-      <div class="card-body">
-        <div class="d-flex align-items-center">
-          <div>
-            <h6 class="card-subtitle mb-1 text-success">Fund Raise Amount</h6>
-            <h3 class="fs-5"><%= money_to_currency investment_opportunity.fund_raise_amount, params %></h3>
-          </div>
-          <div class="ms-auto">
-            <span class="text-success display-6 number-stats-icon"><i class="ti ti-currency-dollar"></i></span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="col-lg-3 col-md-6">
-    <div class="card border-top stat-card-accent border-info shadow-sm">
-      <div class="card-body">
-        <div class="d-flex align-items-center">
-          <div>
-            <h6 class="card-subtitle mb-1 text-info">Approved EOI Amount</h6>
-            <h3 class="fs-5"><%= money_to_currency investment_opportunity.eoi_amount, params %></h3>
-          </div>
-          <div class="ms-auto">
-            <span class="text-info display-6 number-stats-icon"><i class="ti ti-clipboard-list"></i></span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="col-lg-3 col-md-6">
-    <div class="card border-top stat-card-accent border-danger shadow-sm">
-      <div class="card-body">
-        <div class="row">
-          <div class="col-12">
-            <div class="d-flex align-items-center">
-              <div>
-                <h6 class="card-subtitle mb-1 text-danger">Valuation</h6>
-                <h3 class="fs-5"><%= money_to_currency investment_opportunity.valuation, params %></h3>
-              </div>
-              <div class="ms-auto">
-                <span class="text-danger display-6 number-stats-icon"><i class="ti ti-chart-line"></i></span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="col-lg-3 col-md-6">
-    <div class="card border-top stat-card-accent border-warning shadow-sm">
-      <div class="card-body">
-        <div class="row">
-          <div class="col-12">
-            <div class="d-flex align-items-center">
-              <div>
-                <h6 class="card-subtitle mb-1 text-warning">Min Ticket Size</h6>
-                <h3 class="fs-5"><%= money_to_currency investment_opportunity.min_ticket_size, params %></h3>
-              </div>
-              <div class="ms-auto">
-                <span class="text-warning display-6 number-stats-icon"><i class="ti ti-ticket"></i></span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+<%# How the raise is going. Asked and Allocated total the columns of the Interests table below %>
+<%
+  approved_pct = 100.0 * totals.approved_cents / investment_opportunity.fund_raise_amount_cents
+  cards = [
+    { stat: money_to_currency(investment_opportunity.fund_raise_amount, params), subtitle: "Raise", color: "info", icon: "target-arrow",
+      tooltip: "The total this opportunity wants to raise", footnote: "Min ticket #{money_to_currency(investment_opportunity.min_ticket_size, params)}" },
+    { stat: io_cents(totals.asked_cents, investment_opportunity), subtitle: "Asked", color: "secondary", icon: "hand-finger",
+      tooltip: "Total of the Asked column: every interest, approved or not", footnote: pluralize(totals.count, "interest") },
+    { stat: io_cents(totals.approved_cents, investment_opportunity), subtitle: "Approved", color: "success", icon: "circle-check",
+      tooltip: "Asked amounts of approved interests only", footnote: "#{io_percent(approved_pct.round)} of the raise" },
+    { stat: io_cents(investment_opportunity.fund_raise_amount_cents - totals.allocated_cents, investment_opportunity), subtitle: "Left to allocate", color: "danger", icon: "chart-pie",
+      tooltip: "Raise less the total of the Allocated column" }
+  ]
+%>
+<div class="row g-0 mx-n2 mb-2" id="opportunity_stats">
+  <% cards.each do |card| %>
+    <%= render NumberStatsComponent.new(path: nil, amount: card[:stat], subtitle: card[:subtitle], progress_bar_color: card[:color],
+                                        text_info: card[:icon], tooltip: card[:tooltip], footnote: card[:footnote], fs_size: 5) %>
+  <% end %>
 </div>

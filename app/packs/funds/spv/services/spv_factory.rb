@@ -68,10 +68,11 @@ class SpvFactory
     fund
   end
 
-  # Template values are copied, never referenced, so a later template edit leaves this SPV alone (E2)
+  # Template values are copied, never referenced, so a later template edit leaves this SPV alone (E2). The declaration
+  # settings too (us-spv-investor-onboarding H20); a database without their columns yet simply has none to copy
   def create_setting(fund, target_company, ein)
     copied = @template.attributes.slice("structure", "formation_state", "exemption", "ic_exemption", "max_investors",
-                                        "default_unit_type", "fund_close_name")
+                                        "default_unit_type", "fund_close_name", *SpvDeclarationRules::COLUMNS)
     setting = SpvSetting.new(copied.merge(entity_id: fund.entity_id, fund:, spv_template: @template,
                                           target_company: target_company.presence, ein: ein.presence))
     setting.save ? [] : setting.errors.full_messages

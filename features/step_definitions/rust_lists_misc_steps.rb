@@ -102,7 +102,8 @@ Then("the row menu of {string} in the {string} list should offer {string}") do |
   menu = find("table##{table_id} tbody tr", text: row_text).find(".dropdown")
   menu.find(".dropdown-toggle").click
   expect(menu).to have_css(".dropdown-menu.show")
-  expect(menu.all(".dropdown-menu a, .dropdown-menu button").map { |item| item.text.squish }).to eq(rl_list(labels))
+  # The label only: some menus say under it what the item does
+  expect(menu.all(".dropdown-menu a, .dropdown-menu button").map { |item| item.text.lines.first.squish }).to eq(rl_list(labels))
   # Closed again, so it covers nothing of the next step
   menu.find(".dropdown-toggle").click
 end
@@ -265,8 +266,14 @@ end
 # Who may change the opportunity goes to its page; everyone else to the preview
 Then("the Show button of the opportunity card {string} should open {string}") do |name, target|
   href = find(".investment-opportunity-card", text: name).find("a.btn-view-opportunity")[:href]
-  path = investment_opportunity_path(rlm_record("opportunity", name))
-  expect(URI.parse(href).request_uri).to eq(target == "the preview" ? "#{path}?preview=true" : path)
+  expect(URI.parse(href).path).to eq(investment_opportunity_path(rlm_record("opportunity", name)))
+  # The page itself chooses which of the two to show
+  within_window(open_new_window) do
+    visit href
+    expect(page).to have_content(name)
+    expect(page).to have_css(".io-preview-page-wrapper", count: target == "the preview" ? 1 : 0)
+    page.current_window.close
+  end
 end
 
 Given("the opportunity {string} of {word} firm has expressions of interest from {string}") do |name, whose, investors|

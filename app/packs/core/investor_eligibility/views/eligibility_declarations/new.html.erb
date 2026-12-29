@@ -1,12 +1,23 @@
-<%# The US eligibility answers of one KYC (us-spv-investor-onboarding ②). H1, H4, X1 %>
+<%# The US eligibility answers of one KYC, in the words of the SPV they are for (us-spv-investor-onboarding ②, ⑧). H1, H4, H18, X1 %>
+<% shown = @declaration.shown %>
+<% questions = shown["questions"] %>
+<% months = @declaration.months_when_accepted %>
 <div class="row justify-content-md-center">
   <div class="col-md-8">
-    <%= render FormCard.new(title: "Eligibility declaration : #{@investor_kyc.full_name}", note: "Needed once a year to invest in a US SPV. The fund reviews it.") do %>
-      <%= form_with model: @declaration, url: investor_kyc_eligibility_declarations_path(@investor_kyc), method: :post do |form| %>
+    <%= render FormCard.new(title: "Eligibility declaration : #{@investor_kyc.full_name}",
+                            note: "#{"For #{@declaration.fund.name}. " if @declaration.fund}Needed #{months == 12 ? 'once a year' : "every #{pluralize(months, 'month')}"} to invest in a US SPV. The fund reviews it.") do %>
+      <%= form_with model: @declaration, url: investor_kyc_eligibility_declarations_path(@investor_kyc), method: :post, id: "new_investor_eligibility_declaration" do |form| %>
+        <%# What is on this page, so that nobody is recorded as answering words that changed meanwhile (E36) %>
+        <%= hidden_field_tag :wording_digest, DeclarationWording.digest(shown), id: nil %>
+        <%= hidden_field_tag :fund_id, @declaration.fund_id, id: nil if @declaration.fund_id %>
         <% if @declaration.errors.any? %>
           <div class="alert alert-danger">
             <ul class="mb-0"><% @declaration.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul>
           </div>
+        <% end %>
+
+        <% if shown["intro"].present? %>
+          <div class="border rounded p-3 mb-3" id="declaration_statement"><%= simple_format(h(shown["intro"])) %></div>
         <% end %>
 
         <% if @investor_kyc.country_code_in_database.blank? %>
@@ -20,44 +31,40 @@
         <% end %>
 
         <div class="form-group" role="radiogroup" aria-labelledby="accredited_basis_label">
-          <label id="accredited_basis_label"><%= InvestorEligibilityDeclaration.human_attribute_name(:accredited_basis) %></label><%= mandatory_marker %>
-          <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="US law lets only accredited investors into this kind of offering. Choose the one that fits best."></i>
-          <% InvestorEligibilityDeclaration.bases_for(@investor_kyc).each do |basis| %>
+          <label id="accredited_basis_label"><%= questions["accredited_basis"]["text"] %></label><%= mandatory_marker %>
+          <%= declaration_help(questions["accredited_basis"]) %>
+          <% picked = @declaration.accredited_choice || @declaration.accredited_basis %>
+          <% shown["accredited"].each do |choice| %>
             <div class="form-check">
-              <%= form.radio_button :accredited_basis, basis, class: "form-check-input", required: true %>
-              <%= form.label :accredited_basis, accredited_basis_label(basis), value: basis, class: "form-check-label" %>
+              <%= form.radio_button :accredited_basis, choice["id"], class: "form-check-input", required: true, checked: picked == choice["id"] %>
+              <%= form.label :accredited_basis, choice["text"], value: choice["id"], class: "form-check-label" %>
             </div>
           <% end %>
         </div>
 
         <div class="form-group">
-          <%= form.label :qp_basis %>
-          <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="A higher bar than accredited. Needed only by SPVs set up under 3(c)(7)."></i>
-          <%= form.select :qp_basis, InvestorEligibilityDeclaration::QP_BASES.map { |basis| [qp_basis_label(basis), basis] }, { include_blank: "Not answered" }, class: "form-select" %>
-          <small class="form-text text-muted">Leave as is unless the fund asked for it.</small>
+          <%= form.label :qp_basis, questions["qp_basis"]["text"] %>
+          <%= declaration_help(questions["qp_basis"]) %>
+          <%= form.select :qp_basis, options_for_select(shown["qp"].map { |choice| choice.values_at("text", "id") }, @declaration.qp_choice || @declaration.qp_basis),
+                          { include_blank: "Not answered" }, class: "form-select" %>
         </div>
 
         <div class="form-group">
-          <label>Tick any that apply</label>
-          <div class="form-check">
-            <%= form.check_box :benefit_plan, class: "form-check-input" %>
-            <%= form.label :benefit_plan, "This is retirement-plan money (an IRA, 401(k) or other benefit plan)", class: "form-check-label" %>
-          </div>
-          <div class="form-check">
-            <%= form.check_box :borrowed_to_invest, class: "form-check-input" %>
-            <%= form.label :borrowed_to_invest, "The money was borrowed to make this investment", class: "form-check-label" %>
-          </div>
-          <div class="form-check">
-            <%= form.check_box :disqualifying_event, class: "form-check-input" %>
-            <%= form.label :disqualifying_event, "The investor has a securities conviction, court order or regulatory bar", class: "form-check-label" %>
-            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="A “bad actor” event under Rule 506(d). It stops documents being sent until the fund has reviewed it."></i>
-          </div>
+          <label><%= questions["tick_any"]["text"] %></label>
+          <%= declaration_help(questions["tick_any"]) %>
+          <% %w[benefit_plan borrowed_to_invest disqualifying_event].each do |key| %>
+            <div class="form-check">
+              <%= form.check_box key, class: "form-check-input" %>
+              <%= form.label key, questions[key]["text"], class: "form-check-label" %>
+              <%= declaration_help(questions[key]) %>
+            </div>
+          <% end %>
         </div>
 
         <% unless @investor_kyc.individual? %>
           <div class="form-group">
-            <%= form.label :look_through_count %>
-            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Usually 1. If the company was formed to make this investment, the number of its owners."></i>
+            <%= form.label :look_through_count, questions["look_through_count"]["text"] %>
+            <%= declaration_help(questions["look_through_count"]) %>
             <%= form.number_field :look_through_count, class: "form-control", min: 1, max: 9999 %>
           </div>
         <% end %>
@@ -65,6 +72,9 @@
         <%= file_fields("Eligibility evidence", @declaration, form, required: false) %>
         <small class="form-text text-muted d-block mb-3">For example a letter from a CPA, lawyer or broker, or a tax return. Only you and the fund can see it.</small>
 
+        <% if shown["intro"].present? %>
+          <small class="form-text text-muted d-block mb-3">Saving records that the investor agrees to the statement above.</small>
+        <% end %>
         <%= form.submit t_common(:save), class: "btn btn-outline-primary" %>
       <% end %>
     <% end %>

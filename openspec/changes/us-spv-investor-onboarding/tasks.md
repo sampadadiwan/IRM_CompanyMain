@@ -60,3 +60,14 @@
 - [x] 5.2 Security: each design.md Security row implemented and its test green; `bundle exec brakeman -q`, `bundle exec bundler-audit`, `bundle exec rubocop` on changed files. (bundler-audit not run: no gem was added)
 - [x] 5.3 Write `post_deploy_steps/us-spv-investor-onboarding.md` from design.md; `bin/rails post_deploy:lint` and `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/core/post_deploy_steps.feature` green.
 - [ ] 5.4 (QA, not the apply agent) Run qa-checklist.md and record the sign-off.
+
+## 6. Declaration settings (approved 29 Dec 2026)
+
+- [x] 6.1 Migration in `migrations/` (not `db/migrate`), both schema files by hand.
+- [x] 6.2 `DeclarationWording`, `SpvDeclarationRules`, settings screen for templates and SPVs, copy in `SpvFactory`; verify: H18, H20, E38, E39, X11, X12, X16.
+- [x] 6.3 Words kept on each declaration, wording page, stale-form check; verify: E29, E36, X14.
+- [x] 6.4 `SpvDeclarationRule` in eligibility, limits and nightly job; verify: H21, E30, E31, E33, E34, E37.
+- [x] 6.5 `SpvAcknowledgement`, statements page; verify: H19, H22, E32, X13, X17.
+- [x] 6.6 "What each SPV needs" on the KYC card; verify: E35, X15.
+- [x] 6.7 UI review by screenshot; N+1 check with `PROSOPITE=1`.
+- [ ] 6.8 (Counsel) Review the standard wording and whether it needs a statement (Q8).

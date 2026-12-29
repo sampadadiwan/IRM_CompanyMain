@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_04_120000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_05_100000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -4342,8 +4342,15 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_04_120000) do
     t.bigint "document_folder_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "fund_id"
+    t.json "wording"
+    t.string "wording_digest", limit: 64
+    t.string "accredited_choice", limit: 50
+    t.string "qp_choice", limit: 50
+    t.integer "valid_months"
     t.index ["document_folder_id"], name: "index_investor_eligibility_declarations_on_document_folder_id"
     t.index ["entity_id", "status"], name: "idx_eligibility_declarations_on_entity_and_status"
+    t.index ["fund_id"], name: "index_investor_eligibility_declarations_on_fund_id"
     t.index ["investor_id"], name: "index_investor_eligibility_declarations_on_investor_id"
     t.index ["investor_kyc_id", "id"], name: "idx_eligibility_declarations_on_kyc_and_id"
     t.index ["valid_until"], name: "index_investor_eligibility_declarations_on_valid_until"
@@ -6771,6 +6778,23 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_04_120000) do
     t.index ["key_hash"], name: "index_solid_cache_entries_on_key_hash", unique: true
   end
 
+  create_table "spv_acknowledgements", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_id", null: false
+    t.bigint "investor_kyc_id", null: false
+    t.text "text", null: false
+    t.string "text_digest", limit: 64, null: false
+    t.boolean "required", null: false
+    t.boolean "agreed", null: false
+    t.bigint "answered_by_id", null: false
+    t.datetime "answered_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_spv_acknowledgements_on_entity_id"
+    t.index ["fund_id", "investor_kyc_id", "text_digest", "agreed"], name: "idx_spv_acknowledgements_once", unique: true
+    t.index ["investor_kyc_id"], name: "index_spv_acknowledgements_on_investor_kyc_id"
+  end
+
   create_table "spv_conversion_lines", force: :cascade do |t|
     t.bigint "entity_id", null: false
     t.bigint "spv_conversion_id", null: false
@@ -6910,6 +6934,9 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_04_120000) do
     t.string "fund_close_name", limit: 40, default: "First Close", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.json "declaration_terms"
+    t.integer "declaration_valid_months", default: 12, null: false
+    t.boolean "declaration_reuse", default: true, null: false
     t.index ["entity_id"], name: "index_spv_settings_on_entity_id"
     t.index ["fund_id"], name: "index_spv_settings_on_fund_id", unique: true
   end
@@ -6933,6 +6960,9 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_04_120000) do
     t.boolean "archived", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.json "declaration_terms"
+    t.integer "declaration_valid_months", default: 12, null: false
+    t.boolean "declaration_reuse", default: true, null: false
     t.index ["entity_id", "name"], name: "index_spv_templates_on_entity_id_and_name", unique: true
     t.index ["source_fund_id"], name: "index_spv_templates_on_source_fund_id"
   end

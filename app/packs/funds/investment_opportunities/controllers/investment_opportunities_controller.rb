@@ -12,25 +12,14 @@ class InvestmentOpportunitiesController < ApplicationController
   def index
     @bread_crumbs = { Opportunities: investment_opportunities_path }
     authorize(InvestmentOpportunity)
-    @investment_opportunities = policy_scope(InvestmentOpportunity)
+    # By id: the access joins of the policy scope can repeat an opportunity (e.g. access by name and by category)
+    @all_opportunities = InvestmentOpportunity.where(id: policy_scope(InvestmentOpportunity).select(:id))
+    @all_opportunities = @all_opportunities.where(entity_id: params[:entity_id]) if params[:entity_id].present?
 
-    @investment_opportunities = @investment_opportunities.where(entity_id: params[:entity_id]) if params[:entity_id].present?
-    @investment_opportunities = @investment_opportunities.where("investment_opportunities.tag_list like ?", "%#{params[:tag]}%") if params[:tag].present?
-    @pagy, @investment_opportunities = pagy(@investment_opportunities)
-  end
-
-  def search
-    query = params[:query]
-    if query.present?
-      @investment_opportunities = InvestmentOpportunityIndex.filter(term: { entity_id: current_user.entity_id })
-                                                            .query(simple_query_string: { fields: InvestmentOpportunityIndex::SEARCH_FIELDS,
-                                                                                          query:, default_operator: 'and' })
-
-      @pagy, @investment_opportunities = pagy(@investment_opportunities.page(params[:page]).objects)
-      render "index"
-    else
-      redirect_to investment_opportunities_path
-    end
+    opportunities = @all_opportunities.quick_filter(params[:filter]).search_text(params[:search])
+    opportunities = opportunities.where("investment_opportunities.tag_list like ?", "%#{InvestmentOpportunity.sanitize_sql_like(params[:tag])}%") if params[:tag].present?
+    # Newest first; the entity (whose firm it is) is read for every row by the access checks
+    @pagy, @investment_opportunities = pagy(opportunities.order(id: :desc).preload(:entity))
   end
 
   # GET /investment_opportunities/1 or /investment_opportunities/1.json
@@ -102,8 +91,9 @@ class InvestmentOpportunitiesController < ApplicationController
 
     respond_to do |format|
       format.html do
-        job_started_flash("Allocation")
-        redirect_to investment_opportunity_url(@investment_opportunity)
+        job_started_flash("Allocation", detail: "Refresh to see the amounts.")
+        # Asked from the opportunity or from its Allocations page
+        redirect_back_or_to investment_opportunity_url(@investment_opportunity), status: :see_other
       end
       format.json { render :show, status: :ok, location: @investment_opportunity }
     end
@@ -117,15 +107,17 @@ class InvestmentOpportunitiesController < ApplicationController
     @investment_opportunity.save
 
     respond_to do |format|
-      format.html { redirect_to investment_opportunity_url(@investment_opportunity), notice: "Investment opportunity was successfully updated." }
+      format.html { redirect_back_or_to investment_opportunity_url(@investment_opportunity), notice: "Investment opportunity was successfully updated.", status: :see_other }
       format.json { render :show, status: :ok, location: @investment_opportunity }
     end
   end
 
   def send_notification
-    InvestmentOpportunitySender.send(@investment_opportunity, params, current_user)
+    # In a job: one notice is made for each contact, and there can be hundreds
+    notice = params.permit(:notification, :custom_notification_id, :email_method).to_h
+    OpportunityNoticeJob.perform_later(@investment_opportunity.id, notice)
     respond_to do |format|
-      format.html { redirect_to investment_opportunity_url(@investment_opportunity), notice: "Notification will be sent to the email addresses as requested." }
+      format.html { redirect_to investment_opportunity_url(@investment_opportunity), notice: "The notice is being sent to the investors' contacts.", status: :see_other }
       format.json { render :show, status: :ok, location: @investment_opportunity }
     end
   end
@@ -141,21 +133,17 @@ class InvestmentOpportunitiesController < ApplicationController
   end
 
   def finalize_allocation
-    @expression_of_interests = policy_scope(@investment_opportunity.expression_of_interests)
-
-    @expression_of_interests = @expression_of_interests.where(approved: params[:approved] == "true") if params[:approved].present?
-    @expression_of_interests = @expression_of_interests.where(verified: params[:verified]) if params[:verified].present?
-    @expression_of_interests = @expression_of_interests.includes(:user, :eoi_entity, :investment_opportunity, :entity)
-
-    @pagy, @expression_of_interests = pagy(@expression_of_interests.page(params[:page]))
-    render "finalize_allocation"
+    @bread_crumbs[:Allocations] = nil
+    @shown_interests = @investment_opportunity.expression_of_interests.quick_filter(params[:filter]).search_investor(params[:search])
+    # ?edit= (Set allocation, on the opportunity page) opens that interest's row for editing, at the top
+    @edit_id = params[:edit].to_i
+    first = Arel.sql("CASE WHEN expression_of_interests.id = #{@edit_id} THEN 0 ELSE 1 END")
+    @pagy, @expression_of_interests = pagy(@shown_interests.preload(:entity, :investor, :investor_kyc, investment_opportunity: :entity, user: [:roles]).order(first, :id))
   end
 
   def show_email_list
-    @notification_users = []
-    @investment_opportunity.investors.each do |investor|
-      @notification_users += investor.notification_users(with_tag: 'InvestmentOpportunity')
-    end
+    @bread_crumbs["Who gets notified"] = nil
+    @contacts = @investment_opportunity.contacts.by_investor
   end
 
   private
@@ -183,6 +171,9 @@ class InvestmentOpportunitiesController < ApplicationController
 
   # Only allow a list of trusted parameters through.
   def investment_opportunity_params
-    params.require(:investment_opportunity).permit(:entity_id, :company_name, :fund_raise_amount, :valuation, :min_ticket_size, :last_date, :currency, :logo, :tag_list, :details, :shareable, :show_key_metrics, :show_express_interest, :form_type_id, documents_attributes: Document::NESTED_ATTRIBUTES, properties: {})
+    fields = params.require(:investment_opportunity).permit(:entity_id, :company_name, :fund_raise_amount, :valuation, :min_ticket_size, :last_date, :currency, :logo, :tag_list, :details, :shareable, :show_key_metrics, :show_express_interest, :form_type_id, documents_attributes: Document::NESTED_ATTRIBUTES, properties: {})
+    # Optional on the form: left blank it is none, not "not a number"
+    fields[:valuation] = 0 if fields[:valuation] == ""
+    fields
   end
 end

@@ -23,6 +23,8 @@
 - **Country and US state** as fields on the KYC.
 - **Warnings** for the 3(c)(1) investor count and the ERISA 25% limit.
 - **Company screening**: companies are marked for a person to check until the screening vendor's company setting is confirmed.
+- **Declaration settings**: each firm sets its own statement, wording, statements to tick, validity and reuse, on the SPV template and on each SPV. CapHive's fixed meanings still decide who qualifies.
+- **What each SPV needs** on the KYC page: the investor sees, per SPV, what is left to do.
 - **Nothing changes for Indian funds and KYCs.**
 - **US tax ID**: on the US site the KYC has an encrypted "SSN / EIN / Tax ID" field and no PAN. India and Japan never see it.
 - **Existing SSNs** are moved from PAN to the new field by a task run once after deploy.
@@ -55,7 +57,7 @@ flowchart LR
 | Look-through count | How many people an investing company counts as | An investment club counts as 12 |
 
 #### Eligibility declaration
-- **What:** one set of answers per investing entity, reused across the firm's SPVs until it expires.
+- **What:** one set of answers per investing entity, reused across the firm's SPVs with identical wording until it expires. A firm may switch reuse off for an SPV.
 - **Why:** an examiner needs the answer, who accepted it and when.
 - **Does not cover:** third-party verification for 506(c).
 - **Example:** Maya declares in March 2027; a June 2027 SPV shows her Eligible without asking again.

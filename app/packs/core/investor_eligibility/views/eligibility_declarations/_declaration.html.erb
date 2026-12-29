@@ -1,9 +1,10 @@
 <%# One declaration's row on the card. Locals: declaration, investor_kyc %>
 <tr id="<%= dom_id(declaration) %>">
-  <td><%= l(declaration.declared_at.to_date) %><br><small class="text-muted">Entered by <%= declaration.declared_by&.full_name %></small></td>
+  <td><%= l(declaration.declared_at.to_date) %><br><small class="text-muted">Entered by <%= declaration.declared_by&.full_name %></small>
+    <% if declaration.fund %><br><small class="text-muted">For <%= declaration.fund.name %></small><% end %></td>
   <td>
-    <%= accredited_basis_cell(declaration.accredited_basis) %>
-    <% if declaration.qp_basis.present? %><br><small class="text-muted">Qualified purchaser: <%= qp_basis_label(declaration.qp_basis) %></small><% end %>
+    <%= accredited_basis_cell(declaration) %>
+    <% if declaration.qp_basis.present? %><br><small class="text-muted">Qualified purchaser: <%= declaration.qp_text %></small><% end %>
   </td>
   <td>
     <% answers = [("Retirement-plan money" if declaration.benefit_plan), ("Borrowed to invest" if declaration.borrowed_to_invest),
@@ -35,6 +36,7 @@
     <% end %>
   </td>
   <td>
+    <%= link_to wording_investor_kyc_eligibility_declaration_path(investor_kyc, declaration), class: "btn btn-outline-primary" do %><i class="ti ti-file-text"></i> View<% end %>
     <% if declaration.pending_review? && policy(declaration).review? %>
       <button type="button" class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#accept_<%= dom_id(declaration) %>"><i class="ti ti-check"></i> Accept</button>
       <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#reject_<%= dom_id(declaration) %>"><i class="ti ti-x"></i> Reject</button>

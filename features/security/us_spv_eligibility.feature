@@ -36,3 +36,31 @@ Feature: US SPV eligibility access
     When the KYC folder of "Maya Chen" is shared with "Wei Tan"
     And the investor "Wei Tan" opens that evidence
     Then the evidence is not shown
+
+  # X15 — Error case: nobody answers for an SPV the KYC is not in
+  Scenario: SPV of somebody else
+    Given "Wei Tan" is an individual investor with a KYC
+    And "Wei Tan" has committed $1000 to "Northstar SPV I"
+    And the SPV "Northstar SPV I" has the required checkbox "I accept the terms"
+    When the investor "Maya Chen" opens the declaration and the statements of "Northstar SPV I"
+    Then neither is shown
+
+  # X16 — Error case: only a company admin of the SPV's own firm sets the wording
+  Scenario Outline: Declaration settings refused to others
+    Given the firm has the SPV feature
+    And a user of another firm on the US site
+    When <who> opens and posts the declaration settings of "Northstar SPV I"
+    Then the SPV "Northstar SPV I" still has the standard wording
+
+    Examples:
+      | who                                 |
+      | the user of another firm            |
+      | an employee who is not an admin     |
+      | the investor "Maya Chen"            |
+
+  # X17 — Error case: the fund cannot tick a statement for the investor, which would lift its own hold
+  Scenario: Fund cannot tick for the investor
+    Given "Maya Chen" has committed $1000 to "Northstar SPV I"
+    And the SPV "Northstar SPV I" has the required checkbox "I accept the terms"
+    When I open the statements of "Maya Chen" for "Northstar SPV I" and post them ticked
+    Then no statement is answered

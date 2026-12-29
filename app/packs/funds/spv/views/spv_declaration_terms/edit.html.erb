@@ -1,0 +1,81 @@
+<%# The declaration settings of an SPV template, or of one SPV (us-spv-investor-onboarding ⑧). H18–H20, E38, X11, X12.
+    @owner: SpvTemplate or SpvSetting; @fund only for an SPV %>
+<% wording = @owner.declaration_wording %>
+<div class="row justify-content-md-center">
+  <div class="col-md-10">
+    <%= render FormCard.new(title: "Declaration : #{@fund&.name || @owner.name}",
+                            note: "What an investor reads and answers before signing. #{@fund ? 'Changes apply to this SPV only.' : 'Copied into each new SPV, where it can be edited. SPVs already made do not change.'}") do %>
+      <%= form_with url: (@fund ? spv_declaration_path(@fund) : spv_template_declaration_path(@owner)), method: :patch, id: "declaration_terms_form" do %>
+        <% if @owner.errors.any? %>
+          <div class="alert alert-danger">
+            <ul class="mb-0"><% @owner.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul>
+          </div>
+        <% end %>
+        <% if wording.standard? %>
+          <div class="alert alert-info" id="lawyer_review"><i class="ti ti-gavel me-1"></i>This is CapHive's standard wording. Have your lawyer review it before investors see it.</div>
+        <% end %>
+        <p class="text-muted">Write your own words. CapHive decides from the <strong>meaning</strong> beside each choice, never from the words.
+          For example, "I earn over $200,000 a year" with the meaning <em>Income</em> may pass once a KYC approver accepts it.</p>
+
+        <div class="form-group">
+          <%= label_tag :declaration_intro, "Statement the investor agrees to" %>
+          <%= text_area_tag "declaration[intro]", wording.intro, id: "declaration_intro", rows: 6, maxlength: DeclarationWording::STATEMENT_LIMIT, class: "form-control" %>
+          <small class="form-text text-muted">Shown above the questions. Blank means no statement.</small>
+        </div>
+
+        <div class="form-group">
+          <%= label_tag :declaration_valid_months, "Months an accepted declaration lasts" %>
+          <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Counted from the day a KYC approver accepts it."></i>
+          <%= number_field_tag "declaration[valid_months]", @owner.declaration_valid_months, id: "declaration_valid_months", min: 1, max: 60, required: true, class: "form-control" %>
+          <small class="form-text text-muted">1 to 60.</small>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <%= label_tag :declaration_reuse, "Take a declaration already on file", class: "toggle-row-label" %>
+            <small class="form-text text-muted d-block">One given for another SPV counts here if its wording is identical and it has not run out. Off: every investor gives a new one for this SPV.</small>
+          </div>
+          <label class="ios-toggle">
+            <%= check_box_tag "declaration[reuse]", "1", @owner.declaration_reuse, id: "declaration_reuse", class: "ios-toggle-input" %>
+            <span class="ios-toggle-slider"></span>
+          </label>
+        </div>
+
+        <h6 class="mt-4">How the investor qualifies</h6>
+        <%= render "question", wording: wording, key: "accredited_basis", effect: nil %>
+        <%= render "choices", wording: wording, list: "individual", title: "Choices for people" %>
+        <%= render "choices", wording: wording, list: "non_individual", title: "Choices for companies" %>
+
+        <h6 class="mt-4">Qualified purchaser</h6>
+        <%= render "question", wording: wording, key: "qp_basis", effect: nil %>
+        <%= render "choices", wording: wording, list: "qp", title: "Choices" %>
+
+        <h6 class="mt-4">Other questions</h6>
+        <%= render "question", wording: wording, key: "tick_any", effect: "The heading above the next three" %>
+        <%= render "question", wording: wording, key: "benefit_plan", effect: "Ticked: counts towards the 25% retirement-plan limit. Does not block" %>
+        <%= render "question", wording: wording, key: "borrowed_to_invest", effect: "Ticked: shows a warning. Does not block" %>
+        <%= render "question", wording: wording, key: "disqualifying_event", effect: "Ticked: blocks" %>
+        <%= render "question", wording: wording, key: "look_through_count", effect: "Companies only. How many the company counts as towards the investor limit. Does not block" %>
+
+        <h6 class="mt-4">Statements to tick
+          <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Each investor ticks these once for each SPV, even when an earlier declaration is reused. For example: I have read the offering documents."></i>
+        </h6>
+        <div data-controller="nested-form" data-nested-form-wrapper-selector-value=".checkbox-row" id="declaration_checkboxes">
+          <% wording.checkboxes.each_with_index { |box, index| concat render("checkbox", box: box, index: index) } %>
+          <template data-nested-form-target="template"><%= render "checkbox", box: { "text" => "", "required" => true }, index: "NEW_RECORD" %></template>
+          <button type="button" class="btn btn-outline-primary" data-action="nested-form#add"><i class="ti ti-plus"></i> Add a statement</button>
+        </div>
+
+        <div class="mt-4">
+          <% if @fund %>
+            <%# An empty box is pointed out before the popup, which would hide it %>
+            <button type="button" class="btn btn-outline-primary" onclick="if (this.form.reportValidity()) bootstrap.Modal.getOrCreateInstance(document.getElementById('declarationTermsModal')).show()"><%= t_common(:save) %></button>
+          <% else %>
+            <%= submit_tag t_common(:save), name: nil, class: "btn btn-outline-primary" %>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+</div>
+<%# Outside the card, which would sit under the popup's backdrop %>
+<%= render "confirm_modal" if @fund %>

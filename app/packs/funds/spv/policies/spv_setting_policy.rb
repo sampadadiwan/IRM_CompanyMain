@@ -11,4 +11,10 @@ class SpvSettingPolicy < ApplicationPolicy
   def edit?
     update?
   end
+
+  # The declaration's wording and rules (us-spv-investor-onboarding X16): only where declarations are asked for, a US SPV
+  # on the US site
+  def declaration?
+    InvestorKyc.us_tax_id? && record.fund&.us_spv? && update?
+  end
 end

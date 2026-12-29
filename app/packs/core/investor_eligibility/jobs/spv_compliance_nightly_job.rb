@@ -33,25 +33,34 @@ class SpvComplianceNightlyJob < ApplicationJob
   def expiring_messages(fund)
     kyc_ids = fund.capital_commitments.where.not(investor_kyc_id: nil).select(:investor_kyc_id)
     window = Date.current..(Date.current + WARN_BEFORE)
-    due = InvestorEligibilityDeclaration.accepted.where(investor_kyc_id: kyc_ids, valid_until: window, expiry_alerted_at: nil).includes(:investor_kyc).to_a +
-          InvestorTaxForm.where(investor_kyc_id: kyc_ids, expires_on: window, expiry_alerted_at: nil).includes(:investor_kyc).to_a
-    due.filter_map do |record|
-      next if replaced?(record) || !claim(record)
+    expiring_declarations(fund, kyc_ids, window) + expiring_tax_forms(fund, kyc_ids, window)
+  end
 
-      name = record.investor_kyc.full_name
-      if record.is_a?(InvestorTaxForm)
-        "#{fund.name}: the #{record.kind_label} of #{name} expires on #{I18n.l(record.expires_on, format: :email, locale: :en)}"
-      else
-        "#{fund.name}: the eligibility evidence of #{name} expires on #{I18n.l(record.valid_until, format: :email, locale: :en)}"
-      end
+  def expiring_tax_forms(fund, kyc_ids, window)
+    InvestorTaxForm.where(investor_kyc_id: kyc_ids, expires_on: window, expiry_alerted_at: nil).includes(:investor_kyc).filter_map do |form|
+      # A newer form has taken its place
+      next if InvestorTaxForm.where(investor_kyc_id: form.investor_kyc_id).exists?(["id > ?", form.id]) || !claim(form)
+
+      "#{fund.name}: the #{form.kind_label} of #{form.investor_kyc.full_name} expires on #{I18n.l(form.expires_on, format: :email, locale: :en)}"
     end
   end
 
-  # A newer accepted declaration, or a newer form, has taken its place
-  def replaced?(record)
-    newer = record.class.where(investor_kyc_id: record.investor_kyc_id).where("id > ?", record.id)
-    newer = newer.accepted if record.is_a?(InvestorEligibilityDeclaration)
-    newer.exists?
+  # The newest accepted declaration of each member that counts in this SPV, by this SPV's own months (E31)
+  def expiring_declarations(fund, kyc_ids, window)
+    rule = SpvDeclarationRule.new(fund)
+    newest = InvestorEligibilityDeclaration.accepted.where(investor_kyc_id: kyc_ids).order(:id).includes(:investor_kyc)
+                                           .select { |declaration| rule.covers?(declaration) }.index_by(&:investor_kyc_id).values
+    newest.filter_map do |declaration|
+      expires_on = rule.expires_on(declaration)
+      next unless window.cover?(expires_on) && claim_declaration(declaration, fund, own_date: expires_on == declaration.valid_until)
+
+      "#{fund.name}: the eligibility evidence of #{declaration.investor_kyc.full_name} expires on #{I18n.l(expires_on, format: :email, locale: :en)}"
+    end
+  end
+
+  # The declaration's own date is told once, for the first SPV asked. An SPV with other months has another date to tell
+  def claim_declaration(declaration, fund, own_date:)
+    own_date ? claim(declaration) : SpvLimitAlert.claim(fund, "declaration", declaration.id.to_s)
   end
 
   # One run wins the row, however many run at once

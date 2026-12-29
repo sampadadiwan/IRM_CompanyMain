@@ -1,83 +1,100 @@
-<%= render FormCard.new(title: "Expression Of Interest") do %>
+<%# New or changed interest. Staff choose the investor, whose KYCs then load; an investor's is always their own %>
+<%
+  opportunity = expression_of_interest.investment_opportunity
+  firm = policy(expression_of_interest).firm_side?
+  new_record = expression_of_interest.new_record?
+  # Names and ids only, of the investor chosen so far (commitmentselect loads them when another is chosen)
+  kycs = expression_of_interest.investor_id ? InvestorKyc.where(entity_id: opportunity.entity_id, investor_id: expression_of_interest.kyc_investor_id).pluck(:full_name, :id) : []
+%>
+<div class="card shadow-sm border-0 mb-4">
+  <div class="card-header border-bottom py-3">
+    <h6 class="mb-0"><i class="ti ti-hand-finger me-1"></i> <%= new_record ? "New interest in" : "Change the interest in" %> <%= opportunity.company_name %></h6>
+  </div>
+  <div class="card-body" data-controller="form-validation">
+    <%= form_with(model: expression_of_interest, validate: true) do |form| %>
+      <% if expression_of_interest.errors.any? %>
+        <div class="alert alert-danger">
+          <strong>This interest was not saved:</strong>
+          <ul class="mb-0">
+            <% expression_of_interest.errors.each do |error| %>
+              <li><%= error.full_message %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
 
-  <%= form_with(model: expression_of_interest, validate: true) do |form| %>
-    <% if expression_of_interest.errors.any? %>
-      <div class="alert alert-danger">
-        <h2><%= pluralize(expression_of_interest.errors.count, "error") %> prohibited this expression_of_interest from being saved:</h2>
+      <%= form.hidden_field :investment_opportunity_id %>
+      <%= form.hidden_field :entity_id %>
 
-        <ul>
-          <% expression_of_interest.errors.each do |error| %>
-            <li><%= error.full_message %></li>
+      <div class="row" data-controller="commitmentselect" data-commitmentselect-kyc-url-value="<%= investor_kycs_path %>" data-commitmentselect-param-value="investor_id">
+        <div class="col-md-6 mb-3">
+          <% if firm %>
+            <%= form.label :investor_id, class: "form-label" do %>Investor <%= io_info("Investors do not see this field: it is always their own") %><% end %>
+            <%= form.select :investor_id, @investors, { include_blank: "Select investor" }, class: "form-control select2", data: { action: "change->commitmentselect#change" } %>
+            <small class="form-text text-muted">Only investors you can see are listed.</small>
+          <% else %>
+            <%= form.label :investor_id, "Investor", class: "form-label" %>
+            <input type="text" class="form-control" value="<%= expression_of_interest.investor&.investor_name %>" disabled aria-label="Investor">
+            <%= form.hidden_field :investor_id %>
           <% end %>
-        </ul>
+        </div>
+
+        <div class="col-md-6 mb-3">
+          <%= form.label :investor_kyc_id, class: "form-label" do %>KYC <%= io_info("The KYC this money will come from") %><% end %>
+          <%= form.select :investor_kyc_id, kycs, { include_blank: (firm && new_record && expression_of_interest.investor_id.nil? ? "Select the investor first" : "Select KYC") },
+                          class: "form-select", data: { commitmentselect_target: "kycSelect" } %>
+          <small class="form-text text-muted"><%= firm ? "Optional now. You can link one later, also after approval." : "Optional now. You can add one on the next page." %></small>
+        </div>
+
+        <% if current_user.has_cached_role?(:rm) %>
+          <div class="col-md-6 mb-3">
+            <%= form.label :investor_name, class: "form-label" do %>Client name <%= io_info("Who you send this interest for. Approving it makes them an investor of the firm") %><% end %>
+            <%= form.text_field :investor_name, class: "form-control" %>
+          </div>
+          <div class="col-md-6 mb-3">
+            <%= form.label :investor_email, "Client email", class: "form-label" %>
+            <%= form.text_field :investor_email, class: "form-control" %>
+          </div>
+        <% end %>
+
+        <div class="col-md-6 mb-3 form-group" data-controller="currencyformat">
+          <%= form.label :amount, class: "form-label" do %>Amount <%= io_info(firm ? "What the investor would like to put in" : "What you would like to put in") %><% end %> <span class="formatted_currency"></span>
+          <%# Blank until someone types it: a prefilled amount is easily saved by mistake %>
+          <%= form.number_field :amount, value: (expression_of_interest.amount unless expression_of_interest.amount_cents.to_i.zero?), step: "any", class: "form-control", data: { action: "input->currencyformat#format" } %>
+          <small class="form-text text-muted">At least <%= io_money(opportunity.min_ticket_size, opportunity) %>, at most <%= io_money(opportunity.fund_raise_amount, opportunity) %>.</small>
+        </div>
+
+        <% if firm && policy(opportunity).update? %>
+          <div class="col-md-6 mb-3">
+            <span class="form-label d-block mb-2">Data room <%= io_info("The investor can open its documents as soon as you save") %></span>
+            <div class="toggle-row">
+              <%= form.label :show_data_room, "Open the data room for this investor", class: "toggle-row-label" %>
+              <label class="ios-toggle">
+                <%= form.check_box :show_data_room, class: "ios-toggle-input" %>
+                <span class="ios-toggle-slider"></span>
+              </label>
+            </div>
+            <small class="form-text text-muted">You can change this at any time.</small>
+          </div>
+        <% end %>
+      </div>
+
+      <%= custom_form_fields(expression_of_interest, form) %>
+
+      <div class="mb-3">
+        <%= form.label :details, "Notes", class: "form-label" %>
+        <%= form.rich_text_area :details, class: "form-control trix-content" %>
+        <small class="form-text text-muted">The firm and the investor both see this.</small>
+      </div>
+
+      <div class="alert alert-info">
+        <i class="ti ti-info-circle me-1"></i> Saved as <strong>Waiting</strong>. It counts towards the raise only once approved.
+      </div>
+
+      <div class="d-flex gap-2">
+        <%= form.button type: :submit, name: nil, class: "btn btn-outline-primary d-inline-flex align-items-center gap-1" do %><i class="ti ti-check"></i> <%= t_common(:save) %><% end %>
+        <%= link_to (new_record ? opportunity : expression_of_interest), class: "btn btn-outline-secondary d-inline-flex align-items-center gap-1" do %><i class="ti ti-x"></i> <%= t_common(:cancel) %><% end %>
       </div>
     <% end %>
-
-    <%= form.text_field :investment_opportunity_id, class: "form-control", hidden: true  %>
-    <%= form.text_field :entity_id, class: "form-control", hidden: true  %>
-
-    <div class="form-group">
-      <%
-        disabled = !belongs_to_entity_id?(current_user, expression_of_interest.entity_id)
-        investors = expression_of_interest.entity.investors
-      %>
-      <%= form.label :investor_id %>
-      <%= form.select :investor_id, investors.map{|i| [i.investor_name, i.id]}  ,{}, class: "form-control select2", disabled: disabled %>
-
-      <%= form.text_field :investor_id, hidden: true if disabled %>
-    </div>
-
-    <% if current_user.has_cached_role?(:rm) %>
-      <div class="form-group">
-        <%= form.label :investor_name %>
-        <%= form.text_field :investor_name, class: "form-control"  %>
-        <span class="text-muted">Name identifying the Investor / Investor Group</span>
-      </div>
-      <div class="form-group">
-        <%= form.label :investor_email %>
-        <%= form.text_field :investor_email, class: "form-control"  %>
-        <span class="text-muted">Email identifying the Investor / Investor Group</span>
-      </div>
-    <% end %>
-
-
-    <% if expression_of_interest.investor && expression_of_interest.investor.investor_kycs.present? %>
-
-      <div class="form-group">
-        <%= form.label :investor_kyc %>
-        <% investor_kycs = expression_of_interest.investor ? expression_of_interest.investor.investor_kycs.map{|e| [e.full_name, e.id]} : [] %>
-
-        <%= form.select :investor_kyc_id, investor_kycs, {include_blank: true}, {class: 'form-control', data: { commitmentselect_target: "kycSelect" } } %>
-        <span class="text-muted">Select pre existing KYC or create on the next page.</span>
-      </div>
-
-    <% end %>
-
-    <div class="form-group" data-controller="currencyformat">
-      <%= form.label :amount %> <span class="formatted_currency"></span>
-      <%= form.number_field :amount, class: "form-control", data: {action: "input->currencyformat#format"}  %>
-      <small class="text-muted">Min ticket size is <%= money_to_currency(expression_of_interest.investment_opportunity.min_ticket_size, params) %></small>
-    </div>
-
-    <% if policy(expression_of_interest.investment_opportunity).update? %>
-      <div class="form-group">
-        <%= form.label :show_data_room %>
-        <%= form.check_box :show_data_room, class: "form-check-input"  %>
-        <span class="text-muted">Allow access to Data Room</span>
-      </div>
-    <% end %>
-
-    <%= custom_form_fields(expression_of_interest, form) %>
-
-    <div class="form-group">
-      <%= form.label :details %>
-      <%= form.rich_text_area :details, class: "form-control trix-content"  %>
-    </div>
-
-
-    <div class="form-group">
-      <%= form.submit t_common(:save), {class: "btn btn-outline-primary"}%>
-    </div>
-  <% end %>
-
-<% end %>
+  </div>
+</div>

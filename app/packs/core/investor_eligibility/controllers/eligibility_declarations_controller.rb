@@ -2,7 +2,7 @@
 # (us-spv-investor-onboarding, design card ②). The KYC comes from the route, never from the form.
 class EligibilityDeclarationsController < ApplicationController
   before_action :set_investor_kyc, except: :show
-  before_action :set_declaration, only: %i[accept reject]
+  before_action :set_declaration, only: %i[accept reject wording]
   after_action :verify_authorized
 
   # A declaration is read on its KYC's page
@@ -12,16 +12,22 @@ class EligibilityDeclarationsController < ApplicationController
     redirect_to investor_kyc_path(@declaration.investor_kyc_id, anchor: "eligibility_card")
   end
 
+  # H18 — asked in the words of the SPV it is for; before any commitment, in CapHive's standard ones
   def new
-    @declaration = InvestorEligibilityDeclaration.new(investor_kyc: @investor_kyc)
+    @declaration = InvestorEligibilityDeclaration.new(investor_kyc: @investor_kyc, fund: chosen_spv)
     authorize @declaration
   end
+
+  # What the investor read and chose, word for word
+  def wording; end
 
   # H1, H4 — the declaration, its evidence and a first residence are saved together or not at all
   def create
     @declaration = InvestorEligibilityDeclaration.new(declaration_params)
-    @declaration.assign_attributes(investor_kyc: @investor_kyc, declared_by: current_user, entity_id: @investor_kyc.entity_id)
+    @declaration.assign_attributes(investor_kyc: @investor_kyc, fund: chosen_spv, declared_by: current_user, entity_id: @investor_kyc.entity_id)
     authorize @declaration
+    return ask_to_read_again unless params[:wording_digest] == DeclarationWording.digest(@declaration.shown)
+
     EligibilityEvidence.attach(@declaration, params[:investor_eligibility_declaration], name: "Eligibility evidence", user: current_user)
 
     if save_with_residency
@@ -48,6 +54,17 @@ class EligibilityDeclarationsController < ApplicationController
   def set_investor_kyc
     @investor_kyc = policy_scope(InvestorKyc).find(params[:investor_kyc_id])
     @bread_crumbs = { KYCs: investor_kycs_path, "#{@investor_kyc.full_name}": investor_kyc_path(@investor_kyc), 'Eligibility declaration': nil }
+  end
+
+  # X15 — only an SPV this KYC is in; nil when none was named
+  def chosen_spv
+    KycSpvs.new(@investor_kyc, current_user).funds.find(params[:fund_id]) if params[:fund_id].present?
+  end
+
+  # E36 — the firm changed the words after the form was opened: nobody is recorded as agreeing to words they did not see
+  def ask_to_read_again
+    @declaration.errors.add(:base, "The fund changed the wording while you were answering. Please read it again and answer")
+    render :new, status: :unprocessable_entity
   end
 
   # X3 — found only under its own KYC

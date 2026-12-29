@@ -20,4 +20,9 @@ class SpvTemplatePolicy < ApplicationPolicy
     # X7 — only the firm's own template
     index? && belongs_to_entity?(user, record)
   end
+
+  # As for an SPV: only the US market has declarations, and only the US site has their screens
+  def declaration?
+    InvestorKyc.us_tax_id? && record.market == "us" && update?
+  end
 end

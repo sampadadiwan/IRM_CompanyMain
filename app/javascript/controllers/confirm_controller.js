@@ -29,7 +29,10 @@ export default class extends Controller {
         // Every close (Cancel, Proceed, Esc) clears the "I understand" checkbox, so a popup opened by other
         // code (portfolio_agent_runner_controller.js fills this modal itself) never finds Proceed disabled
         $('#confirmModal').off('hidden.bs.modal.acknowledge')
-                          .on('hidden.bs.modal.acknowledge', () => this.setupAcknowledge(undefined));
+                          .on('hidden.bs.modal.acknowledge', () => {
+                              this.setupAcknowledge(undefined);
+                              this.setProceedLabel(undefined);
+                          });
         // Automatically show alert popup if present on page load
         if( $("#alertPopupModal").length ) {
             this.popup_status();
@@ -137,6 +140,9 @@ export default class extends Controller {
             detailsContainer.hide();
         }
 
+        // The word on the modal's button: data-proceed, else the usual "Proceed"
+        this.setProceedLabel(event.currentTarget.dataset.proceed);
+
         // Optional "I understand" checkbox (data-acknowledge = its label): Proceed stays disabled until it is
         // ticked. Reset on every open, so a tick from an earlier popup never carries over
         this.setupAcknowledge(event.currentTarget.dataset.acknowledge);
@@ -229,6 +235,19 @@ export default class extends Controller {
     }
 
     /**
+     * Names the modal's button after the action (data-proceed), or puts its own label back.
+     *
+     * @param {string|undefined} label - The trigger's data-proceed text
+     */
+    setProceedLabel(label) {
+        const button = document.getElementById('confirm_proceed');
+        if (!button) return;
+        // The label the page was drawn with (translated), kept for the popups that name none
+        button.dataset.defaultLabel ||= button.textContent;
+        button.textContent = label || button.dataset.defaultLabel;
+    }
+
+    /**
      * Ticking or unticking the "I understand" checkbox enables or disables Proceed.
      */
     acknowledged(event) {
@@ -244,10 +263,11 @@ export default class extends Controller {
      * @param {Event} event - The click event
      */
     copy(event) {
-        console.log(event.target);
+        // currentTarget: the button itself, also when the click lands on the icon inside it
+        const button = event.currentTarget;
         // Get the text field
-        let target = $(event.target).data('target');
-        let notify_span = $(event.target).data('notify');
+        let target = $(button).data('target');
+        let notify_span = $(button).data('notify');
 
         console.log(target);
 
@@ -261,7 +281,9 @@ export default class extends Controller {
         // Alert the copied text and animate
         console.log("Copied the text: " + copyText.innerText);
         $(copyText).animate({color:'blue', 'font-size': '110%'}, 1000);
-        $(notifyText).text(`Copied ${copyText.innerHTML}`);
+        // data-copied: what to say instead of the copied text (e.g. how long a link works)
+        $(notifyText).text(button.dataset.copied || `Copied ${copyText.innerHTML}`);
+        if (button.dataset.copied) $(notifyText).removeClass('d-none');
     }
 
     /**

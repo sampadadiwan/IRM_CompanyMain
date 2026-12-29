@@ -71,6 +71,10 @@
 | tax forms `signed_on`, `expires_on` | Added | date | no / yes | — | `(expires_on)` | W-9 has no expiry |
 | tax forms `form_kind`, `treaty_country`, `fatca_status` | Added | string 10, 2, 60 | no/yes/yes | — | — | |
 | tax forms ids | Added | bigint | as declarations | — | `(investor_kyc_id, id)` | |
+| `spv_templates`, `spv_settings` `.declaration_terms` | Added | json | yes | — | — | NULL = standard words, version 1 |
+| same, `declaration_valid_months`, `declaration_reuse` | Added | integer, boolean | no | 12, true | — | today's behaviour |
+| declarations `fund_id`, `wording`, `wording_digest`, `accredited_choice`, `qp_choice`, `valid_months` | Added | bigint, json, string 64, string 50 ×2, integer | yes | — | `(fund_id)` | NULL on older rows; no backfill |
+| `spv_acknowledgements` | New | see design | no | — | unique `(fund_id, investor_kyc_id, text_digest, agreed)` | answered once |
 | `spv_limit_alerts` | New | entity_id, fund_id bigint; kind, level string 20 | no | — | unique `(fund_id, kind, level)` | alert once |
 
 **Migration safety:** additive only; `investor_kycs` ~8k rows (India), instant add; no backfill; reversible; hand-edit `schema.rb` and `schema_test.rb`. The migration file waits in `migrations/` in this folder: a pending one would stop the running dev server.
@@ -88,6 +92,11 @@
 | `tax_form.masked_tin` | | `•••••6789` from KYC `tax_id`, nil if blank | — | none | yes |
 | `InvestorKyc.us_tax_id?` | — | true on the US site only | — | none | yes |
 | `UsTaxIdMove.new(execute:).call` | | counts | `Refused` off the US site | writes only with execute | yes |
+| `DeclarationWording#shown_to(audience)` | individual / non_individual | hash: exactly what is read | — | none | yes |
+| `DeclarationWording.from_form(params)` | editor params | hash to store; wrong parts kept for `#errors` | — | none | yes |
+| `SpvDeclarationRule#covers?(declaration)` / `#expires_on` | declaration | boolean / date | — | none | yes |
+| `SpvAcknowledgement.answer(...)` | fund, KYC, user, open checkboxes, ticked | nil, or why not | — | rows, all or none | double click is a no-op |
+| `KycSpvs#funds` / `#rows` | KYC, user | SPVs / their results | — | none | yes |
 | `SpvLimits.for(fund)` | Fund | counts, limit, shares, levels | — | none | yes |
 | `AmlEntityType.for(report)` | AmlReport | String | — | none | yes |
 
@@ -106,6 +115,9 @@
 | `EligibilityDeclarations#new/create` | country, state, accredited_basis, qp_basis, benefit_plan, borrowed_to_invest, disqualifying_event, look_through_count, evidence | `create?` | redirect to KYC | 422 |
 | `#accept / #reject` | review_note, gp_affiliate, excluded_from_headcount, look_through_count | `review?` | turbo replace card | flash |
 | `InvestorTaxForms#new/create` | form_kind, tin_type, signed_on, treaty_country, fatca_status, file, tax_id (only when KYC's is blank) | `create?` | redirect to KYC | 422 |
+| `SpvDeclarationTerms#edit/update` | intro, valid_months, reuse, questions, choices, checkboxes | `declaration?` on the template or SPV setting | redirect to it | 422 |
+| `EligibilityDeclarations#wording` | — | `wording?` = `show?` | page | refused |
+| `SpvAcknowledgements#show/create` | shown, ticked[] | `show?` / `create?` (investor only) | redirect to KYC | 422 |
 | `SpvMembers#index` | status (enum) | `FundPolicy#show?` and staff only | frame | 403 redirect |
 
 - Routes nest under `investor_kycs/:investor_kyc_id` and `funds/:fund_id`; breadcrumbs on each.
@@ -117,6 +129,7 @@
 
 | Where | Shape | Index | Rows |
 |---|---|---|---|
+| statement answers | `where(fund_id:, investor_kyc_id:)`, only when an SPV has checkboxes | unique index | members × checkboxes |
 | `SpvEligibility` | latest reviewed and latest pending ids `group(:investor_kyc_id).maximum(:id)`, then `where(id:)` | `(investor_kyc_id, id)` | ≤ members |
 | tax forms | same | same | ≤ members |
 | AML company check | newest main report per KYC, selecting `id, investor_kyc_id, request_data` only | `investor_kyc_id` | ≤ company members |
@@ -131,6 +144,8 @@
 |---|---|---|---|
 | Submit | declaration, residency, evidence document | — | — |
 | Review | one row | `with_lock` | two approvers |
+| Statements | all rows of one answer | unique index | double click |
+| Settings | one row | none: last save wins, both in the audit trail | two admins |
 | Limit alert | insert | unique index | two job runs |
 | Expiry alert | `update_all where expiry_alerted_at is null`, notify only if 1 row | row | double run |
 
@@ -203,6 +218,7 @@
 | `features/kyc/us_tax_forms.feature` | same | PDF fixture in `test/fixtures/` |
 | `features/funds/spv_countersignature_gate.feature` | eSign provider, IDfy (WebMock) | approved documents with signatories |
 | `features/funds/spv_member_limits.feature` | — | commitments; query-count step |
+| `features/kyc/spv_declaration_settings.feature` | — | SPV settings, seeded or set on screen |
 | `features/security/us_spv_eligibility.feature` | — | second firm |
 
 - Playwright, no `@rack_test`; grep step text before adding steps.
@@ -223,6 +239,8 @@
 |---|---|---|---|---|
 | declaration create | `create?` → KYC update rights | scoped KYC | ids from KYC | X3 |
 | accept / reject | `review?` → `kyc_approver?`, not investor, not support | `policy_scope` | same | X2 |
+| declaration settings | `declaration?` | fund / template id, then policy | `belongs_to_entity?` | X16 |
+| statements | KYC `show?`; create: investor side | `KycSpvs#funds` | KYC's own SPVs | X15, X17 |
 | tax form create / show | KYC `show?` / update rights | scoped | same | X5 |
 | members tab | fund staff | scoped fund | `entity_id` | security feature |
 | `EsignJob` | gate | document id | owner's fund | X7, X8 |

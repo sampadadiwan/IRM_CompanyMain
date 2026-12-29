@@ -57,6 +57,35 @@ class ExpressionOfInterestPolicy < IoBasePolicy
     !opportunity.lock_eoi && permissioned_employee?(:create)
   end
 
+  # An investor takes back their own interest: only until it is approved, and while the opportunity still takes them
+  def withdraw?
+    unless_spv_frozen(!record.approved && permissioned_investor? && record.investment_opportunity.accepting_eois?)
+  end
+
+  # The firm's own marks on an interest. Not update?, which also admits the investor and stops at approval
+  def data_room?
+    unless_spv_frozen(permissioned_employee?(:update))
+  end
+
+  def verify?
+    data_room?
+  end
+
+  def link_kyc?
+    data_room?
+  end
+
+  # Staff of the opportunity's firm, read-only ones too: they see what is kept from investors (Verified, Comment,
+  # who set an allocation)
+  def firm_viewer?
+    !signed_id_access? && permissioned_employee?
+  end
+
+  # An investor sees their allocation once the firm has settled it (InvestmentOpportunity#allocations_shown_to_investors?)
+  def see_allocation?
+    record.investment_opportunity.allocations_shown_to_investors? || firm_viewer?
+  end
+
   # For now we are disabling this
   def generate_documentation?
     false && update? && !record.esign_completed
@@ -76,12 +105,13 @@ class ExpressionOfInterestPolicy < IoBasePolicy
 
   # H19: allocating an EOI is the opportunity firm's decision. Was update?, which also admits the
   # investor, so an LP could allocate (and approve / verify) their own EOI.
+  # Approved ones too: only they share the raise, and unapproving to set an amount sent the approval email again.
   # Tests H19-5, H19-H3 — features/security/eoi_workflow_flags.feature
   def allocate?
-    unless_allocations_locked(unless_spv_frozen(!record.approved && permissioned_employee?(:update)))
+    unless_allocations_locked(unless_spv_frozen(permissioned_employee?(:update)))
   end
 
-  # Handing a hand-set allocation back to the calculation; approved ones too, as it changes no amount (H12)
+  # Handing a hand-set allocation back to the calculation (H12)
   def clear_manual_allocation?
     unless_allocations_locked(unless_spv_frozen(permissioned_employee?(:update)))
   end

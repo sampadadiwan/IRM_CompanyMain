@@ -9,7 +9,7 @@
       <%= form_with url: accept_investor_kyc_eligibility_declaration_path(investor_kyc, declaration), method: :patch do %>
         <div class="modal-body">
           <%= spv_action_summary([
-                ["green", "ti-circle-check", "Valid until #{l(Date.current + InvestorEligibilityDeclaration::VALID_FOR)}", "Covers every US SPV this KYC invests in."],
+                ["green", "ti-circle-check", "Valid until #{l(Date.current + declaration.months_when_accepted.months)}", "Covers this KYC in every US SPV with the same wording that takes a declaration already on file."],
                 ["blue", "ti-send", "Documents can be sent to sign", "Once nothing else holds this investor back, such as an open AML match."],
                 ["amber", "ti-lock", "The decision cannot be changed", "Record a new declaration if the answers change."]
               ], action: "Accept") %>

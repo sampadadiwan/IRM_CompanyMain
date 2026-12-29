@@ -20,7 +20,8 @@ end
 def eoi_open_interests_tab
   sr_sign_in(@user)
   visit(investment_opportunity_path(@investment_opportunity))
-  click_on "Interests"
+  # The Interests tab opens first; its table loads into it
+  expect(page).to have_css("#expression_of_interests_list [data-quick-filters]", text: "All")
 end
 
 def eoi_save_new(amount)
@@ -32,8 +33,8 @@ end
 When("I lock EOIs from the opportunity page") do
   visit(investment_opportunity_path(@investment_opportunity))
   click_button("Allocation", exact: true)
-  click_on("Lock EOIs")
-  click_on("Proceed")
+  click_on("Lock interests")
+  within("#confirmModal") { click_on("Lock interests") }
   expect(page).to have_content("Investment opportunity was successfully updated")
   expect(@investment_opportunity.reload.lock_eoi).to be(true)
 end
@@ -46,13 +47,13 @@ When("the LP opens the opportunity page") do
 end
 
 Then("the LP is not offered Express Interest") do
-  expect(page).to have_no_link("Express Interest")
-  expect(page).to have_no_text(/ready to invest/i)
+  expect(page).to have_no_link("Express interest")
+  expect(find("#interest_closed")).to have_content("Contact Artha if you still want to take part")
 end
 
 When("the LP sends an EOI of {int} from the Express Interest button") do |amount|
   step "the LP opens the opportunity page"
-  click_link("Express Interest", match: :first)
+  click_link("Express interest")
   eoi_save_new(amount)
 end
 
@@ -74,7 +75,8 @@ end
 
 When("I add an EOI of {int} from the opportunity's Interests tab") do |amount|
   eoi_open_interests_tab
-  click_on "New Interest"
+  click_on "New interest"
+  select(@eoi_investor.investor_name, from: "expression_of_interest_investor_id")
   eoi_save_new(amount)
 end
 
@@ -85,7 +87,7 @@ end
 Then("I am not offered New Interest") do
   # Download sits beside it, so its presence shows the tab has drawn
   expect(page).to have_link("Download")
-  expect(page).to have_no_link("New Interest")
+  expect(page).to have_no_link("New interest")
 end
 
 def eoi_lp_interests_list
@@ -96,12 +98,12 @@ end
 
 Then("the LP is offered New Interest on the Interests list") do
   eoi_lp_interests_list
-  expect(page).to have_link("New Interest")
+  expect(page).to have_link("New interest")
 end
 
 Then("the LP is not offered New Interest on the Interests list") do
   eoi_lp_interests_list
-  expect(page).to have_no_link("New Interest")
+  expect(page).to have_no_link("New interest")
 end
 
 Then("the opportunity has {int} EOI(s)") do |count|
@@ -138,7 +140,6 @@ Then("I should see that the EOI amount cannot be changed") do
   expect(page).to have_content("cannot be changed: expressions of interest are closed")
 end
 
-# A successful save answers a Turbo Stream for the list row, so the edit page shows nothing: wait on the record
 Then("the EOI details are {string}") do |details|
   eventually { expect(ExpressionOfInterest.find(@eoi.id).details.to_plain_text).to eq(details) }
 end

@@ -1,6 +1,7 @@
 # The defaults a firm chooses once and every new SPV starts with (design ①). Never deleted, only archived.
 class SpvTemplate < ApplicationRecord
   include SpvTerms
+  include SpvDeclarationRules # its declaration wording, checkboxes, validity and reuse
 
   audited
 

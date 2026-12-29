@@ -17,20 +17,25 @@ end
 def ma_open_menu
   visit(investment_opportunity_path(@io))
   click_button("Allocation", exact: true)
-  expect(page).to have_css(".dropdown-item", text: "View Allocations")
+  expect(page).to have_css(".dropdown-item", text: "View allocations")
+end
+
+# Each item is its name, then a line saying what it does
+def ma_allocate_item
+  find("button.dropdown-item", text: /\AAllocate\b/)
 end
 
 When("I ask for Allocate on the opportunity") do
   ma_open_menu
-  find(".dropdown-item", exact_text: "Allocate").click
-  click_on("Proceed")
+  ma_allocate_item.click
+  within("#confirmModal") { click_on("Allocate") }
 end
 
 Then("the Allocate popup {string} that hand-set allocations are kept") do |says|
   ma_open_menu
-  find(".dropdown-item", exact_text: "Allocate").click
-  popup = find("#confirmModal", text: "Kick off allocation process?")
-  expect(popup.has_text?("Allocations set by hand are kept", wait: 0)).to be(says == "says")
+  ma_allocate_item.click
+  popup = find("#confirmModal", text: "The raise is shared again")
+  expect(popup.has_text?(/amounts? set by hand/i, wait: 0)).to be(says == "says")
 end
 
 When("I run Allocate on the opportunity") do
@@ -48,8 +53,9 @@ When("I unapprove the interest of {string}") do |name|
   visit(expression_of_interests_path(investment_opportunity_id: @io.id))
   within("#expression_of_interest_#{ma_eoi(name).id}") do
     click_button("Actions")
-    click_button("UnApprove")
+    click_button("Unapprove")
   end
+  within("#confirmModal") { click_button("Unapprove") }
   eventually { expect(ma_eoi(name).approved).to be(false) }
 end
 
@@ -57,49 +63,56 @@ def ma_row(name)
   find("#tf_expression_of_interest_#{ma_eoi(name).id}")
 end
 
+# The fields of the open row, each named by its interest
+def ma_field(name, field)
+  "#{field}_#{ma_eoi(name).id}"
+end
+
 def ma_edit_row(name)
   visit(finalize_allocation_investment_opportunity_path(@io))
+  within(ma_row(name)) { click_link("Change") }
+  # The open row replaces the one clicked, so it is found again
+  expect(page).to have_field(ma_field(name, "allocation_amount"))
   within(ma_row(name)) do
-    click_link("Edit")
-    expect(page).to have_field("expression_of_interest_allocation_amount")
     yield
     click_button("Save")
   end
 end
 
 When("I set the allocation of {string} to {int} by hand") do |name, amount|
-  ma_edit_row(name) { fill_in("expression_of_interest_allocation_amount", with: amount) }
+  ma_edit_row(name) { fill_in(ma_field(name, "allocation_amount"), with: amount) }
   expect(ma_row(name)).to have_content("Set by hand")
 end
 
 When("I set the allocation of {string} to {int} by hand and approve it") do |name, amount|
   ma_edit_row(name) do
-    fill_in("expression_of_interest_allocation_amount", with: amount)
-    check("expression_of_interest_approved")
+    fill_in(ma_field(name, "allocation_amount"), with: amount)
+    check(ma_field(name, "approved"))
   end
   expect(ma_row(name)).to have_content("Set by hand")
   expect(ma_eoi(name).approved).to be(true)
 end
 
 When("I try to set the allocation of {string} to {int} by hand") do |name, amount|
-  ma_edit_row(name) { fill_in("expression_of_interest_allocation_amount", with: amount) }
+  ma_edit_row(name) { fill_in(ma_field(name, "allocation_amount"), with: amount) }
 end
 
 When("I tick only Verified for {string} under View Allocations") do |name|
-  ma_edit_row(name) { check("expression_of_interest_verified") }
+  ma_edit_row(name) { check(ma_field(name, "verified")) }
   eventually { expect(ma_eoi(name).verified).to be(true) }
 end
 
 Then("no allocation is shown as set by hand") do
   visit(finalize_allocation_investment_opportunity_path(@io))
   expect(page).to have_css("[id^='tf_expression_of_interest_']", count: 3)
-  expect(page).to have_no_content("Set by hand")
+  # In the rows: a card and a filter carry the same words
+  expect(find("#allocations tbody")).to have_no_content("Set by hand")
 end
 
 Then("only {string} is shown as set by hand") do |name|
   visit(finalize_allocation_investment_opportunity_path(@io))
   expect(ma_row(name)).to have_content("Set by hand")
-  expect(page).to have_content("Set by hand", count: 1)
+  expect(find("#allocations tbody")).to have_content("Set by hand", count: 1)
 end
 
 Then("{string} does not see on their interest that it was set by hand") do |name|
@@ -107,16 +120,20 @@ Then("{string} does not see on their interest that it was set by hand") do |name
   expect(page).to have_content("Set by hand")
   sr_sign_in(@lps[name][:user])
   visit(expression_of_interest_path(ma_eoi(name)))
-  expect(page).to have_content("Allocation Amount")
-  expect(page).to have_no_content("Set by hand")
+  expect(page).to have_content("You get")
+  expect(page).to have_content(/3\. Allocated/)
+  # None of the firm's own words
+  ["Set by hand", "Verified", "Comment"].each { |word| expect(page).to have_no_content(word) }
   sr_sign_in(@admin)
 end
 
 When("I go back to the calculated allocation for {string}") do |name|
   visit(finalize_allocation_investment_opportunity_path(@io))
-  within(ma_row(name)) { click_button("Use Calculated") }
-  expect(find("#confirmModal")).to have_content("Nothing changes yet")
-  click_on("Proceed")
+  within(ma_row(name)) { click_button("Use calculated") }
+  within("#confirmModal") do
+    expect(page).to have_content("Nothing changes yet")
+    click_on("Use calculated")
+  end
   expect(page).to have_content("will be calculated the next time you run Allocate")
 end
 
@@ -139,11 +156,12 @@ end
 Then("allocating, setting and clearing are not offered and are refused") do
   before = ma_snapshot
   ma_open_menu
-  expect(page).to have_no_css(".dropdown-item", exact_text: "Allocate")
+  # Greyed, with the reason
+  expect(page).to have_css(".dropdown-item.disabled", text: "Unlock allocations first")
   visit(finalize_allocation_investment_opportunity_path(@io))
-  expect(ma_row("Harbor")).to have_link("Show")
-  expect(ma_row("Harbor")).to have_no_link("Edit")
-  expect(ma_row("Harbor")).to have_no_button("Use Calculated")
+  expect(ma_row("Harbor")).to have_button("Actions")
+  expect(ma_row("Harbor")).to have_no_link("Change")
+  expect(ma_row("Harbor")).to have_no_button("Use calculated")
 
   # From a page opened before the lock
   eoi = ma_eoi("Harbor")
@@ -163,7 +181,7 @@ end
 
 When("I unlock the allocations from the opportunity page") do
   ma_open_menu
-  click_button("Unlock Allocations")
+  click_button("Unlock allocations")
   within("#lockAllocationsModal") do
     expect(page).to have_content("Nothing changes yet")
     click_button("Unlock Allocations")
@@ -173,7 +191,7 @@ When("I unlock the allocations from the opportunity page") do
 end
 
 Then("I am told that at most {int} is left of the raise") do |amount|
-  expect(page).to have_content("should be at most #{Money.new(amount * 100, 'USD')}")
+  expect(page).to have_content("must be at most #{Money.new(amount * 100, 'USD')}")
 end
 
 Given("the opportunity's raise is lowered to {int}") do |amount|
@@ -193,14 +211,15 @@ end
 
 When("I look at the row of {string} under View Allocations") do |name|
   visit(finalize_allocation_investment_opportunity_path(@io))
-  within(ma_row(name)) { click_link("Edit") }
+  within(ma_row(name)) { click_link("Change") }
+  expect(page).to have_field(ma_field(name, "allocation_amount"))
 end
 
 Then("the row of {string} says approval {string}") do |name, words|
   within(ma_row(name)) do
-    expect(page).to have_field("expression_of_interest_verified")
+    expect(page).to have_field(ma_field(name, "verified"))
     expect(page).to have_content(words)
-    expect(page).to have_no_field("expression_of_interest_approved")
+    expect(page).to have_no_field(ma_field(name, "approved"))
   end
 end
 
@@ -224,7 +243,7 @@ Given("a relationship manager sent an interest for {string} with the client's KY
 end
 
 When("I approve the relationship manager's interest under View Allocations") do
-  ma_edit_row("Bridge Advisors") { check("expression_of_interest_approved") }
+  ma_edit_row("Bridge Advisors") { check(ma_field("Bridge Advisors", "approved")) }
   eventually { expect(ma_eoi("Bridge Advisors").approved).to be(true) }
 end
 

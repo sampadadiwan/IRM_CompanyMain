@@ -42,7 +42,10 @@
                     <span class="badge bg-success-subtle text-success"><i class="ti ti-check"></i> Active</span>
                   <% end %>
                 </td>
-                <td><%= link_to "Edit", edit_spv_template_path(template), class: "btn btn-outline-primary ti ti-edit" %></td>
+                <td>
+                  <%= link_to "Edit", edit_spv_template_path(template), class: "btn btn-outline-primary ti ti-edit" %>
+                  <%= link_to "Declaration", edit_spv_template_declaration_path(template), class: "btn btn-outline-primary ti ti-file-text" if policy(template).declaration? %>
+                </td>
               </tr>
             <% end %>
           </tbody>

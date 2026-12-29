@@ -236,11 +236,8 @@ app/packs/funds/funds/views/fund_ratios/_index_scenarios.html.erb | "data-metric
 app/packs/funds/funds/views/fund_units/_index.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/funds/funds/views/funds/_index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/funds/funds/views/funds/_index.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
-? 'app/packs/funds/investment_opportunities/views/investment_opportunities/_card_table.html.erb | raw(investment_opportunity.tag_list.split(",").collect{|tag| link_to(tag, search_investment_opportunities_path(query: tag))}.join(", "))'
-: Each tag goes through link_to, which escapes it; only the ", " joiner is raw.
 app/packs/funds/investment_opportunities/views/investment_opportunities/_index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
-? 'app/packs/funds/investment_opportunities/views/investment_opportunities/finalize_allocation.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: pager_anchor(@turbo_frame)))'
-: Pagy pagination HTML; the only outside value, the turbo frame name, is escaped by pager_anchor (brakeman_triage_fixes.feature BT1).
+app/packs/funds/investment_opportunities/views/investment_opportunities/finalize_allocation.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/funds/investment_opportunities/views/investment_opportunities/finalize_allocation.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 ? 'app/packs/funds/investor_onboardings/views/investor_onboardings/new.html.erb | raw(%(<i class="ti ti-receipt-tax me-1"></i>#{ERB::Util.html_escape(InvestorOnboarding.tax_id_label)} <span class="text-muted fw-normal">(optional)</span>))'
 : Developer-built markup; the one interpolated value (the Tax ID label) passes through ERB::Util.html_escape (escaped).

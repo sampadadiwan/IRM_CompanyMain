@@ -30,6 +30,13 @@
           <td>EIN <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Only the last four digits are shown."></i></td>
           <td><%= setting.masked_ein || "Not set" %></td>
         </tr>
+        <% if policy(setting).declaration? %>
+          <tr id="spv_declaration_terms">
+            <td>Declaration <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="What each investor of this SPV reads and answers before they can sign."></i></td>
+            <td><%= declaration_terms_summary(setting) %>
+              <%= link_to edit_spv_declaration_path(fund), class: "btn btn-outline-primary ms-2" do %><i class="ti ti-edit"></i> Edit declaration<% end %></td>
+          </tr>
+        <% end %>
         <% if conversion %>
           <tr><td>Created from</td><td><%= link_to conversion.investment_opportunity.company_name, investment_opportunity_path(conversion.investment_opportunity) %></td></tr>
         <% end %>

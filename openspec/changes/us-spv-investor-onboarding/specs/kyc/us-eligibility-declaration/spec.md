@@ -18,7 +18,7 @@ The system SHALL let an investor, or fund staff on their behalf, submit a declar
 - **THEN** the record shows that staff entered it and who accepted it
 
 #### Scenario: Reuse across SPVs
-- **WHEN** an investor with an accepted, unexpired declaration commits to another US SPV of the same firm
+- **WHEN** an investor with an accepted, unexpired declaration commits to another US SPV of the same firm with identical wording that takes earlier declarations
 - **THEN** the member is eligible without new answers
 
 ### Requirement: Fund reviews the declaration
@@ -26,7 +26,7 @@ Only a user allowed to approve the KYC SHALL accept or reject a declaration. Acc
 
 #### Scenario: Accept
 - **WHEN** an approver accepts a pending declaration
-- **THEN** it is accepted with a valid-until date 12 months ahead
+- **THEN** it is accepted with a valid-until date as many months ahead as its SPV sets, 12 by default
 
 #### Scenario: Reject after acceptance
 - **WHEN** an approver rejects a newer declaration of a member who had an accepted one

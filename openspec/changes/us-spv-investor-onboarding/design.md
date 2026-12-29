@@ -19,6 +19,7 @@ Approved by the user with one change: the US tax ID gets its **own encrypted col
 | M7 | `AmlApiResponseService#get_request_body` | entity type from `AmlEntityType`, not the literal `individual` | G2 | Identical payload |
 | M8 | Fund page tabs (`funds/_owner_fund_details`) | "Members eligibility" tab for US SPVs | S8 | Tab hidden |
 | M9 | `ImportInvestorKyc`, `ImportKycDocs`, onboarding import | US site: `SSN / EIN / Tax ID` header (the old `Pan/Tax Id` header still works and fills `tax_id`); optional `Residence Country`, `Residence State` (not `Country` / `State`, which firms may already use as custom fields) | Members often arrive by import | Headers unchanged |
+| M11 | `spv_templates`, `spv_settings`, `SpvFactory` | declaration wording, checkboxes, validity, reuse; copied to each new SPV ([card ⑧](#-declaration-settings)) | Each firm's lawyers need exact words | None: unused off the US site |
 | M10 | `config/schedule.rb`, locales, user guide | nightly job, wording | Expiry | Job selects only US SPVs |
 
 **No go-live dependency on `encrypt-investor-pii-at-rest`.** Existing US SSNs in `PAN` are moved, encrypted, by a rake task; see [D9](#d9-moving-the-existing-ssns).
@@ -49,6 +50,8 @@ flowchart LR
     C -->|"allow / refuse"| E["⑤ Sending for<br/>signature"]
     C -->|"status"| F["⑥ Member list<br/>and limits"]
     F -->|"alerts"| G["⑦ Nightly<br/>check"]
+    H["⑧ Declaration<br/>settings"] -->|"words, rules"| B
+    H -->|"what counts"| C
 ```
 
 ### Key concepts
@@ -79,10 +82,14 @@ flowchart LR
 | Look-through count | People one member counts as | 5 | declaration |
 | Affiliate | Manager-side money left out of the ERISA total | GP commitment | declaration |
 | ERISA share | Benefit-plan money / non-affiliate money | 20% | computed |
+| Declaration settings | One SPV's statement, words, checkboxes, validity and reuse | "I earn over $200,000 a year" | `spv_templates`, `spv_settings` |
+| Meaning | CapHive's fixed value behind a choice; only it decides | `income` may pass, `none` blocks | inside the settings |
+| Wording fingerprint | SHA-256 of exactly what one investor reads. Equal means identical | — | `investor_eligibility_declarations.wording_digest` |
+| Statement to tick | An acknowledgement checkbox, answered once per SPV and KYC | "I have read the offering documents" | `spv_acknowledgements` |
 
 #### Declaration and member status
 - **What:** an append-only submission; the fund's decision is written on it once.
-- **Which one counts:** the latest *reviewed* declaration. A pending one does not remove an earlier acceptance, **unless** it discloses a disqualifying event.
+- **Which one counts:** the latest *reviewed* declaration given on this SPV's wording ([card ⑧](#-declaration-settings)). A pending one does not remove an earlier acceptance, **unless** it discloses a disqualifying event.
 - **Does not cover:** verifying the evidence with a third party.
 
 ```mermaid
@@ -158,9 +165,11 @@ flowchart LR
     C -->|"eligible?"| E["⑤ DocumentPolicy<br/>EsignJob<br/><i>gate</i>"]
     C -->|"results"| F["⑥ SpvMembersController<br/>SpvLimits<br/><i>list, limits</i>"]
     F -->|"levels"| G["⑦ SpvComplianceNightlyJob<br/><i>alerts once</i>"]
+    H["⑧ DeclarationWording<br/>SpvDeclarationRule<br/>SpvAcknowledgement"] -->|"shown_to"| B
+    H -->|"covers?"| C
     classDef new fill:#d4edda,stroke:#2e7d32,color:#000
     classDef mod fill:#fff3cd,stroke:#b8860b,color:#000
-    class B,C,F,G new
+    class B,C,F,G,H new
     class A,D,E mod
     click B "#-declaration-and-tax-form"
     click C "#-eligibility-check"
@@ -179,6 +188,7 @@ flowchart LR
 | ⑤ | Gate | `DocumentPolicy`, `EsignJob` | Refuses envelopes | Send / resend | Send or not | [card](#-sending-for-signature) |
 | ⑥ | Members and limits | `SpvMembersController`, `SpvLimits` | List, counts, warnings | Page view | Warning level | [card](#-member-list-and-limits) |
 | ⑦ | Nightly check | `SpvComplianceNightlyJob` | Expiry and limit alerts | Daily | Alert once | [card](#-nightly-check) |
+| ⑧ | Declaration settings | `DeclarationWording`, `SpvDeclarationRules`, `SpvDeclarationRule`, `SpvAcknowledgement`, `KycSpvs` | The firm's words, and which declaration counts where | Settings save; every check | Identical or not | [card](#-declaration-settings) |
 
 ### One run, end to end
 
@@ -230,6 +240,8 @@ Members eligibility                                   [Status: All v]
 |---|---|---|---|---|---|---|---|---|---|---|
 | Members eligibility | index in tab | `capital_commitments/_index` | fund | lazy pill, as `_owner_fund_details` | frame; filter reloads frame | 3 status counts = rows | status select | row Actions: Review, Open KYC, Send reminder | title ⓘ, column tooltips, empty state "No commitments yet" | fluid mw-100 |
 | Eligibility and tax card | card on show | `capital_commitments/_show` card | KYC | existing | accept/reject replace card by `dom_id` | none | none | Complete, Add tax form, Accept, Reject | ⓘ on each basis | full |
+| Declaration settings | form | `spv_templates/_form` FormCard, `workflow_templates/_form` add / remove rows | SPVs › SPV or Templates | none | full submit | none | none | Save (popup for an SPV) | effect beside each choice, ⓘ, lawyer notice | FormCard col-md-10 |
+| Statements to tick, declaration wording | form / read | `eligibility_declarations/new` FormCard | KYC › Statements | none | full submit | none | none | Save, Back | note under the title | FormCard |
 | Declaration form, tax form | form | `capital_calls/_form` FormCard | KYC › New | none | full submit | none | none | Save | field help, tooltips | FormCard |
 
 - Status badges `badge bg-{success,info,danger}-subtle` with a `ti` icon. No new CSS.
@@ -248,6 +260,9 @@ Members eligibility                                   [Status: All v]
 | D7 | US site switch for KYC fields; fund switch for gate | KYC has no fund |
 | D8 | Company screening value is configuration | IDfy's value is unknown |
 | D9 | Existing SSNs are moved by a rake task | No plain-text SSN left behind |
+| D10 | The firm writes the words, CapHive fixes the meanings | Exact wording without a rule nobody can check |
+| D11 | Wording is compared by fingerprint, for every SPV | "Identical" is a yes or no, not a judgement |
+| D12 | Checkboxes are their own rows | They are about one SPV; the declaration may be reused |
 
 #### D1. Two new tables
 - **Problem:** "I am accredited" as a custom field neither blocks nor expires.
@@ -314,6 +329,28 @@ Members eligibility                                   [Status: All v]
 - **Also moved:** a notification whose PDF password is `investor_kyc.PAN` now reads `investor_kyc.tax_id`. Templates using the `PAN` field print the tax ID on the US site.
 - **Not chosen:** a data migration (not reviewable before it runs).
 - **Where:** `lib/tasks/us_tax_ids.rake`, `UsTaxIdMove`.
+
+#### D10. Words are the firm's, meanings are CapHive's
+- **Problem:** lawyers need exact wording, but free text cannot decide who may sign.
+- **Decision:** every choice carries one of CapHive's meanings; the gate reads only the meaning. "None of these" is always offered.
+- **Why:** no wording can open the gate by accident, and nobody is pushed into a false answer.
+- **Not chosen:** a rule builder per firm (nobody could review it); locale overrides per firm (not kept with the answer).
+- **Where:** ⑧, ②.
+
+#### D11. Compared by fingerprint
+- **Problem:** when does a declaration given for one SPV count for another?
+- **Decision:** when the words the investor read are identical to what this SPV would show them now, the SPV takes earlier declarations, and its months have not run out.
+- **Same rule after an edit:** changing an SPV's words asks its own members again too. Putting the old words back makes the old answers count again.
+- **Why:** the investor never agreed to the new words.
+- **Not chosen:** ignoring small edits (who decides what is small?); letting an SPV's own members keep old answers silently.
+- **Where:** `SpvDeclarationRule#covers?`.
+
+#### D12. Checkboxes are their own rows
+- **Problem:** "I have read the offering documents" is about one SPV.
+- **Decision:** `spv_acknowledgements`, one row per checkbox, SPV and KYC, with the text, who and when. Only the investor's side can answer.
+- **Why:** the declaration stays reusable; the fund cannot lift its own hold.
+- **Not chosen:** a list inside the declaration.
+- **Where:** ⑧.
 
 **What reads the tax ID on the US site**
 
@@ -496,6 +533,70 @@ flowchart TD
 |---|---|
 | Why not on commitment save? | No callback added to `CapitalCommitment`; the tab is live anyway. |
 
+### ⑧ Declaration settings
+
+The words an investor reads, and which declaration counts in which SPV. **Owns:** the settings on `spv_templates` and `spv_settings`, `spv_acknowledgements`. **Reads:** declarations. **Produces:** `shown_to`, `covers?`, `expires_on`, the open checkboxes.
+
+```mermaid
+flowchart LR
+    T["Template<br/>settings"] -->|"copied once"| S["SPV<br/>settings"]
+    S -->|"words"| F["Declaration<br/>form"]
+    F -->|"words kept"| D["Declaration"]
+    S -->|"checkboxes"| A["Statements<br/>page"]
+    A --> K["Answers"]
+    D --> G["Eligibility<br/>check ③"]
+    K --> G
+```
+
+| Setting | Values | Default |
+|---|---|---|
+| Statement | up to 10,000 characters, or none | none |
+| Question and help text | up to 1,000 characters each | CapHive's words, marked for lawyer review |
+| Choices | words + meaning; hide any but "None of these"; add up to 15 a list | CapHive's lists |
+| Statements to tick | up to 20, each required or optional | none |
+| Months it lasts | 1–60, from acceptance | 12 |
+| Take one already on file | yes / no | yes |
+
+**Does a declaration count here?**
+
+```mermaid
+flowchart TD
+    A{"Words read =<br/>this SPV's words?"} -->|no| N["New one needed"]
+    A -->|yes| B{"Given for this SPV,<br/>or reuse is on?"}
+    B -->|no| N
+    B -->|yes| C{"Within this SPV's<br/>months?"}
+    C -->|no| X["Expired"]
+    C -->|yes| D["Counts"]
+```
+
+**What each answer does**
+
+| Question | Answer | Effect |
+|---|---|---|
+| How the investor qualifies | any meaning but `none` | may pass, once accepted |
+| | `none` | blocks |
+| Qualified purchaser | `none` or not answered | blocks in a 3(c)(7) SPV only |
+| Disqualifying event | ticked | blocks; an event told in a newer declaration on another SPV's words counts too |
+| Retirement money, borrowed money, owners to count | — | never block |
+| Required statement | not ticked | blocks signing and calls |
+
+- **Exactly what was read:** the declaration stores the statement, questions, help and offered choices for that audience (person or company). Changing only the company choices does not ask people again.
+- **Changed while open:** the form posts the fingerprint of what it showed. If the SPV's words have changed, nothing is saved and the new words are shown.
+- **Before any commitment** there is no SPV to take words from: the standard words are offered only if some SPV of the firm would take them.
+- **Nothing stored = CapHive's words, version 1.** Those words are never edited in code; new ones become version 2.
+- **On the KYC card** a table lists each SPV: declaration, statements, what to do. It never names the fund's own checks, such as an AML match.
+
+**Worked examples:** [H18–H22, E29–E39, X11–X17](business-rules.md#5-declaration-settings--phase-6)
+
+**FAQ**
+
+| Question | Answer |
+|---|---|
+| Why does a typo fix ask everyone again? | The popup says how many. Fix typos before members answer, or accept that they answer the corrected words. |
+| Can staff tick statements for an investor? | No. They can still record a declaration, which a KYC approver must accept. |
+| What if an investor cannot log in? | Make the statement optional, or collect it on paper in the agreement. |
+| Does saving tell investors? | No. Send reminder on Members eligibility does. |
+
 ## 4. Reference
 
 ### Class diagram
@@ -520,6 +621,20 @@ classDiagram
             +for(commitments)
             +allows_esign?(document)
         }
+        class SpvDeclarationRule {
+            <<query>>
+            +covers?(declaration)
+            +expires_on(declaration)
+        }
+        class DeclarationWording {
+            <<value>>
+            +shown_to(audience)
+            +digest_for(audience)
+        }
+        class SpvAcknowledgement {
+            <<model>>
+            +answer()
+        }
         class SpvLimits {
             <<query>>
             +for(fund)
@@ -537,6 +652,10 @@ classDiagram
     }
     SpvEligibility --> InvestorEligibilityDeclaration
     SpvEligibility --> InvestorTaxForm
+    SpvEligibility --> SpvDeclarationRule
+    SpvEligibility --> SpvAcknowledgement
+    SpvDeclarationRule --> DeclarationWording
+    SpvLimits --> SpvDeclarationRule
     SpvLimits --> InvestorEligibilityDeclaration
     SpvComplianceNightlyJob --> SpvLimits
 ```
@@ -549,6 +668,8 @@ erDiagram
     investor_kycs ||--o{ investor_tax_forms : has
     funds ||--o| spv_settings : has
     funds ||--o{ spv_limit_alerts : has
+    funds ||--o{ spv_acknowledgements : has
+    investor_kycs ||--o{ spv_acknowledgements : has
 ```
 
 **`investor_kycs`** — filings need residency.
@@ -558,7 +679,13 @@ erDiagram
 | `country_code` | added | Blue Sky, W-8 need |
 | `us_state_code` | added | state notice |
 
-**`funds`, `spv_settings`** — owned by `us-spv-vehicle-and-conversion`; read only here.
+**`spv_templates`, `spv_settings`** — owned by `us-spv-vehicle-and-conversion`; three columns added, the same on both.
+
+| Column | Why |
+|---|---|
+| `declaration_terms` (JSON) | statement, questions, choices with meanings, checkboxes; empty = CapHive's words |
+| `declaration_valid_months` | 1–60, from acceptance |
+| `declaration_reuse` | take a declaration already on file |
 
 **`investor_eligibility_declarations`** (new) — evidence record.
 
@@ -577,6 +704,10 @@ erDiagram
 | `reviewed_by_id`, `reviewed_at` | who decided |
 | `valid_until` | expiry |
 | `expiry_alerted_at` | alert once |
+| `fund_id` | the SPV it was given for; empty before any commitment |
+| `wording`, `wording_digest` | exactly what was read, and its fingerprint; empty on older rows = the standard words |
+| `accredited_choice`, `qp_choice` | which choice, as two may share a meaning |
+| `valid_months` | the months `valid_until` was worked out with |
 | index `(investor_kyc_id, id)` | latest per KYC |
 | index `(entity_id, status)` | pending list |
 | index `(valid_until)` | nightly scan |
@@ -594,6 +725,16 @@ erDiagram
 | index `(investor_kyc_id, id)` | latest |
 | index `(expires_on)` | nightly scan |
 
+**`spv_acknowledgements`** (new) — one answer to one statement.
+
+| Column / index | Why |
+|---|---|
+| `entity_id`, `fund_id`, `investor_kyc_id` | tenant, SPV, who |
+| `text`, `text_digest` | exact words, and how they are found |
+| `required`, `agreed` | what it was when answered, and the answer |
+| `answered_by_id`, `answered_at` | who and when |
+| unique `(fund_id, investor_kyc_id, text_digest, agreed)` | answered once, even on a double click |
+
 **`spv_limit_alerts`** (new) — alert once: `entity_id` (scope), `fund_id`, `kind`, `level`; unique `(fund_id, kind, level)`.
 
 ### Component contracts
@@ -606,6 +747,7 @@ erDiagram
 | ③ → ⑤ | `allows_esign?(document)` | ⑤ never re-implements rules |
 | ③ → ⑥ | `status`, `reasons`, `warnings` | read only |
 | ⑥ → ⑦ | `level` per kind | ⑦ writes alerts only |
+| ⑧ → ③⑥⑦ | `covers?`, `expires_on`, open checkboxes | nobody else compares wording |
 
 ### Cross-cutting concerns
 
@@ -675,6 +817,10 @@ erDiagram
 | 22 | Emails with access | N/A — no email added | — | — |
 | 23 | Front end | names escaped by ERB | ⑥ | QA C11 |
 | 24 | Switch-on | no flag; active by data | — | — |
+| 25 | Declaration settings | `declaration?` on the template's and SPV's policies: company admin of the firm, US market, US site | ⑧ | X16, E39 |
+| 26 | SPV by id on a KYC page | `KycSpvs#funds`: only SPVs this KYC is in; staff and advisors only those they may open | ⑧ | X15 |
+| 27 | Statements | investor's side only, never support signed in as them; required ones checked on the server | ⑧ | X13, X17 |
+| 28 | The firm's words | plain text, escaped; unknown meanings and hidden choices refused | ⑧ | H18, X11, X14 |
 
 ### Notifications
 
@@ -686,11 +832,12 @@ erDiagram
 | Send skipped | bulk send hits a closed gate | the sender | existing on-screen alert | no | on | per job |
 | Investor reminder | staff clicks Send reminder | investor's KYC users | existing KYC reminder email | as today | manual | manual |
 
+- Changing the settings, and ticking statements, tell nobody: the members tab and the KYC card show it.
 - No automatic investor email: it would need a mailer change (off limits without approval) — open question Q6.
 
 ### Worked examples
 
-See [business-rules.md](business-rules.md): H1–H16, E1–E25, X1–X8.
+See [business-rules.md](business-rules.md): H1–H22, E1–E39, X1–X17.
 
 ### Testing
 
@@ -717,6 +864,7 @@ See [business-rules.md](business-rules.md): H1–H16, E1–E25, X1–X8.
 | Q2 | Apply the company type to Indian company KYCs too? | Yes, as a separate approved change once Q1 is answered |
 | Q3 | Allow 506(b) non-accredited investors? Require a third-party letter type for 506(c)? | No at launch; counsel on 506(c) |
 | Q4 | Validity period 12 months; ERISA per class? | Counsel |
+| Q8 | CapHive's standard wording, and that it has no statement | Counsel, before the first client |
 | Q6 | Automatic investor expiry email? | Later, with mailer approval |
 | Q7 | Closed: US SSNs no longer wait for `encrypt-investor-pii-at-rest` | — |
 

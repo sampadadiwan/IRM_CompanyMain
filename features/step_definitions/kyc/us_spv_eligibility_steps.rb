@@ -82,6 +82,9 @@ module UsSpvEligibilityWorld
     find("#spv_members tr", text: name)
   end
 
+  # The fingerprint of CapHive's standard wording for a person, which the declaration form posts with the answers
+  def us_standard_digest = DeclarationWording.default.digest_for("individual")
+
   # What a user was told by the bell
   def us_bell(user)
     Noticed::Notification.where(recipient: user, type: "SpvEligibilityNotifier::Notification").order(:id).map(&:message)
@@ -296,8 +299,8 @@ When("the investor {string} posts an acceptance of their own declaration") do |n
 end
 
 When("I post a declaration for {string} with the state {string}") do |name, state|
-  browser_submit(:post, investor_kyc_eligibility_declarations_path(us_kyc(name)),
-                 investor_eligibility_declaration: { accredited_basis: "income", country_code: "US", us_state_code: state })
+  browser_submit(:post, investor_kyc_eligibility_declarations_path(us_kyc(name)), wording_digest: us_standard_digest,
+                                                                                  investor_eligibility_declaration: { accredited_basis: "income", country_code: "US", us_state_code: state })
 end
 
 Then("the declaration of {string} is still waiting for review") do |name|
@@ -750,9 +753,9 @@ Then("the security log has {string}") do |event|
 end
 
 When("I post a declaration for {string} that says it is already accepted") do |name|
-  browser_submit(:post, investor_kyc_eligibility_declarations_path(us_kyc(name)),
-                 investor_eligibility_declaration: { accredited_basis: "income", country_code: "US", us_state_code: "NY", status: "accepted",
-                                                     valid_until: "2099-01-01", excluded_from_headcount: "1", gp_affiliate: "1" })
+  browser_submit(:post, investor_kyc_eligibility_declarations_path(us_kyc(name)), wording_digest: us_standard_digest,
+                                                                                  investor_eligibility_declaration: { accredited_basis: "income", country_code: "US", us_state_code: "NY", status: "accepted",
+                                                                                                                      valid_until: "2099-01-01", excluded_from_headcount: "1", gp_affiliate: "1" })
 end
 
 Then("the declaration of {string} has no expiry and no exclusions") do |name|

@@ -1,27 +1,31 @@
-<table id="users" class="table table-bordered  dataTable jqDataTable">
-  <thead>
-    <tr>
-        <th>
-            Name
-        </th>
+<div class="d-sm-flex align-items-center justify-content-between mb-3">
+  <h1 class="h3 mb-0 text-gray-800">Who gets notified <%= io_info("Contacts of investors with access, who have an approved login and follow opportunities.") %></h1>
+  <%= link_to investment_opportunity_path(@investment_opportunity), class: "btn btn-outline-secondary d-inline-flex align-items-center gap-1" do %><i class="ti ti-arrow-left"></i> Back to <%= @investment_opportunity.company_name %><% end %>
+</div>
 
-        <th>
-            Email
-        </th>
-    </tr>
-  </thead>
-
-  <tbody>
-    <% @notification_users.each do |user| %>
-    <tr>
-        <td>
-        <%= user.full_name %>
-        </td>
-        <td>
-        <%= user.email %>
-        </td>
-    </tr>
-    <% end %>
-  </tbody>
-
-</table>
+<div data-controller="datatable">
+  <table id="contacts" class="table table-bordered dataTable jqDataTable">
+    <thead>
+      <tr><th>Investor</th><th>Contact</th><th>Email</th></tr>
+    </thead>
+    <tbody>
+      <% @contacts.each do |investor, users| %>
+        <% users.each do |user| %>
+          <tr>
+            <td><%= link_to investor.investor_name, investor_path(investor) %></td>
+            <td><%= user.full_name %></td>
+            <td><%= user.email %></td>
+          </tr>
+        <% end %>
+        <%# An investor with access whom nobody hears of: say so, and where to put it right %>
+        <% if users.empty? %>
+          <tr>
+            <td><%= link_to investor.investor_name, investor_path(investor) %></td>
+            <td><%= io_badge("danger", "alert-circle", "No contact") %></td>
+            <td><span class="text-muted">Add one under Investor Access</span></td>
+          </tr>
+        <% end %>
+      <% end %>
+    </tbody>
+  </table>
+</div>

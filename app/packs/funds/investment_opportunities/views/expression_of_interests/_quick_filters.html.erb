@@ -1,0 +1,18 @@
+<%# The quick filter of a list: a dropdown in its button bar, as on evergreen/orders. The button says what is chosen,
+    each option how many it shows. filters: [[label, key, count]]; url: key => path; frame: the Turbo frame to redraw, if any %>
+<%
+  # An unknown ?filter= shows everything, so the button says All
+  chosen = filters.find { |_label, key, _count| key.present? && key == params[:filter] } || filters.first
+%>
+<div class="dropdown" data-quick-filters>
+  <button type="button" class="btn btn-outline-primary dropdown-toggle d-inline-flex align-items-center gap-1" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Filter: <%= chosen.first %> <%= chosen.last %>">
+    <i class="ti ti-filter"></i><%= chosen.first %> <span><%= chosen.last %></span>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <% filters.each do |label, key, count| %>
+      <% active = key == chosen.second %>
+      <li><%= link_to url.call(key), class: "dropdown-item d-flex justify-content-between gap-3 #{'active' if active}", aria: { current: ("true" if active) },
+                      data: { turbo_frame: local_assigns[:frame] }.compact do %><span><%= label %></span> <span><%= count %></span><% end %></li>
+    <% end %>
+  </ul>
+</div>

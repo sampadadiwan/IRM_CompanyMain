@@ -40,10 +40,14 @@ class SpvLimits
 
   private
 
-  # The answers to count with, per KYC: the newest accepted declaration, else the newest one
+  # The answers to count with, per KYC: the newest accepted declaration, else the newest one. Those given on this SPV's
+  # own words come first; another SPV's still say better than nothing how many owners to count (E34)
   def counting_declarations(kyc_ids)
-    InvestorEligibilityDeclaration.where(investor_kyc_id: kyc_ids).order(:id).group_by(&:investor_kyc_id)
-                                  .transform_values { |rows| rows.reverse.find(&:accepted?) || rows.last }
+    rule = SpvDeclarationRule.new(@fund)
+    InvestorEligibilityDeclaration.where(investor_kyc_id: kyc_ids).order(:id).group_by(&:investor_kyc_id).transform_values do |rows|
+      rows = rows.select { |row| rule.covers?(row) }.presence || rows
+      rows.rfind(&:accepted?) || rows.last
+    end
   end
 
   # E18, E19 — an investor with two commitments counts once, by its newest declaration

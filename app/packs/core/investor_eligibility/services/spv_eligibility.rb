@@ -5,8 +5,14 @@
 #   SpvEligibility.for(commitments)[commitment.id].status  # => :eligible, :needs_review or :blocked
 #   SpvEligibility.esign_refusal(document)                 # => nil, or the sentence saying why not
 class SpvEligibility
-  Result = Struct.new(:status, :reasons, :warnings, :declaration, :tax_form, keyword_init: true) do
+  # answer_reasons: the reasons about the investor's own answers, which the investor may read; the others (an AML match)
+  # are the fund's. statements_due: required checkboxes not ticked. statements_open: every checkbox still to answer
+  Result = Struct.new(:status, :reasons, :warnings, :declaration, :tax_form, :answer_reasons, :statements_due, :statements_open,
+                      :valid_until, keyword_init: true) do
     def eligible? = status == :eligible
+
+    # Only a new declaration puts it right
+    def declaration_due? = answer_reasons.present?
   end
 
   CHECK_FAILED = "Cannot send for e-signature: the member's eligibility could not be checked. Try again, or contact support.".freeze
@@ -87,6 +93,8 @@ class SpvEligibility
     @declarations = InvestorEligibilityDeclaration.where(investor_kyc_id: kyc_ids).order(:id).group_by(&:investor_kyc_id)
     @tax_forms = InvestorTaxForm.where(investor_kyc_id: kyc_ids).order(:id).index_by(&:investor_kyc_id) # the last one wins
     @screened_as_person = companies_screened_as_person
+    @rules = commitments.map(&:fund).uniq(&:id).to_h { |fund| [fund.id, SpvDeclarationRule.new(fund)] }
+    @answers = statement_answers(kyc_ids)
   end
 
   def results
@@ -97,11 +105,18 @@ class SpvEligibility
 
   def result_for(commitment)
     kyc = commitment.investor_kyc
-    return Result.new(status: :blocked, reasons: ["No KYC on this commitment"], warnings: []) if kyc.nil?
+    return Result.new(status: :blocked, reasons: ["No KYC on this commitment"], warnings: [], statements_due: [], statements_open: []) if kyc.nil?
 
-    declarations = @declarations.fetch(kyc.id, [])
+    rule = @rules.fetch(commitment.fund_id)
+    # Only the declarations given on this SPV's own words count (H21, E30, E37)
+    declarations, others = @declarations.fetch(kyc.id, []).partition { |declaration| rule.covers?(declaration) }
     declaration = governing(declarations)
-    blocked, review = declaration_reasons(declaration, commitment.fund)
+    answers, review = declaration ? declaration_reasons(declaration, rule) : [[missing_reason(others, rule)], []]
+    add_events_told_elsewhere(declaration, others, answers, review)
+    open = SpvAcknowledgement.open(rule.wording.checkboxes, @answers.fetch([commitment.fund_id, kyc.id], []))
+    due = open.select { |box| box["required"] }
+    # H19, X13 — a required checkbox not ticked holds signing and calls like any other block
+    blocked = answers + (due.any? ? ["#{due.size} required #{'statement'.pluralize(due.size)} not ticked yet"] : [])
     review += aml_reasons(kyc)
     status = if blocked.any? then :blocked
              else
@@ -109,26 +124,52 @@ class SpvEligibility
              end
     # What closes the gate comes first
     Result.new(status:, reasons: blocked + review, declaration:, tax_form: @tax_forms[kyc.id],
-               warnings: warnings_for(commitment, declarations, declaration))
+               warnings: warnings_for(commitment, declarations, declaration), answer_reasons: answers, statements_due: due, statements_open: open,
+               valid_until: (rule.expires_on(declaration) if declaration&.accepted?))
+  end
+
+  # The checkbox answers of these investing entities, by [fund, KYC]. No query where no SPV has a checkbox
+  def statement_answers(kyc_ids)
+    funds = @rules.values.select { |rule| rule.wording.checkboxes.any? }.map { |rule| rule.fund.id }
+    return {} if funds.empty?
+
+    SpvAcknowledgement.where(fund_id: funds, investor_kyc_id: kyc_ids).to_a.group_by { |row| [row.fund_id, row.investor_kyc_id] }
+  end
+
+  # Why none of the declarations on file counts here
+  def missing_reason(others, rule)
+    return "No eligibility declaration yet" if others.empty?
+    return "This SPV needs its own declaration" if others.any? { |declaration| rule.same_wording?(declaration) }
+
+    "This SPV's declaration has its own wording: a new one is needed"
+  end
+
+  # E33 — a conviction or ban told to the firm in a newer declaration, on another SPV's words, is a fact about the investor
+  # and not about the words. Until the fund has looked at it, or for good once accepted, it counts here too
+  def add_events_told_elsewhere(declaration, others, answers, review)
+    return if declaration.nil?
+
+    told = others.select { |other| other.id > declaration.id && other.disqualifying_event && !other.rejected? }
+    answers << "Disclosed a disqualifying event on another declaration" if told.any?(&:accepted?)
+    review << "A disqualifying event on another declaration is waiting for review" if told.any?(&:pending_review?)
   end
 
   # Which declaration counts: one still to review that discloses an event (E14), else the newest reviewed one (E6),
   # else the newest still to review
   def governing(declarations)
     pending, reviewed = declarations.partition(&:pending_review?)
-    pending.reverse.find(&:disqualifying_event) || reviewed.last || pending.last
+    pending.rfind(&:disqualifying_event) || reviewed.last || pending.last
   end
 
   # [reasons that block, reasons that need the fund's review]
-  def declaration_reasons(declaration, fund)
-    return [["No eligibility declaration yet"], []] if declaration.nil?
+  def declaration_reasons(declaration, rule)
     return [[], ["Declaration waiting for review"]] if declaration.pending_review?
     return [["Declaration rejected: #{declaration.review_note}"], []] if declaration.rejected?
-    return [["Eligibility evidence expired on #{I18n.l(declaration.valid_until)}"], []] if declaration.expired?
+    return [["Eligibility evidence expired on #{I18n.l(rule.expires_on(declaration))}"], []] if rule.expired?(declaration)
 
     blocked = []
     blocked << "Does not qualify as an accredited investor" if declaration.accredited_basis == InvestorEligibilityDeclaration::NONE
-    blocked << "This SPV needs a qualified purchaser" if qualified_purchasers_only?(fund) && [nil, "", "none"].include?(declaration.qp_basis)
+    blocked << "This SPV needs a qualified purchaser" if qualified_purchasers_only?(rule.fund) && [nil, "", "none"].include?(declaration.qp_basis)
     blocked << "Disclosed a disqualifying event" if declaration.disqualifying_event
     [blocked, []]
   end

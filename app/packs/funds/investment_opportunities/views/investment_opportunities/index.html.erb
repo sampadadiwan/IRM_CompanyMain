@@ -1,8 +1,7 @@
-
-
 <%= render ReportingComponent.new do %>
 
     <%= turbo_frame_tag with_frame("investment_opportunities_list"), target: "_top" do %>
+        <%= render "/investment_opportunities/list_header", all: @all_opportunities %>
         <%= render "/investment_opportunities/index",  investment_opportunities: @investment_opportunities %>
     <% end %>
 
