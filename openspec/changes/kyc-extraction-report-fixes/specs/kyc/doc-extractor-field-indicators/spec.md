@@ -135,17 +135,17 @@ Given a field was extracted by the agent (value_source stored as "document")
 When viewing the tooltip or Extraction Report
 Then the source shows "Extracted from {document name}" (not "Pre-filled")
 
-### Requirement: Inline badge shows "Pre-filled" for non-extracted fields
+### Requirement: No inline badge for non-extracted fields
 
-The inline badge next to form fields must check `value_source` to distinguish extracted fields from pre-filled ones. Fields with `value_source == "form"` show a grey "Pre-filled" badge instead of a blue "Extracted" badge.
+The inline badge next to form fields is shown ONLY for fields actually extracted from a document (`value_source == "document"`). Fields with `value_source == "form"` (pre-filled from CKYC, manual entry, FM pre-fill, etc.) show NO badge at all — not "Pre-filled", not "Extracted".
 
-#### Scenario: Cross-verify-only field shows Pre-filled badge
+#### Scenario: Cross-verify-only field shows no badge
 
 Given a rule has a blank extraction prompt (XV-only)
 And the field value is pre-filled on the form (typed, CKYC, FM pre-fill)
 When the verify run completes
-Then the field badge shows "Pre-filled" (grey, bg-secondary)
-And the tooltip Source shows "Pre-filled"
+Then no inline badge is shown on the form field
+And the extraction report Source column shows "—" (dash)
 
 #### Scenario: Extracted field still shows Extracted badge
 
