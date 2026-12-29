@@ -170,7 +170,7 @@ class InvestorOnboardingsController < ApplicationController
   end
 
   def success_message(result)
-    created = ["Stakeholder", ("user" if result.investor_access), "KYC", ("commitment" if result.capital_commitment),
+    created = ["Stakeholder", ("user" if result.investor_access), ("KYC" if result.investor_kyc), ("commitment" if result.capital_commitment),
                ("investor advisor" if result.investor_advisor), ("interest" if result.prospect_interest)].compact
     message = "#{created.to_sentence} created."
     message += " The KYC email is being sent." if @onboarding.send_notification

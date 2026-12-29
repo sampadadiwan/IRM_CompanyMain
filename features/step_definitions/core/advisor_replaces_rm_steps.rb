@@ -477,8 +477,11 @@ Given('the admin gives {string} Onboard on the opportunity') do |email|
   expect(page).to have_content(/can now onboard/i)
 end
 
-# The whole form for one prospect. The block fills step 5
-def prospect_wizard(target_name, name)
+# The whole form for one prospect. The block fills the interest. The KYC and Notify steps are there only when the
+# opportunity, deal or sale asks for a KYC
+def prospect_wizard(target, name)
+  target_name = target.name
+  asks_kyc = target.reload.ask_for_kyc
   Capybara.reset_sessions!
   log_in(@advisor)
   visit(onboard_lps_path)
@@ -491,20 +494,78 @@ def prospect_wizard(target_name, name)
   click_on("Next")
   expect(page).to have_css(".card-header", text: "3. User", visible: :visible)
   click_on("Next")
-  expect(page).to have_css(".card-header", text: "4. KYC", visible: :visible)
-  click_on("Next")
-  expect(page).to have_css(".card-header", text: "5. Interest", visible: :visible)
+  if asks_kyc
+    expect(page).to have_css(".card-header", text: "4. KYC", visible: :visible)
+    expect(page).to have_content("asks for one, so it can't be skipped")
+    click_on("Next")
+  end
+  expect(page).to have_css(".card-header", text: "#{asks_kyc ? 5 : 4}. Interest", visible: :visible)
+  # Not merely hidden: no KYC field or email switch is on the page
+  expect(page).to have_no_css("[id^=investor_onboarding_kyc], #investor_onboarding_pan, #investor_onboarding_send_notification", visible: :all) unless asks_kyc
   yield
   click_on("Next")
-  expect(page).to have_css(".card-header", text: "6. Investor Advisor", visible: :visible)
+  expect(page).to have_css(".card-header", text: "#{asks_kyc ? 6 : 5}. Investor Advisor", visible: :visible)
   expect(page).to have_field("investor_onboarding_advisor_email", with: @advisor.email)
-  click_on("Next")
-  expect(page).to have_css(".card-header", text: "7. Send KYC Notification", visible: :visible)
+  if asks_kyc
+    click_on("Next")
+    expect(page).to have_css(".card-header", text: "7. Send KYC Notification", visible: :visible)
+  end
   click_on("Onboard")
 end
 
+# ── Ask for KYC ──────────────────────────────────────────────────────────────
+
+Given('the opportunity asks for a KYC') { @io.update!(ask_for_kyc: true) }
+Given('{string} asks for a KYC') { |target| @advisor_owners.fetch(target).update!(ask_for_kyc: true) }
+
+# Its own Edit form, saved, then its details
+When('the admin turns on Ask for KYC on the form of {string}') do |target|
+  owner = @advisor_owners.fetch(target)
+  expect(owner.reload.ask_for_kyc).to be(false)
+  Capybara.reset_sessions!
+  log_in(@admin)
+  visit(edit_polymorphic_path(owner))
+  toggle_on("#{owner.model_name.param_key}_ask_for_kyc")
+  # A sale's form is a wizard with Save on its last step
+  2.times { find(".nextBtn", visible: :visible).click } if owner.is_a?(SecondarySale)
+  click_on("Save")
+  eventually { expect(owner.reload.ask_for_kyc).to be(true) }
+end
+
+Then('the details of {string} say Ask for KYC is on') do |target|
+  visit(polymorphic_path(@advisor_owners.fetch(target)))
+  # On a tab or in a closed card, so in the page but not on show
+  expect(find("#ask_for_kyc", visible: :all).text(:all).strip).to eq("Yes")
+end
+
+When('the advisor posts Ask for KYC to {string} straight to the server') do |target|
+  owner = @advisor_owners.fetch(target)
+  prospect_sign_in
+  browser_submit(:patch, polymorphic_path(owner), owner.model_name.param_key => { ask_for_kyc: "1" })
+end
+
+Then('{string} still does not ask for a KYC') do |target|
+  expect(page).to have_content(/access denied/i)
+  expect(@advisor_owners.fetch(target).reload.ask_for_kyc).to be(false)
+end
+
+# The setting decides, not what is posted
+Then('{string} was created with {int} KYC(s) and no KYC email') do |name, count|
+  eventually { expect(InvestorKyc.where(investor: Investor.find_by!(investor_name: name)).count).to eq(count) }
+  expect(ActionMailer::Base.deliveries.map(&:subject).grep(/kyc/i)).to be_empty
+end
+
 When('the advisor sends an interest of {int} for the prospect {string}') do |amount, name|
-  prospect_wizard(@io.name, name) { fill_in("investor_onboarding_interest_amount", with: amount) }
+  prospect_wizard(@io, name) { fill_in("investor_onboarding_interest_amount", with: amount) }
+end
+
+Then('{string} has no KYC, an unapproved interest of {int} and the advisor as their advisor') do |name, amount|
+  expect(page).to have_css("#sent_interest", text: name)
+  investor = Investor.find_by!(investor_name: name, entity: @entity)
+  expect(investor.investor_kycs.count).to eq(0)
+  eoi = ExpressionOfInterest.find_by!(investor:, investment_opportunity: @io)
+  expect([eoi.amount.to_i, eoi.approved, eoi.investor_kyc_id]).to match([amount, be_falsey, nil])
+  expect(InvestorAdvisor.exists?(user: @advisor, entity_id: investor.investor_entity_id)).to be(true)
 end
 
 Then('{string} is a stakeholder with a KYC and an unapproved interest of {int}, and the advisor is their advisor') do |name, amount|
@@ -538,6 +599,15 @@ Then("the SPV's commitment of {string} uses their KYC and the advisor has access
   investor = Investor.find_by!(investor_name: name)
   expect(spv.capital_commitments.pluck(:investor_id, :investor_kyc_id)).to eq([[investor.id, investor.investor_kycs.first.id]])
   expect(AccessRight.exists?(owner: spv, user: @advisor, entity_id: investor.investor_entity_id)).to be(true)
+end
+
+Then("the SPV's commitment of {string} has no KYC, is blocked until it has one, and the advisor has access to the SPV") do |name|
+  spv = SpvConversion.completed.last.fund
+  investor = Investor.find_by!(investor_name: name)
+  expect(spv.capital_commitments.pluck(:investor_id, :investor_kyc_id)).to eq([[investor.id, nil]])
+  expect(AccessRight.exists?(owner: spv, user: @advisor, entity_id: investor.investor_entity_id)).to be(true)
+  result = SpvEligibility.for(spv.capital_commitments).values.first
+  expect([result.status, result.reasons]).to eq([:blocked, ["No KYC on this commitment"]])
 end
 
 Then('the prospect form is refused and no stakeholder {string} exists') do |name|
@@ -606,7 +676,7 @@ Then('the advisor cannot open {string}') do |name|
 end
 
 When('the advisor sends an interest in {string} for the prospect {string}') do |target, name|
-  prospect_wizard(target, name) do
+  prospect_wizard(@advisor_owners.fetch(target), name) do
     if @advisor_owners.fetch(target).is_a?(SecondarySale)
       fill_in("investor_onboarding_interest_quantity", with: 100)
       fill_in("investor_onboarding_interest_price", with: 200)
@@ -616,11 +686,11 @@ When('the advisor sends an interest in {string} for the prospect {string}') do |
   end
 end
 
-Then('{string} is new to the firm, with a KYC and the advisor as their advisor on {string}') do |name, target|
+Then(/^"([^"]*)" is new to the firm, with (a|no) KYC and the advisor as their advisor on "([^"]*)"$/) do |name, kyc, target|
   expect(page).to have_content("switched to the advisor role for #{name}")
   expect(page).to have_css("#sent_interest", text: name)
   investor = Investor.find_by!(investor_name: name, entity: @entity)
-  expect(investor.investor_kycs.count).to eq(1)
+  expect(investor.investor_kycs.count).to eq(kyc == "a" ? 1 : 0)
   expect(InvestorAdvisor.exists?(user: @advisor, entity_id: investor.investor_entity_id)).to be(true)
   # The right is for this client, without Onboard; in a sale it is a buyer's
   owner = @advisor_owners.fetch(target)
@@ -670,13 +740,17 @@ When('the advisor opens the prospect form of {string}') do |target|
   visit(new_investor_onboarding_path(prospect_id_param(@advisor_owners.fetch(target))))
 end
 
-def post_prospect(name, target, price: 200)
+def post_prospect(name, target, price: 200, **extra)
   prospect_sign_in
   owner = @advisor_owners.fetch(target)
   interest = owner.is_a?(SecondarySale) ? { interest_quantity: 100, interest_price: price } : { interest_amount: 40_000 }
   browser_submit(:post, investor_onboardings_path,
                  investor_onboarding: { investor_name: name, primary_email: "#{name.parameterize}@example.com", category: "Prospective", kyc_type: "Individual",
-                                        **prospect_id_param(owner), **interest })
+                                        **prospect_id_param(owner), **interest, **extra })
+end
+
+When('the advisor posts a prospect {string} with a KYC and its email for {string} straight to the server') do |name, target|
+  post_prospect(name, target, pan: "ABCPE1234F", add_user: "1", first_name: "Dune", last_name: "Family", send_notification: "1", notification_kind: "kyc_required")
 end
 
 When('the advisor posts a prospect {string} for {string} straight to the server') { |name, target| post_prospect(name, target) }

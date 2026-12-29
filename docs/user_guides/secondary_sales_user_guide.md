@@ -104,6 +104,7 @@ On a company login, go to Sidebar â†’ [**Secondary Sales**](/secondary_sales) â†
 | **Support Email** | Contact for participant queries. |
 | **Documents / Forms** | The document lists and the offer and interest forms participants fill in. |
 | **Notify Employees** | The employees emailed about interest activity on this sale. |
+| **Ask for KYC** | On: a buyer onboarded into this sale by an outside advisor gets a blank KYC, which can't be skipped. Off (the default): no KYC is created. |
 
 **Sale Type**, **Manage Offers / Interests**, disabling offer or interest emails, and disabling PAN/bank checks are not on this form; CapHive support sets them.
 

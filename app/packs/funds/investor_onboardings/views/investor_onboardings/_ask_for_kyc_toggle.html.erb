@@ -1,0 +1,11 @@
+<%# The "Ask for KYC" setting on the forms of an opportunity, a deal and a secondary sale. noun: what the form calls the record %>
+<div class="toggle-row">
+  <div>
+    <%= form.label :ask_for_kyc, "Ask for KYC", class: "toggle-row-label" %>
+    <small class="form-text text-muted d-block">On: an investor onboarded into this <%= noun %> gets a blank KYC to fill in, and it can't be skipped. Off: no KYC is created.</small>
+  </div>
+  <label class="ios-toggle">
+    <%= form.check_box :ask_for_kyc, class: "ios-toggle-input" %>
+    <span class="ios-toggle-slider"></span>
+  </label>
+</div>

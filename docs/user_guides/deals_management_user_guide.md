@@ -412,7 +412,7 @@ Sidebar → [**Tasks → All Tasks → Deal Tasks**](/tasks/deal_tasks), or the 
 Sidebar → **Deals** → [**New Deal**](/deals/new). Enter the name, start date, deal amount, currency and status (**Open** or **Closed**), optionally tick **No Templates** or pick a **Clone From** deal for the step templates, then save. The deal page opens immediately.
 
 **How do I edit a deal?**
-Open the deal → **Deal → Details** → **Edit**. Here you change the amount, statuses allowed for investors (**Deal Investor Statuses**), **Enable Notifications**, **Archived**, the **Analytics Stats** cards and the **Grid Columns**. See [Configuring Grid Columns](#configuring-grid-columns).
+Open the deal → **Deal → Details** → **Edit**. Here you change the amount, statuses allowed for investors (**Deal Investor Statuses**), **Enable Notifications**, **Ask for KYC** (whether an investor onboarded by an outside advisor gets a blank KYC; off by default), **Archived**, the **Analytics Stats** cards and the **Grid Columns**. See [Configuring Grid Columns](#configuring-grid-columns).
 
 **How do I delete a deal?**
 Open the deal → **Deal → Details** → **Delete** and confirm. Only users of the deal's own company with destroy rights see the button. Prefer **Archived** if you just want it out of the list.

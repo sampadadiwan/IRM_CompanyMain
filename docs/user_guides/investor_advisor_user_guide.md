@@ -199,6 +199,7 @@ The same works for an opportunity, a deal or a secondary sale: open it → **Acc
 | Deal | An amount | A deal investor, status **Pending** | Change its status |
 | Secondary sale | Shares and price, always as a buyer | An interest waiting to be short-listed | Short-list or reject it |
 
+- **Ask for KYC**, a switch on the opportunity's, deal's or sale's New and Edit forms, decides whether the prospect also gets a blank KYC. It is off to start with. The advisor can neither skip the KYC when it is on nor add one when it is off. A fund always creates a KYC.
 - Give Onboard on each record separately. Onboard on one never counts for another, and **Add Investor Advisor** or **Grant Access** never gives it.
 - The prospect's email must be the investor's own. An email that belongs to another kind of company, such as a fund company, is refused.
 - Your staff are told by email and in-app each time an advisor sends a prospect. Tag the employees who should hear of it (their user page → **Tags**). If no active employee has the tag, every active employee is told.
@@ -213,7 +214,7 @@ For an opportunity:
 
 | What is created when the advisor submits | What happens next |
 |---|---|
-| The stakeholder, their KYC, and their expression of interest | You approve or decline the interest on the opportunity's **Interests** tab |
+| The stakeholder, their expression of interest and, if **Ask for KYC** is on, a blank KYC | You approve or decline the interest on the opportunity's **Interests** tab |
 | The advisor's access to that stakeholder and opportunity | They follow it by switching to the prospect, or in **My Clients** |
 
 - Either everything is created or nothing. An amount outside the opportunity's limits creates nothing.

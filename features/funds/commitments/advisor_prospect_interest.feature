@@ -13,10 +13,19 @@ Feature: An advisor sends a prospect's interest
 
   Scenario: From the form to the SPV
     Given the admin gives "priya@wealthwise.example" Onboard on the opportunity
+    And the opportunity asks for a KYC
     When the advisor sends an interest of 40000 for the prospect "Dune Family"
     Then "Dune Family" is a stakeholder with a KYC and an unapproved interest of 40000, and the advisor is their advisor
     When the admin approves and allocates the interest of "Dune Family" and creates the SPV
     Then the SPV's commitment of "Dune Family" uses their KYC and the advisor has access to the SPV
+
+  # "Ask for KYC" is off unless the firm turns it on
+  Scenario: Without a KYC, from the form to the SPV
+    Given the admin gives "priya@wealthwise.example" Onboard on the opportunity
+    When the advisor sends an interest of 40000 for the prospect "Dune Family"
+    Then "Dune Family" has no KYC, an unapproved interest of 40000 and the advisor as their advisor
+    When the admin approves and allocates the interest of "Dune Family" and creates the SPV
+    Then the SPV's commitment of "Dune Family" has no KYC, is blocked until it has one, and the advisor has access to the SPV
 
   # All or nothing: a refused interest leaves no stakeholder behind
   Scenario: An amount below the smallest interest creates nothing
@@ -54,13 +63,41 @@ Feature: An advisor sends a prospect's interest
     # Onboard is not access to the record
     And the advisor cannot open "Lotus"
     When the advisor sends an interest in "Lotus" for the prospect "Dune Family"
-    Then "Dune Family" is new to the firm, with a KYC and the advisor as their advisor on "Lotus"
+    Then "Dune Family" is new to the firm, with no KYC and the advisor as their advisor on "Lotus"
     And the interest of "Dune Family" in "Lotus" waits for the firm as <record>
 
     Examples:
       | type          | record                   |
       | Deal          | a pending deal investor  |
       | SecondarySale | a buyer, not a seller    |
+
+  Scenario Outline: A <type> that asks for a KYC
+    Given the firm has a <type> "Lotus"
+    When the admin turns on Ask for KYC on the form of "Lotus"
+    Then the details of "Lotus" say Ask for KYC is on
+    Given the admin gives "priya@wealthwise.example" Onboard on "Lotus" from its page
+    When the advisor sends an interest in "Lotus" for the prospect "Dune Family"
+    Then "Dune Family" is new to the firm, with a KYC and the advisor as their advisor on "Lotus"
+
+    Examples:
+      | type                  |
+      | InvestmentOpportunity |
+      | Deal                  |
+      | SecondarySale         |
+
+  # Security: the firm's setting decides, whatever the request says, and only those who can edit the deal change it
+  Scenario: An advisor can neither add nor skip the KYC
+    Given the firm has a Deal "Lotus"
+    And the firm has a Deal "Orchid"
+    And the admin gives "priya@wealthwise.example" Onboard on "Lotus" from its page
+    And the admin gives "priya@wealthwise.example" Onboard on "Orchid" from its page
+    And "Orchid" asks for a KYC
+    When the advisor posts a prospect "Dune Family" with a KYC and its email for "Lotus" straight to the server
+    Then "Dune Family" was created with 0 KYCs and no KYC email
+    When the advisor posts a prospect "Cedar Trust" for "Orchid" straight to the server
+    Then "Cedar Trust" was created with 1 KYC and no KYC email
+    When the advisor posts Ask for KYC to "Lotus" straight to the server
+    Then "Lotus" still does not ask for a KYC
 
   # Security: neither Onboard on another record nor being someone's advisor on this one stands in for Onboard here
   Scenario Outline: Without Onboard on this very <type> every door is closed

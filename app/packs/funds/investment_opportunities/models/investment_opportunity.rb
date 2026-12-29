@@ -21,6 +21,10 @@ class InvestmentOpportunity < ApplicationRecord
 
   has_rich_text :details
 
+  # "Ask for KYC": an investor onboarded into this opportunity gets a blank KYC to fill in (InvestorOnboarding#asks_for_kyc?).
+  # Declared, not only a column, so the screens work before its migration has run.
+  attribute :ask_for_kyc, :boolean, default: false
+
   validates :company_name, :fund_raise_amount_cents, :min_ticket_size_cents,
             :currency, :last_date, presence: true
 

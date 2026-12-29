@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_05_100000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_06_100000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -2108,6 +2108,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_05_100000) do
     t.json "deal_investor_status"
     t.boolean "enable_notifications", default: true, null: false
     t.json "decline_reasons"
+    t.boolean "ask_for_kyc", default: false, null: false
     t.index ["clone_from_id"], name: "index_deals_on_clone_from_id"
     t.index ["data_room_folder_id"], name: "index_deals_on_data_room_folder_id"
     t.index ["deleted_at"], name: "index_deals_on_deleted_at"
@@ -4234,6 +4235,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_05_100000) do
     t.bigint "data_room_folder_id"
     t.boolean "show_key_metrics", default: true, null: false
     t.boolean "show_express_interest", default: true, null: false
+    t.boolean "ask_for_kyc", default: false, null: false
     t.index ["data_room_folder_id"], name: "index_investment_opportunities_on_data_room_folder_id"
     t.index ["document_folder_id"], name: "index_investment_opportunities_on_document_folder_id"
     t.index ["entity_id"], name: "index_investment_opportunities_on_entity_id"
@@ -6620,6 +6622,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_05_100000) do
     t.string "notification_employee_ids"
     t.text "interest_pivot_custom_fields"
     t.text "offer_pivot_custom_fields"
+    t.boolean "ask_for_kyc", default: false, null: false
     t.index ["data_room_folder_id"], name: "index_secondary_sales_on_data_room_folder_id"
     t.index ["deleted_at"], name: "index_secondary_sales_on_deleted_at"
     t.index ["document_folder_id"], name: "index_secondary_sales_on_document_folder_id"

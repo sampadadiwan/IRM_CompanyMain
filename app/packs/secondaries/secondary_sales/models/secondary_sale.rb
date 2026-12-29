@@ -60,6 +60,10 @@ class SecondarySale < ApplicationRecord
   belongs_to :offer_form_type, class_name: "FormType", optional: true
   belongs_to :interest_form_type, class_name: "FormType", optional: true
 
+  # "Ask for KYC": an investor onboarded into this sale gets a blank KYC to fill in (InvestorOnboarding#asks_for_kyc?).
+  # Declared, not only a column, so the screens work before its migration has run.
+  attribute :ask_for_kyc, :boolean, default: false
+
   # List of employee ids to notify
   serialize :notification_employee_ids, type: Array
 

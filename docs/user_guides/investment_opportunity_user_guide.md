@@ -80,6 +80,7 @@ Go to **Opportunities** in the sidebar → **New opportunity**.
 | **Show key figures** | Shows the raise, minimum ticket and last date at the top of the investor's page. |
 | **Take interest online** | Shows the **Express interest** button (on by default). Switch it off to take EOIs only through your own staff. |
 | **Allow a share link** | A private link lets anyone view the investor's page *without logging in*, for 7 days. |
+| **Ask for KYC** | On: an investor onboarded into this opportunity by an outside advisor gets a blank KYC, which can't be skipped. Off (the default): no KYC is created. If the opportunity becomes a US SPV, a member with no KYC can't be sent documents to sign or capital calls until one is added. |
 
 Click **Save** to create the opportunity and open its detail page.
 

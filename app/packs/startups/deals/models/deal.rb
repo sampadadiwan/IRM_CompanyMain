@@ -73,6 +73,10 @@ class Deal < ApplicationRecord
   # added a new field for deal_investor_status to store allowed statuses for deal investors, defaulting to DealInvestor::STATUS if not set
   attribute :deal_investor_status, :json, default: []
 
+  # "Ask for KYC": an investor onboarded into this deal gets a blank KYC to fill in (InvestorOnboarding#asks_for_kyc?).
+  # Declared, not only a column, so the screens work before its migration has run.
+  attribute :ask_for_kyc, :boolean, default: false
+
   before_validation :set_default_deal_investor_status
 
   validates :name, :amount_cents, :status, :currency, :deal_investor_status, presence: true

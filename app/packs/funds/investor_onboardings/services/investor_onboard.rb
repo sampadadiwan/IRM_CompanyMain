@@ -1,6 +1,6 @@
 # Saves an InvestorOnboarding: stakeholder → login → blank KYC → commitment → advisor → interest, then the
 # KYC email. (Commitment for a fund; interest, instead, for an advisor's prospect on an opportunity, deal or
-# secondary sale.) Each record goes through the same model/operation the individual screens use, so the
+# secondary sale, and there the KYC only if the firm asks for it: InvestorOnboarding#asks_for_kyc?.) Each record goes through the same model/operation the individual screens use, so the
 # callbacks, access rights and folder setup behind them are unchanged.
 #
 # All or nothing: the records are created in one transaction, and anything that fails (a
@@ -167,6 +167,9 @@ class InvestorOnboard
   end
 
   def create_kyc
+    # The opportunity, deal or sale has "Ask for KYC" off: no KYC, and any KYC details posted are ignored
+    return true unless onboarding.asks_for_kyc?
+
     form_type_id = onboarding.form_type_id || blank_tag_form_type_id
     # PAN: the Tax ID, when given - the LP sees it already filled in on the KYC form. With PAN
     # verification on, InvestorKycCreate's validate_pan_card queues VerifyPanJob for it (held until

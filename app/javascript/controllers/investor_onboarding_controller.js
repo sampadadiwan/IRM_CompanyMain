@@ -31,11 +31,12 @@ export default class extends Controller {
   }
 
   connect() {
-    this.kycTypeChanged()
+    // No KYC and Notify steps when the opportunity, deal or sale does not ask for a KYC
+    if (this.hasKycTypeTarget) this.kycTypeChanged()
     this.refresh()
     if (this.hasAdvisorEntitySelectTarget) this.advisorFirmChanged()
     // A form re-shown after a failed Onboard keeps its Tax ID; warn about it again
-    if (this.taxIdTarget.value.trim()) this.checkTaxId()
+    if (this.hasTaxIdTarget && this.taxIdTarget.value.trim()) this.checkTaxId()
   }
 
   // The new firm's name is asked for only when "Other" is picked
@@ -55,6 +56,8 @@ export default class extends Controller {
       this.show(this.advisorSectionTarget, advisorAllowed)
       this.show(this.advisorFieldsTarget, advisorAllowed && this.checked(this.addAdvisorTarget))
     }
+
+    if (!this.hasSendNotificationTarget) return
 
     // Ad-hoc emails go through a fund, so without a commitment only "KYC required" is offered
     if (!commitment) {

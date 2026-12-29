@@ -267,6 +267,18 @@ class InvestorOnboarding
     prospect_kind&.key == :secondary_sale
   end
 
+  # Is a KYC part of this onboarding? Always for a fund (and for a stakeholder alone). For a prospect it is the firm's
+  # "Ask for KYC" setting on the opportunity, deal or sale: the person onboarding can neither skip it nor add it.
+  # openspec/changes/stakeholder-onboarding-io-deals-secondaries/design.md, "Ask for KYC"
+  def asks_for_kyc?
+    !for_interest? || delegated_target&.ask_for_kyc == true
+  end
+
+  # The only email of the wizard is about the KYC, so without one there is nothing to send, whatever was posted
+  def send_notification
+    super && asks_for_kyc?
+  end
+
   # What the advisor is given access to for this stakeholder: the commitment's fund, or what the interest is in
   def advisor_target
     for_interest? ? delegated_target : fund

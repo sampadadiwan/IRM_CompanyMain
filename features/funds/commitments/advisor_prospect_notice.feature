@@ -14,7 +14,7 @@ Feature: The firm is told when an advisor brings a prospect
     And the firm employs "Tara" tagged "Kpi, <tag>", "Dora" tagged "<tag>ership" and "Gus" tagged "<tag>", who has left
     And the admin gives "priya@wealthwise.example" Onboard on "Lotus" from its page
     When the advisor sends an interest in "Lotus" for the prospect "Dune Family"
-    Then "Dune Family" is new to the firm, with a KYC and the advisor as their advisor on "Lotus"
+    Then "Dune Family" is new to the firm, with no KYC and the advisor as their advisor on "Lotus"
     And only "Tara" is told once of the prospect "Dune Family" in "Lotus"
 
     Examples:
@@ -28,7 +28,7 @@ Feature: The firm is told when an advisor brings a prospect
     And the firm employs "Tara" tagged "Kpi", "Dora" tagged "Tasks" and "Gus" tagged "<tag>", who has left
     And the admin gives "priya@wealthwise.example" Onboard on "Lotus" from its page
     When the advisor sends an interest in "Lotus" for the prospect "Dune Family"
-    Then "Dune Family" is new to the firm, with a KYC and the advisor as their advisor on "Lotus"
+    Then "Dune Family" is new to the firm, with no KYC and the advisor as their advisor on "Lotus"
     And only "the admin, Tara, Dora" are told once of the prospect "Dune Family" in "Lotus"
 
     Examples:
@@ -44,7 +44,7 @@ Feature: The firm is told when an advisor brings a prospect
     And the sale "Lotus" notifies "Tara" of its interests
     And the admin gives "priya@wealthwise.example" Onboard on "Lotus" from its page
     When the advisor sends an interest in "Lotus" for the prospect "Dune Family"
-    Then "Dune Family" is new to the firm, with a KYC and the advisor as their advisor on "Lotus"
+    Then "Dune Family" is new to the firm, with no KYC and the advisor as their advisor on "Lotus"
     And only "Dora" is told once of the prospect "Dune Family" in "Lotus"
     And "Tara" has one email about the prospect "Dune Family"
 
@@ -60,7 +60,7 @@ Feature: The firm is told when an advisor brings a prospect
     And the admin gives "priya@wealthwise.example" Onboard on "Lotus" from its page
     And the notice to staff fails
     When the advisor sends an interest in "Lotus" for the prospect "Dune Family"
-    Then "Dune Family" is new to the firm, with a KYC and the advisor as their advisor on "Lotus"
+    Then "Dune Family" is new to the firm, with no KYC and the advisor as their advisor on "Lotus"
 
     Examples:
       | type                  |
