@@ -24,8 +24,9 @@ The following 8 scenarios cover all 6 fixes and the bugs found during testing. E
 | 2 | Type PAN, Full Name, DOB by hand | Fields filled manually |
 | 3 | Upload Tax ID document | Extraction runs (but rules have blank prompts — no extraction) |
 | 4 | Save KYC | Verify runs; XV compares hand-typed values against Tax ID |
-| 5 | Check tooltips on PAN, Full Name, DOB | Source = "Entered manually" (not "Upload Tax ID") |
-| 6 | Check Extraction Report → Extracted tab | Source = "Entered manually" for all three fields |
+| 5 | Check tooltips on PAN, Full Name, DOB | Source = "Pre-filled" (not "Upload Tax ID") |
+| 5b | Check field badges on PAN, Full Name, DOB | Grey "Pre-filled" badge (not blue "Extracted") |
+| 6 | Check Extraction Report → Extracted tab | Source = "Pre-filled" for all three fields |
 
 ### Scenario 2: Extraction + XV — Cancelled Cheque (valid document)
 
@@ -62,7 +63,7 @@ The following 8 scenarios cover all 6 fixes and the bugs found during testing. E
 | 2 | Do NOT upload CML | CML not present |
 | 3 | Upload Tax ID (XV-only rules, XV against Tax ID) | Extraction runs |
 | 4 | Save KYC | Verify runs |
-| 5 | Check Extraction Report → Extracted tab | NO phantom "Entered manually" rows from CML-linked fields |
+| 5 | Check Extraction Report → Extracted tab | NO phantom "Pre-filled" rows from CML-linked fields |
 
 ### Scenario 6: Document changed after extraction — Save behavior
 
@@ -78,8 +79,9 @@ The following 8 scenarios cover all 6 fixes and the bugs found during testing. E
 |---|---|---|
 | 1 | Set up rules: some with extraction prompts, some XV-only | Mixed configuration |
 | 2 | Upload documents, type some values by hand | Mix of extracted and manual |
-| 3 | Save KYC → View Extraction Report | Each row shows correct per-row Source: "Extracted from {doc}" or "Entered manually" |
-| 4 | Check column headers | "Value" and "Source" (not "Extracted Value" / "Source Doc") |
+| 3 | Save KYC → View Extraction Report | Each row shows correct per-row Source: "Extracted from {doc}" or "Pre-filled" |
+| 3b | Check field badges | Extracted fields = blue "Extracted" badge; pre-filled fields = grey "Pre-filled" badge |
+| 4 | Check column headers | "KYC Record Value" and "Source" (not "Extracted Value" / "Source Doc") |
 
 ### Scenario 8: Nominee prompt — dropdown mismatch (config fix)
 
@@ -87,26 +89,29 @@ The following 8 scenarios cover all 6 fixes and the bugs found during testing. E
 |---|---|---|
 | 1 | Check nominee count extraction prompt in agent config | Should say "Return empty string if none" (not "Return 0") |
 | 2 | Extract from CML with 0 nominees | Nominee count = "" (empty), not "0" |
-| 3 | Save KYC | Nominee count tooltip Source = "Extracted from CML" (not "Entered manually") |
+| 3 | Save KYC | Nominee count tooltip Source = "Extracted from CML" (not "Pre-filled") |
 
 ## Bugs Found During Testing
 
 | ID | Bug | Root Cause | Fix |
 |---|---|---|---|
-| B1 | Every field shows "Entered manually" even when extracted | UI checked `value_source == "read"` but Ruby constant `VALUE_READ = "document"` | Changed all UI checks to compare against `"document"` (commit `ad2099f273`) |
-| B2 | Phantom "Entered manually" rows in Extracted tab for fields with no extraction or XV | XV loop pushed `{status: "extracted", value: nil}` even when XV doc not uploaded → XV stub created noise entries | Removed `per_field_xvs` push when `xv_doc.file.blank?` (commit `9084a0ec60`) |
-| B3 | Nominee shows "Entered manually" despite being extracted from CML | LLM returns "0" for no nominees, dropdown options are ["", "1", "2", "3"]. `compared` loop overwrites `value_source` to "form". | Config fix: update extraction prompt to "Return empty string if none" |
+| B1 | Every field shows "Pre-filled" even when extracted | UI checked `value_source == "read"` but Ruby constant `VALUE_READ = "document"` | Changed all UI checks to compare against `"document"` (commit `ad2099f273`) |
+| B2 | Phantom "Pre-filled" rows in Extracted tab for fields with no extraction or XV | XV loop pushed `{status: "extracted", value: nil}` even when XV doc not uploaded → XV stub created noise entries | Removed `per_field_xvs` push when `xv_doc.file.blank?` (commit `9084a0ec60`) |
+| B3 | Nominee shows "Pre-filled" despite being extracted from CML | LLM returns "0" for no nominees, dropdown options are ["", "1", "2", "3"]. `compared` loop overwrites `value_source` to "form". | Config fix: update extraction prompt to "Return empty string if none" |
+| B4 | Fields with `value_source: "form"` show blue "Extracted" badge | Badge logic only checked `status`, not `value_source` | Added `value_source == "form"` check → grey "Pre-filled" badge |
 
 ## Regression Tests
 
 | ☐ | ID | What to check | Expected result | Pass / Fail | Notes |
 |---|---|---|---|---|---|
-| ☐ | R1 | Extracted field badge | Badge "Extracted", Source = "Extracted from {doc}" | | |
-| ☐ | R2 | Verified badge (XV match) | Badge "Verified", Source = "Extracted from {doc}" | | |
-| ☐ | R3 | Mismatch badge (XV mismatch) | Badge "Mismatch", Source = "Extracted from {doc}" | | |
-| ☐ | R4 | Partial match badge | Badge "Partial Match", correct Source per row | | |
-| ☐ | R5 | Invalid Doc badge | Badge "Invalid Doc", no values populated from invalid document | | |
-| ☐ | R6 | Extraction Report tab visibility | Tab visible on investor detail page | | |
+| ☐ | R1 | Extracted field badge | Blue "Extracted" badge, Source = "Extracted from {doc}" | | |
+| ☐ | R2 | Pre-filled field badge | Grey "Pre-filled" badge, Source = "Pre-filled" | | |
+| ☐ | R3 | Verified badge (XV match) | Badge "Verified", Source = "Extracted from {doc}" or "Pre-filled" | | |
+| ☐ | R4 | Mismatch badge (XV mismatch) | Badge "Mismatch", Source = "Extracted from {doc}" or "Pre-filled" | | |
+| ☐ | R5 | Partial match badge | Badge "Partial Match", correct Source per row | | |
+| ☐ | R6 | Invalid Doc badge | Badge "Invalid Doc", no values populated from invalid document | | |
+| ☐ | R7 | Extraction Report tab visibility | Tab visible on investor detail page | | |
+| ☐ | R8 | Report column headers | "KYC Record Value" and "Source" (not "Extracted Value" / "Source Doc") | | |
 
 ## Sign-off
 
