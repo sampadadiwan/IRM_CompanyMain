@@ -70,7 +70,8 @@ end
 
 When('I upload a document for the investment_opportunity') do
   visit(investment_opportunity_path(@investment_opportunity))
-  click_tab("Documents")
+  # Not click_tab: the sidebar has a Documents link too
+  find("a[href='#docs-tab']").click
   within("#docs-tab") { click_on "Actions" }
   click_on "New Document"
   fill_in('document_name', with: "Test IO Doc")

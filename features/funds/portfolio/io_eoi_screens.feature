@@ -100,6 +100,7 @@ Feature: Opportunity and interest screens
     And approved interests of 1000000 from Harbor, 2000000 from Lena and 1000000 from Cedar
     When I open the interest of "Harbor"
     Then its tabs are "Documents, Notes, Tasks", each with an icon
+    And its empty Documents tab says so once
     When I write the note "Wants a side letter" on the interest
     Then the Notes tab of "Harbor" lists "Wants a side letter"
     When I upload the document "Subscription Form" to the interest of "Harbor"
@@ -127,6 +128,7 @@ Feature: Opportunity and interest screens
     When I open the page of the opportunity
     Then its tabs are "Interests, Documents, Overview, Manage", each with an icon
     And Manage offers "Tasks, Notes, Events, Access Rights, Notifications", each with an icon and a line about it
+    And its empty Documents tab says so once
     When I open the tab "Events" under Manage
     Then the events calendar of the opportunity is shown
 

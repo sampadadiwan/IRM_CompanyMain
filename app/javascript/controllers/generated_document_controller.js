@@ -60,6 +60,8 @@ export default class extends Controller {
     // DataTables' "No data available in table" row
     tbody.querySelectorAll("td.dt-empty, td.dataTables_empty").forEach(td => td.closest("tr")?.remove())
     document.getElementById("documents_empty")?.remove()
+    // An empty list is hidden behind that hint (documents/_index)
+    table.closest("[data-documents-list]")?.classList.remove("d-none")
 
     // Register the row with DataTables (so search/sort keep it) but place it at the top ourselves:
     // a draw would put it wherever the current order says, i.e. last for the unsorted list

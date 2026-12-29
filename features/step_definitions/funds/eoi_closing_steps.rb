@@ -112,7 +112,8 @@ end
 
 def eoi_edit
   visit(expression_of_interest_path(@eoi))
-  click_link("Edit", exact: true, match: :first)
+  # "Edit" for the firm, "Change" for the investor
+  find("a[href='#{edit_expression_of_interest_path(@eoi)}']", match: :first).click
   expect(page).to have_field("expression_of_interest_amount")
 end
 

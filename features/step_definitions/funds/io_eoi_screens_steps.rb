@@ -450,3 +450,13 @@ Then("the investor {string} has no Verified column") do |name|
   expect(page).to have_css("#expression_of_interest_#{ma_eoi(name).id}")
   expect(page).to have_no_content(/verified/i)
 end
+
+Then("its empty Documents tab says so once") do
+  find("a[href='#docs-tab']").click
+  within("#docs-tab") do
+    expect(page).to have_css("#documents_empty", text: "No documents here yet", count: 1)
+    expect(page).to have_no_css("table#documents")
+    expect(page).to have_no_text(/No records found|0 of 0|entries/)
+    expect(page).to have_no_css(".pagination")
+  end
+end

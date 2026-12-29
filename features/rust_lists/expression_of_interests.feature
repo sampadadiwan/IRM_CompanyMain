@@ -16,7 +16,7 @@ Feature: Expressions of interest list
     And the opportunity "Someone Elses Company" of another firm has expressions of interest from "Outside Partners"
     When I open the "/expression_of_interests" page
     Then the page should come from the app being tested
-    And the "expression_of_interests" table headings should be "Investor, Status, KYC, Asked, Allocated, Share, Data room"
+    And the "expression_of_interests" table headings should be "Investor, Status, KYC, Verified, Asked, Allocated, Share, Data room"
     And the "expression_of_interests" list should show "Alpha Partners, Beta Partners, Gamma Partners" and not "Outside Partners"
     And in the "expression_of_interests" list the row "Alpha Partners" should have "Waiting" under "Status"
     And the row menu of "Alpha Partners" in the "expression_of_interests" list should offer "Show, Set allocation, Mark as verified, Open data room, Edit"
@@ -40,7 +40,7 @@ Feature: Expressions of interest list
     Then the "expression_of_interests" table headings should include "Investor Email"
     When I open the "/expression_of_interests" page
     Then the page should come from the app being tested
-    And the "expression_of_interests" table headings should be "Investor, Status, KYC, Asked, Allocated, Share, Investor Email"
+    And the "expression_of_interests" table headings should be "Investor, Status, KYC, Verified, Asked, Allocated, Share, Investor Email"
 
   Scenario: An approver may approve; an employee sees only the opportunities they were given
     Given the user has role "approver"
