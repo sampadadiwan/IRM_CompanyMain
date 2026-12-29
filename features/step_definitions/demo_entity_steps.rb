@@ -324,7 +324,7 @@ When("the firm's administrator converts the opportunity {string} into an SPV") d
 end
 
 Then('no demo tax number could be a real one') do
-  numbers = InvestorKyc.where(entity_id: @own_firm.id).filter_map(&:tax_id)
+  numbers = InvestorKyc.where(entity_id: @own_firm.id).filter_map(&:PAN).map { |number| number.gsub(/[\s-]/, "").upcase }
   expect(numbers.size).to eq(8)
   # The US never issues an SSN from 000 or an EIN from 00
   expect(numbers.grep_v(/\A00\d{7}\z|\AGBDEMO/)).to be_empty

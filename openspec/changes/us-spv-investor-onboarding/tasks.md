@@ -1,5 +1,7 @@
 # Tasks
 
+> **Changed (user, 29 Dec 2026): US tax IDs are not encrypted in this release.** `tax_id` is only another name for the `PAN` column on the US site, stored as plain text, as typed. There is no new column and no move task. Where this file says otherwise, this note wins. To be revisited later.
+
 > Each phase ends with UI review, N+1 check, green run. Scenarios carry `# <ID> —` comments; code names its IDs.
 
 ## 0. Before any code

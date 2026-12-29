@@ -55,7 +55,7 @@ class ImportInvestorKyc < ImportUtil
     investor = import_upload.entity.investors.where(investor_name: user_data["Stakeholder"]).first
     raise "Stakeholder not found: #{user_data['Stakeholder']}" unless investor
 
-    investor_kyc = InvestorKyc.where(investor_id: investor.id, identifier => pan,
+    investor_kyc = InvestorKyc.where(investor_id: investor.id, identifier => InvestorKyc.tax_identifier_forms(pan),
                                      entity_id: import_upload.entity_id, full_name:).first
 
     # Update Only
@@ -63,7 +63,7 @@ class ImportInvestorKyc < ImportUtil
     # 2. Kyc not found but there is a kyc with a blank full name or nil full name in the DB - update
     if update_only == "Yes"
       # If kyc is not there, then we need to find one with no full_name and no PAN
-      investor_kyc ||= InvestorKyc.where(investor_id: investor.id, identifier => [pan, nil, ""],
+      investor_kyc ||= InvestorKyc.where(investor_id: investor.id, identifier => [*InvestorKyc.tax_identifier_forms(pan), nil, ""],
                                          entity_id: import_upload.entity_id, full_name: [full_name, nil, ""]).first
 
       if investor_kyc.present?
@@ -184,7 +184,7 @@ class ImportInvestorKyc < ImportUtil
 
     value = (user_data[US_TAX_ID_HEADER].presence || user_data["Pan/Tax Id"]).to_s.strip
     digits = value[EXCEL_NUMBER, 1]
-    InvestorKyc.normalize_value_for(:tax_id, digits ? digits.rjust(9, "0") : value)
+    digits ? digits.rjust(9, "0") : value.presence
   end
 
   # India: the PAN as before. US (H15): the tax ID, and the residence when the sheet has it (a blank cell keeps

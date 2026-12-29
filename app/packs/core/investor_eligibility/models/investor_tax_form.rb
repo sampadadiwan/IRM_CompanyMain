@@ -77,7 +77,7 @@ class InvestorTaxForm < ApplicationRecord
   def us_tax_id_for_w9
     return unless w9? && investor_kyc
 
-    errors.add(:base, "A W-9 needs a 9-digit SSN, EIN or ITIN on the KYC") unless investor_kyc.tax_id.to_s.match?(/\A\d{9}\z/)
+    errors.add(:base, "A W-9 needs a 9-digit SSN, EIN or ITIN on the KYC") unless investor_kyc.plain_tax_id.to_s.match?(/\A\d{9}\z/)
     errors.add(:tin_type, "must be SSN, EIN or ITIN on a W-9") if tin_type == "foreign"
   end
 end

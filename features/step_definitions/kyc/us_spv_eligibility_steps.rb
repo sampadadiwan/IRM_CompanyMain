@@ -89,13 +89,6 @@ module UsSpvEligibilityWorld
   def us_bell(user)
     Noticed::Notification.where(recipient: user, type: "SpvEligibilityNotifier::Notification").order(:id).map(&:message)
   end
-
-  # Every stored byte of a KYC and its history, as the database holds it
-  def us_raw_rows(kyc)
-    row = InvestorKyc.connection.select_one("SELECT * FROM investor_kycs WHERE id = #{kyc.id}")
-    audits = InvestorKyc.connection.select_all("SELECT * FROM audits WHERE auditable_type = 'InvestorKyc' AND auditable_id = #{kyc.id}")
-    [row, audits.to_a].to_s
-  end
 end
 World(UsSpvEligibilityWorld)
 
@@ -124,7 +117,7 @@ end
 
 Given("{string} is an individual investor of {string} with the tax ID {string}") do |name, country, tax_id|
   state = "NY" if country == "US"
-  us_member(name, PAN: nil, tax_id:, country_code: country, us_state_code: state)
+  us_member(name, PAN: tax_id, country_code: country, us_state_code: state)
 end
 
 Given("{string} is a company investor with a KYC") do |name|
@@ -411,10 +404,9 @@ Then("the tax form page of {string} shows {string} and never {string}") do |name
   expect(page.html).not_to include(full)
 end
 
-Then("the database, the history and the JSON of {string} never hold {string}") do |name, number|
+Then("the JSON of {string} never holds {string}") do |name, number|
   kyc = us_kyc(name)
   expect(kyc.tax_id).to eq(number)
-  expect(us_raw_rows(kyc)).not_to include(number)
   visit(investor_kyc_path(kyc, format: :json))
   expect(page.html).to include(kyc.full_name)
   expect(page.html).not_to include(number)
@@ -451,39 +443,11 @@ end
 
 Then("the imported KYC {string} has the tax ID {string}, country {string} and state {string}") do |name, tax_id, country, state|
   kyc = InvestorKyc.find_by!(entity_id: @entity.id, full_name: name)
-  expect([kyc.tax_id, kyc.country_code, kyc.us_state_code, kyc.PAN]).to eq([tax_id, country, state, nil])
+  expect([kyc.tax_id, kyc.country_code, kyc.us_state_code, kyc.PAN]).to eq([tax_id, country, state, tax_id])
 end
 
-Given("the KYC of {string} was saved with {string} in PAN before tax IDs had their own column") do |name, number|
-  kyc = us_kyc(name)
-  kyc.PAN = number
-  kyc.audit_comment = "typed on the old form"
-  kyc.save!(validate: false)
-  kyc.update_columns(tax_id: nil)
-  expect(us_raw_rows(kyc)).to include(number)
-end
-
-When("the tax ID move is previewed") do
-  @us_move = UsTaxIdMove.new(out: StringIO.new).call
-end
-
-When("the tax ID move runs") do
-  @us_move = UsTaxIdMove.new(execute: true, out: StringIO.new).call
-end
-
-Then("the move counts {int} tax ID(s)") do |count|
-  expect(@us_move[:moved]).to eq(count)
-end
-
-Then("the KYC of {string} still has {string} in PAN") do |name, number|
-  expect([us_kyc(name).PAN, us_kyc(name).tax_id]).to eq([number, nil])
-end
-
-Then("the KYC of {string} has the tax ID {string}, no PAN and no trace of {string}") do |name, tax_id, old|
-  kyc = us_kyc(name)
-  expect([kyc.tax_id, kyc.PAN]).to eq([tax_id, nil])
-  expect(us_raw_rows(kyc)).not_to include(old)
-  expect(us_raw_rows(kyc)).not_to include(tax_id)
+Given("the KYC of {string} was saved with {string} in PAN before this release") do |name, number|
+  us_kyc(name).update_columns(PAN: number)
 end
 
 When("the investor {string} opens the tax form of {string}") do |other, name|

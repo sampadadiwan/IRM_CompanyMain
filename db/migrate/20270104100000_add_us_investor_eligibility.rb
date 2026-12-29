@@ -1,4 +1,4 @@
-# US investor residency, tax id, eligibility declarations and tax forms
+# US investor residency, eligibility declarations and tax forms
 # (openspec/changes/us-spv-investor-onboarding, lld.md#schema-detail).
 # Additive only: nullable columns on investor_kycs (no backfill) and three new tables.
 class AddUsInvestorEligibility < ActiveRecord::Migration[8.1]
@@ -6,10 +6,6 @@ class AddUsInvestorEligibility < ActiveRecord::Migration[8.1]
     change_table :investor_kycs, bulk: true do |t|
       t.string :country_code, limit: 2
       t.string :us_state_code, limit: 2
-      # SSN / EIN, encrypted by InvestorKyc, so the column holds ciphertext (hence no short limit)
-      t.string :tax_id
-      # Deterministic encryption: the import and duplicate checks look a tax id up exactly
-      t.index %i[entity_id tax_id]
     end
 
     create_table :investor_eligibility_declarations do |t|

@@ -450,11 +450,8 @@ class AgentReportsQuery
 
     if params[:q].present?
       q = "%#{ActiveRecord::Base.sanitize_sql_like(params[:q])}%"
-      matches = scope.joins(:investor)
-                     .where("investor_kycs.id LIKE :q OR investors.investor_name LIKE :q OR investor_kycs.PAN LIKE :q", q: q)
-      # An encrypted US tax ID is found only when typed in full
-      matches = matches.or(scope.joins(:investor).where(tax_id: params[:q])) if InvestorKyc.us_tax_id?
-      scope = matches
+      scope = scope.joins(:investor)
+                   .where("investor_kycs.id LIKE :q OR investors.investor_name LIKE :q OR investor_kycs.PAN LIKE :q", q: q)
     end
 
     if params[:fund_id].present?

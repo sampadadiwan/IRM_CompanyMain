@@ -231,7 +231,7 @@ class InvestorKyc < ApplicationRecord
     ENV.fetch("CURRENT_SITE", "").strip.casecmp?("US")
   end
 
-  # us-spv-investor-onboarding — country, state and, on the US site, the encrypted tax_id in place of PAN.
+  # us-spv-investor-onboarding — country, state and, on the US site, PAN under the name tax_id.
   # After the presence rules above: it answers the PAN one with the tax ID there
   include UsTaxIdentity
 
@@ -866,9 +866,7 @@ class InvestorKyc < ApplicationRecord
   end
 
   def self.ransackable_attributes(_auth_object = nil)
-    %w[PAN full_name investor_name kyc_type address bank_name bank_branch bank_account_type bank_account_number ifsc_code birth_date verified completed_by_investor expiry_date collected_amount committed_amount call_amount distribution_amount docs_completed created_at aml_status submission_status ckyc_state kra_state]
-      # The US site's KYCs have no PAN, and an encrypted tax ID can't be searched by part of it
-      .without(us_tax_id? ? "PAN" : nil).sort
+    %w[PAN full_name investor_name kyc_type address bank_name bank_branch bank_account_type bank_account_number ifsc_code birth_date verified completed_by_investor expiry_date collected_amount committed_amount call_amount distribution_amount docs_completed created_at aml_status submission_status ckyc_state kra_state].sort
   end
 
   def self.ransackable_associations(_auth_object = nil)

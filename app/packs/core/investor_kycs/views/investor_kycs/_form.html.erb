@@ -285,7 +285,7 @@
 
             <% pan_label = sys_t('investor_kyc.tax_id') %>
             <% if InvestorKyc.us_tax_id? %>
-              <%# us-spv-investor-onboarding H8 — the US site's encrypted tax ID and the residence, instead of PAN %>
+              <%# us-spv-investor-onboarding H8 — the US site's tax ID and the residence, instead of PAN %>
               <%= render "investor_kycs/us_identity_fields", form: form, is_investor: is_investor %>
             <% else %>
             <div class="form-group">

@@ -379,8 +379,8 @@ class InvestorOnboarding
     value = value.to_s.strip.upcase
     return nil if entity.nil? || value.blank?
 
-    # E24 — a US tax ID is compared without its dashes (UsTaxIdentity)
-    InvestorKyc.where(entity_id: entity.id, InvestorKyc.tax_identifier_column => value).order(:id).first
+    # E24 — a US tax ID is found with or without its dashes (UsTaxIdentity)
+    InvestorKyc.where(entity_id: entity.id, InvestorKyc.tax_identifier_column => InvestorKyc.tax_identifier_forms(value)).order(:id).first
   end
 
   DUPLICATE_MESSAGES = {

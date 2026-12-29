@@ -4460,12 +4460,10 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_05_100000) do
     t.string "import_ref_id", limit: 100
     t.string "country_code", limit: 2
     t.string "us_state_code", limit: 2
-    t.string "tax_id"
     t.index ["ckyc_identity_id"], name: "index_investor_kycs_on_ckyc_identity_id"
     t.index ["deleted_at"], name: "index_investor_kycs_on_deleted_at"
     t.index ["document_folder_id"], name: "index_investor_kycs_on_document_folder_id"
     t.index ["entity_id", "import_ref_id"], name: "index_investor_kycs_on_entity_id_and_import_ref_id"
-    t.index ["entity_id", "tax_id"], name: "index_investor_kycs_on_entity_id_and_tax_id"
     t.index ["entity_id"], name: "index_investor_kycs_on_entity_id"
     t.index ["form_type_id"], name: "index_investor_kycs_on_form_type_id"
     t.index ["investor_id"], name: "index_investor_kycs_on_investor_id"

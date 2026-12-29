@@ -111,11 +111,25 @@ class SpvConversionPlan
       return
     end
 
+    # The commitment goes to the KYC's investor, so another investor's KYC picked by mistake would give it to them
+    if anothers_kyc?(eoi)
+      blockers << "The KYC on #{eoi.investor.investor_name}'s interest belongs to #{investor.investor_name}. Link #{eoi.investor.investor_name}'s own KYC to it."
+      return
+    end
+
     notes = []
     kyc = eoi.investor_kyc || latest_kyc(investor, notes)
     rows << Row.new(eoi:, investor:, kyc:, amount_cents: eoi.allocation_amount_cents, notes:,
                     account_number: provisional_account_number(rows.size), kyc_state: kyc_state(kyc),
                     signatory_emails: signatory_emails(eoi, kyc))
+  end
+
+  # Not for a relationship manager's interest: its KYC is the client's on purpose (H7). Told by the stakeholder's category
+  # too, as the login that sent it may have been deleted since
+  def anothers_kyc?(eoi)
+    return false if eoi.investor_kyc.nil? || rm_eoi?(eoi) || eoi.investor.category == "RM"
+
+    eoi.investor_kyc.investor_id != eoi.investor_id
   end
 
   # E11 — none on the EOI: the latest verified, else the latest; more than one is worth a warning

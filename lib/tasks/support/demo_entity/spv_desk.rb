@@ -164,8 +164,7 @@ class DemoEntity
 
     def firm_in_india? = @entity.currency == "INR"
 
-    # On the US site the number has a column of its own, encrypted
-    def tax_number(story, _digest) = { InvestorKyc.column_names.include?("tax_id") ? :tax_id : :PAN => story[:tax_id] }
+    def tax_number(story, _digest) = { PAN: story[:tax_id] }
 
     # ---------- SPVs ----------
 

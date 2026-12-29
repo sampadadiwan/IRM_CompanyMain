@@ -1,10 +1,14 @@
 # The US side of a KYC's identity (us-spv-investor-onboarding, design D6 and card ①):
-#   tax_id                       — SSN / EIN / ITIN / foreign tax ID, encrypted at rest. On the US site it takes the
-#                                  place of PAN, which an SSN is not and which is stored as plain text
+#   tax_id                       — SSN / EIN / ITIN / foreign tax ID. On the US site only, another name for the PAN column
 #   country_code, us_state_code  — where the investing entity resides (ResidencyCodes)
 #
-# Off the US site tax_id is an ignored column: forms, grids, JSON, exports and AI tools that list a KYC's columns
-# never learn of it (E25). Every US branch in the app asks InvestorKyc.us_tax_id?, never the site itself.
+# TODO: US tax IDs are stored in PAN as plain text, as they always were. An encrypted column of their own was built and
+# taken out before release (decided 29 Dec 2026: alias for now, revisit later). To bring it back: a new column (PAN holds
+# only 15 characters, too short for encrypted text), and move the numbers out of PAN and out of its audit history.
+# Commit eaf66e6af7 has the working version, with the move task.
+#
+# Off the US site there is no tax_id at all: forms, grids, JSON, exports and AI tools never learn of it (E25). Every US
+# branch in the app asks InvestorKyc.us_tax_id?, never the site itself.
 module UsTaxIdentity
   extend ActiveSupport::Concern
 
@@ -14,11 +18,7 @@ module UsTaxIdentity
   RESIDENCY_COLUMNS = %w[country_code us_state_code].freeze
 
   included do
-    if ENV.fetch("CURRENT_SITE", "").strip.casecmp?("US")
-      encrypt_tax_id!
-    else
-      self.ignored_columns += ["tax_id"]
-    end
+    alias_attribute :tax_id, :PAN if ENV.fetch("CURRENT_SITE", "").strip.casecmp?("US")
 
     # Evidence a filing or an investor's eligibility rests on: a KYC that has any can't be deleted
     # (before_destroy below, asked on the US site only, where the records are made)
@@ -36,17 +36,16 @@ module UsTaxIdentity
   end
 
   class_methods do
-    # True where a KYC has a US tax ID instead of a PAN. Read from the class, so it can never say yes about a column
-    # the class ignores
+    # True where a KYC has a US tax ID instead of a PAN. Read from the class, so it can never say yes where the KYC has
+    # no tax_id
     def us_tax_id?
-      ignored_columns.exclude?("tax_id")
+      attribute_aliases.key?("tax_id")
     end
 
-    # Deterministic: an import or the onboarding wizard finds a KYC by its exact tax ID. Stored without spaces and
-    # dashes, so 123-45-6789 and 123456789 are the same number (E24)
-    def encrypt_tax_id!
-      normalizes :tax_id, with: ->(value) { value.to_s.gsub(/[\s-]/, "").upcase.presence }
-      encrypts :tax_id, deterministic: true
+    # What to look a KYC up by. On the US site every written form of the number, as it is stored the way it was typed:
+    # 123-45-6789 also finds 123456789 (E24). The PAN as given elsewhere
+    def tax_identifier_forms(value)
+      us_tax_id? && value.present? ? IntegrationMatcher.tax_id_forms(value) : value
     end
 
     # The column that holds a KYC's tax identifier on this site
@@ -81,9 +80,14 @@ module UsTaxIdentity
     public_send(self.class.tax_identifier_column)
   end
 
+  # The US tax ID without the spaces and dashes it may have been typed with; nil off the US site
+  def plain_tax_id
+    tax_id.to_s.gsub(/[\s-]/, "") if self.class.us_tax_id?
+  end
+
   # E7 — the last four characters, e.g. "•••••6789"; nil when there is none (always, off the US site)
   def masked_tax_id
-    value = tax_id.to_s if self.class.us_tax_id?
+    value = plain_tax_id
     return nil if value.blank?
 
     # A number of four characters or fewer would be shown whole
@@ -93,7 +97,7 @@ module UsTaxIdentity
   # E23, E25 — a KYC's JSON never carries the full US tax ID by default; the residency columns appear only where the
   # screens have them
   def serializable_hash(options = nil)
-    hidden = self.class.us_tax_id? ? ["tax_id"] : RESIDENCY_COLUMNS
+    hidden = self.class.us_tax_id? ? ["PAN"] : RESIDENCY_COLUMNS
     options = (options || {}).dup
     options[:except] = Array(options[:except]).map(&:to_s) | hidden
     super

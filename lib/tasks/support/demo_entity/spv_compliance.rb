@@ -50,8 +50,6 @@ class DemoEntity
       return if kyc.nil? || kyc.country_code.present? || member[:story][:kyc] == :not_sent
 
       kyc.country_code, kyc.us_state_code = member[:story][:place]
-      # A KYC made before tax_id had a column
-      kyc.tax_id ||= member[:story][:tax_id] if InvestorKyc.us_tax_id?
       kyc.save!(validate: false)
     end
 

@@ -150,7 +150,6 @@ Also check once: a member with no declaration reads "No eligibility declaration 
 | ☐ | C9 | Support signed in as client | cannot accept a declaration | | |
 | ☐ | C11 | Names with HTML | shown as text | | |
 | ☐ | C12 | Security events | accept / reject listed | | |
-| ☐ | C13 | Go-live: SSN at rest | ask ops: `us_tax_ids:move` reports 0 left to move (else old SSNs are still plain text in PAN: Fail) | | |
 
 ## Sign-off
 

@@ -1,5 +1,7 @@
 # US SPV investor onboarding — Design
 
+> **Changed (user, 29 Dec 2026): US tax IDs are not encrypted in this release.** `tax_id` is only another name for the `PAN` column on the US site, stored as plain text, as typed. There is no new column and no move task. Where this file says otherwise, this note wins. To be revisited later.
+
 > **Audience:** Engineering.
 > **Companion documents:** [Proposal](proposal.md) · [Specs](specs/) · [Business rules](business-rules.md) · [LLD](lld.md) · [QA checklist](qa-checklist.md) · [Tasks](tasks.md)
 > **Screens:** S7 and S8 of [the SPV mocks](../../../docs/gtm/us_spv_mocks/index.html).
@@ -300,6 +302,7 @@ Members eligibility                                   [Status: All v]
 - **Where:** ③.
 
 #### D6. A separate encrypted tax_id
+- **Superseded (user, 29 Dec 2026):** not released. On the US site `tax_id` is an alias of `PAN`, in plain text as today, to be revisited. No new column and nothing to move.
 - **Problem:** US KYCs hold SSNs in `investor_kycs.PAN`, in plain text and under an Indian name.
 - **Decision (user, 29 Dec 2026):** a new column `investor_kycs.tax_id`, encrypted by Active Record with `deterministic: true`, stored without spaces and dashes. `investor_tax_forms` stores no TIN: it reads the KYC's.
 - **Why deterministic:** the import and the duplicate check look a tax ID up exactly; equality works on ciphertext, "contains" does not and is not offered.
@@ -322,6 +325,7 @@ Members eligibility                                   [Status: All v]
 - **Where:** ④, ③.
 
 #### D9. Moving the existing SSNs
+- **Superseded (user, 29 Dec 2026):** not released. On the US site `tax_id` is an alias of `PAN`, in plain text as today, to be revisited. No new column and nothing to move.
 - **Problem:** US SSNs already sit in `PAN` in plain text.
 - **Decision:** `bin/rails us_tax_ids:move`, US site only, dry run by default, `EXECUTE=1` to write. Per KYC: copy `PAN` to `tax_id`, blank `PAN`, and blank `PAN` in that KYC's audit rows. Safe to run again.
 - **Conflicts:** a KYC whose `tax_id` already differs is listed by id and left alone.
@@ -879,7 +883,6 @@ See [business-rules.md](business-rules.md): H1–H22, E1–E39, X1–X17.
 | idfy-company-type | production_us | set credential `IDFY_AML_COMPANY_ENTITY_TYPE` once Q1 is answered | company screening | a company report shows the type sent |
 | us-residency-backfill | production_us | ask CS to fill country/state for members of existing US SPVs | filings | members tab shows no "state missing" |
 | existing-spv-members | production_us | ask each firm with a US SPV to collect declarations | documents cannot go out until then | no member Blocked for want of one |
-| move-us-tax-ids | production_us | right after deploy: `bin/rails us_tax_ids:move` (dry run), then `EXECUTE=1` | existing SSNs are in `PAN`, which the US screens no longer show | the dry run reports 0 to move |
 | pan-verification-off | production_us | confirm `pan_verification` is off for every US firm | SSN must not go to IDfy | all off |
 
 **FAQ**

@@ -22,6 +22,9 @@ module UpdateInvestor
 
       # Fund related stuff
       old_investor.investor_kycs.update_all(investor_name: new_investor.investor_name, investor_id: new_investor.id)
+      # The US declarations and tax forms given on those KYCs (us-spv-investor-onboarding)
+      InvestorEligibilityDeclaration.where(investor_id: old_investor.id).update_all(investor_id: new_investor.id)
+      InvestorTaxForm.where(investor_id: old_investor.id).update_all(investor_id: new_investor.id)
       old_investor.capital_commitments.update_all(investor_name: new_investor.investor_name, investor_id: new_investor.id)
       old_investor.expression_of_interests.update_all(investor_id: new_investor.id)
 

@@ -89,9 +89,6 @@ class TemplateDecorator < ApplicationDecorator
   end
 
   def method_missing(method_name, *args, &)
-    # us-spv-investor-onboarding D9 — a US template written with the KYC's PAN field prints its tax ID
-    return object.tax_id if method_name == :PAN && object.is_a?(InvestorKyc) && InvestorKyc.us_tax_id?
-
     # This is used in the template to hide/show sections based on sablon if
     # compare_category_eq_LP:if
     # The the category should be eq to LP for this to be true

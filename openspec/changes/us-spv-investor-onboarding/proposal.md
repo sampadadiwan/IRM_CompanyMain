@@ -1,5 +1,7 @@
 # US SPV investor onboarding — Proposal
 
+> **Changed (user, 29 Dec 2026): US tax IDs are not encrypted in this release.** `tax_id` is only another name for the `PAN` column on the US site, stored as plain text, as typed. There is no new column and no move task. Where this file says otherwise, this note wins. To be revisited later.
+
 > **Audience:** Business team, product, QA, support — non-technical.
 > **Companion documents:** [Design](design.md) · [Business rules](business-rules.md) · [Specs](specs/) · [LLD](lld.md) · [QA checklist](qa-checklist.md) · [Tasks](tasks.md)
 > **New to this? Start with the [Workflow Journey](#workflow-journey)**.
@@ -254,7 +256,7 @@ As a GP, I am warned before the investor count or ERISA share is reached.
 |---|---|
 | Are Indian funds affected? | No. The gate needs a fund that is both an SPV and US. |
 | Do existing US KYCs need filling in? | Only for members of US SPVs. Their SSN is reused, not retyped. |
-| Are existing SSNs protected? | Yes, once the move task has run on the US site; it encrypts them and clears the old copy. |
+| Are existing SSNs protected? | Not encrypted in this release: they stay in `PAN` as plain text, as today. New screens show only the last 4. |
 | Who can accept a declaration? | Whoever may approve KYCs today. |
 | Can the gate be overridden? | No. Record a new, accepted declaration. |
 | Is this legal advice? | No. Bases, validity periods and limits need US counsel. |

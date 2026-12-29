@@ -93,8 +93,8 @@ class ImportKycDocs < ImportUtil
   def get_owner(user_data, import_upload)
     query = { full_name: user_data["Investing Entity"].to_s.strip }
     pan_tax_id = user_data["Pan/Tax Id"].to_s.strip
-    # The PAN, or on the US site the encrypted tax ID (exact match)
-    query[InvestorKyc.tax_identifier_column] = pan_tax_id if pan_tax_id.present?
+    # The PAN, or on the US site the tax ID, with or without its dashes
+    query[InvestorKyc.tax_identifier_column] = InvestorKyc.tax_identifier_forms(pan_tax_id) if pan_tax_id.present?
 
     return nil unless pan_tax_id.present? || user_data["Document Type"] == "KYC"
 

@@ -27,21 +27,16 @@ class InvestmentOpportunityJob < ApplicationJob
     calculated.update_all(allocation_amount_cents: 0, allocation_percentage: 0)
 
     eois = calculated.approved.to_a
-    share = any_manual ? share_of(left, eois) : share_of_raise
+    share = share_of(left, eois)
     eois.each do |eoi|
       eoi.allocation_amount_cents = share.call(eoi.amount_cents)
       eoi.save
     end
   end
 
-  # Both return: EOI amount => allocation, in cents
-  # E18 — nothing set by hand: everyone in proportion to the raise
-  def share_of_raise
-    pct = [@investment_opportunity.percentage_raised, 100].max
-    ->(amount) { (amount * 100.0 / pct).floor }
-  end
-
-  # H11 — what is left of the raise, in proportion; multiplied before dividing so the total never exceeds it
+  # Returns: EOI amount => allocation, in cents
+  # H11, E18 — what is left of the raise (all of it when nothing is set by hand), in proportion; multiplied before
+  # dividing, and rounded down only then, so the total never exceeds it
   def share_of(left, eois)
     asked = eois.sum(&:amount_cents)
     ->(amount) { asked <= left ? amount : (amount * left / asked).floor }
