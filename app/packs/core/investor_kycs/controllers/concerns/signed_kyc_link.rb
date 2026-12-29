@@ -83,8 +83,7 @@ module SignedKycLink
     access_off = reason == :invalid && InvestorKyc.shared_link_access_off?(params[:signed_id])
     reason = :access_off if access_off
     Rails.logger.info("Rejected signed KYC link: #{reason}#{detail}, action #{controller_name}##{action_name}")
-    # formats: a lookup step can be a Turbo Stream request, and this page is HTML only
-    render "investor_kycs/link_refused", formats: [:html], layout: false, status: :gone, locals: { access_off: }
+    render_shared_link_refused(access_off:, record_label: "KYC")
   end
 
   # H31: a bearer-token caller of a link action gets authenticated here (the skip line drops

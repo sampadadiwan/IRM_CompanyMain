@@ -1,19 +1,8 @@
-<%# The page shown when a "Fill in KYC" email link is refused (SignedKycLink#render_invalid_signed_link).
-    A full page of its own, rendered without a layout: the reader is not signed in, so no sidebar or topbar.
-    Local access_off: true when the link is genuine but the reader's access to the KYC is switched off. %>
-<%
-  if access_off
-    icon, colour = "ti-lock", "info"
-    heading = "Your access to this KYC is switched off"
-    what_to_do = "Please contact your fund manager."
-    hint = "Once they switch your access back on, this same link will work again."
-  else
-    icon, colour = "ti-link-off", "danger"
-    heading = "This link has expired or is invalid"
-    what_to_do = "Please contact your fund manager to request a new invitation link."
-    hint = "If you copied the link, check that the whole link was copied."
-  end
-%>
+<%# The page shown when an emailed link is refused: KYC, KPI report, shared document, workflow
+    (ApplicationController#render_link_refused).
+    A full page of its own, rendered without a layout: the reader is often not signed in, so no sidebar or topbar.
+    Locals: heading, what_to_do and hint - the three lines of text
+            icon, colour - a tabler icon and one of the theme's colours %>
 <!DOCTYPE html>
 <html lang="en" dir="ltr" data-bs-theme="light" data-color-theme="Blue_Theme">
 <head>

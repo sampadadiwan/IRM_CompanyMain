@@ -1,4 +1,10 @@
 class UsersController < ApplicationController
+  # Why the terms popup on an emailed link's page could not be accepted (authenticate_terms_user)
+  TERMS_ACCESS_OFF = "Your access is switched off. Please contact your fund manager. " \
+                     "Once they switch it back on, this same link will work again.".freeze
+  TERMS_LINK_INVALID = "This link has expired or is invalid. " \
+                       "Please contact your fund manager to request a new invitation link.".freeze
+
   # Roles column badges (UserDecorator#role_names) - named here so it never depends on helper :all
   helper RoleBadgesHelper
   # Shared 2FA mode dispatch, also used by Users::SessionsController for password login.
@@ -575,7 +581,9 @@ class UsersController < ApplicationController
     return set_current_user if @signed_id_user
 
     # Expired, tampered or revoked: nothing is saved, and the page (with its typed values) stays
-    refuse_terms("This link has expired or is invalid. Please contact your fund manager to request a new invitation link.")
+    # A genuine link whose person's access is switched off says so, as the link's own page does
+    access_off = ApplicationRecord.shared_link_access_off?(params[:signed_id])
+    refuse_terms(access_off ? TERMS_ACCESS_OFF : TERMS_LINK_INVALID)
   end
 
   # Shows why the terms were not accepted, without leaving the page. In the layout's #alert slot: #page_alerts

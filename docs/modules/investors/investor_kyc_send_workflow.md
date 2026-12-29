@@ -157,7 +157,7 @@ skip_before_action :authenticate_user!, only: %i[show edit update extract_docs_d
 
 `show` is included so that investors redirected from a locked `edit` can view the read-only show page without authenticating.
 
-`set_investor_kyc` calls `find_by_signed_id_for_user(params[:signed_id])` when the param is present. On failure it renders `investor_kycs/link_refused` and returns early: "Your access to this KYC is switched off" when the link is genuine but the recipient's access is not approved, otherwise "This link has expired or is invalid".
+`set_investor_kyc` calls `find_by_signed_id_for_user(params[:signed_id])` when the param is present. On failure it renders `shared/link_refused` (shared with the KPI report link) and returns early: "Your access to this KYC is switched off" when the link is genuine but the recipient's access is not approved, otherwise "This link has expired or is invalid".
 
 ### `pundit_user` override
 

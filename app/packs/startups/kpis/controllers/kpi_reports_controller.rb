@@ -973,18 +973,11 @@ class KpiReportsController < ApplicationController
   def set_kpi_report
     if params[:signed_id].present?
       find_by_signed_id_for_user(params[:signed_id])
-      # Token was invalid or expired — render error inline so unauthenticated
-      # users see a friendly message rather than being bounced to the sign-in page.
+      # The link was refused: show why on a page of its own, so a reader who is not signed in is not
+      # bounced to the sign-in page. A genuine link whose reader's access is off says so (SG1-X2)
       unless @kpi_report
-        render inline: <<~HTML, layout: false, status: :gone
-          <!DOCTYPE html><html><body>
-          <div style="font-family:sans-serif;max-width:600px;margin:4rem auto;padding:1rem">
-            <h4>This link has expired or is invalid</h4>
-            <p>Please contact your fund manager to request a new invitation link.</p>
-          </div>
-          </body></html>
-        HTML
-        return
+        return render_shared_link_refused(access_off: KpiReport.shared_link_access_off?(params[:signed_id]),
+                                          record_label: "KPI report")
       end
     end
     @kpi_report ||= KpiReport.find(params[:id]) if params[:id].present? && params[:id] != 'shared'

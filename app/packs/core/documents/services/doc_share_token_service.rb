@@ -2,7 +2,7 @@ class DocShareTokenService
   # SECURITY (finding M2): a document share link is an unauthenticated bearer token —
   # DocSharesController#view serves the document to anyone holding the URL. Give it a bounded
   # lifetime so a leaked/forwarded link cannot be replayed indefinitely. verify_token already
-  # rescues ExpiredSignature → nil, so an expired link renders "Not Found".
+  # rescues ExpiredSignature → nil, so an expired link shows the "This link has expired or is invalid" page.
   DEFAULT_TTL = 30.days
 
   # SG3 — the name the signing key is derived for (Rails.application.message_verifier). Doc share
