@@ -7,8 +7,9 @@
 # only 15 characters, too short for encrypted text), and move the numbers out of PAN and out of its audit history.
 # Commit eaf66e6af7 has the working version, with the move task.
 #
-# Off the US site there is no tax_id at all: forms, grids, JSON, exports and AI tools never learn of it (E25). Every US
-# branch in the app asks InvestorKyc.us_tax_id?, never the site itself.
+# Off the US site there is no tax_id at all: KYC forms, grids, JSON, exports and AI tools never learn of it (E25). Every
+# branch about the KYC's PAN or tax ID asks InvestorKyc.us_tax_id?, never the site itself. Declarations and tax forms do
+# not: they follow the firm's SPV switch on every site (SpvEligibility.enabled_for?), and a W-9's number is in PAN.
 module UsTaxIdentity
   extend ActiveSupport::Concern
 
@@ -21,11 +22,11 @@ module UsTaxIdentity
     alias_attribute :tax_id, :PAN if ENV.fetch("CURRENT_SITE", "").strip.casecmp?("US")
 
     # Evidence a filing or an investor's eligibility rests on: a KYC that has any can't be deleted
-    # (before_destroy below, asked on the US site only, where the records are made)
+    # (before_destroy below, on every site, even after the SPV switch is turned off)
     has_many :investor_eligibility_declarations, dependent: nil
     has_many :investor_tax_forms, dependent: nil
     has_many :spv_acknowledgements, dependent: nil
-    before_destroy :keep_eligibility_evidence, prepend: true, if: -> { self.class.us_tax_id? }
+    before_destroy :keep_eligibility_evidence, prepend: true, if: -> { InvestorEligibilityDeclaration.table_exists? }
 
     validate :us_identity_valid, if: -> { self.class.us_tax_id? }
     # On every site: an India-site member of a US SPV fills in the residence too (E26)
@@ -80,12 +81,17 @@ module UsTaxIdentity
     public_send(self.class.tax_identifier_column)
   end
 
-  # The US tax ID without the spaces and dashes it may have been typed with; nil off the US site
+  # The tax identifier without the spaces and dashes it may have been typed with
   def plain_tax_id
-    tax_id.to_s.gsub(/[\s-]/, "") if self.class.us_tax_id?
+    tax_identifier.to_s.gsub(/[\s-]/, "")
   end
 
-  # E7 — the last four characters, e.g. "•••••6789"; nil when there is none (always, off the US site)
+  # Nine digits are an SSN, EIN or ITIN, never a PAN: not to be sent to the Indian PAN check on any site
+  def us_tax_number?
+    plain_tax_id.match?(/\A\d{9}\z/)
+  end
+
+  # E7 — the last four characters, e.g. "•••••6789"; nil when there is none
   def masked_tax_id
     value = plain_tax_id
     return nil if value.blank?

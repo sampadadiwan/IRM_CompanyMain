@@ -1,4 +1,4 @@
-<%# "Eligibility and tax" on the KYC page, US site only (us-spv-investor-onboarding ②). H1, H3, H4, H6, E6, E7.
+<%# "Eligibility and tax" on the KYC page, for firms with a US SPV (us-spv-investor-onboarding ②). H1, H3, H4, H6, E6, E7.
     The investor sees the same card without the review. Locals: investor_kyc %>
 <%
   declarations = investor_kyc.investor_eligibility_declarations.includes(:fund, :declared_by, :reviewed_by, :documents).order(id: :desc).to_a

@@ -6,6 +6,12 @@ module SpvFund
   VEHICLE_TYPES = %w[spv].freeze
   MARKETS = %w[us].freeze
 
+  # What a new SPV template starts with: the site's own market where there is one, else none (user, 30 Dec 2026)
+  def self.default_market
+    site = ENV.fetch("CURRENT_SITE", "").strip.downcase
+    site if MARKETS.include?(site)
+  end
+
   included do
     validates :vehicle_type, inclusion: { in: VEHICLE_TYPES }, allow_nil: true
     validates :market, inclusion: { in: MARKETS }, allow_nil: true

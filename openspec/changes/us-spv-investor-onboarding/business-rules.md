@@ -112,7 +112,8 @@ flowchart LR
 
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
-| E28 | Call off the US site | India site, no declaration | send and pay a call | as before | GATE: Other funds unchanged | `features/funds/spv_blocked_calls.feature` |
+| E28 | Call on the India site | India site, J. Romero has no declaration | send a call | J. Romero held back | GATE: Every deployment | `features/funds/spv_blocked_calls.feature` |
+| E41 | Switch off | firm's SPV switch off, no declaration | send and pay a call | as before | GATE: Other funds unchanged | `features/funds/spv_blocked_calls.feature` |
 | E8 | Company screened as person | no company type configured | Cedar Ridge screened | Needs review, no send button | AML: Company needs review | `features/funds/spv_countersignature_gate.feature` |
 | E9 | Indian screening unchanged | India company KYC | screened | same request as today | AML: Indian screening unchanged | `features/funds/spv_countersignature_gate.feature` |
 | E10 | No tax form | Wei accepted, no W-8 | send | sent, warning shown | GATE: Missing tax form warns only | `features/funds/spv_countersignature_gate.feature` |
@@ -184,7 +185,8 @@ N/A — limits only warn, so there is no refusal in this group.
 | E36 | Changed while open | form open | words change, Maya saves | nothing saved; new words shown | SET: Wording changed while answering | `features/kyc/spv_declaration_settings.feature` |
 | E37 | Reuse off | accepted, identical words | reuse switched off | own declaration needed | SET: Reuse off | `features/kyc/spv_declaration_settings.feature` |
 | E38 | Hidden and added | Income hidden, own choice meaning None | Maya picks it, Priya accepts | Income never shown; Blocked | SET: Hidden and added choices | `features/kyc/spv_declaration_settings.feature` |
-| E39 | India site | US SPV on the India site | SPV opened | no declaration settings | SET: Other deployments unchanged | `features/kyc/spv_declaration_settings.feature` |
+| E39 | India site | US SPV on the India site, SPV switch on | SPV opened | declaration settings as on the US site | SET: Every deployment | `features/kyc/spv_declaration_settings.feature` |
+| E40 | Switch off | firm's SPV switch off | SPV opened | no declaration settings | SET: Switch off | `features/kyc/spv_declaration_settings.feature` |
 
 ### Error cases
 

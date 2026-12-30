@@ -27,7 +27,7 @@ class InvestorTaxFormsController < ApplicationController
       redirect_to investor_kyc_path(@investor_kyc, anchor: "eligibility_card"), notice: "#{@tax_form.kind_label} added."
     else
       # Never shown back: the tax ID is typed again
-      @investor_kyc.restore_attributes(["tax_id"])
+      @investor_kyc.restore_attributes(["PAN"])
       render :new, status: :unprocessable_entity
     end
   end
@@ -50,8 +50,8 @@ class InvestorTaxFormsController < ApplicationController
   def save_with_tax_id
     saved = false
     ActiveRecord::Base.transaction do
-      # A tax ID already on the KYC is never changed from here
-      @investor_kyc.tax_id = tax_form_params[:tax_id] if @investor_kyc.tax_id.blank?
+      # A tax ID already on the KYC is never changed from here. PAN is its column on every site
+      @investor_kyc.PAN = tax_form_params[:tax_id] if @investor_kyc.PAN.blank?
       saved = tax_id_fits? && @tax_form.valid? && @investor_kyc.save(validate: false) && @tax_form.save
       raise ActiveRecord::Rollback unless saved
     end
@@ -59,7 +59,7 @@ class InvestorTaxFormsController < ApplicationController
   end
 
   def tax_id_fits?
-    return true if @investor_kyc.tax_id.to_s.length <= UsTaxIdentity::TAX_ID_MAX_LENGTH
+    return true if @investor_kyc.PAN.to_s.length <= UsTaxIdentity::TAX_ID_MAX_LENGTH
 
     @tax_form.errors.add(:base, "Tax ID is too long")
     false

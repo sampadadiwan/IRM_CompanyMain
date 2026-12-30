@@ -1,5 +1,5 @@
 # One signed W-9 or W-8 of an investing entity (us-spv-investor-onboarding, design card ②). Append-only: the newest
-# one counts. It holds no tax ID: that has one encrypted home, the KYC's tax_id (design D6).
+# one counts. It holds no tax ID: that has one home, the KYC's PAN column (tax_id on the US site).
 class InvestorTaxForm < ApplicationRecord
   audited
   include WithFolder
@@ -77,7 +77,7 @@ class InvestorTaxForm < ApplicationRecord
   def us_tax_id_for_w9
     return unless w9? && investor_kyc
 
-    errors.add(:base, "A W-9 needs a 9-digit SSN, EIN or ITIN on the KYC") unless investor_kyc.plain_tax_id.to_s.match?(/\A\d{9}\z/)
+    errors.add(:base, "A W-9 needs a 9-digit SSN, EIN or ITIN on the KYC") unless investor_kyc.us_tax_number?
     errors.add(:tin_type, "must be SSN, EIN or ITIN on a W-9") if tin_type == "foreign"
   end
 end

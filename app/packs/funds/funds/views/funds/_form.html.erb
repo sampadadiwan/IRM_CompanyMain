@@ -8,7 +8,12 @@
 <%# New Fund with the choice: nothing preselected — the type page asks first (H5). After a failed
     create the type is already chosen, so the form reopens at the fund details. %>
 <% fund_type = evergreen_edit ? "open_ended" : (@fund_type || params[:fund_type].presence || (open_ended_choice ? nil : "closed_end")) %>
+<%# An SPV's own facts are a step of its fund's form, for those who may change them (H14; SpvSettingPolicy) %>
+<% spv_step = @spv_setting.present? && policy(@spv_setting).update? %>
+<%# Every step is as wide as the widest one, so the step bar and the cards line up %>
+<% step_width = (evergreen_steps && fund_type == "open_ended") || spv_step ? "col-md-8" : "col-md-6" %>
 <div class="wizard_container" id="fund_wizard" data-controller="wizard<%= ' fund-type evergreen-settings' if evergreen_steps %>"
+     <% if spv_step && @spv_setting.errors.any? %>data-wizard-start-step-value="#step-spv"<% end %>
      <% if evergreen_edit %>data-fund-type-fixed-value="open_ended"<% end %>
      <% if open_ended_choice && fund_type.present? %>data-fund-type-chosen-value="true"<% end %>
      <% if evergreen_steps %>data-evergreen-settings-preset-url-value="<%= evergreen_preset_path(name: "__NAME__") %>" data-evergreen-settings-fee-label-value="<%= EvergreenLabels.t(:early_fee, fund:, lower: true) %>"
@@ -64,7 +69,7 @@
   <div class="row justify-content-md-center">
     <%# The bar is as wide as the card under it: the fund card (closed-ended) or the wider evergreen card
         (open-ended) — fund-type#toggle swaps the width %>
-    <div class="stepwizard hidden <%= evergreen_steps && fund_type == 'open_ended' ? 'col-md-8' : 'col-md-6' %>"<% if evergreen_steps %> data-fund-type-target="bar"<% end %>>
+    <div class="stepwizard hidden <%= step_width %>"<% if evergreen_steps %> data-fund-type-target="bar"<% end %>>
         <div class="stepwizard-row setup-panel">
             <% if open_ended_choice %>
               <div class="stepwizard-step">
@@ -80,6 +85,12 @@
                 <a href="#step-2" type="button" id="wizard_step_2" title="Other details" class="btn disabled btn-outline-primary btn-outline-circle">2</a>
                 <p><%= evergreen_steps ? "Other details" : "Step 2" %></p>
             </div>
+            <% if spv_step %>
+              <div class="stepwizard-step">
+                  <a href="#step-spv" type="button" id="wizard_step_spv" title="SPV details" class="btn disabled btn-outline-primary btn-outline-circle">S</a>
+                  <p>SPV details</p>
+              </div>
+            <% end %>
             <%# The fund's switches on a step of their own, after Other details (lp-folio-portfolio-dashboard) %>
             <div class="stepwizard-step">
                 <a href="#step-features" type="button" id="wizard_step_features" title="Features" class="btn disabled btn-outline-primary btn-outline-circle">F</a>
@@ -129,7 +140,7 @@
       <%= render "funds/fund_type_choice", fund_type: %>
     <% end %>
 
-    <div class="<%= evergreen_steps && fund_type == 'open_ended' ? 'col-md-8' : 'col-md-6' %> setup-content" id="step-1"<% if evergreen_steps %> data-fund-type-target="bar"<% end %>>
+    <div class="<%= step_width %> setup-content" id="step-1"<% if evergreen_steps %> data-fund-type-target="bar"<% end %>>
         <div class="">
             <div class="card">
                 <div class="card-header"> 1. Fund Details </div>
@@ -231,7 +242,7 @@
         </div>
     </div>
 <!-- End step-1 -->
-    <div class="<%= evergreen_steps && fund_type == 'open_ended' ? 'col-md-8' : 'col-md-6' %> setup-content" id="step-2"<% if evergreen_steps %> data-fund-type-target="bar"<% end %>>
+    <div class="<%= step_width %> setup-content" id="step-2"<% if evergreen_steps %> data-fund-type-target="bar"<% end %>>
         <div class="">
             <div class="card">
                 <div class="card-header"> 2. Signatures, Ratios & Other Details </div>
@@ -273,7 +284,7 @@
                       <%# A closed-ended fund can be saved here; the switches have sensible defaults. data-wizard-submit-here
                           makes it submit rather than move on to the Features step (wizard_controller) %>
                       <span data-fund-type-target="closedOnly"><%= form.submit t_common(:save), {class: "btn btn-outline-primary btn-lg", id: "save_fund", data: { wizard_submit_here: true }} %></span>
-                      <button class="btn btn-primary btn-lg nextBtn" type="button" id="fund_next_to_features">Next: Features <i class="ti ti-arrow-right"></i></button>
+                      <button class="btn btn-primary btn-lg nextBtn" type="button" id="<%= spv_step ? 'fund_next_to_spv' : 'fund_next_to_features' %>">Next: <%= spv_step ? "SPV details" : "Features" %> <i class="ti ti-arrow-right"></i></button>
                     </span>
                   </div>
                 </div>
@@ -281,8 +292,11 @@
         </div>
     </div>
 <!-- End step-2 -->
+    <% if spv_step %>
+      <%= render "spvs/form_step", setting: @spv_setting, form:, step_width: %>
+    <% end %>
     <%# Features step: what LPs see, reporting and market data — iOS toggles with help, icons and tooltips %>
-    <div class="<%= evergreen_steps && fund_type == 'open_ended' ? 'col-md-8' : 'col-md-6' %> setup-content" id="step-features"<% if evergreen_steps %> data-fund-type-target="bar"<% end %>>
+    <div class="<%= step_width %> setup-content" id="step-features"<% if evergreen_steps %> data-fund-type-target="bar"<% end %>>
         <div class="card">
             <div class="card-header"><i class="ti ti-adjustments-horizontal me-1"></i> Features</div>
             <div class="card-body">

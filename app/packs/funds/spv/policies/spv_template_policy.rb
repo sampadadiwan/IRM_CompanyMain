@@ -21,8 +21,8 @@ class SpvTemplatePolicy < ApplicationPolicy
     index? && belongs_to_entity?(user, record)
   end
 
-  # As for an SPV: only the US market has declarations, and only the US site has their screens
+  # As for an SPV: only the US market has declarations
   def declaration?
-    InvestorKyc.us_tax_id? && record.market == "us" && update?
+    SpvEligibility.enabled_for?(record.entity) && record.market == "us" && update?
   end
 end

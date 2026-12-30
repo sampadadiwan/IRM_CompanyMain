@@ -222,6 +222,11 @@ Feature: Declaration settings of a US SPV
     When I post a declaration for "Maya Chen" in "Northstar SPV I" with the choice "income"
     Then "Maya Chen" has 0 declarations
 
-  # E39 — Edge case: another site has no declaration settings
-  Scenario: India site has no declaration settings
+  # E39 — Edge case: the India site has them too: the firm's SPV switch decides, not the site
+  Scenario: India site has declaration settings
+    Then the declaration screen of "Northstar SPV I" shows the statement ""
+
+  # E40 — Edge case: no SPV switch, no declaration settings
+  Scenario: SPV feature switched off
+    Given the firm's SPV feature is switched off
     Then there are no declaration settings for "Northstar SPV I"

@@ -495,6 +495,8 @@ flowchart TD
 | POST …/spv_conversion | confirm | same |
 | GET /spv_conversions/:id | status | `#show?` |
 | DELETE /spv_conversions/:id | undo | `#destroy?` |
+| GET /funds/:id/edit, PATCH /funds/:id | the SPV facts, a step of the fund's form, saved with the fund or not at all | `FundPolicy#update?` + `SpvSettingPolicy#update?` |
+| GET /spvs/:id/edit | redirects to the fund's form (old links) | `SpvSettingPolicy#edit?` |
 
 | Role | List / card | Templates, create, undo |
 |---|---|---|
@@ -503,7 +505,8 @@ flowchart TD
 | Investor | no (sees the fund as usual) | no |
 | Other firm | no | no |
 
-- **Worked examples:** H3, H4, E1, E4, X5–X9.
+- **An SPV is a fund, so its facts are shown and edited with the fund** (2026-12-30, [mocks](mocks-spv-in-fund-form.html)): the card sits in the fund details panel, as an open-ended fund's does; Undo SPV creation is in the Actions menu. The declaration keeps its own screen: changing it can block accepted investors, so it has its own confirm popup.
+- **Worked examples:** H3, H4, E1, E4, H14, X5–X9, X29, X30.
 
 | FAQ | Answer |
 |---|---|

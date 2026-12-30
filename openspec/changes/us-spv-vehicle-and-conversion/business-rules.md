@@ -133,7 +133,7 @@ flowchart LR
 | E27 | Member with no login | An investor has no approved contact | Create, or open Members eligibility | Listed as not told, with Invite (the investor access form); a login added there marks the row | C: Investors told once what to do next | C |
 | H13 | Signatories carried | KYC and source fund have signatory emails | Create | On the commitments and the SPV | C: SPV created | C |
 | E22 | No signatory known | None on the KYC, interest or source fund | Preview | Warned; creation allowed | C: SPV created | P |
-| H14 | Edit SPV details | SPV exists | Company admin changes EIN, exemptions, cap | Saved; a blank EIN keeps the stored one | V: SPV details are shown | V |
+| H14 | Edit SPV details | SPV exists | Company admin changes target company, state, EIN, exemptions, cap on the fund's Edit form | Saved with the fund; a blank EIN keeps the stored one | V: SPV details are shown | V |
 | E16 | SPV deleted by support | H6 | Fund deleted | IO unfrozen; preview works | C: Deleted SPV unfreezes | C |
 | E17 | Undo with unpaid call | Call raised, nothing paid | Undo | Allowed; call and remittances removed | C: Undo | C |
 | E21 | Sent, not signed | Commitment document out for signature, nobody signed | Undo | Allowed | C: Undo | C |

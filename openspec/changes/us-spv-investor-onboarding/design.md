@@ -2,6 +2,8 @@
 
 > **Changed (user, 29 Dec 2026): US tax IDs are not encrypted in this release.** `tax_id` is only another name for the `PAN` column on the US site, stored as plain text, as typed. There is no new column and no move task. Where this file says otherwise, this note wins. To be revisited later.
 
+> **Changed (user, 30 Dec 2026): the firm's SPV switch (`enable_spv`) decides, not the site.** Declarations, W-9 / W-8 forms, statements, the members tab, the nightly notices and the holds on signing, calls and payments work on every site for a US-market SPV of a firm with the switch on (`SpvEligibility.enabled_for?`). Off the US site the KYC keeps its PAN field; a tax form's number is saved there, and a nine-digit US number is never sent to the Indian PAN check. A new SPV template starts with the site's market (US on the US site, None elsewhere). Where this file says "US site" for any of these, this note wins.
+
 > **Audience:** Engineering.
 > **Companion documents:** [Proposal](proposal.md) · [Specs](specs/) · [Business rules](business-rules.md) · [LLD](lld.md) · [QA checklist](qa-checklist.md) · [Tasks](tasks.md)
 > **Screens:** S7 and S8 of [the SPV mocks](../../../docs/gtm/us_spv_mocks/index.html).
@@ -448,7 +450,7 @@ flowchart TD
     E -->|no| F["Eligible"]
 ```
 
-- A US SPV is `fund.us_spv?`, and the check applies on the US site only: the screens that open the gate exist nowhere else, so a US-market SPV on the India site is not held back. A missing `ic_exemption` is treated as `3c1`, with a warning on the tab.
+- A US SPV is `fund.us_spv?`, and the check applies on every site where the firm's SPV switch is on (`SpvEligibility.applies_to?`). With the switch off nobody is held back, as the screens that open the gate are off too. A missing `ic_exemption` is treated as `3c1`, with a warning on the tab.
 
 **Worked examples:** [E8, E10, E12–E15](business-rules.md#3-screening-and-gate--phase-3)
 

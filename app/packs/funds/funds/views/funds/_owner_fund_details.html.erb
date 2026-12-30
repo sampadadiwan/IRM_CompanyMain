@@ -67,7 +67,7 @@
         </a>
       <% end %>
 
-      <%# Members eligibility: US SPVs on the US site only (us-spv-investor-onboarding ⑥) %>
+      <%# Members eligibility: US SPVs only (us-spv-investor-onboarding ⑥) %>
       <% if SpvMemberPolicy.new(current_user, fund).index? %>
         <a class="nav-link" data-bs-toggle="pill" id="spv_members_tab" href="#spv-members-tab">
           <i class="ti ti-user-check me-1"></i>Members eligibility

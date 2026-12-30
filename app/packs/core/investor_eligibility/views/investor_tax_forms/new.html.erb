@@ -31,7 +31,7 @@
               <small class="form-text text-muted">From the KYC. To change it, edit the KYC.</small>
             <% else %>
               <%= form.text_field :tax_id, value: nil, class: "form-control", maxlength: 15, autocomplete: "off" %>
-              <small class="form-text text-muted">Saved on the KYC, encrypted. A W-9 needs 9 digits.</small>
+              <small class="form-text text-muted">Saved on the KYC<%= " as its PAN / tax ID" unless InvestorKyc.us_tax_id? %>. A W-9 needs 9 digits.</small>
             <% end %>
           </div>
         </div>

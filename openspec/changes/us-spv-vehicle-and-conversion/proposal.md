@@ -155,7 +155,7 @@ flowchart TD
 
 | Step | Who | Where | Action | What the system does | What you see |
 |---|---|---|---|---|---|
-| C1 | Priya | SPV page › SPV details › Undo creation | Confirms in the popup | Checks for money, units, ledger, distributions, extra commitments | — |
+| C1 | Priya | SPV page › Actions › Undo SPV creation | Confirms in the popup | Checks for money, units, ledger, distributions, extra commitments | — |
 | C2 | Priya | — | — | Removes SPV and commitments; unfreezes the IO | "SPV creation undone" |
 
 ### What you see

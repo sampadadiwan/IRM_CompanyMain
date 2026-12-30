@@ -110,7 +110,7 @@ When("I create the SPV {string} from the template {string}") do |name, template|
 end
 
 Then("the SPV {string} has unit class {string}, carry {int}, prefix {string}, {int} document template(s) and {int} commitments") do |name, unit, carry, prefix, docs, commitments|
-  expect(page).to have_css("#spv_details")
+  expect(page).to have_css("#spv_details", visible: :all)
   fund = spv_fund(name)
   expect(fund.spv?).to be(true)
   expect(fund.unit_types).to eq(unit)
@@ -126,24 +126,31 @@ end
 
 Then("the SPV {string} is in the Funds list and the SPVs list") do |name|
   # wait for the creation to land before navigating away
-  expect(page).to have_css("#spv_details")
+  expect(page).to have_css("#spv_details", visible: :all)
   visit(funds_path)
   expect(page).to have_content(name)
   visit(spvs_path)
   expect(page).to have_css("table td", text: name)
 end
 
+# The SPV facts sit in the fund details panel, which starts closed on every fund
+def spv_open_fund_details
+  find(".show_details_link", match: :first).click
+  expect(page).to have_css("#spv_details")
+end
+
 Then("the SPV details card of {string} shows:") do |name, table|
   # wait for the creation to land before navigating away
-  expect(page).to have_css("#spv_details")
+  expect(page).to have_css("#spv_details", visible: :all)
   visit(fund_path(spv_fund(name)))
+  spv_open_fund_details
   table.raw.flatten.each { |text| expect(find("#spv_details")).to have_content(text) }
 end
 
 Then("the fund {string} shows no SPV details and is not in the SPVs list") do |name|
   visit(fund_path(spv_fund(name)))
   expect(page).to have_content(name)
-  expect(page).to have_no_css("#spv_details")
+  expect(page).to have_no_css("#spv_details", visible: :all)
   visit(spvs_path)
   expect(page).to have_css("h1", text: "SPVs")
   expect(page).to have_no_css("table td", text: name)
@@ -494,7 +501,8 @@ def spv_undo
   # already-deleted folder. active_job_inline_patch.rb puts the inline adapter back after the scenario
   ActiveJob::Base.queue_adapter = :test
   visit(fund_path(@spv))
-  find("#spv_details").click_button("Undo creation")
+  click_button("Actions")
+  click_button("Undo SPV creation")
   within("#spvUndoModal") { click_button("Undo creation") }
   expect(page).to have_content(/SPV creation undone|cannot be undone/, wait: 30)
   ActiveJob::Base.queue_adapter = :inline
@@ -567,7 +575,7 @@ Then("{string} are each told once of their commitment in the new SPV") do |names
   spv = SpvConversion.completed.last.fund
   users = names.split(", ").map { |name| @lps.fetch(name)[:user] }
   eventually { expect(spv_member_notices.pluck(:recipient_id)).to match_array(users.map(&:id)) }
-  expect(spv_member_notices.map(&:message).uniq).to eq(["You have a commitment in #{spv.name}: check your KYC, then sign"])
+  expect(spv_member_notices.map(&:message).uniq).to eq(["You have a commitment in #{spv.name}: send your eligibility declaration and tax form, then sign"])
   eventually do
     mails = ActionMailer::Base.deliveries.select { |mail| mail.subject == "Your commitment in #{spv.name}: what to do next" }
     expect(mails.flat_map(&:to)).to match_array(users.map(&:email))
@@ -753,8 +761,9 @@ end
 Given("one payment is recorded against a capital call of the SPV") do
   step "a capital call on the SPV with nothing paid"
   remittance = CapitalRemittance.where(fund_id: @spv.id).first
-  CapitalRemittancePayment.create!(fund: @spv, entity: @entity, capital_remittance: remittance, amount_cents: 100,
-                                   folio_amount_cents: 100, payment_date: Time.zone.today)
+  # validate: false — history: the member paid before a payment from a Blocked member was refused (H17)
+  CapitalRemittancePayment.new(fund: @spv, entity: @entity, capital_remittance: remittance, amount_cents: 100,
+                               folio_amount_cents: 100, payment_date: Time.zone.today).save!(validate: false)
 end
 
 Given("a commitment added to the SPV by hand") do
@@ -814,7 +823,7 @@ Then("the fund {string} can be viewed and edited as before") do |name|
   fund = spv_fund(name)
   visit(fund_path(fund))
   expect(page).to have_content(name)
-  expect(page).to have_no_css("#spv_details")
+  expect(page).to have_no_css("#spv_details", visible: :all)
   visit(edit_fund_path(fund))
   expect(page).to have_no_content(/vehicle type/i)
   fill_in("fund_tag_list", with: "Growth")
@@ -914,20 +923,26 @@ end
 
 When("I change the SPV {string} to EIN {string}, {string}, {string} and a cap of {string}") do |name, ein, exemption, ic_exemption, cap|
   # wait for the creation, or the last save, to land before navigating away
-  expect(page).to have_css("#spv_details")
+  expect(page).to have_css("#spv_details", visible: :all)
   visit(fund_path(spv_fund(name)))
-  within("#spv_details") { click_link("Edit") }
+  click_button("Actions")
+  click_link("Edit Fund")
+  # The step bar is drawn once the wizard has started; before that, Next does nothing
+  expect(page).to have_css("nav[data-wizard-step-tabs]")
+  # Fund details, then signatures and ratios, then the SPV's own step
+  click_button("Next")
+  click_button("Next: SPV details")
   # The stored EIN is never sent back to the browser
   expect(find_field("spv_setting_ein").value).to be_blank
   fill_in("spv_setting_ein", with: ein)
   select(exemption, from: "spv_setting_exemption")
   select(ic_exemption, from: "spv_setting_ic_exemption")
   fill_in("spv_setting_max_investors", with: cap)
-  click_button("Save")
+  within("#step-spv") { click_button("Save") }
 end
 
 When("{int} investors are in the SPV {string}") do |count, name|
-  expect(page).to have_css("#spv_details")
+  expect(page).to have_css("#spv_details", visible: :all)
   @lps = {}
   count.times do |index|
     FactoryBot.create(:capital_commitment, fund: spv_fund(name), entity: @entity, investor: spv_lp("Member #{index}")[:investor],
@@ -944,7 +959,7 @@ When("I open and post the details of the SPV {string}") do |name|
   fund = Fund.find_by!(name:)
   visit(edit_spv_path(fund))
   expect(page).to have_text(/Access Denied|doesn't exist|not found/i)
-  browser_submit(:patch, spv_path(fund), spv_setting: { ein: "00-0000000", exemption: "506c", max_investors: 5 })
+  browser_submit(:patch, fund_path(fund), fund: { tag_list: "Growth" }, spv_setting: { ein: "00-0000000", exemption: "506c", max_investors: 5 })
 end
 
 Then("the details of the SPV {string} are unchanged") do |name|

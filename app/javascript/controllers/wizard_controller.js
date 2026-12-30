@@ -2,8 +2,12 @@ import { Controller } from "@hotwired/stimulus"
 import { checkVisibleCustomFields } from "custom/custom_field_checks"
 
 export default class extends Controller {
+    // startStep: the step to open on, e.g. "#step-spv" when the form comes back with an error there
+    static values = { startStep: String };
+
     connect() {
         this.initialize();
+        if (this.startStepValue) this.openStep(this.startStepValue);
         $(".wizard_form").enableClientSideValidations();
         console.log("Wizard controller connected");
     }
@@ -83,6 +87,15 @@ export default class extends Controller {
         });
 
         $('div.setup-panel div a.btn-outline-primary').first().trigger('click');
+    }
+
+    // Opens a step other than the first; the steps before it count as already completed
+    openStep(href) {
+        const links = Array.from(this.element.querySelectorAll("div.setup-panel a[href^='#']"));
+        const index = links.findIndex((link) => link.getAttribute("href") === href);
+        if (index < 0) return;
+        links.slice(0, index + 1).forEach((link) => link.classList.remove("disabled"));
+        links[index].click();
     }
 
     // ---- Step tabs ---------------------------------------------------------------------------------
