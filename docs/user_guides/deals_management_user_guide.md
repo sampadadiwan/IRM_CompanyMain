@@ -557,6 +557,8 @@ Yes. The uniqueness rule is per deal only, so an investor can sit in several dea
 
 ## Related Guides
 
+- [Onboarding into a Deal](deal_onboarding_user_guide): the steps from access to a verified KYC, for your team and for advisors.
+- [Onboarding Investors](onboarding_user_guide): onboarding into a fund, opportunity, deal or secondary sale, side by side.
 - [Deal Management Agent](agents/deal_management_agent_user_guide) — weekly summaries, email ingestion and automated follow-ups for deals.
 - [Deals Report Agent](agents/deals_report_agent_user_guide) — periodic deal pipeline reports.
 - [Tasks](tasks_user_guide) — the tasks that steps generate and where to work them.

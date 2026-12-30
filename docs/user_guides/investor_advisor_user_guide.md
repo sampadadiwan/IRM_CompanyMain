@@ -498,6 +498,7 @@ Ask CapHive support to open the advisor's user page. For advisor accounts it sho
 
 ## Related Guides
 
+- [Onboarding Investors](onboarding_user_guide): onboarding into a fund, opportunity, deal or secondary sale, side by side.
 - [Investor Access & Permissions](investor_access_tutorial) — the Stakeholder User record an advisor gets on the investor.
 - [Investors (Stakeholders)](investors_user_guide) — the investor an advisor acts for.
 - [Capital Commitments](capital_commitments_user_guide) — the commitment page where **Add Investor Advisor** lives.

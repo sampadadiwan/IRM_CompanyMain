@@ -579,6 +579,8 @@ Only users of the company running the sale, on the interest form and only before
 
 ## Related Guides
 
+- [Onboarding into a Secondary Sale](secondary_sale_onboarding_user_guide): the steps from access to a verified KYC, for your team and for advisors.
+- [Onboarding Investors](onboarding_user_guide): onboarding into a fund, opportunity, deal or secondary sale, side by side.
 - [Investors (Stakeholders)](investors_user_guide) — the Stakeholder records granted Buyer or Seller access.
 - [Investor Access Tutorial](investor_access_tutorial) — approving the investor logins that receive sale emails.
 - [eSigning](esigning_user_guide) — sending generated SPAs for signature.

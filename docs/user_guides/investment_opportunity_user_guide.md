@@ -479,6 +479,8 @@ Only users of investors that have access to the opportunity and approved investo
 
 ## Related Guides
 
+- [Onboarding into an Opportunity](investment_opportunity_onboarding_user_guide): the steps from access to a verified KYC, for your team and for advisors.
+- [Onboarding Investors](onboarding_user_guide): onboarding into a fund, opportunity, deal or secondary sale, side by side.
 - [Investors (Stakeholders)](investors_user_guide) — the Stakeholder records you grant access and allocate to.
 - [Investor Access Tutorial](investor_access_tutorial) — approving the investor logins that receive opportunity emails.
 - [Investor KYC](investor_kyc_user_guide) — the KYC records attached to EOIs, required for RM submissions.

@@ -1089,6 +1089,7 @@ Bulk **Unverify** now sets the KYCs to **Completed**, the same as **UnVerify** o
 
 ## Related Guides
 
+- [Onboarding Investors](onboarding_user_guide): onboarding into a fund, opportunity, deal or secondary sale, side by side.
 - [CKYC and KRA](ckyc_kra_user_guide) — fetch a verified KYC record from the registries and copy it in.
 - [KYC Verification Checks: PAN, Bank and AML](kyc_verification_checks_user_guide) — automatic PAN/bank checks, bank changes and AML reports.
 - [KYC Form Types and Custom Fields](kyc_form_types_user_guide) — form types, extra wizard steps, tags and SEBI fields.

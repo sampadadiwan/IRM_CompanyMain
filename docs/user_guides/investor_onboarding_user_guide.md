@@ -337,6 +337,8 @@ One of the comma-separated entries is not an email address, and the message name
 
 ## Related Guides
 
+- [Onboarding into a Fund](fund_onboarding_user_guide): the steps from access to a verified KYC, for your team and for advisors.
+- [Onboarding Investors](onboarding_user_guide): onboarding into a fund, opportunity, deal or secondary sale, side by side.
 - [Stakeholders](investors_user_guide) — the stakeholder record the wizard creates.
 - [Investor Access & Permissions](investor_access_tutorial) — Stakeholder Users and notification topics.
 - [Investor KYC](investor_kyc_user_guide) — completing, reviewing and verifying the KYC afterwards.

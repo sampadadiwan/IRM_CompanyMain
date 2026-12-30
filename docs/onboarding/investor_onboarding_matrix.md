@@ -2,7 +2,7 @@
 
 How a new investor, their KYC and their commitment or interest are created, who can do each step, and which policy checks it.
 
-> **Status, 30 December 2026.** Funds work this way on `main`. An advisor onboarding into an opportunity, deal or sale, and the "Ask for KYC" setting, are on the branch `onboarding_io_deals_sales` and not merged. 🟡 marks what is agreed and not built.
+> **Status, 30 December 2026.** Funds work this way on `main`. An advisor onboarding into an opportunity, deal or sale, and the "Ask for KYC" setting, are on the branch `onboarding_io_deals_sales` and not merged. 🟡 marks what that branch adds. The guides for users start at [Onboarding Investors](../user_guides/onboarding_user_guide.md).
 
 ## Terms
 
