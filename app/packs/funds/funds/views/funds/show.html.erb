@@ -35,6 +35,9 @@
     <% if @fund.evergreen? %>
       <%= render "evergreen/funds/actions", fund: @fund %>
     <% elsif !@fund.snapshot %>
+      <%# Undo SPV creation: the menu item in Actions, its popup after the row (us-spv-vehicle-and-conversion ⑥) %>
+      <% spv_conversion = spv_conversion_of(@fund) if @fund.spv? %>
+      <% spv_undo = spv_conversion.present? && policy(spv_conversion).destroy? %>
       <div class="d-flex flex-wrap align-items-center gap-2 mb-2" data-controller="mobile-actions">
         <% if policy(@fund).update? %>
           <%# Scenario Studio: this fund's what-if scenarios (staff only; FundScenarioPolicy) %>
@@ -450,6 +453,13 @@
                   </li>
                 <% end %>
 
+                <% if spv_undo %>
+                  <div class="dropdown-divider"></div>
+                  <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#spvUndoModal">
+                    <i class="ti ti-arrow-back-up"></i> Undo SPV creation
+                  </button>
+                <% end %>
+
                 <%# Delete Fund — alone at the bottom, away from Edit Fund, behind the confirm popup %>
                 <% if policy(@fund).update? && policy(@fund).destroy? %>
                   <div class="dropdown-divider"></div>
@@ -502,6 +512,7 @@
           <% end %>
         <% end %>
       </div>
+      <%= render "spv_conversions/undo_modal", conversion: spv_conversion if spv_undo %>
     <% end %>
   </div>
 <% end %>

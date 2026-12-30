@@ -17,6 +17,8 @@
           <tr><td colspan="<%= empty_colspan %>"><%= helpers.empty_state(empty_message, icon: empty_searched? ? "search" : "inbox", compact: true) %></td></tr>
         <% end %>
     </tbody>
+    <%# A total row (tfoot), for a page that passes one as the block %>
+    <%= content %>
     </table>
 
     <% if @records.present? && @pagy %>

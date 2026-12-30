@@ -29,16 +29,16 @@ class Note < ApplicationRecord
   OWNER_TYPES = (["User"] + QuickCaptureOwner::ATTACHABLE_TYPES).freeze
 
   def investor_name
-    owner.respond_to?(:investor_name) ? owner.investor_name : owner&.to_s
+    owner_label
   end
 
-  def to_s
-    # If the owner is nill then return empty str if it is an Investor, return the investor_name; otherwise, return the owner's string representation.
-    if owner
-      owner.respond_to?(:investor_name) ? owner.investor_name : owner.to_s
-    else
-      ""
-    end
+  # Its owner's name; empty without an owner
+  delegate :to_s, to: :owner_label
+
+  # An owner's investor_name can be blank: an expression of interest has one only when an RM names a client. A link
+  # with no text cannot be clicked, so its own name is used then
+  def owner_label
+    (owner.investor_name.presence if owner.respond_to?(:investor_name)) || owner&.to_s
   end
 
   # Set by an agent that writes notes on its own (KpiReportAnalystAgent): nobody spoke to the company, so its

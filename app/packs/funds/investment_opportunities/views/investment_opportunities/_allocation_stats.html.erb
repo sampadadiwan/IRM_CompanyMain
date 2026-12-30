@@ -1,0 +1,17 @@
+<%# The Allocations page's cards, totalling its columns over every interest (not only the filter's) %>
+<%
+  left = investment_opportunity.fund_raise_amount_cents - totals.allocated_cents
+  cards = [
+    { stat: money_to_currency(investment_opportunity.fund_raise_amount, params), subtitle: "Raise", color: "info", icon: "target-arrow", tooltip: "The total this opportunity wants to raise" },
+    { stat: io_cents(totals.allocated_cents, investment_opportunity), subtitle: "Allocated", color: "success", icon: "coin", tooltip: "Total of the Allocated column" },
+    { stat: io_cents(totals.manual_cents, investment_opportunity), subtitle: "Set by hand", color: "secondary", icon: "hand-stop",
+      tooltip: "Part of Allocated. Allocate keeps these amounts", footnote: "#{totals.manual} of #{totals.count}" },
+    { stat: io_cents(left, investment_opportunity), subtitle: "Left to allocate", color: "danger", icon: "chart-pie", tooltip: "Raise less Allocated" }
+  ]
+%>
+<div class="row g-0 mx-n2 mb-2" id="allocation_stats">
+  <% cards.each do |card| %>
+    <%= render NumberStatsComponent.new(path: nil, amount: card[:stat], subtitle: card[:subtitle], progress_bar_color: card[:color],
+                                        text_info: card[:icon], tooltip: card[:tooltip], footnote: card[:footnote], fs_size: 5) %>
+  <% end %>
+</div>

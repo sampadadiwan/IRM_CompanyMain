@@ -92,7 +92,6 @@ IntegrationInboundController#create: 'Slack inbound (ActionController::API, sess
 IntegrationPushController#create: 'Instant-sync push (ActionController::API, sessionless): the connection''s push token (X-CapHive-Token / Bearer) is the credential, checked with secure_compare against a stored digest (IntegrationPush.valid?); it only queues a sync and never reads the body.'
 InvestmentInstrumentsController#sub_categories: 'Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
 InvestmentOpportunitiesController#no_password_show: 'Signed-link / magic-link flow: the signed token is the credential (docs/security/magic_link_security_review.md).'
-InvestmentOpportunitiesController#search: 'List / search action: rows come from policy_scope, which verify_authorized cannot check.'
 InvestorAccessesController#search: 'List / search action: rows come from policy_scope, which verify_authorized cannot check.'
 InvestorAdvisorsController#switch: 'Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
 InvestorKycsController#edit_my_kyc: 'Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'

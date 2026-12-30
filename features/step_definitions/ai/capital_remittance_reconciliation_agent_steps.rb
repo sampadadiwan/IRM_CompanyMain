@@ -157,6 +157,20 @@ Given("the agent's send_report is {string} and notify_email is {string}") do |se
   ActionMailer::Base.deliveries.clear
 end
 
+# Set on the row: what the fund is, not how it is made, is what the tolerance looks at
+Given(/^the capital call's fund is a (US SPV in dollars|dollar fund|rupee fund)$/) do |kind|
+  spv = kind == "US SPV in dollars"
+  @fund.update_columns(currency: kind == "rupee fund" ? "INR" : "USD", vehicle_type: ("spv" if spv), market: ("us" if spv))
+  # Read again by the agent and the remittance steps
+  @fund = Fund.find(@fund.id)
+  @capital_call = CapitalCall.find(@capital_call.id)
+end
+
+Given("the agent's tolerance is {string}") do |amount|
+  @remit_agent.json_fields["tolerance_amount"] = amount.presence
+  @remit_agent.save!
+end
+
 # ── Given: remittance candidates ────────────────────────────────────────────────
 
 # Builds one investor + CapitalCommitment (+ optional InvestorKyc) + CapitalRemittance under

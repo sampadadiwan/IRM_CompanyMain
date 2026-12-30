@@ -412,7 +412,13 @@ Sidebar → [**Tasks → All Tasks → Deal Tasks**](/tasks/deal_tasks), or the 
 Sidebar → **Deals** → [**New Deal**](/deals/new). Enter the name, start date, deal amount, currency and status (**Open** or **Closed**), optionally tick **No Templates** or pick a **Clone From** deal for the step templates, then save. The deal page opens immediately.
 
 **How do I edit a deal?**
-Open the deal → **Deal → Details** → **Edit**. Here you change the amount, statuses allowed for investors (**Deal Investor Statuses**), **Enable Notifications**, **Archived**, the **Analytics Stats** cards and the **Grid Columns**. See [Configuring Grid Columns](#configuring-grid-columns).
+Open the deal → **Deal → Details** → **Edit**. Here you change the amount, statuses allowed for investors (**Deal Investor Statuses**), **Enable Notifications**, **Ask for KYC** (off by default; see [the next question](#frequently-asked-questions)), **Archived**, the **Analytics Stats** cards and the **Grid Columns**. See [Configuring Grid Columns](#configuring-grid-columns).
+
+**Why can't I make an investor Active or move them to the next step?**
+The deal has **Ask for KYC** on, and the investor's KYC is not linked or not verified yet. Their page shows **Waiting for KYC**. Open the investor → **Edit**, choose their KYC, and have it verified. You can still decline them, move them back and edit their details. When you move several investors at once, those with a verified KYC move and you are told who is waiting.
+
+**What happens if I turn on Ask for KYC when investors are already in the deal?**
+Nobody is moved back. Each investor stays at their status and step, and needs a verified KYC for their next move forward. So you can leave it off early on and turn it on when you reach the KYC stage.
 
 **How do I delete a deal?**
 Open the deal → **Deal → Details** → **Delete** and confirm. Only users of the deal's own company with destroy rights see the button. Prefer **Archived** if you just want it out of the list.
@@ -551,6 +557,8 @@ Yes. The uniqueness rule is per deal only, so an investor can sit in several dea
 
 ## Related Guides
 
+- [Onboarding into a Deal](deal_onboarding_user_guide): the steps from access to a verified KYC, for your team and for advisors.
+- [Onboarding Investors](onboarding_user_guide): onboarding into a fund, opportunity, deal or secondary sale, side by side.
 - [Deal Management Agent](agents/deal_management_agent_user_guide) — weekly summaries, email ingestion and automated follow-ups for deals.
 - [Deals Report Agent](agents/deals_report_agent_user_guide) — periodic deal pipeline reports.
 - [Tasks](tasks_user_guide) — the tasks that steps generate and where to work them.

@@ -191,7 +191,7 @@ Do them in this order: LA1, PE1, LA2, PE2, LA3, SG1, SG2, SG3, PE3.
    - `InvestorKyc`: an approved `InvestorAccess` for that email on the KYC's investor, and the KYC not deleted.
    - `KpiReport`: the user is still a user of the report's portfolio company (the rule `portfolio_company_user?` uses), and the report not deleted.
    - Implement as a per-model method (for example `shared_link_allowed_for?(user)`), so the allow-list of models and the entitlement rule sit together.
-2. A failed check renders the same "This link has expired or is invalid" page.
+2. A failed check is refused. The page says "Your access to this KYC is switched off", or "KPI report" for a KPI link (since 29 Dec 2026), because the same link works again once access is approved.
 3. Do not shorten lifetimes or make the links single-use without asking the user (investors return to the form many times).
 
 **Tests** (`features/security/shared_link_revocation.feature`)

@@ -202,6 +202,19 @@
             <span class="text-muted">Active</span>
             <span class="fw-bold"><%= display_boolean secondary_sale.active? %></span>
           </li>
+          <%# The firm's own setting, not shown to buyers and sellers %>
+          <% if current_user.entity_id == secondary_sale.entity_id %>
+            <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
+              <span class="text-muted">Ask for KYC</span>
+              <span class="fw-bold" id="ask_for_kyc"><%= display_boolean secondary_sale.ask_for_kyc %></span>
+            </li>
+            <% if secondary_sale.ask_for_kyc && kyc_form_names(secondary_sale) %>
+              <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
+                <span class="text-muted">KYC form</span>
+                <span class="fw-bold"><%= kyc_form_names(secondary_sale) %></span>
+              </li>
+            <% end %>
+          <% end %>
         </ul>
       </div>
     </div>

@@ -1,0 +1,39 @@
+<%# The SPV facts inside the fund details panel, for SPVs only and firm staff only (design ⑦). Same list-group rows as the
+    open-ended fund's card (evergreen/funds/_details_card). Edited with the fund (Actions > Edit Fund). H4, E1, E4 %>
+<% setting = fund.spv_setting %>
+<% if setting %>
+  <% conversion = spv_conversion_of(fund) %>
+  <%# label left, value right; tooltip only where a figure needs explaining %>
+  <% row = lambda do |icon, label, value, tooltip = nil| %>
+    <li class="list-group-item d-flex justify-content-between align-items-center py-3">
+      <span class="text-muted"><i class="ti ti-<%= icon %> me-1"></i><%= label %>
+        <% if tooltip %><i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="<%= tooltip %>"></i><% end %></span>
+      <span class="text-end"><%= value %></span>
+    </li>
+  <% end %>
+  <div class="card shadow-sm border-0 mb-4" id="spv_details">
+    <div class="card-header border-bottom py-3">
+      <h6 class="mb-0 fw-bold d-flex align-items-center"><i class="ti ti-building-bank me-2 text-success"></i>SPV details</h6>
+    </div>
+    <ul class="list-group list-group-flush">
+      <% row.call("building", "Target company", setting.target_company) %>
+      <% row.call("sitemap", "Structure", "#{setting.structure_label}#{" (#{setting.formation_state})" if setting.formation_state.present?}") %>
+      <% row.call("map-pin", "Market", fund.market.to_s.upcase.presence || "None") %>
+      <% row.call("license", "Exemptions", "#{setting.exemption_label} · #{setting.ic_exemption_label}") %>
+      <% row.call("users", "Investor cap", "#{fund.capital_commitments.distinct.count(:investor_id)} of #{setting.cap_label}",
+                  "Distinct investors in this SPV against the cap. Counts investors, not look-through owners.") %>
+      <% row.call("id", "EIN", setting.ein.presence || "Not set") %>
+      <% if policy(setting).declaration? %>
+        <li class="list-group-item d-flex justify-content-between align-items-center gap-2 py-3" id="spv_declaration_terms">
+          <span class="text-muted"><i class="ti ti-file-text me-1"></i>Declaration
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="What each investor of this SPV reads and answers before they can sign."></i></span>
+          <span class="text-end"><span class="d-block mb-2"><%= declaration_terms_summary(setting) %></span>
+            <%= link_to edit_spv_declaration_path(fund), class: "btn btn-outline-primary" do %><i class="ti ti-edit"></i> Edit declaration<% end %></span>
+        </li>
+      <% end %>
+      <% if conversion %>
+        <% row.call("arrow-back-up", "Created from", link_to(conversion.investment_opportunity.company_name, investment_opportunity_path(conversion.investment_opportunity))) %>
+      <% end %>
+    </ul>
+  </div>
+<% end %>

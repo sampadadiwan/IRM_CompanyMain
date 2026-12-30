@@ -1,0 +1,25 @@
+<%# A form in the filings modal. The modal controller opens it on arrival and hides it when the frame is emptied after a
+    save. #spv_form_error is where a refusal appears, so the form keeps what was typed %>
+<%= turbo_frame_tag "spv_filing_modal" do %>
+  <div class="modal fade" id="spvFilingModal" data-controller="modal" tabindex="-1" aria-labelledby="spv_filing_modal_label">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="spv_filing_modal_label"><i class="ti <%= icon %> me-1"></i><%= title %></h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <%= form_with url:, method:, multipart: true, data: { turbo_frame: "_top" } do %>
+          <%= spv_origin_fields %>
+          <div class="modal-body">
+            <div id="spv_form_error"></div>
+            <%= yield %>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+            <%= button_tag submit, type: "submit", name: nil, class: "btn btn-outline-success" %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+<% end %>

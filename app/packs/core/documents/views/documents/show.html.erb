@@ -11,6 +11,16 @@
 
    <%= render "documents/embedded_sign_banner", document: @document %>
 
+   <%# X6 — a US SPV member who is not eligible: no send button below, and this says why (us-spv-investor-onboarding ⑤) %>
+   <% if current_user && !current_user.curr_role_investor? && @document.to_be_esigned? && policy(@document).esign_refusal %>
+      <div class="alert alert-warning" id="esign_refusal" role="status">
+         <i class="ti ti-ban me-1"></i> <%= policy(@document).esign_refusal %>
+         <% if @document.owner.try(:investor_kyc) %>
+            <%= link_to "Open KYC", investor_kyc_path(@document.owner.investor_kyc, anchor: "eligibility_card"), class: "alert-link ms-1" %>
+         <% end %>
+      </div>
+   <% end %>
+
    <%# Header: what this document is, its state, and everything you can do with it - above the viewer,
        so the actions are not at the bottom of a long PDF.
        position-relative z-2: the theme's container-type / hover transform on page-level cards makes

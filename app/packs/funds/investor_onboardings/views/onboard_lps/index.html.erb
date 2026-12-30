@@ -3,14 +3,24 @@
   <div class="d-flex align-items-center gap-2 mb-3">
     <h3 class="mb-0">Onboard LPs</h3>
     <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
-       title="The funds that let you onboard LPs. You will see only the LPs you advise, never the rest of the fund."></i>
+       title="The funds, opportunities, deals and secondary sales that let you onboard LPs. You will see only the LPs you advise, never the rest."></i>
   </div>
 
-  <p class="text-muted small mb-3">
-    <i class="ti ti-file-spreadsheet me-1"></i>A sheet you upload from here is for that fund alone: every row goes into it, so the sheet needs no Fund column.
-  </p>
+  <% if @sent_interest %>
+    <% client = @sent_interest.investor %>
+    <div class="alert alert-info py-2" id="sent_interest">
+      <i class="ti ti-circle-check me-1"></i><%= render "sent_#{@sent_interest.model_name.singular}", sent: @sent_interest %>
+      <% if current_user.entity_id != client.investor_entity_id %>Switch to <%= client.investor_name %> in the top bar to follow it.<% end %>
+    </div>
+  <% end %>
 
-  <% if @funds_by_company.empty? %>
+  <% if @funds_by_company.any? || @targets.empty? %>
+    <p class="text-muted small mb-3">
+      <i class="ti ti-file-spreadsheet me-1"></i>A sheet you upload from here is for that fund alone: every row goes into it, so the sheet needs no Fund column.
+    </p>
+  <% end %>
+
+  <% if @funds_by_company.empty? && @targets.empty? %>
     <div class="card"><div class="card-body text-muted"><i class="ti ti-info-circle me-1"></i>No fund has given you Onboard yet.</div></div>
   <% end %>
   <% @funds_by_company.each do |company, funds| %>
@@ -40,5 +50,40 @@
         </table>
       </div>
     </div>
+  <% end %>
+
+  <%# Opportunities, deals and sales: same card and table, one prospect at a time with the interest they send %>
+  <% @targets.each do |kind, by_company| %>
+    <% by_company.each do |company, records| %>
+      <div class="card mb-3">
+        <div class="card-header fw-semibold"><%= company.name %>: <%= kind.noun.pluralize %></div>
+        <div class="table-responsive">
+          <table class="table mb-0 align-middle">
+            <thead class="table-light"><tr><th><%= kind.noun.capitalize %></th><th>Currency</th><th>Last date</th><th class="text-end">Onboard</th></tr></thead>
+            <tbody>
+              <% records.each do |record| %>
+                <%# A sale is in its company's currency %>
+                <% last_date = record.is_a?(InvestmentOpportunity) ? record.last_date : record.end_date %>
+                <tr>
+                  <td><%= record.name %></td>
+                  <td><%= record.try(:currency) || company.currency %></td>
+                  <td><%= l(last_date) if last_date %></td>
+                  <td class="text-end">
+                    <% if OnboardingTarget.open?(record, converted: @converted_ids.include?(record.id)) %>
+                      <%= link_to new_investor_onboarding_path(kind.id_attribute => record.id), class: "btn btn-outline-primary btn-sm",
+                                  title: "Adds a new investor with the interest they want to send", data: { bs_toggle: "tooltip" } do %>
+                        <i class="ti ti-user-plus me-1"></i>Onboard one prospect
+                      <% end %>
+                    <% else %>
+                      <span class="text-muted">No longer takes interests</span>
+                    <% end %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <% end %>
   <% end %>
 </div>

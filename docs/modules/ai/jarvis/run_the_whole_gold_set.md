@@ -103,8 +103,8 @@ done
 ### Build the two gold set firms (close, not exact)
 
 ```bash
-bin/rails irm:seed_demo_entity ENTITY_NAME="Demo Capital 1" DEBT_FUND=0 EXECUTE=1
-bin/rails irm:seed_demo_entity ENTITY_NAME="Banyan Ridge Capital" EXECUTE=1
+bin/rails irm:seed_demo_entity ENTITY_NAME="Demo Capital 1" DEBT_FUND=0 SPV=0 EXECUTE=1
+bin/rails irm:seed_demo_entity ENTITY_NAME="Banyan Ridge Capital" SPV=0 EXECUTE=1
 ```
 
 The right answers were typed from the first two firms, built on 21 and 27 December 2026. The builder counts its dates back from the day you run it.

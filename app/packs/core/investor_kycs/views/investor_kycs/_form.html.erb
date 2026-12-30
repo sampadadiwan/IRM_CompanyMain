@@ -284,11 +284,20 @@
             </div>
 
             <% pan_label = sys_t('investor_kyc.tax_id') %>
+            <% if InvestorKyc.us_tax_id? %>
+              <%# us-spv-investor-onboarding H8 — the US site's tax ID instead of PAN %>
+              <%= render "investor_kycs/us_identity_fields", form: form, investor_kyc: investor_kyc, is_investor: is_investor, extraction_results: extraction_results %>
+            <% else %>
             <div class="form-group">
               <%= form.label :pan, pan_label %><%= mandatory_marker %>
               <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "PAN", extraction_results: extraction_results %><% end %>
               <%= form.text_field :PAN, class: "form-control", maxlength: 15  %>
             </div>
+              <%# E26 — a member of a US SPV: its state notices need the residence %>
+              <% if investor_kyc.residency_fields? %>
+                <%= render "investor_kycs/residency_fields", form: form, required: is_investor %>
+              <% end %>
+            <% end %>
 
 
             <div class="form-group">

@@ -1,0 +1,25 @@
+<%# One choice. Locals: list, choice, index, added (the firm's own: its meaning is picked, and it can be removed) %>
+<% field = "declaration[choices][#{list}][#{index}]" %>
+<% id = "choice_#{list}_#{index}" %>
+<div class="row choice-row align-items-center mb-2">
+  <div class="col-md-6"><%= text_area_tag "#{field}[text]", choice["text"], id: "#{id}_text", rows: 2, maxlength: DeclarationWording::TEXT_LIMIT, required: true, class: "form-control", aria: { label: "Words the investor reads" } %></div>
+  <% if added %>
+    <div class="col-md-4"><%= select_tag "#{field}[meaning]", options_for_select(choice_meaning_options(list), choice["meaning"]), id: "#{id}_meaning", prompt: "Choose its meaning", required: true, class: "form-select", aria: { label: "Meaning and effect" } %></div>
+    <div class="col-md-2"><%= hidden_field_tag "#{field}[offered]", "1", id: nil %>
+      <button type="button" class="btn btn-outline-danger" data-action="nested-form#remove"><i class="ti ti-trash"></i> Remove</button></div>
+  <% else %>
+    <div class="col-md-2"><%= choice_meaning(list, choice["meaning"]) %><%= hidden_field_tag "#{field}[meaning]", choice["meaning"], id: nil %></div>
+    <div class="col-md-2"><%= choice_effect(list, choice["meaning"]) %></div>
+    <div class="col-md-2">
+      <% if choice["meaning"] == DeclarationWording::NONE %>
+        <%= hidden_field_tag "#{field}[offered]", "1", id: nil %>Always
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="So that nobody is pushed into a false answer."></i>
+      <% else %>
+        <label class="ios-toggle">
+          <%= check_box_tag "#{field}[offered]", "1", !choice["hidden"], id: "#{id}_offered", class: "ios-toggle-input", aria: { label: "Offered" } %>
+          <span class="ios-toggle-slider"></span>
+        </label>
+      <% end %>
+    </div>
+  <% end %>
+</div>

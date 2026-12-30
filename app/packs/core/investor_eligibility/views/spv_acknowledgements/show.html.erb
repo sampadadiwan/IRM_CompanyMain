@@ -1,0 +1,56 @@
+<%# The acknowledgement checkboxes of one SPV: to tick, then to read (us-spv-investor-onboarding ⑧). H19, E32, E36, X13 %>
+<% may_tick = @open.any? && policy(@acknowledgement).create? %>
+<div class="row justify-content-md-center">
+  <div class="col-md-8">
+    <%= render FormCard.new(title: "Statements for #{@fund.name} : #{@investor_kyc.full_name}", note: "Asked once for each SPV. The exact words, who answered and when are kept.") do %>
+      <% if @error %><div class="alert alert-danger"><%= @error %></div><% end %>
+
+      <% if @open.any? %>
+        <%= form_with url: investor_kyc_spv_statements_path(@investor_kyc, @fund), method: :post, id: "statements_form" do %>
+          <%= hidden_field_tag :shown, @shown, id: nil %>
+          <% @open.each_with_index do |box, index| %>
+            <% digest = DeclarationWording.text_digest(box["text"]) %>
+            <div class="form-check mb-3">
+              <%= check_box_tag "ticked[]", digest, Array(params[:ticked]).include?(digest), id: "statement_#{index}", class: "form-check-input", required: box["required"], disabled: !may_tick %>
+              <label for="statement_<%= index %>" class="form-check-label"><%= simple_format(h(box["text"]), { class: "mb-0" }) %></label>
+              <small class="form-text text-muted d-block"><%= box["required"] ? "Required" : "Optional" %></small>
+            </div>
+          <% end %>
+          <% if may_tick %>
+            <small class="form-text text-muted d-block mb-3">Your answers cannot be changed once saved.</small>
+            <%= submit_tag t_common(:save), name: nil, class: "btn btn-outline-primary" %>
+          <% else %>
+            <div class="alert alert-info">Only the investor can tick these, from their own login.</div>
+          <% end %>
+        <% end %>
+      <% end %>
+
+      <% if @answers.any? %>
+        <h6 class="mt-3">Answered</h6>
+        <div class="table-responsive">
+          <table class="table table-bordered dataTable" id="statement_answers">
+            <thead><tr><th>Statement</th><th>Answer</th><th>By</th><th>When</th></tr></thead>
+            <tbody>
+              <% @answers.each do |answer| %>
+                <tr>
+                  <td><%= simple_format(h(answer.text), { class: "mb-0" }) %></td>
+                  <td>
+                    <% if answer.agreed %>
+                      <span class="badge bg-success-subtle text-success"><i class="ti ti-circle-check me-1"></i>Agreed</span>
+                    <% else %>
+                      <span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-square me-1"></i>Not ticked</span>
+                    <% end %>
+                  </td>
+                  <td><%= answer.answered_by.full_name %></td>
+                  <td><%= l(answer.answered_at, format: :abbr_date_time) %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+      <% if @open.empty? && @answers.empty? %><div class="alert alert-info">This SPV has no statements to tick.</div><% end %>
+      <%= link_to "Back", investor_kyc_path(@investor_kyc, anchor: "eligibility_card"), class: "btn btn-outline-secondary mt-2" %>
+    <% end %>
+  </div>
+</div>

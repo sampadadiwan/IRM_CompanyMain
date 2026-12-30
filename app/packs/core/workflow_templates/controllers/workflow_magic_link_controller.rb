@@ -13,7 +13,7 @@ class WorkflowMagicLinkController < ApplicationController
     @workflowable = @instance.workflowable
     @step         = @instance.current_step_data
     # Guard: current_step_data is nil only if the snapshot is corrupt/missing the step
-    return render(:invalid, status: :unprocessable_entity) if @step.nil?
+    return render_invalid_link if @step.nil?
 
     @actor = User.find_by(id: @payload[:actor_id])
 
@@ -30,7 +30,7 @@ class WorkflowMagicLinkController < ApplicationController
     state = params[:state].to_s.strip
     note  = params[:note].to_s.strip.presence
     actor = User.find_by(id: @payload[:actor_id])
-    return render(:invalid, status: :unprocessable_entity) unless actor && state.present?
+    return render_invalid_link unless actor && state.present?
 
     response = WorkflowActorResponse.new(
       workflow_instance: @instance,
@@ -72,22 +72,29 @@ class WorkflowMagicLinkController < ApplicationController
 
   private
 
+  # One page for every refusal: a bad link, a deleted workflow, or a person no longer on the firm's staff (X6)
+  def render_invalid_link
+    render_link_refused(what_to_do: "Please contact the person who asked for your review.",
+                        hint: "Your access to this workflow may also have been removed.",
+                        status: :unprocessable_entity)
+  end
+
   # Verifies the signed token, resolves the instance, and guards against stale/invalid links.
   # Sets @payload and @instance for both show and submit.
   def verify_magic_link_token
     @payload = WorkflowMagicLinkVerify.call(token: params[:token])[:payload]
-    return render(:invalid, status: :unprocessable_entity) unless @payload
+    return render_invalid_link unless @payload
 
     @instance = WorkflowInstance.find_by(id: @payload[:instance_id])
     # Completely unknown instance — token is garbage or instance was hard-deleted.
-    return render(:invalid, status: :unprocessable_entity) unless @instance
+    return render_invalid_link unless @instance
 
     # X6 — links never expire, so the person they name must STILL be active staff of the workflow's
     # firm: a deactivated employee, or a Fund Advisor whose grant was removed, can no longer respond
     # with a link they were sent earlier. openspec/changes/fund-advisor-staff-notifications/design.md
     link_actor = User.find_by(id: @payload[:actor_id])
-    return render(:invalid, status: :unprocessable_entity) unless link_actor&.active? &&
-                                                                  EntityStaff.member?(@instance.entity, link_actor)
+    return render_invalid_link unless link_actor&.active? &&
+                                      EntityStaff.member?(@instance.entity, link_actor)
 
     # Instance is no longer active (complete / rejected / archived) — the workflow has
     # concluded. Find the actor's response so moved_on can show "thank you" vs "not needed".

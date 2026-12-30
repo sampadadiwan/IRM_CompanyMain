@@ -1,0 +1,98 @@
+<%# The template form (design ①): a FormCard like the other fund forms. X1, X2 errors show at the top %>
+<div class="row justify-content-md-center">
+  <div class="col-md-8">
+    <%= render FormCard.new(title: spv_template.persisted? ? "SPV template : #{spv_template.name}" : "New SPV template") do %>
+      <%= form_with model: spv_template do |form| %>
+        <% if spv_template.errors.any? %>
+          <div class="alert alert-danger">
+            <ul class="mb-0">
+              <% spv_template.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
+            </ul>
+          </div>
+        <% end %>
+
+        <div class="form-group">
+          <%= form.label :name %>
+          <%= form.text_field :name, class: "form-control", maxlength: 100 %>
+        </div>
+        <div class="row">
+          <div class="form-group col-md-4">
+            <%= form.label :market %>
+            <%= form.select :market, [["US", "us"], ["None", ""]], { selected: spv_template.market.to_s }, class: "form-control" %>
+            <small class="form-text text-muted">Choose US for an SPV that follows US securities rules: it turns on Form D filings and investor declarations.</small>
+          </div>
+          <div class="form-group col-md-4">
+            <%= form.label :structure %>
+            <%= form.select :structure, SpvTerms::STRUCTURES.invert.to_a, {}, class: "form-control" %>
+          </div>
+          <div class="form-group col-md-4">
+            <%= form.label :formation_state %>
+            <%= form.text_field :formation_state, class: "form-control", maxlength: 2 %>
+          </div>
+        </div>
+        <div class="row">
+          <div class="form-group col-md-4">
+            <%= form.label :exemption %>
+            <%= form.select :exemption, SpvTerms::EXEMPTIONS.invert.to_a, {}, class: "form-control" %>
+          </div>
+          <div class="form-group col-md-4">
+            <%= form.label :ic_exemption, "Investment company exemption" %>
+            <%= form.select :ic_exemption, SpvTerms::IC_EXEMPTIONS.invert.to_a, {}, class: "form-control" %>
+          </div>
+          <div class="form-group col-md-4">
+            <%= form.label :max_investors, "Investor cap" %>
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Distinct investors allowed when the SPV is created from an opportunity. Counts investors, not look-through owners."></i>
+            <%= form.number_field :max_investors, class: "form-control", min: 1 %>
+            <small class="form-text text-muted">Blank means no cap.</small>
+          </div>
+        </div>
+        <div class="row">
+          <div class="form-group col-md-4">
+            <%= form.label :default_unit_type, "Unit class" %>
+            <%= form.text_field :default_unit_type, class: "form-control", maxlength: 40 %>
+          </div>
+          <div class="form-group col-md-4">
+            <%= form.label :fund_close_name, "First close name" %>
+            <%= form.text_field :fund_close_name, class: "form-control", maxlength: 40 %>
+          </div>
+          <div class="form-group col-md-4">
+            <%= form.label :folio_id_prefix, "Account number prefix" %>
+            <%= form.text_field :folio_id_prefix, class: "form-control", maxlength: 10 %>
+          </div>
+        </div>
+        <div class="row">
+          <div class="form-group col-md-4">
+            <%= form.label :management_fee, "Management fee %" %>
+            <%= form.number_field :management_fee, class: "form-control", step: :any %>
+          </div>
+          <div class="form-group col-md-4">
+            <%= form.label :setup_fee, "Setup fee %" %>
+            <%= form.number_field :setup_fee, class: "form-control", step: :any %>
+          </div>
+          <div class="form-group col-md-4">
+            <%= form.label :carry, "Carry %" %>
+            <%= form.number_field :carry, class: "form-control", step: :any %>
+          </div>
+        </div>
+        <div class="form-group">
+          <%= form.label :source_fund_id, "Copy document templates from" %>
+          <%= form.select :source_fund_id, @source_funds, { include_blank: "No documents" }, class: "form-control" %>
+          <small class="form-text text-muted">The commitment, call, statement and distribution templates of this fund are copied into each new SPV.</small>
+        </div>
+        <% if spv_template.persisted? %>
+          <div class="toggle-row">
+            <div>
+              <%= form.label :archived, class: "toggle-row-label" %>
+              <small class="form-text text-muted d-block">Hides the template from new SPVs.</small>
+            </div>
+            <label class="ios-toggle">
+              <%= form.check_box :archived, class: "ios-toggle-input" %>
+              <span class="ios-toggle-slider"></span>
+            </label>
+          </div>
+        <% end %>
+        <%= form.submit t_common(:save), class: "btn btn-outline-primary" %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

@@ -206,6 +206,8 @@ module FundClone
       "redemption_distribution_id" => "capital_distributions",
       "lp_allocation_fund_formula_id" => "fund_formulas",
       "lp_fmv_fund_formula_id" => "fund_formulas",
+      "individual_kyc_form_type_id" => "form_types",
+      "non_individual_kyc_form_type_id" => "form_types",
       "document_folder_id" => "folders",
       "data_room_folder_id" => "folders",
       "folder_id" => "folders",

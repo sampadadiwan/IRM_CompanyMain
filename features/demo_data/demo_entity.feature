@@ -90,6 +90,38 @@ Feature: Demo fund manager rake task (irm:seed_demo_entity)
     Then the demo entity task fails with "no active approver"
     And that firm has no funds and loans are still off
 
+  # DE9 — Happy path: only the US SPVs, in a demo firm already there, on the India site. A second run adds nothing
+  Scenario: DE9 SPVs added to a demo firm already there
+    Given a sandboxed demo firm with two people and SPVs off
+    When only the SPVs are added to that firm
+    Then every demo entity check passes
+    And the SPV "Northstar Robotics SPV" has 6 members, called 2000000 and collected 1600000 dollars
+    And the SPV "Lakefront Storage SPV" has 3 members, called 750000 and collected 750000 dollars
+    When only the SPVs are added to that firm
+    Then nothing was added to that firm a second time
+    # The opportunity left for the user is converted on the screen
+    When the firm's administrator converts the opportunity "Halyard Bio" into an SPV
+    Then the SPV "Halyard Bio SPV" has 4 members, called 0 and collected 0 dollars
+    # E — a run after that leaves the user's own SPV alone
+    When only the SPVs are added to that firm
+    Then every demo entity check passes
+
+  # DE10 — Happy path: on the US site the members also have eligibility answers and tax forms, with made-up tax numbers
+  @us_site
+  Scenario: DE10 SPVs on the US site
+    Given a sandboxed demo firm with two people and SPVs off
+    When only the SPVs are added to that firm
+    Then every demo entity check passes
+    And no demo tax number could be a real one
+    And the firm's administrator sees the members' eligibility and the filings of "Northstar Robotics SPV"
+
+  # DE11 — Error case: a firm that is not a sandboxed test firm is refused
+  Scenario: DE11 SPVs refused in a firm that isn't a demo firm
+    Given a firm of its own without an approver
+    When only the SPVs are added to that firm
+    Then the demo entity task fails with "not a sandboxed test firm"
+    And that firm has no funds and SPV templates
+
   # DE4 — Regression: agent setup stopped for every new firm on the Presentation Analyst's "llm_model" field
   Scenario: DE4 Support agents can be set up for a new firm
     Given a new firm without support agents

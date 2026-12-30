@@ -12,6 +12,15 @@ class EsignJob < ApplicationJob
   end
 
   def process_document(doc, user_id = nil)
+    # X8 — every way of sending ends here (button, folder, bulk action, resend), so the US SPV eligibility gate is
+    # asked again: the member it holds back is named, the others go out
+    refusal = SpvEligibility.esign_refusal(doc)
+    if refusal
+      Rails.logger.info { "[EsignJob] document #{doc.id} not sent: its member is not eligible" }
+      send_notification(ERB::Util.html_escape(refusal), user_id, :danger) if user_id.present?
+      return
+    end
+
     result = EsignHelper.new(doc, user_id:).sign
     if result.success?
       send_notification(result[:message], user_id, :success) if user_id.present?

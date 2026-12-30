@@ -148,6 +148,7 @@ en:
       obligation: "Obligation: %{name}"
       compliance_duty: "Compliance: %{name}"
       register_item: "Fix by: %{name}"
+      spv_filing: "Filing due: %{name}"
       overdue: "Overdue"
       tooltip: "%{title} · %{fund} · %{date}. From the fund's records - open it to change the date."
     deadline_sources:
@@ -155,6 +156,7 @@ en:
       distributions: "Distributions"
       side_letters: "Obligations (side letters & investments)"
       compliance: "Compliance duties & register"
+      filings: "SEC and state filings"
     remind_me:
       hint: "Add a reminder for this date to the fund's calendar"
     breadcrumb:

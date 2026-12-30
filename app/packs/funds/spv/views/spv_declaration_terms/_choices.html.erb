@@ -1,0 +1,16 @@
+<%# The choices of one list, each beside what it does. Locals: wording, list ("individual", "non_individual" or "qp"), title %>
+<div data-controller="nested-form" data-nested-form-wrapper-selector-value=".choice-row" id="declaration_choices_<%= list %>" class="mb-4">
+  <label><%= title %></label>
+  <div class="row text-muted small d-none d-md-flex mb-1">
+    <div class="col-md-6">Words the investor reads</div><div class="col-md-2">Meaning</div><div class="col-md-2">Effect</div><div class="col-md-2">Offered</div>
+  </div>
+  <%# The first choice of each meaning is CapHive's own: it can be hidden, not removed. A further one was added by the firm %>
+  <% seen = [] %>
+  <% wording.choices(list).each_with_index do |choice, index| %>
+    <% added = seen.include?(choice["meaning"]) || DeclarationWording::LISTS[list].exclude?(choice["meaning"]) %>
+    <% seen << choice["meaning"] %>
+    <%= render "choice", list: list, choice: choice, index: index, added: added %>
+  <% end %>
+  <template data-nested-form-target="template"><%= render "choice", list: list, choice: { "meaning" => nil, "text" => "", "hidden" => false }, index: "NEW_RECORD", added: true %></template>
+  <button type="button" class="btn btn-outline-primary" data-action="nested-form#add"><i class="ti ti-plus"></i> Add a choice</button>
+</div>

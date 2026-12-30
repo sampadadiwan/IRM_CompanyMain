@@ -1,0 +1,42 @@
+<%# My Clients: an investor advisor's clients together (MyClientsReport). Laid out as Advisor KYC Status (funds/advisor_kyc_status). %>
+<div class="d-sm-flex align-items-center justify-content-between gap-3 mb-3">
+  <h1 class="h3 mb-2 mb-sm-0 text-gray-800 flex-shrink-0">My Clients</h1>
+  <%# Filters, then Download (which gives the filtered rows) %>
+  <div class="d-flex flex-wrap flex-sm-nowrap align-items-start gap-2">
+    <%= render "my_clients/filter", report: @report, css_class: "justify-content-sm-end" %>
+    <%= link_to my_clients_path(@report.filters.merge(format: :xlsx)), id: "my_clients_download",
+          class: "btn btn-sm btn-outline-success d-inline-flex align-items-center flex-shrink-0", data: { turbo: false } do %>
+      <i class="ti ti-download"></i> <%= t_common(:download) %>
+    <% end %>
+  </div>
+</div>
+
+<p class="text-muted" id="my_clients_intro">
+  What your clients have going on, for every client together. To work on another client's record, press Switch &amp; Open: you are switched to them first.
+  <% if policy(Fund).my_advisor_kyc_status? %>Their KYCs are in <%= link_to "Advisor KYC Status", my_advisor_kyc_status_funds_path %>.<% end %>
+</p>
+
+<%# Cards: the rows below, after the filters %>
+<% by_section = @report.rows.group_by(&:section) %>
+<div class="row mb-3" id="my_clients_cards">
+  <% [["interests", "primary"], ["open_opportunities", "info"], ["bids_and_offers", "warning"], ["deals", "success"], ["payments", "danger"]].each do |key, color| %>
+    <% section = MyClientsReport::SECTIONS.find { |candidate| candidate.key == key } %>
+    <%= render(NumberStatsComponent.new(path: nil, amount: by_section.fetch(key, []).size, subtitle: section.title, progress_bar_color: color,
+                                        text_info: section.icon, tooltip: "#{section.help} Counts the rows below", fs_size: 4)) %>
+  <% end %>
+</div>
+
+<% if @report.rows.any? %>
+  <div class="card">
+    <div class="card-body">
+      <% @report.sections.each do |section, rows| %>
+        <%= render "my_clients/section", section:, rows:, report: @report %>
+      <% end %>
+    </div>
+  </div>
+<% elsif @report.filters.any? %>
+  <%= empty_state("No rows match these filters.", icon: "filter-off", id: "my_clients_empty") %>
+<% else %>
+  <%= empty_state("Nothing to show for your clients yet.", icon: "users", id: "my_clients_empty",
+                  hint: "A firm must share an opportunity, sale, deal or fund with you for a client, and approve you as their contact.") %>
+<% end %>

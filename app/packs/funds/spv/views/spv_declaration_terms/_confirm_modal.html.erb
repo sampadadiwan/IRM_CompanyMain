@@ -1,0 +1,24 @@
+<%# Confirm popup for an SPV's declaration settings: action-summary cards, as Create SPV. Its button submits the form on the page (E30) %>
+<% accepted = SpvEligibility.for(@fund.capital_commitments.unscope(:order)).values.count { |result| result.declaration&.accepted? } %>
+<div class="modal fade" id="declarationTermsModal" tabindex="-1" aria-labelledby="declarationTermsModalLabel" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="declarationTermsModalLabel">Save declaration settings</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <%= spv_action_summary([
+              ["red", "ti-refresh", "Changed wording is asked again", "#{pluralize(accepted, 'member')} in this SPV #{accepted == 1 ? 'has' : 'have'} an accepted declaration. If you changed what they read, they are Blocked until a new one is accepted."],
+              ["amber", "ti-checkbox", "New required statements hold everyone", "No signing and no capital calls for a member until they tick them."],
+              ["blue", "ti-calendar", "Months and reuse count at once", "Also for declarations already accepted, so some may run out today."],
+              ["green", "ti-archive", "Past answers are kept, nobody is notified", "Use Send reminder on Members eligibility. Documents already out can still be signed."]
+            ], action: "Save changes") %>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+        <%= submit_tag "Save changes", name: nil, form: "declaration_terms_form", class: "btn btn-outline-success" %>
+      </div>
+    </div>
+  </div>
+</div>

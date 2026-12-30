@@ -19,7 +19,7 @@ personal:
   ifsc: [ifsc_code, old_ifsc, new_ifsc, aba_routing_number]
   address: [address, corr_address]
   dob: [birth_date]
-  id_number: [ckyc_number, result_ckyc_number, ckyc_reference_id, current_sign_in_ip, last_sign_in_ip,
+  id_number: [ein, ckyc_number, result_ckyc_number, ckyc_reference_id, current_sign_in_ip, last_sign_in_ip,
               ip_address, request_ip, remote_address]
 
 # One column of one table, when its name means something else there.
@@ -51,7 +51,7 @@ text:
             details, body, status, file_name, filename, document_name, commitment_name, parent_name,
             error, error_text, error_message, error_summary, error_detail, row_errors, rejection_reason,
             validation_result, step_results, template_snapshot, settings_snapshot, warnings, notification_msg,
-            lock_reason, help_text, status_message, diagnostic_code, import_ref_id]
+            lock_reason, help_text, review_note, status_message, diagnostic_code, import_ref_id]
 
 # Provider replies hold names and dates of birth; only these keys can be read, with JSON_EXTRACT.
 reply_keys:

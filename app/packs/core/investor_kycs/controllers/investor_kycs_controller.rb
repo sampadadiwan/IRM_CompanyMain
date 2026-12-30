@@ -44,6 +44,7 @@ class InvestorKycsController < ApplicationController
   def index
     @bread_crumbs = { KYCs: investor_kycs_path }
     fetch_rows
+    @investor_kycs = on_the_form_taken(@investor_kycs) if params[:kyc_for_type].present?
 
     respond_to do |format|
       format.html
@@ -52,6 +53,23 @@ class InvestorKycsController < ApplicationController
       format.json
     end
   end
+
+  # The KYC select of a commitment's or interest's form, after another investor is chosen: only the KYCs on the form the
+  # fund or opportunity takes. One the user can't see narrows nothing, and saving checks the form again (KycFormRequired)
+  def on_the_form_taken(kycs)
+    parent_class = { "Fund" => Fund, "InvestmentOpportunity" => InvestmentOpportunity }[params[:kyc_for_type]]
+    parent = parent_class && policy_scope(parent_class).find_by(id: params[:kyc_for_id])
+    parent ? parent.kycs_on_our_form(kycs) : kycs
+  end
+
+  # Opened from a commitment or interest: the form its fund or opportunity takes, if it is set to one. On another the
+  # new KYC could not be linked there
+  def owner_kyc_form(kyc)
+    owner_class = { "CapitalCommitment" => CapitalCommitment, "ExpressionOfInterest" => ExpressionOfInterest }[params[:owner_type]]
+    owner = owner_class&.find_by(id: params[:owner_id], entity_id: kyc.entity_id)
+    owner&.kyc_settings&.kyc_form_type_for(kyc.type)
+  end
+  private :on_the_form_taken, :owner_kyc_form
 
   def analytics
     authorize(InvestorKyc)
@@ -166,7 +184,7 @@ class InvestorKycsController < ApplicationController
     # shows the custom fields the KYC is saved with. nil when there is no clear Default: setup_custom_fields below
     # then looks one up. The type and form chosen here are frozen once the KYC is saved
     needs_default_form = stale_kyc_form_type?(@investor_kyc) || @investor_kyc.form_type.nil?
-    @investor_kyc.form_type = default_kyc_form_type(@investor_kyc) if needs_default_form
+    @investor_kyc.form_type = owner_kyc_form(@investor_kyc) || default_kyc_form_type(@investor_kyc) if needs_default_form
     # A form picked in the KYC's Form select (staff only) wins over both - unless the New KYC menu picked the form,
     # which locks it
     apply_chosen_form_type(@investor_kyc) unless kyc_form_locked?(@investor_kyc)

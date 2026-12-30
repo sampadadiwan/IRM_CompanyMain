@@ -1,0 +1,58 @@
+<%# Add a signed W-9 / W-8 to a KYC (us-spv-investor-onboarding ②). H6, H7, E7, X4 %>
+<div class="row justify-content-md-center">
+  <div class="col-md-8">
+    <%= render FormCard.new(title: "Tax form : #{@investor_kyc.full_name}", note: "US investors give a W-9. Others give a W-8, which lasts until the end of the third year after it is signed.") do %>
+      <%= form_with model: @tax_form, url: investor_kyc_investor_tax_forms_path(@investor_kyc), method: :post do |form| %>
+        <% if @tax_form.errors.any? %>
+          <div class="alert alert-danger">
+            <ul class="mb-0"><% @tax_form.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul>
+          </div>
+        <% end %>
+
+        <div class="row">
+          <div class="form-group col-md-6">
+            <%= form.label :form_kind %><%= mandatory_marker %>
+            <%= form.select :form_kind, InvestorTaxForm::KINDS.invert.to_a, { include_blank: "Select a form" }, class: "form-select", required: true %>
+          </div>
+          <div class="form-group col-md-6">
+            <%= form.label :signed_on %><%= mandatory_marker %>
+            <%= form.date_field :signed_on, class: "form-control", required: true %>
+          </div>
+        </div>
+        <div class="row">
+          <div class="form-group col-md-6">
+            <%= form.label :tin_type %><%= mandatory_marker %>
+            <%= form.select :tin_type, InvestorTaxForm::TIN_TYPES.invert.to_a, { include_blank: "Select a type" }, class: "form-select", required: true %>
+          </div>
+          <div class="form-group col-md-6">
+            <%= form.label :tax_id %>
+            <% if @investor_kyc.tax_identifier.present? %>
+              <div id="tax_id_on_kyc"><%= @investor_kyc.tax_identifier %></div>
+              <small class="form-text text-muted">From the KYC. To change it, edit the KYC.</small>
+            <% else %>
+              <%= form.text_field :tax_id, value: nil, class: "form-control", maxlength: 15, autocomplete: "off" %>
+              <small class="form-text text-muted">Saved on the KYC<%= " as its PAN / tax ID" unless InvestorKyc.us_tax_id? %>. A W-9 needs 9 digits.</small>
+            <% end %>
+          </div>
+        </div>
+        <div class="row">
+          <div class="form-group col-md-6">
+            <%= form.label :treaty_country %>
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="W-8 only: the country whose tax treaty with the US lowers the tax withheld."></i>
+            <%= form.select :treaty_country, ResidencyCodes.country_options, { include_blank: "None" }, class: "form-select" %>
+          </div>
+          <div class="form-group col-md-6">
+            <%= form.label :fatca_status %>
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Companies on a W-8 only: the status ticked on the form, such as Active NFFE."></i>
+            <%= form.text_field :fatca_status, class: "form-control", maxlength: 60 %>
+          </div>
+        </div>
+
+        <%= file_fields("Signed tax form", @tax_form, form, required: false) %>
+        <small class="form-text text-muted d-block mb-3">The signed PDF. Only the investor and the fund can see it.</small>
+
+        <%= form.submit t_common(:save), class: "btn btn-outline-primary" %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

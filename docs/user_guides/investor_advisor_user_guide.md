@@ -110,6 +110,8 @@ Once switched into the client investor's persona, an advisor can — for the fun
 - **View permissioned funds** — dashboards, reports, and documents.
 - **Manage KYC** — view, and where permitted, update KYC details for their clients.
 - **Track investments** — follow commitments, capital calls, and distributions for their clients.
+- **Follow opportunities, secondary sales and deals** — those you added them to for that client.
+- **See all clients together** — on **My Clients**, without switching first.
 - **Receive notifications** — get alerts about fund activity relevant to their clients, and your KYC emails as described in [KYCs and KYC Emails for Advisors](#kycs-and-kyc-emails-for-advisors).
 
 ---
@@ -141,7 +143,7 @@ An advisor's notifications do not depend on which persona they are in when you p
 
 - Their roles in your organisation are the ones on **their record with you**. Being *approver* at another client does not make them one here.
 - They get the same internal emails as your employees; opening the record still needs the switch into your organisation.
-- An advisor with only the *investor* or *rm* role, a deleted advisor record, or a deactivated user gets none of these.
+- An advisor with only the *investor* role, a deleted advisor record, or a deactivated user gets none of these.
 
 ---
 
@@ -187,6 +189,39 @@ An advisor from another firm, such as a distributor, can onboard their own clien
 - **Remove Onboard** on the same page stops them at once. The LPs they already onboarded stay as they are.
 - Giving and removing are both recorded in [Security Events](security_events_user_guide).
 
+### A prospect for an investment opportunity, deal or secondary sale
+
+The same works for an opportunity, a deal or a secondary sale: open it → **Access Rights** tab → **Onboarding Partners** → **Give Onboard**. In **Onboard LPs** the advisor clicks **Onboard one prospect** and enters the prospect and what they are interested in.
+
+| On a | The advisor enters | What you get | You then |
+|---|---|---|---|
+| Opportunity | An amount | An unapproved interest | Approve or decline it on the **Interests** tab |
+| Deal | An amount | A deal investor, status **Pending** | Change its status |
+| Secondary sale | Shares and price, always as a buyer | An interest waiting to be short-listed | Short-list or reject it |
+
+- **Ask for KYC**, a switch on the opportunity's, deal's or sale's New and Edit forms, decides whether the prospect also gets a blank KYC. It is off to start with. The advisor can neither skip the KYC when it is on nor add one when it is off. A fund always creates a KYC.
+- With **Ask for KYC** on, the KYC page opens after the advisor saves. The advisor or the investor fills it in, and the investor cannot move forward until your firm has **verified** it: you can't approve the interest, short-list it or move the deal investor on before that.
+- Give Onboard on each record separately. Onboard on one never counts for another, and **Add Investor Advisor** or **Grant Access** never gives it.
+- The prospect's email must be the investor's own. An email that belongs to another kind of company, such as a fund company, is refused.
+- Your staff are told by email and in-app each time an advisor sends a prospect. Tag the employees who should hear of it (their user page → **Tags**). If no active employee has the tag, every active employee is told.
+
+| On a | Tag |
+|---|---|
+| Opportunity | **IO** |
+| Deal | **Deal** |
+| Secondary sale | **Secondary** |
+
+For an opportunity:
+
+| What is created when the advisor submits | What happens next |
+|---|---|
+| The stakeholder, their expression of interest and, if **Ask for KYC** is on, a blank KYC | You approve or decline the interest on the opportunity's **Interests** tab. With **Ask for KYC** on, verify the KYC first |
+| The advisor's access to that stakeholder and opportunity | They follow it by switching to the prospect, or in **My Clients** |
+
+- Either everything is created or nothing. An amount outside the opportunity's limits creates nothing.
+- The prospect must be new to you. For a stakeholder you already have, add the advisor yourself: see [the question below](#creating-updating-and-managing-advisors).
+- If the opportunity becomes an SPV, the advisor also gets access to the SPV's fund for that client.
+
 ---
 
 ## What an Advisor Cannot Do
@@ -196,7 +231,7 @@ To protect your data and keep clients separate, an advisor **cannot**:
 - **See anything not shared with them** — funds, investors, or deals you haven't explicitly granted are invisible.
 - **Change your settings** — they can't manage your organisation's configuration, adjust employee permissions, or add other advisors.
 - **Act as an administrator** — they operate under the advisor record's **Allowed Roles** (`investor` when added from a commitment), not as a Company Admin unless a company admin explicitly grants that role.
-- **See across their other clients** — while switched into one client's persona, they can't see data belonging to any other client they advise.
+- **Open another client's records** — while switched into one client's persona, they can't open records of any other client they advise. Two lists cover all their clients, **My Clients** and **Advisor KYC Status**, and both show only what switching to each client would show.
 
 ---
 
@@ -221,6 +256,18 @@ In their own sidebar, under **Onboard LPs**. It lists each fund that has given t
 
 **Where can I see which funds an advisor can access for an investor?**
 Open the stakeholder → **Users** tab; advisors are marked **Investor Advisor** in the type column. A company admin can click the advisor's name to open their contact page, whose **Fund Access** tab lists the funds granted to them as an investor advisor.
+
+**Where does an advisor see everything their clients have going on?**
+On **My Clients**: the **My Clients** list on their dashboard, or **Open My Clients** under it for the full page with an Excel download. It has five sections: interests, open opportunities, bids and offers, deals, and payments. Only advisors see it, and only while switched into a client.
+
+**Why is a client or record missing from My Clients?**
+It shows only what the advisor would see by switching to each client in turn. A record is left out if you have not added the advisor to it for that client, if their contact is no longer approved, or if that feature is off for the client. In a secondary sale, an advisor added as **Buyer** sees bids only, and one added as **Seller** sees offers only.
+
+**Which payments does My Clients show?**
+Every capital call and distribution still open, and the last 12 months of those already paid. Older ones are on the client's own pages after switching.
+
+**How does an advisor work on a record in My Clients?**
+**Open** at the end of the row opens it. For another client the button is **Switch & Open**: it switches to that client first.
 
 **Where do I see how far each advisor has got with their KYCs?**
 Open the fund → **Reports → Advisor KYC Status** (for an evergreen fund, **Actions → Advisor KYC Status**). It has one row per advisor and folio: advisor entity and name, stakeholder, investing entity, folio, commitment amount, **KYC Status** and **KYC Agent Check Status**. Scroll the table sideways for the rest, such as the KYC's sent, submitted and expiry dates. Filter by advisor entity, KYC status or agent check; **Download** gives the same rows in Excel.
@@ -262,6 +309,15 @@ It shows only for advisors of your own organisation whose **Allowed Roles** incl
 
 **How do I add an advisor for an investor's fund commitment?**
 On the commitment page, **Actions → Add Investor Advisor**, enter **Advisor email**, **Advisor entity** (their firm), **Advisor First name** and **Advisor Last name**, and click **Save**. You must be a company admin of the fund's entity.
+
+**How do I add an advisor for an investor on an opportunity, secondary sale or deal?**
+Open it → **Access Rights** tab → **Add Investor Advisor**. Choose the **Stakeholder**, enter the **Advisor Email** and, for a new advisor, their firm and name. For a secondary sale also choose whether they act as **Buyer** or **Seller**. You must be a company admin. The advisor sees it only while switched into that stakeholder.
+
+**Can an advisor act as both buyer and seller for the same investor in one sale?**
+No, one side per sale and investor. To change the side, delete the advisor's access on the sale's **Access Rights** tab and add them again.
+
+**What happens to an advisor's access when I delete their contact on a stakeholder?**
+They lose the funds, opportunities, sales and deals you gave them for that stakeholder. What other companies gave them stays.
 
 **How do I give an existing advisor access to another fund for the same investor?**
 Repeat **Actions → Add Investor Advisor** from that fund's commitment with the same email. CapHive reuses the advisor's account and advisor record and adds access to the new fund.
@@ -337,7 +393,10 @@ Their account temporarily moves to the chosen client's entity and their roles ar
 CapHive switches them into the client the KYC belongs to and opens it, with the message "You are now working as the advisor for <client>." They don't have to pick the client first. If the KYC is their own firm's, they are switched to **Self**. If they no longer advise that client, nothing is switched and the page is refused.
 
 **What happens when an outside advisor onboards an LP into our fund?**
-The stakeholder, KYC and commitment are created in your company, as if your team had used the wizard, and the advisor is added as that LP's investor advisor. You see the LP on your lists as usual. The advisor sees that LP, not your other investors.
+The stakeholder, KYC and commitment are created in your company, as if your team had used the wizard, and the advisor is added as that LP's investor advisor. You see the LP on your lists as usual. The advisor sees that LP, not your other investors. Your team gets no email about it.
+
+**Who in our team is told when an advisor brings a prospect to an opportunity, deal or secondary sale?**
+Your active employees tagged **IO** (opportunities), **Deal** (deals) or **Secondary** (secondary sales) get one email and an in-app notification for each prospect. If nobody has that tag, every active employee gets it. On a secondary sale, people chosen under **Notify Employees** already get the sale's own interest email, so they are not sent a second one. Nothing is sent when your own team adds the investor, or when an advisor onboards an LP into a fund.
 
 **What happens when an advisor record is deleted from the Advisors page?**
 If the advisor is switched into that client at the time, they are moved back to their own firm first. Every access right they hold in that entity is then removed and their Stakeholder User rows on its investors are deleted, so they lose the client from their persona list and its notifications. Their login and own firm are untouched, and no one is notified.
@@ -439,6 +498,7 @@ Ask CapHive support to open the advisor's user page. For advisor accounts it sho
 
 ## Related Guides
 
+- [Onboarding Investors](onboarding_user_guide): onboarding into a fund, opportunity, deal or secondary sale, side by side.
 - [Investor Access & Permissions](investor_access_tutorial) — the Stakeholder User record an advisor gets on the investor.
 - [Investors (Stakeholders)](investors_user_guide) — the investor an advisor acts for.
 - [Capital Commitments](capital_commitments_user_guide) — the commitment page where **Add Investor Advisor** lives.

@@ -1,0 +1,64 @@
+<%# X3 — a new version of a rule; the old one stays as history %>
+<% rule = @us_state_filing_rule %>
+<div class="row justify-content-md-center">
+  <div class="col-md-8">
+    <%= render FormCard.new(title: rule.default? ? "New CapHive default rule" : "New state rule") do %>
+      <%= form_with model: rule do |form| %>
+        <%= hidden_field_tag :default, true if rule.default? %>
+        <% if rule.errors.any? %>
+          <div class="alert alert-danger">
+            <ul class="mb-0"><% rule.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul>
+          </div>
+        <% end %>
+        <div class="row">
+          <div class="form-group col-md-6">
+            <%= form.label :state %>
+            <%= form.select :state, UsStateFilingRule::STATES.map { |code, name| ["#{name} (#{code})", code] }, { include_blank: "Choose a state" }, class: "form-control" %>
+          </div>
+          <div class="form-group col-md-6">
+            <%= form.label :required, "Is a notice needed?" %>
+            <%= form.select :required, [["Yes", true], ["No", false], ["Not known", ""]], {}, class: "form-control" %>
+            <small class="form-text text-muted">Not known still creates the filing, marked as assumed.</small>
+          </div>
+        </div>
+        <div class="row">
+          <div class="form-group col-md-6">
+            <%= form.label :days_after_sale, "Days after the first sale in the state" %>
+            <%= form.number_field :days_after_sale, class: "form-control", min: 0 %>
+          </div>
+          <div class="form-group col-md-6">
+            <%= form.label :renewal_months, "Renew every (months)" %>
+            <%= form.number_field :renewal_months, class: "form-control", min: 1 %>
+            <small class="form-text text-muted">Blank means no renewal.</small>
+          </div>
+        </div>
+        <div class="row">
+          <div class="form-group col-md-6">
+            <%= form.label :fee, "Fee (USD)" %>
+            <%= form.number_field :fee, value: rule.fee&.to_d, class: "form-control", min: 0, step: :any %>
+          </div>
+          <div class="form-group col-md-6">
+            <%= form.label :fee_note, "Fee note" %>
+            <%= form.text_field :fee_note, class: "form-control", maxlength: 255 %>
+          </div>
+        </div>
+        <div class="form-group">
+          <%= form.label :source_url, "Source link" %>
+          <%= form.text_field :source_url, class: "form-control", maxlength: 500, placeholder: "https://" %>
+        </div>
+        <div class="row">
+          <div class="form-group col-md-6">
+            <%= form.label :checked_on, "Source read on" %>
+            <%= form.date_field :checked_on, class: "form-control" %>
+          </div>
+          <div class="form-group col-md-6">
+            <%= form.label :effective_from, "In force from" %>
+            <%= form.date_field :effective_from, class: "form-control" %>
+            <small class="form-text text-muted">Filings not yet filed use the newest rule in force.</small>
+          </div>
+        </div>
+        <%= form.submit t_common(:save), class: "btn btn-outline-primary" %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

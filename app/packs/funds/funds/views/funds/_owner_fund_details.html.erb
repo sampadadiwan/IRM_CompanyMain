@@ -67,6 +67,21 @@
         </a>
       <% end %>
 
+      <%# Members eligibility: US SPVs only (us-spv-investor-onboarding ⑥) %>
+      <% if SpvMemberPolicy.new(current_user, fund).index? %>
+        <a class="nav-link" data-bs-toggle="pill" id="spv_members_tab" href="#spv-members-tab">
+          <i class="ti ti-user-check me-1"></i>Members eligibility
+        </a>
+      <% end %>
+
+      <%# Filings: US SPVs only (us-spv-filings ⑦, E12); the badge is the first sale waiting for a person %>
+      <% if SpvFilingAccess.fund_viewable?(current_user, fund) %>
+        <a class="nav-link" data-bs-toggle="pill" id="spv_filings_tab" href="#spv-filings-tab">
+          <i class="ti ti-file-check me-1"></i>Filings
+          <span id="spv_first_sale_badge"><%= render "spv_offerings/badge", offering: fund.spv_offering %></span>
+        </a>
+      <% end %>
+
       <%= render "layouts/dropdown_tab", icon: "ti-settings", label: fd.(:manage), items: manage_tabs %>
 
     </nav>
@@ -89,6 +104,22 @@
         <% if ComplianceAccess.viewer?(current_user) && current_user.entity_id == fund.entity_id %>
           <div id="compliance-tab" class="tab-pane fade in">
             <%= turbo_frame_tag "fund_compliance_tab", src: fund_tab_fund_compliance_packs_path(fund_id: fund.id), loading: :lazy, target: "_top" do %>
+              <%= render "/layouts/loading" %>
+            <% end %>
+          </div>
+        <% end %>
+
+        <% if SpvMemberPolicy.new(current_user, fund).index? %>
+          <div id="spv-members-tab" class="tab-pane fade in">
+            <%= turbo_frame_tag "spv_members_frame", src: fund_spv_members_path(fund), loading: :lazy, target: "_top" do %>
+              <%= render "/layouts/loading" %>
+            <% end %>
+          </div>
+        <% end %>
+
+        <% if SpvFilingAccess.fund_viewable?(current_user, fund) %>
+          <div id="spv-filings-tab" class="tab-pane fade in">
+            <%= turbo_frame_tag "spv_filings_tab_frame", src: fund_spv_offering_path(fund), loading: :lazy, target: "_top" do %>
               <%= render "/layouts/loading" %>
             <% end %>
           </div>

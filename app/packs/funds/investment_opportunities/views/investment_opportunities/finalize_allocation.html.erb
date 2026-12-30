@@ -1,56 +1,36 @@
-<%= render "/investment_opportunities/stats", investment_opportunity: @investment_opportunity %>
+<%= render "investment_opportunities/allocations_header", investment_opportunity: @investment_opportunity %>
+<%= render "spv_conversions/lock_allocations_modal", investment_opportunity: @investment_opportunity if policy(@investment_opportunity).toggle_lock_allocations? %>
 
-
-<div class="d-sm-flex align-items-center justify-content-between mb-4">
-    <h1 class="h3 mb-0 text-gray-800">Finalize Allocations: <%= link_to @investment_opportunity.company_name, @investment_opportunity %></h1>
-
-    <span>
-
-        <%= link_to "All Interests", finalize_allocation_investment_opportunity_path(@investment_opportunity),
-                {class: "btn btn-outline-primary" }  %>
-        <%= link_to "Verified", finalize_allocation_investment_opportunity_path(@investment_opportunity, verified: true),
-                {class: "btn btn-outline-success" }  %>
-        <%= link_to "Un-Verified", finalize_allocation_investment_opportunity_path(@investment_opportunity, verified: false),
-                {class: "btn btn-outline-warning" }  %>
-
-        <form class="d-sm-inline-block form-inline navbar-search mt-2" action="<%= search_expression_of_interests_path %>">
-            <div class="input-group">
-                <input name="query" type="text" class="form-control border-0 small" placeholder="Search for..." value="<%= params[:query] %>" aria-label="Search" aria-describedby="basic-addon2">
-                <input type="hidden" name="investment_opportunity_id" value="<%= @investment_opportunity.id %>">
-                <input type="hidden" name="finalize_allocation" value="true">
-            </div>
-
-        </form>
-    </span>
-</div>
-
-<div class="table-responsive">
-
-<div class="divTable minimalistBlack">
-    <div class="divTableHeading datatable jqDataTable">
-        <div class="divTableRow thead">
-            <div class="divTableHead">User</div>
-            <div class="divTableHead">EOI Entity</div>
-            <div class="divTableHead">Amount</div>
-            <div class="divTableHead">Approved</div>
-            <div class="divTableHead">Verified</div>
-            <div class="divTableHead">Allocation %</div>
-            <div class="divTableHead">Allocation Amount</div>
-            <div class="divTableHead">Comments</div>
-            <div class="divTableHead">Action</div>
-        </div>
-    </div>
-    <div class="divTableBody tbody">
-        <% @expression_of_interests.each do |expression_of_interest| %>
-            <%= render "expression_of_interests/final_expression_of_interest", expression_of_interest: expression_of_interest %>
-        <% end %>
-    </div>
-
+<%# data-controller datatable: lets the row menus open over the table's edge %>
+<div class="table-responsive" data-controller="datatable">
+  <table class="table table-bordered dataTable action_table hover" id="allocations">
+    <thead>
+      <tr>
+        <th>Investor</th>
+        <th>Status</th>
+        <th class="text-end">Asked</th>
+        <th class="text-end">Allocated <%= io_info("Change it and it is marked Set by hand") %></th>
+        <th class="text-end">Share <%= io_info("Allocated as a share of what they asked for") %></th>
+        <th>Comment <%= io_info("For your firm only. Investors never see it") %></th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @expression_of_interests.each do |expression_of_interest| %>
+        <% editing = expression_of_interest.id == @edit_id && policy(expression_of_interest).allocation_form? %>
+        <%= render "expression_of_interests/#{editing ? 'allocation_form' : 'final_expression_of_interest'}", expression_of_interest: %>
+      <% end %>
+      <% if @expression_of_interests.empty? %>
+        <tr><td colspan="7">
+          <%= params[:search].present? || params[:filter].present? ? empty_state("No interests match.", hint: "Choose All, or clear the search.", icon: "search", compact: true) : empty_state("No interests yet.", hint: "They show here once investors send one.", icon: "hand-finger", compact: true) %>
+        </td></tr>
+      <% end %>
+    </tbody>
+    <%= render "investment_opportunities/allocations_total", investment_opportunity: @investment_opportunity, totals: EoiTotals.for(@shown_interests) if @expression_of_interests.any? %>
+  </table>
 </div>
 
 <div class="d-flex justify-content-between align-items-center">
-    <%= raw pagy_info(@pagy) %>
-    <%= raw pagy_bootstrap_nav(@pagy, anchor_string: pager_anchor(@turbo_frame)) %>
-</div>
-
+  <%= raw pagy_info(@pagy) %>
+  <%= raw pagy_bootstrap_nav(@pagy) %>
 </div>

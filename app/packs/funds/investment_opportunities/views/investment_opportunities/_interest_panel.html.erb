@@ -1,0 +1,31 @@
+<%# Top right of the investor's page: their own interest, or how to send one, or why they cannot. eois: theirs %>
+<%
+  closed = investment_opportunity.spv_converted? || !investment_opportunity.accepting_eois?
+  firm_name = investment_opportunity.entity.name
+  new_path = new_expression_of_interest_path("expression_of_interest[investment_opportunity_id]": investment_opportunity.id)
+%>
+<% eois.each do |eoi| %>
+  <%= render "expression_of_interests/progress_card", eoi: %>
+<% end %>
+
+<% if eois.empty? && closed %>
+  <div class="card shadow-sm border-0 mb-4" id="interest_closed">
+    <div class="card-header border-bottom py-3"><h6 class="mb-0"><i class="ti ti-calendar-x me-1"></i> Closed</h6></div>
+    <div class="card-body">
+      <% if investment_opportunity.eoi_deadline_passed? && !investment_opportunity.lock_eoi %>
+        <p class="mb-0">This opportunity stopped taking interest on <%= l investment_opportunity.last_date %>. Contact <%= firm_name %> if you still want to take part.</p>
+      <% else %>
+        <p class="mb-0">This opportunity is not taking interest now. Contact <%= firm_name %> if you still want to take part.</p>
+      <% end %>
+    </div>
+  </div>
+<% elsif !closed && investment_opportunity.show_express_interest? && io_may_send_interest?(investment_opportunity, eois) %>
+  <div class="card shadow-sm border-0 mb-4" id="express_interest">
+    <div class="card-header border-bottom py-3"><h6 class="mb-0"><i class="ti ti-hand-finger me-1"></i> <%= if current_user&.has_cached_role?(:rm) then "Send an interest for a client" else eois.empty? ? "No interest yet" : "Another interest" end %></h6></div>
+    <div class="card-body">
+      <% if eois.any? %><p>You can also take part through another of your KYCs: send one interest for each.</p><% end %>
+      <p>Min ticket <%= io_money(investment_opportunity.min_ticket_size, investment_opportunity) %>. Your interest is not a commitment until the firm approves and allocates it.</p>
+      <%= link_to new_path, class: "btn btn-outline-primary d-inline-flex align-items-center gap-1" do %><i class="ti ti-hand-finger"></i> Express interest<% end %>
+    </div>
+  </div>
+<% end %>

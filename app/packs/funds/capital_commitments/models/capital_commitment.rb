@@ -102,6 +102,10 @@ class CapitalCommitment < ApplicationRecord
   belongs_to :entity
   belongs_to :investor
   belongs_to :investor_kyc, optional: true
+  include KycFormRequired # a newly linked KYC is on the fund's KYC form, if it has one
+
+  kyc_settings_from :fund
+
   acts_as_list scope: :fund, column: :ppm_number
 
   belongs_to :fund, touch: true

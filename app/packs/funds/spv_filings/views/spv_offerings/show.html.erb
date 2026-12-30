@@ -1,0 +1,57 @@
+<%# ⑦ The Filings tab of a US SPV, drawn in the fund page's lazy frame %>
+<%= turbo_frame_tag "spv_filings_tab_frame", target: "_top" do %>
+  <%= turbo_frame_tag "spv_filing_modal" %>
+  <% can_edit = policy(@offering).update? %>
+  <div class="d-sm-flex align-items-center justify-content-between mb-3">
+    <h1 class="h3 mb-0 text-gray-800">Filings
+      <i class="ti ti-info-circle text-muted fs-4" data-bs-toggle="tooltip" title="What this SPV owes the SEC and the states. CapHive tracks and reminds; it does not file."></i>
+    </h1>
+    <% if can_edit %>
+      <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
+        <%= button_to refresh_fund_spv_offering_path(@fund), params: { from: "tab" }, class: "btn btn-outline-primary d-inline-flex align-items-center", form_class: "d-inline",
+                      title: "Work out the filings again now. CapHive also does this every night.", data: { bs_toggle: "tooltip" } do %><i class="ti ti-refresh me-1"></i>Refresh filings<% end %>
+        <%= spv_modal_link("Filing details", edit_fund_spv_offering_path(@fund, from: "tab"), icon: "ti-edit") %>
+        <% if @fund.first_sale_date %>
+          <%= spv_modal_link("Change first sale date", first_sale_fund_spv_offering_path(@fund, decision: "change", from: "tab"), icon: "ti-calendar-event") %>
+        <% end %>
+        <% if @fund.first_sale_date && policy(@offering).close? %>
+          <%= spv_modal_link("Mark offering closed", close_fund_spv_offering_path(@fund, from: "tab"), icon: "ti-lock", colour: "danger") %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <%= render "spv_offerings/first_sale", can_edit: %>
+
+  <% if @unplaced.any? %>
+    <div class="alert alert-danger" id="spv_unplaced">
+      <i class="ti ti-map-pin-off me-1"></i>No country or US state for
+      <%= safe_join(@unplaced.map { |name, id| link_to(name, capital_commitment_path(id)) }, ", ") %>.
+      A state notice may be owed. Complete the KYC, then refresh filings.
+    </div>
+  <% end %>
+
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+      <div class="row g-4" id="spv_offering_details">
+        <%= spv_detail("First sale", tip: "The day the 15 days for the Form D started: the first investor was irrevocably committed") do %>
+          <%= @fund.first_sale_date ? l(@fund.first_sale_date) : "Not confirmed" %>
+          <% if @fund.first_sale_date && @offering.first_sale_confirmed_by %>
+            <div class="small text-muted">Confirmed by <%= @offering.first_sale_confirmed_by.full_name %>, <%= l(@offering.first_sale_confirmed_at) %><%= ". #{@offering.first_sale_reason}" if @offering.first_sale_reason.present? %></div>
+          <% end %>
+        <% end %>
+        <%= spv_detail("CIK", @offering.cik, tip: "The SEC's number for this SPV as an issuer. Needed to check the Form D against the SEC's record") %>
+        <%= spv_detail("Offering amount", @offering.offering_amount&.format, tip: "The total stated in the Form D") %>
+        <% if @fund.spv_setting %><%= spv_detail("Exemption", "#{@fund.spv_setting.exemption_label} · #{@fund.spv_setting.ic_exemption_label}") %><% end %>
+        <%= spv_detail("Offering", @offering.closed_on ? "Closed #{l(@offering.closed_on)}" : "Open", tip: "While it is open, the Form D is amended every year") %>
+      </div>
+    </div>
+  </div>
+
+  <% if @spv_filings.empty? %>
+    <%= empty_state("No filings yet", hint: "They are worked out once there is a first sale date.", icon: "file-check") %>
+  <% else %>
+    <%= render RansackTable.new(SpvFiling, q: SpvFiling.ransack, current_user:, entity: @fund.entity, records: @spv_filings, turbo_frame: "spv_filings_tab_frame",
+                                referrer: request.referrer, pagy: nil, sortable: false, excluded_columns: ["fund_name"]) %>
+  <% end %>
+<% end %>

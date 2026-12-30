@@ -135,6 +135,10 @@ module WithAuthentication
   # Worked examples H8, E17, E18, X9, X11 — openspec/changes/fix-advisor-own-investor-access/report.md#verification
   def access_denied_message(exception, with_button: false)
     default = "Access Denied"
+    # A policy that refused for a reason worth saying (SpvFreeze: the opportunity has an SPV)
+    reason = exception.try(:policy).try(:denial_message)
+    return "#{default}: #{reason}" if reason
+
     return default unless exception.is_a?(Pundit::NotAuthorizedError) && current_user&.has_cached_role?(:investor_advisor)
 
     record = exception.record

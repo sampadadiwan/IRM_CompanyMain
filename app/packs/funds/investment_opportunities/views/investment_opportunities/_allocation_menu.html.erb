@@ -1,0 +1,45 @@
+<%# The Allocation menu, in the order the steps are done. A step that cannot be taken now is greyed, and says why %>
+<%
+  io_policy = policy(investment_opportunity)
+  locked = investment_opportunity.lock_allocations
+  converted = investment_opportunity.spv_converted?
+  modal = { data: { bs_toggle: "modal", bs_target: "#lockAllocationsModal" } }
+%>
+<div class="dropdown">
+  <button class="btn btn-outline-primary dropdown-toggle d-inline-flex align-items-center gap-1" type="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+    <i class="ti ti-coin"></i> Allocation
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end" style="min-width: 20rem">
+    <%= io_menu_item(investment_opportunity.lock_eoi ? "lock-open" : "lock", investment_opportunity.lock_eoi ? "Unlock interests" : "Lock interests",
+                     investment_opportunity.lock_eoi ? "Take new ones again" : "Stop new ones, staff included",
+                     toggle_investment_opportunity_path(investment_opportunity, lock_eoi: true), popup: io_lock_interests_popup(investment_opportunity)) %>
+
+    <% if io_policy.allocate? %>
+      <%= io_menu_item("calculator", "Allocate", "Share the raise among approved interests", allocate_investment_opportunity_path(investment_opportunity),
+                       popup: io_allocate_popup(investment_opportunity, totals)) %>
+    <% else %>
+      <%= io_menu_item("calculator", "Allocate", converted ? "This opportunity has an SPV" : "Unlock allocations first", disabled: true) %>
+    <% end %>
+
+    <%= io_menu_item("coin", "View allocations", "The same table, ready to set amounts", finalize_allocation_investment_opportunity_path(investment_opportunity)) %>
+
+    <%# IO to SPV: company admins of a firm with the SPV feature (us-spv-vehicle-and-conversion ④). H5, X6 %>
+    <% if io_spv_firm?(investment_opportunity) %>
+      <% if converted %>
+        <%= io_menu_item("building-bank", "View SPV", "Made from these allocations", spv_conversion_path(investment_opportunity.spv_conversion)) %>
+      <% else %>
+        <%= io_menu_item(locked ? "lock-open" : "lock", locked ? "Unlock allocations" : "Lock allocations", locked ? "Let amounts change again" : "Stop further changes", nil, **modal) %>
+        <%# The plan needs locked allocations (X10); its preview opens either way and lists what is missing %>
+        <%= io_menu_item("building-bank", "Create SPV", locked ? "Turn the allocations into commitments" : "Preview it. Creating needs locked allocations",
+                         new_investment_opportunity_spv_conversion_path(investment_opportunity)) %>
+      <% end %>
+    <% elsif locked && io_policy.toggle_lock_allocations? %>
+      <%# X21 — locked allocations cannot be run, so whoever may update can always unlock them %>
+      <%= io_menu_item("lock-open", "Unlock allocations", "Let amounts change again", nil, **modal) %>
+    <% end %>
+
+    <% if current_user.enable_investors %>
+      <%= io_menu_item("users", "Investors", "Who has access to this opportunity", investors_path(owner_type: "InvestmentOpportunity", owner_id: investment_opportunity.id)) %>
+    <% end %>
+  </ul>
+</div>

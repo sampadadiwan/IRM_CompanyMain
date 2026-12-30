@@ -11,10 +11,12 @@ class Fund < ApplicationRecord
   include FundShared
   include FundNotifiers
   include EvergreenFund
+  include SpvFund # vehicle_type / market / spv_setting (openspec/changes/us-spv-vehicle-and-conversion)
 
   include FundEnabled
   include FundFolioIds
   include ForInvestor
+  include KycFormSettings # the KYC form a new fund takes; blank: any
   include WithCustomField
   include WithCustomNotifications
   include RansackerAmounts.new(fields: %w[collected_amount committed_amount call_amount distribution_amount])

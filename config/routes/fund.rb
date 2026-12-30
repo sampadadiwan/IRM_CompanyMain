@@ -119,6 +119,8 @@ resources :investor_onboardings, only: %i[new create] do
   post 'tax_id_check', on: :collection
 end
 
+# An investor advisor's clients together: interests, open opportunities, bids and offers, deals, payments
+resource :my_clients, only: :show
 resources :investor_advisors do
   post 'switch', on: :collection
   get 'new_for_investor', on: :collection
@@ -390,21 +392,26 @@ resources :fund_snapshots, controller: "funds", defaults: { snapshot: true }
 resources :expression_of_interests do
   patch 'approve', on: :member
   patch 'allocate', on: :member
+  patch 'clear_manual_allocation', on: :member
   get   'allocation_form', on: :member
-  get 'search', on: :collection
+  # The firm's own marks on an interest, also after it is approved
+  patch 'data_room', on: :member
+  patch 'verify', on: :member
+  patch 'link_kyc', on: :member
+  # The investor takes back an interest that is not approved yet
+  delete 'withdraw', on: :member
   patch 'generate_documentation', on: :member
-  patch 'generate_esign_link', on: :member
 end
 
 resources :investment_opportunities do
   patch 'toggle', on: :member
   post 'allocate', on: :member
-  get 'search', on: :collection
   patch 'send_notification', on: :member
   get 'finalize_allocation', on: :member
   get 'no_password_show', on: :collection
   get 'show_email_list', on: :member
-  patch 'trigger_adhoc_notification', on: :member
+  # The advisors from other firms who may bring prospects to this opportunity (the Onboard permission)
+  resources :onboarding_partners, only: %i[index create destroy]
 end
 
 resources :allocation_runs do
@@ -492,4 +499,20 @@ resources :dealing_orders, only: [] do
 end
 resources :dealing_dates, only: [] do
   get :journey, on: :member
+end
+
+# SPVs (openspec/changes/us-spv-vehicle-and-conversion). An SPV's own page is its fund page.
+resources :spvs, only: %i[index new create edit] do
+  # Its declaration wording and rules (openspec/changes/us-spv-investor-onboarding, card ⑧); the template's below
+  resource :declaration, only: %i[edit update], controller: "spv_declaration_terms"
+end
+resources :spv_templates, except: %i[show destroy] do
+  resource :declaration, only: %i[edit update], controller: "spv_declaration_terms"
+end
+# "IO to SPV": preview (new) and confirm (create) hang off the opportunity; status and undo off the conversion
+resources :investment_opportunities, only: [] do
+  resource :spv_conversion, only: %i[new create]
+end
+resources :spv_conversions, only: %i[show destroy] do
+  post 'requeue', on: :member
 end

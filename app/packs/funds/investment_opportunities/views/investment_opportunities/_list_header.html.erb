@@ -1,0 +1,59 @@
+<%# Title, quick filter, New opportunity, tag, search and the Cards / Table switch. all: every opportunity the user
+    may see, before any filter %>
+<%
+  firm = eoi_firm_view?
+  # Everything the page is showing now, so each control changes only its own part
+  now = { filter: params[:filter], tag: params[:tag], search: params[:search], view: params[:view], entity_id: params[:entity_id] }.compact_blank
+  path = ->(**change) { investment_opportunities_path(now.merge(change).compact_blank) }
+
+  open_count = all.open_to_eois.count
+  total = all.count
+  filters = [["All", nil, total], ["Open", "open", open_count], ["Closed", "closed", total - open_count]]
+  # Locking and SPVs are the firm's own steps; SPV only for a firm with that feature
+  filters << ["Allocations locked", "locked", all.allocations_locked.count] if firm
+  filters << ["Converted to SPV", "converted", all.converted_to_spv.count] if firm && current_user.entity.permissions.enable_spv?
+  # An investor sees only the filters that match something of theirs
+  filters.select! { |_label, key, count| key.nil? || count.positive? } unless firm
+
+  tags = all.where.not(tag_list: [nil, ""]).distinct.pluck(:tag_list).flat_map { |list| list.split(",") }.map(&:strip).compact_blank.uniq.sort
+  views = [["Cards", nil, "layout-grid"], ["Table", "row", "table"]]
+%>
+<div class="d-sm-flex align-items-center justify-content-between mb-3">
+  <h1 class="h3 mb-0 text-gray-800">Opportunities <%= io_info(firm ? "Deals you offer to chosen investors. Each one collects interests, then shares the raise." : "Deals offered to you. Open one to read about it and express interest.") %></h1>
+  <div class="d-flex flex-wrap gap-2">
+    <%= render "expression_of_interests/quick_filters", filters:, url: ->(key) { path.call(filter: key) } %>
+    <% if policy(InvestmentOpportunity.new(entity_id: params[:entity_id] || current_user.entity_id)).new? %>
+      <%= link_to new_investment_opportunity_path, class: "btn btn-outline-primary d-inline-flex align-items-center gap-1" do %><i class="ti ti-plus"></i> New opportunity<% end %>
+    <% end %>
+  </div>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+  <div class="d-flex flex-wrap gap-2">
+    <% if tags.any? %>
+      <div class="dropdown">
+        <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Tag: <%= params[:tag].presence || "any" %></button>
+        <ul class="dropdown-menu">
+          <li><%= link_to "Any tag", path.call(tag: nil), class: "dropdown-item #{'active' if params[:tag].blank?}" %></li>
+          <% tags.each do |tag_name| %>
+            <li><%= link_to tag_name, path.call(tag: tag_name), class: "dropdown-item #{'active' if params[:tag] == tag_name}" %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2">
+    <%= form_with url: investment_opportunities_path, method: :get, data: { turbo_frame: "_top" } do |form| %>
+      <% now.except(:search).each { |name, value| %><%= form.hidden_field name, value:, id: nil %><% } %>
+      <%= form.search_field :search, value: params[:search], class: "form-control", style: "width: 220px", placeholder: "Search by name or tag", aria: { label: "Search by name or tag" } %>
+    <% end %>
+    <div class="btn-group" role="group" aria-label="View">
+      <% views.each do |label, view, icon| %>
+        <% active = view == ("row" if params[:view] == "row") %>
+        <%= link_to path.call(view:), class: "btn btn-outline-secondary d-inline-flex align-items-center #{'active' if active}", title: label,
+                    data: { bs_toggle: "tooltip" }, aria: { label:, pressed: active } do %><i class="ti ti-<%= icon %>"></i><% end %>
+      <% end %>
+    </div>
+  </div>
+</div>

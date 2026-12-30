@@ -67,7 +67,7 @@ class CapitalRemittanceDocGenerator
     investor_kyc = capital_commitment.investor_kyc
 
     context = {
-      date: Time.zone.today.strftime("%d %B %Y"),
+      date: document_date(Time.zone.today),
       entity: capital_remittance.entity,
       fund: FundTemplateDecorator.decorate(fund_as_of),
       capital_remittance: TemplateDecorator.decorate(capital_remittance),
@@ -77,8 +77,8 @@ class CapitalRemittanceDocGenerator
       kyc_commitments_before_end_date: TemplateDecorator.decorate_collection(investor_kyc.capital_commitments.where(fund_id: capital_remittance.fund_id, commitment_date: ..@end_date)),
       kyc_commitments_between_dates: TemplateDecorator.decorate_collection(investor_kyc.capital_commitments.where(fund_id: capital_remittance.fund_id, commitment_date: ..@end_date)),
       capital_call: TemplateDecorator.decorate(capital_remittance.capital_call),
-      due_date: capital_remittance.capital_call.due_date&.strftime("%d %B %Y"),
-      call_date: capital_remittance.capital_call.call_date&.strftime("%d %B %Y"),
+      due_date: document_date(capital_remittance.capital_call.due_date),
+      call_date: document_date(capital_remittance.capital_call.call_date),
       capital_commitment: TemplateDecorator.decorate(capital_commitment),
       comm_remittances: TemplateDecorator.decorate(capital_commitment.capital_remittances),
       comm_dist_payments: TemplateDecorator.decorate(capital_commitment.capital_distribution_payments),

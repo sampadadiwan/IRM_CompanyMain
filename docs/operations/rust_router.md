@@ -172,7 +172,7 @@ The disaster recovery checks (`dr_assess`, `dr_fix`) still look for nginx, so on
 | Protection from slow downloads | A slow reader keeps a Puma thread busy |
 | A restart without dropped requests | One copy only: a few seconds of errors |
 
-Production is refused by the flag. It also needs the marketing website (second host name, redirects, `www`, HSTS), which irm-rs does not serve. Production's live nginx config has not been compared (SSH was closed).
+Production is refused by the flag. irm-rs sends every request for a `WEBSITE_HOSTS` name to Rails, which serves the marketing website (redirects, `www`, HSTS), so nginx's direct serving of it is lost. Production's live nginx config has not been compared (SSH was closed).
 
 ## 9. Test on staging
 

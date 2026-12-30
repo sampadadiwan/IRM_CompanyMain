@@ -47,6 +47,20 @@ class CapitalRemittancePayment < ApplicationRecord
   validates_uniqueness_of :reference_no, scope: :fund_id, if: -> { reference_no.present? }
   validates :reference_no, length: { maximum: 40 }
 
+  # X9 — on: :create only, so payments made before a member was Blocked can still be corrected
+  validate :refuse_blocked_spv_member, on: :create
+  # Set for a payment row that only offsets an adjustment: no money came in
+  attr_accessor :offsets_adjustment
+
+  # Every way of recording a payment (form, API, import, bank feed, a call created as paid) passes here. Refunds and
+  # corrections (zero or less) are allowed
+  def refuse_blocked_spv_member
+    return if offsets_adjustment || capital_remittance.nil? || !amount_cents.to_d.positive?
+
+    refusal = SpvEligibility.call_refusal(capital_remittance.capital_commitment)
+    errors.add(:base, "Payment not recorded: #{refusal}") if refusal
+  end
+
   def set_amount
     # Since the remittance amount is always in the folio currency, we compute the converted amount based on exchange rates. In imports we have the amount_cents also already setup, so no conversion is needed
     self.investor_id = capital_remittance.investor_id

@@ -14,7 +14,7 @@ module WorkflowChecks
     def to_a
       return [] if notices_not_applicable?(@call) || notices_all_sent?(@call)
 
-      [subscriber_warning, skip_doc_gen_warning].compact
+      [subscriber_warning, skip_doc_gen_warning, spv_blocked_warning].compact
     end
 
     private
@@ -33,6 +33,14 @@ module WorkflowChecks
       return if count.zero?
 
       "#{count} #{'commitment'.pluralize(count)} #{count == 1 ? 'has' : 'have'} Skip Doc Gen set and will not be emailed"
+    end
+
+    def spv_blocked_warning
+      ids = spv_blocked_commitment_ids(@call)
+      count = ids.empty? ? 0 : remittances(@call).where(capital_commitment_id: ids).count
+      return if count.zero?
+
+      "#{count} #{'investor'.pluralize(count)} #{count == 1 ? 'is' : 'are'} Blocked for this SPV and will not be emailed (Members eligibility tab)"
     end
   end
 end

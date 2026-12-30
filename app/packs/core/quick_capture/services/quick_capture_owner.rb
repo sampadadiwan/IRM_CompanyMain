@@ -17,7 +17,7 @@ class QuickCaptureOwner
     Fund Investor CapitalCommitment CapitalCall CapitalRemittance CapitalDistribution InvestorKyc
     Deal DealInvestor PortfolioInvestment AggregatePortfolioInvestment InvestmentOpportunity
     SecondarySale Document KpiReport SideLetterObligation ComplianceDuty ComplianceRegisterItem
-    Valuation Approval Entity Loan
+    Valuation Approval Entity Loan ExpressionOfInterest
   ].freeze
 
   # Breadcrumb records offered by the chip's "change" list: a capital call's fund, a fund's

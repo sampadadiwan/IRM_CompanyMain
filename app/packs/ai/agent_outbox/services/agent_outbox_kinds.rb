@@ -146,12 +146,14 @@ module AgentOutboxKinds
       pending_notice = pending_notice_owner_ids(records)
       subscribers = subscriber_map(records)
       oversized = oversized_map(records)
+      # Worked out once per fund; empty for every fund that is not a US SPV
+      spv_blocked = records.map(&:fund).uniq.flat_map { |fund| SpvEligibility.blocked_commitment_ids(fund) }.to_set
 
       records.to_h do |r|
         verdict =
           if outstanding_cents(r) <= 0
             [PAID, SENTENCES[PAID]]
-          elsif (blocked = blocked_reasons(r, words, pending_notice, subscribers, oversized)).any?
+          elsif (blocked = blocked_reasons(r, words, pending_notice, subscribers, oversized, spv_blocked)).any?
             [BLOCKED, blocked.join(", ")]
           elsif !r.notification_sent
             [NOTICE_NOT_SENT, SENTENCES[NOTICE_NOT_SENT]]
@@ -187,13 +189,14 @@ module AgentOutboxKinds
 
     private
 
-    def blocked_reasons(record, words, pending_notice, subscribers, oversized)
+    def blocked_reasons(record, words, pending_notice, subscribers, oversized, spv_blocked)
       reasons = []
       reasons << words[:call_not_approved] unless record.capital_call.approved?
       reasons << words[:notices_off] unless record.capital_call.send_call_notice_flag
       reasons << words[:skip_doc_gen] if record.capital_commitment.skip_doc_gen?
       reasons << words[:notice_pending_approval] if pending_notice.include?(record.id)
       reasons << words[:no_subscribers] unless subscribers.key?(record.investor_id)
+      reasons << words[:spv_blocked] if spv_blocked.include?(record.capital_commitment_id)
       reasons.concat(oversized.fetch(record.id, []))
       reasons
     end

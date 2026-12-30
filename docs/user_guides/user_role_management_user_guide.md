@@ -66,7 +66,6 @@ graph TD
 | **Employee** | Staff of Company, Investment Fund or Angel Fund entities | Full back-office access for their entity. |
 | **Investor** | Users of Investor, Investment Advisor, Family Office entities | Investor portal access. |
 | **Investor Advisor** | Users of Investor Advisor entities | Switch between advisor and investor views. |
-| **Relationship Manager (RM)** | Investor users with access on a stakeholder whose category is RM | A relationship-manager view of their assigned investors. |
 | **Company Admin** | Designated admins within a company | Administrative operations. |
 | **Approver** | Staff trusted to sign off | Approve capital calls, distributions, documents, NAVs, loan terms and more — see [What an approver can approve](#what-an-approver-can-approve). |
 | **Signatory** | Users who sign documents | E-signing (not assignable from the user **Edit** page). |
@@ -86,7 +85,6 @@ flowchart TD
     B -->|Investor Advisor| D[Investor Advisor<br/>advisor entity set]
     B -->|Investor / Investment Advisor / Family Office| E[Investor]
     B -->|Holding / Group Company| G[No role<br/>admin adds employee]
-    E -->|access on an RM-category stakeholder| F[also Relationship Manager]
 ```
 
 ---
@@ -109,7 +107,7 @@ Go to Company menu → [**User / Company Employees**](/users) → **New User**. 
 |-------|-------|
 | **Mobile Phone / Country Code** | For WhatsApp notifications. |
 | **Department** | Team or division label. |
-| **Tags** | Labels that help group users for sending notifications. |
+| **Tags** | Labels that help group users for sending notifications. For example, **IO**, **Deal** and **Secondary** choose who is told when an advisor brings a prospect to an opportunity, deal or secondary sale. |
 
 On creation, the system assigns the right role, activates the account, and links any Stakeholder User (Investor Access) records already added for that email. No invitation email is sent — share the password, or ask the user to use **Log in with an email link instead** or **Reset Password** on the login page.
 
@@ -189,11 +187,7 @@ The advisor's home entity is fixed when their account is created, and the set of
 
 ## The Relationship Manager (RM) Role
 
-A user is given the RM role when their account is created, if they already have a Stakeholder User (Investor Access) record on a stakeholder whose **Category** is **RM**. RM users can:
-
-- See the investors assigned to them.
-- Receive notifications routed through their RM assignments.
-- Use an RM-specific view of investor portfolios.
+The RM role is no longer given to anyone. To let someone from another firm act for an investor, add them as an **Investor Advisor**: see the [Investor Advisor guide](investor_advisor_user_guide).
 
 ---
 

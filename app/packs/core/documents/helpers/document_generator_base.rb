@@ -5,6 +5,17 @@ require "fileutils"
 require "tmpdir"
 
 module DocumentGeneratorBase
+  # A date as printed inside a generated document: "December 29, 2026" on the US site, "29 December 2026"
+  # elsewhere. Read from the site's default locale, not I18n.locale, which in a job is whatever ran last.
+  # Callable on the module too, for the generators that build their merge data in a class method
+  def self.document_date(date)
+    date&.strftime(I18n.default_locale == :'en-US' ? "%B %-d, %Y" : "%d %B %Y")
+  end
+
+  def document_date(date)
+    DocumentGeneratorBase.document_date(date)
+  end
+
   IMAGE_EXTENSIONS = %w[.jpg .jpeg .png .gif].freeze
 
   # The Document record created by the most recent #upload call, if any.

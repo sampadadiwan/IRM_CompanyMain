@@ -165,15 +165,24 @@ class DocumentPolicy < ApplicationPolicy
 
   # remove user check in next iteration - only check email
   def send_for_esign?
-    update? && !record.sent_for_esign && record.e_signatures.all? { |esign| esign.email.present? } && !record.esign_expired? && record.approved
+    update? && !record.sent_for_esign && record.e_signatures.all? { |esign| esign.email.present? } && !record.esign_expired? && record.approved && esign_refusal.nil?
+  end
+
+  # X6, X7 — why this document may not go out for signature: its US SPV member is not eligible yet. nil for every other
+  # document. Asked last above, so only a document that is otherwise ready costs its queries
+  # openspec/changes/us-spv-investor-onboarding/business-rules.md#3-screening-and-gate--phase-3
+  def esign_refusal
+    return @esign_refusal if defined?(@esign_refusal)
+
+    @esign_refusal = SpvEligibility.esign_refusal(record)
   end
 
   def resend_for_esign?
-    update? && record.resend_for_esign?
+    update? && record.resend_for_esign? && esign_refusal.nil?
   end
 
   def force_send_for_esign?
-    update? && record.sent_for_esign && record.e_signatures.all? { |esign| esign.email.present? } && user.has_cached_role?(:company_admin)
+    update? && record.sent_for_esign && record.e_signatures.all? { |esign| esign.email.present? } && user.has_cached_role?(:company_admin) && esign_refusal.nil?
   end
 
   def send_all_for_esign?
@@ -263,6 +272,11 @@ class DocumentPolicy < ApplicationPolicy
     "InvestorKyc" => "investor_kycs", "IndividualKyc" => "investor_kycs", "NonIndividualKyc" => "investor_kycs"
   }.freeze
 
+  # US eligibility evidence and tax forms (us-spv-investor-onboarding, Security item 8) sit in the KYC's folder tree, so a
+  # folder grant could reach them too. No access right ever shares them: an investor opens their own through the KYC's
+  # policy (owner_visible?). By owner type alone, so no new table is read here
+  KYC_EVIDENCE_OWNERS = %w[InvestorEligibilityDeclaration InvestorTaxForm].freeze
+
   # SQL for Document.for_investor: keep a document unless it is LP-owned and its owner's investor is not the
   # viewer's stakeholder row (the `investors` row for_investor joins). One primary-key lookup per LP-owned row.
   LP_OWNED_DOCUMENT_CONDITION = begin
@@ -271,7 +285,8 @@ class DocumentPolicy < ApplicationPolicy
       "(documents.owner_type = '#{type}' AND EXISTS (SELECT 1 FROM #{table} lp_owner " \
         "WHERE lp_owner.id = documents.owner_id AND lp_owner.investor_id = investors.id))"
     end
-    "(documents.owner_type IS NULL OR documents.owner_type NOT IN (#{types}) OR #{own.join(' OR ')})"
+    evidence = KYC_EVIDENCE_OWNERS.map { |t| "'#{t}'" }.join(", ")
+    "(documents.owner_type IS NULL OR documents.owner_type NOT IN (#{types}, #{evidence}) OR #{own.join(' OR ')})"
   end.freeze
 
   def show_investor?

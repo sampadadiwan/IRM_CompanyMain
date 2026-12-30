@@ -1,0 +1,9 @@
+<%# ⑦ Every filing of the firm's US SPVs (compliance_duties/index). H9, E25 %>
+<%= render "/layouts/filter", associations: [:fund], url: spv_filings_path, form_html: { data: { turbo_frame: "spv_filings_frame" } } %>
+
+<div class="container-fluid mw-100">
+  <%= turbo_frame_tag "spv_filing_modal" %>
+  <%= turbo_frame_tag "spv_filings_frame", target: "_top" do %>
+    <%= render "spv_filings/index" %>
+  <% end %>
+</div>

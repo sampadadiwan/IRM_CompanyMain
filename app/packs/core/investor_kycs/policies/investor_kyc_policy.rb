@@ -49,7 +49,8 @@ class InvestorKycPolicy < ApplicationPolicy
     my_fund_ids = AccessRight.where(entity_id:, user_id:, owner_type: "Fund").select(:owner_id)
     on_my_funds = CapitalCommitment.where(entity_id:, fund_id: my_fund_ids).select(:investor_kyc_id)
 
-    kycs.where(id: on_my_funds)
+    # The same for an opportunity, deal or sale the user holds an access right on
+    KycLinkedRecords.for_staff(entity_id:, user_id:).reduce(kycs.where(id: on_my_funds)) { |seen, linked| seen.or(kycs.where(id: linked)) }
   end
 
   def index?
@@ -87,10 +88,10 @@ class InvestorKycPolicy < ApplicationPolicy
         # only reaches a KYC through a commitment on a permissioned fund, so a KYC with no
         # commitment yet was denied, and its KYC-form email skipped them.
         # Worked example E15 — openspec/changes/fix-advisor-own-investor-access/report.md#verification
-        (advisor_at_home? && user.entity_id == record.investor&.investor_entity_id)
+        (advisor_at_home? && user.entity_id == record.investor&.investor_entity_id && !former_rm?)
     else
       # Investor viewing their own KYC.
-      user.entity_id == record.investor&.investor_entity_id
+      user.entity_id == record.investor&.investor_entity_id && !former_rm?
     end
   end
 
@@ -117,6 +118,11 @@ class InvestorKycPolicy < ApplicationPolicy
                 agreement_unit_type agreement_committed_amount]
     # kyc-aba-routing-number — the ABA routing number only where the screens offer it (US); India's saves drop it
     fields << :aba_routing_number if InvestorKyc.aba_routing_enabled?
+    # us-spv-investor-onboarding — on the US site the form sends tax_id, another name for PAN (H8). PAN itself is still
+    # taken: a client's own system may save KYCs with it (E41)
+    fields << :tax_id if InvestorKyc.us_tax_id?
+    # The residence only for a member of a US SPV, on every site (E26, E40)
+    fields |= %i[country_code us_state_code] if record.is_a?(InvestorKyc) && record.residency_fields?
     fields << :pan_verified if (user.curr_role == "employee" || support?) && !signed_id_access?
     # E12 — Verify by a KYC save only for whoever may press Verify on this KYC
     fields << :verified if may_send_verification_flag?(:toggle_verified?)
@@ -144,10 +150,10 @@ class InvestorKycPolicy < ApplicationPolicy
   # home and magic links (signed_id_access?) are unchanged.
   # Worked examples B4-2, B4-2-H — openspec/changes/fix-tenant-isolation-batch2/report.md#verification
   def investor_owns_kyc?
-    return false unless user.entity_id == record.investor&.investor_entity_id
+    return false if user.entity_id != record.investor&.investor_entity_id || former_rm?
     return true unless user.has_cached_role?(:investor_advisor) && !advisor_at_home? && record.persisted?
-    # Onboarding: nothing committed yet, so no fund grant to judge it by.
-    return true if record.capital_commitments.none?
+    # Onboarding: linked to nothing yet, so no grant to judge it by.
+    return true if record.capital_commitments.none? && !KycLinkedRecords.linked?(record)
 
     InvestorKyc.for_investor_advisor(user).exists?(id: record.id)
   end
@@ -418,6 +424,15 @@ class InvestorKycPolicy < ApplicationPolicy
   end
 
   private
+
+  # The KYCs filed under a relationship manager (RM) firm are its clients'. Its people see them only through an approved
+  # contact link, which the RM clean-up closes (lib/tasks/support/rm_cleanup.rb): belonging to the firm is not enough, as
+  # it is for an investor's own KYC. Emailed links name no user and are left as they are.
+  def former_rm?
+    return false if signed_id_access? || record.investor&.category != "RM"
+
+    !InvestorAccess.approved.exists?(investor_id: record.investor_id, user_id: user.id)
+  end
 
   # Did this user make the KYC's awaiting bank change? (System- and investor-made changes are nobody's here: any
   # approver may confirm them, H10, E45)

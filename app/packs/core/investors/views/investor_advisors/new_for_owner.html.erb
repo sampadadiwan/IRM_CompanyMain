@@ -1,0 +1,65 @@
+<%# Add an investor advisor for one client on an opportunity, sale or deal. Copies new_for_investor (the same form from a
+    folio), plus the client picker of access_rights/_form. %>
+<% form_values = params[:investor_advisor] || {} %>
+<%= render NewCard.new do %>
+  <%= render FormCard.new(title: "Add Investor Advisor : #{@owner.name}") do %>
+    <%= form_with(model: @investor_advisor, url: create_for_investor_investor_advisors_path, method: :post, id: "investor_advisor_for_owner_form") do |form| %>
+      <% if @investor_advisor.errors.any? %>
+        <div class="alert alert-danger">
+          <h2><%= pluralize(@investor_advisor.errors.count, "error") %> stopped this advisor from being added:</h2>
+          <ul>
+            <% @investor_advisor.errors.each do |error| %>
+              <li><%= error.full_message %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <p class="text-muted">
+        <i class="ti ti-info-circle me-1"></i>The advisor can open <strong><%= @owner.name %></strong> for this stakeholder only, after switching to them in the top bar.
+      </p>
+
+      <%= form.hidden_field :owner_type, value: @owner.class.name %>
+      <%= form.hidden_field :owner_id, value: @owner.id %>
+      <%= form.hidden_field :back_to, value: @back_to %>
+
+      <div class="form-group">
+        <%= form.label :investor_id, "Stakeholder" %>*
+        <%= form.select :investor_id, options_for_select(@clients, form_values[:investor_id]), { include_blank: "Select the stakeholder" }, class: "form-control select2" %>
+        <% if @owner.is_a?(Deal) %>
+          <small class="text-muted">The advisor sees the deal once this stakeholder is one of its investors.</small>
+        <% end %>
+      </div>
+
+      <% if @owner.is_a?(SecondarySale) %>
+        <div class="form-group">
+          <%= form.label :sale_side, "Acts as" %>*
+          <%= form.select :sale_side, options_for_select(InvestorAdvisor::SALE_SIDES, form_values[:sale_side]), { include_blank: "Select Buyer or Seller" }, class: "form-select" %>
+          <small class="text-muted">A Buyer sees only this stakeholder's bids, a Seller only its offers.</small>
+        </div>
+      <% end %>
+
+      <div class="form-group">
+        <%= form.label :email, "Advisor Email" %>*
+        <%= form.text_field :email, class: "form-control" %>
+        <small class="text-muted">If they already have an advisor login, the three fields below are not needed.</small>
+      </div>
+      <div class="form-group">
+        <%= form.label :advisor_entity_name, "Advisor Firm" %>
+        <%= form.text_field :advisor_entity_name, value: form_values[:advisor_entity_name], class: "form-control" %>
+      </div>
+      <div class="form-group">
+        <%= form.label :first_name, "Advisor First Name" %>
+        <%= form.text_field :first_name, value: form_values[:first_name], class: "form-control" %>
+      </div>
+      <div class="form-group">
+        <%= form.label :last_name, "Advisor Last Name" %>
+        <%= form.text_field :last_name, value: form_values[:last_name], class: "form-control" %>
+      </div>
+
+      <div class="form-group">
+        <%= form.submit t_common(:save), { class: "btn btn-outline-primary" } %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

@@ -16,14 +16,15 @@ class DocSharesController < ApplicationController
 
     unless doc_share_id
       Rails.logger.warn("DocShare: Invalid or expired token received: #{token}")
-      return render_not_found
+      return render_link_not_valid
     end
 
     @doc_share = DocShare.find_by(id: doc_share_id)
 
-    unless @doc_share
-      Rails.logger.warn("DocShare: DocShare record not found for ID: #{doc_share_id}")
-      return render_not_found
+    # The share, or the document it opens, has since been deleted: the link will never work again
+    unless @doc_share&.document
+      Rails.logger.warn("DocShare: DocShare record or its document not found for ID: #{doc_share_id}")
+      return render_link_not_valid
     end
 
     ActiveRecord::Base.connected_to(role: :writing) do
@@ -37,12 +38,16 @@ class DocSharesController < ApplicationController
   rescue StandardError => e
     Rails.logger.error("DocShare: Unhandled exception in view action: #{e.message}")
     Rails.logger.error(e.backtrace.join("\n"))
-    render_not_found # Render 404 for any unhandled error during debugging
+    # Our error, not a bad link: do not tell the reader the link has expired
+    render_link_refused(heading: "This document could not be opened", what_to_do: "Please try the link again in a few minutes.",
+                        hint: "If it still does not open, contact the person who shared it with you.",
+                        icon: "ti-file-alert", status: :not_found)
   end
   # rubocop:enable Rails/SkipsModelValidations
 
-  def render_not_found
-    render plain: "Not Found", status: :not_found, layout: false
+  # The same page whether the link is expired, altered, or its share or document was deleted, so it does not reveal which
+  def render_link_not_valid
+    render_link_refused(what_to_do: "Please ask the person who shared it for a new link.", status: :not_found)
   end
 
   def new

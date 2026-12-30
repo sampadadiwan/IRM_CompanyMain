@@ -172,13 +172,13 @@ end
 Then("the workflow link page shows the step {string}") do |step_name|
   expect(page).to have_content(step_name)
   expect(page).to have_content("Reviewing as")
-  # Not the invalid-link card
-  expect(page).not_to have_content("Invalid or expired link")
+  # Not the refused-link page
+  expect(page).not_to have_content("This link has expired or is invalid")
 end
 
-# workflow_magic_link/invalid.html.erb
+# WorkflowMagicLinkController#render_invalid_link
 Then("the workflow link page says the link is invalid") do
-  expect(page).to have_content("Invalid or expired link")
+  expect(page).to have_content("This link has expired or is invalid")
   # And no response form
   expect(page).not_to have_content("Reviewing as")
 end

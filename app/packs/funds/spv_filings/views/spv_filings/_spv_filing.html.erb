@@ -1,0 +1,14 @@
+<%# One filing, on the list and on the SPV's tab (which sets @fund) %>
+<% spv_filing.context[:investors] = @investor_counts %>
+<% filing = spv_filing.object %>
+<% origin = @fund ? { from: "tab" } : { from: "list", grid: request.query_parameters.slice("q", "search", "page", "per_page").to_query } %>
+<tr id="<%= dom_id(filing) %>">
+  <%= render RansackTableRow.new(model: spv_filing, columns:) %>
+  <td class="action-col">
+    <%= link_to "View", spv_filing_path(filing), class: "btn btn-outline-primary ti ti-eye", data: { turbo_frame: "_top" } %>
+    <% if policy(filing).evidence? %>
+      <%= link_to filing.proven? ? "Replace proof" : "Upload proof", evidence_spv_filing_path(filing, origin), class: "btn btn-outline-success ti ti-upload",
+                  data: { turbo_frame: "spv_filing_modal" } %>
+    <% end %>
+  </td>
+</tr>

@@ -1,0 +1,2 @@
+<%# Carries no data: the frame fetches the filing again as the person looking at it %>
+<%= turbo_frame_tag "spv_filing_detail", src: spv_filing_path(filing), target: "_top" do %><%= render "/layouts/loading" %><% end %>

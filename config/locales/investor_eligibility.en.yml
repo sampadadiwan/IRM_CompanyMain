@@ -1,0 +1,42 @@
+# US SPV investor eligibility (openspec/changes/us-spv-investor-onboarding). The words an investor reads are not here:
+# see DeclarationWording.
+en:
+  investor_eligibility:
+    # The fixed meanings: for tables, where the full wording does not fit, and the declaration editor
+    accredited_basis_short:
+      income: Income
+      joint_income: Joint income
+      net_worth: Net worth
+      professional_licence: Professional license
+      entity_assets: Assets over $5,000,000
+      all_owners_accredited: All owners accredited
+      regulated_institution: Regulated institution
+      none: None of these
+    qp_basis_short:
+      individual_investments: Individual investments
+      family_company: Family company
+      entity_investments: Company investments
+      none: None of these
+    # Names of the questions in the declaration editor
+    questions:
+      tick_any: Heading
+      benefit_plan: Retirement-plan money
+      borrowed_to_invest: Borrowed money
+      disqualifying_event: Disqualifying event
+      look_through_count: Owners to count
+  activerecord:
+    attributes:
+      investor_eligibility_declaration:
+        accredited_basis: How the investor qualifies
+        qp_basis: Qualified purchaser
+        look_through_count: Owners to count
+        review_note: Reason
+        country_code: Country of residence
+        us_state_code: State
+      investor_tax_form:
+        form_kind: Form
+        tin_type: Type of tax ID
+        signed_on: Date signed
+        treaty_country: Treaty country
+        fatca_status: FATCA status
+        tax_id: SSN / EIN / Tax ID

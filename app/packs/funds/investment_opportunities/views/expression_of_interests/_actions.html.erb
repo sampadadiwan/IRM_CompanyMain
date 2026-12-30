@@ -1,0 +1,41 @@
+<%# One interest's menu, the same on the Interests tab and the Allocations page. An item someone could use but not
+    now is greyed, and says why %>
+<% eoi_policy = policy(eoi) %>
+<div class="dropdown">
+  <button class="btn btn-outline-primary dropdown-toggle" type="button" id="eoiActions<%= eoi.id %>" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">
+    Actions
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="eoiActions<%= eoi.id %>">
+    <%= io_menu_item("eye", t_common(:show), "Open the interest", expression_of_interest_path(eoi), data: { turbo_frame: "_top" }) %>
+
+    <% if eoi_policy.approve? %>
+      <% if eoi.approved %>
+        <%= io_menu_item("circle-x", "Unapprove", "Take it out of the approved total", approve_expression_of_interest_path(eoi), popup: eoi_approve_popup(eoi)) %>
+      <% elsif eoi_approve_blocked(eoi) %>
+        <%= io_menu_item("circle-check", "Approve", eoi_approve_blocked(eoi), disabled: true) %>
+      <% else %>
+        <%= io_menu_item("circle-check", "Approve", "Let it share the raise", approve_expression_of_interest_path(eoi), popup: eoi_approve_popup(eoi)) %>
+      <% end %>
+    <% end %>
+
+    <% if eoi_policy.allocate? && !local_assigns[:on_allocations] %>
+      <%= io_menu_item("calculator", "Set allocation", "The amount this investor gets",
+                       finalize_allocation_investment_opportunity_path(eoi.investment_opportunity_id, edit: eoi.id), data: { turbo_frame: "_top" }) %>
+    <% end %>
+
+    <%# H19: the firm's own marks — the investor who may edit their own EOI never gets these (H19-4) %>
+    <% if eoi_policy.verify? %>
+      <%= io_menu_item(eoi.verified ? "certificate-off" : "certificate", eoi.verified ? "Clear verified mark" : "Mark as verified", "Your own check. Changes no amount",
+                       verify_expression_of_interest_path(eoi, verified: !eoi.verified), popup: eoi_verify_popup(eoi)) %>
+    <% end %>
+    <% if eoi_policy.data_room? %>
+      <%= io_menu_item(eoi.show_data_room ? "folder-off" : "folder-check", eoi.show_data_room ? "Close data room" : "Open data room",
+                       eoi.show_data_room ? "Stop this investor reading its documents" : "Let this investor read its documents",
+                       data_room_expression_of_interest_path(eoi, open: !eoi.show_data_room), popup: eoi_data_room_popup(eoi)) %>
+    <% end %>
+
+    <% if eoi_policy.edit? %>
+      <%= io_menu_item("edit", t_common(:edit), "Amount, KYC and notes", edit_expression_of_interest_path(eoi), data: { turbo_frame: "_top" }) %>
+    <% end %>
+  </ul>
+</div>

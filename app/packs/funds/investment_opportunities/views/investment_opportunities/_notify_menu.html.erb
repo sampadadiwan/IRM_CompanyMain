@@ -1,0 +1,24 @@
+<%# The Notify investors menu. Each notice asks first, saying how many people get it %>
+<%
+  counts = investment_opportunity.contacts.counts
+  send_path = ->(**options) { send_notification_investment_opportunity_path(investment_opportunity, options) }
+  # Where the firm locks allocations, investors see no amount before that: say so before telling them
+  unseen = ["red", "ti-eye-off", "Investors cannot see their amount yet", "They see it once you lock allocations."] unless investment_opportunity.allocations_shown_to_investors?
+%>
+<div class="dropdown">
+  <button class="btn btn-outline-success dropdown-toggle d-inline-flex align-items-center gap-1" type="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+    <i class="ti ti-mail"></i> Notify investors
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end" style="min-width: 20rem">
+    <%= io_menu_item("speakerphone", "Tell them it is open", "They can now send interests", send_path.call(notification: "notify_open_for_interests"),
+                     popup: io_notify_popup(investment_opportunity, "Tell investors it is open", counts)) %>
+    <%= io_menu_item("coin", "Tell them it is allocated", "The allocations are ready", send_path.call(notification: "notify_allocation"),
+                     popup: io_notify_popup(investment_opportunity, "Tell investors it is allocated", counts, warning: unseen)) %>
+    <%# The firm's own templates (Manage, Notifications) %>
+    <% current_user.entity.custom_notifications.enabled.where(for_type: "InvestmentOpportunity").each do |template| %>
+      <%= io_menu_item("mail-forward", "Send #{template.subject}", "Your own template", send_path.call(custom_notification_id: template.id, email_method: template.email_method),
+                       popup: io_notify_popup(investment_opportunity, "Send #{template.subject}", counts)) %>
+    <% end %>
+    <%= io_menu_item("list", "Who gets notified", "Every contact, by investor", show_email_list_investment_opportunity_path(investment_opportunity)) %>
+  </ul>
+</div>

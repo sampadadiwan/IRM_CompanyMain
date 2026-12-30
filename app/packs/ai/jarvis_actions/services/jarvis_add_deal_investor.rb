@@ -50,8 +50,15 @@ class JarvisAddDealInvestor < JarvisAction
 
   def investor = defined?(@investor) ? @investor : (@investor = find_record("investor_id", Investor))
 
+  # Where the deal asks for a KYC a new investor waits, as on the deal's own form
+  def first_status
+    return deal.waiting_status if deal.asks_for_kyc?
+
+    Array(deal.deal_investor_status).first.presence || DealInvestor::STATUS.first
+  end
+
   def entry
-    @entry ||= DealInvestor.new(deal:, entity_id: deal.entity_id, investor:, status: Array(deal.deal_investor_status).first.presence || DealInvestor::STATUS.first, source: inputs["source"],
+    @entry ||= DealInvestor.new(deal:, entity_id: deal.entity_id, investor:, status: first_status, source: inputs["source"],
                                 primary_amount_cents: inputs["amount"].to_d * 100, secondary_investment_cents: 0, pre_money_valuation_cents: 0, fee_cents: 0, created_by_user_id: user.id,
                                 form_type: FormType.where(entity_id: deal.entity_id, name: "DealInvestor").last)
   end

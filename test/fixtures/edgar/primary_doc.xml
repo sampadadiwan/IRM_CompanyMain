@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<edgarSubmission>
+  <schemaVersion>X0708</schemaVersion>
+  <submissionType>D</submissionType>
+  <testOrLive>LIVE</testOrLive>
+  <primaryIssuer>
+    <cik>0001999999</cik>
+    <entityName>NORTHSTAR SPV I</entityName>
+    <jurisdictionOfInc>DELAWARE</jurisdictionOfInc>
+    <entityType>Limited Liability Company</entityType>
+  </primaryIssuer>
+  <offeringData>
+    <federalExemptionsExclusions>
+      <item>06b</item>
+      <item>3C</item>
+      <item>3C.1</item>
+    </federalExemptionsExclusions>
+    <typeOfFiling>
+      <newOrAmendment><isAmendment>false</isAmendment></newOrAmendment>
+      <dateOfFirstSale><value>2027-03-01</value></dateOfFirstSale>
+    </typeOfFiling>
+    <offeringSalesAmounts>
+      <totalOfferingAmount>2000000</totalOfferingAmount>
+      <totalAmountSold>1500000</totalAmountSold>
+      <totalRemaining>500000</totalRemaining>
+    </offeringSalesAmounts>
+    <investors>
+      <hasNonAccreditedInvestors>false</hasNonAccreditedInvestors>
+      <totalNumberAlreadyInvested>18</totalNumberAlreadyInvested>
+    </investors>
+  </offeringData>
+</edgarSubmission>

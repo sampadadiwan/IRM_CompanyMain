@@ -169,7 +169,8 @@ class AccessRightsController < ApplicationController
   # The permission flags posted by the Edit form, limited to the ones AccessRight
   # defines (flag :permissions) — strings like "read", blanks dropped
   def permitted_permissions
-    known = AccessRight.permissions.pairs.except(:onboard).values.map(&:to_s)
+    # By flag name: pairs is keyed by the label ("Onboard"), so leaving :onboard out by key removed nothing
+    known = AccessRight.permissions.pairs.values.map(&:to_s) - ["onboard"]
     Array(params.dig(:access_right, :permissions)).map(&:to_s) & known
   end
 
@@ -179,7 +180,11 @@ class AccessRightsController < ApplicationController
 
   # Only allow a list of trusted parameters through.
   def access_right_params
-    params.require(:access_right).permit(:owner_id, :owner_type, :access_type, :metadata, :notify, :tag_list,
-                                         :entity_id, :cascade, user_id: [], permissions: [], access_to_category: [], access_to_investor_id: [])
+    permitted = params.require(:access_right).permit(:owner_id, :owner_type, :access_type, :metadata, :notify, :tag_list,
+                                                     :entity_id, :cascade, user_id: [], permissions: [], access_to_category: [], access_to_investor_id: [])
+    # Never Onboard, as in #update: a posted one would let an advisor from another firm bring in clients with no
+    # Onboarding Partners entry made and no security event
+    permitted[:permissions] = permitted_permissions if permitted.key?(:permissions)
+    permitted
   end
 end

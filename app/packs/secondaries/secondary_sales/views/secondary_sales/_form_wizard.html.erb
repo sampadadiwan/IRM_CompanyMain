@@ -81,6 +81,10 @@
                         </small>
                     </div>
 
+                    <div class="form-group">
+                        <%= render "investor_onboardings/ask_for_kyc_toggle", form:, noun: "sale" %>
+                    </div>
+
                     <%= custom_form_fields(secondary_sale, form) %>
                     
                     <button class="btn btn-outline-primary nextBtn btn-outline-lg pull-right ti ti-arrow-right" type="button"><%= t_common(:next) %></button>

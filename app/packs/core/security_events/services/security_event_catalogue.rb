@@ -61,12 +61,15 @@ module SecurityEventCatalogue
     # ── Access (R1–R2) ──
     "role.granted" => { category: "access", label: "Role granted", detail_keys: %w[role resource_type resource_id], alert: true },
     "role.revoked" => { category: "access", label: "Role revoked", detail_keys: %w[role resource_type resource_id], alert: true },
-    # Advisor LP onboarding (openspec/changes/advisor-lp-onboarding, Security item 20): the Onboard permission on a fund
-    "onboard.granted" => { category: "access", label: "Onboard given on a fund", detail_keys: %w[fund] },
-    "onboard.removed" => { category: "access", label: "Onboard removed from a fund", detail_keys: %w[fund] },
-    "onboard.refused" => { category: "access", label: "Onboarding refused", detail_keys: %w[fund] },
+    # Advisor LP onboarding (openspec/changes/advisor-lp-onboarding, Security item 20): the Onboard permission on a fund, opportunity, deal or sale
+    "onboard.granted" => { category: "access", label: "Onboard given on a fund, opportunity, deal or sale", detail_keys: %w[fund opportunity deal secondary_sale] },
+    "onboard.removed" => { category: "access", label: "Onboard removed from a fund, opportunity, deal or sale", detail_keys: %w[fund opportunity deal secondary_sale] },
+    "onboard.refused" => { category: "access", label: "Onboarding refused", detail_keys: %w[fund opportunity deal secondary_sale] },
     "support_access.enabled" => { category: "access", label: "Support access switched on", detail_keys: %w[from to scope], alert: true },
     "support_access.disabled" => { category: "access", label: "Support access switched off", detail_keys: %w[from to scope], alert: true },
+    # US SPV eligibility (openspec/changes/us-spv-investor-onboarding, Security item 20): the fund's decision on a declaration
+    "eligibility.accepted" => { category: "access", label: "Eligibility accepted", detail_keys: %w[kyc_id declaration_id] },
+    "eligibility.rejected" => { category: "access", label: "Eligibility rejected", detail_keys: %w[kyc_id declaration_id] },
     # ── Support access (P1–P3) ──
     "support.signed_in_as" => { category: "support", label: "Support signed in as", detail_keys: %w[via], alert: true },
     "support.session_ended" => { category: "support", label: "Support session ended", detail_keys: [] },
@@ -174,12 +177,16 @@ module SecurityEventCatalogue
                              "#{SUPPORT_REPORT}." },
     "role.revoked" => { normal: "Expected when someone in your firm removes this access.",
                         act: "If nobody meant to, give the role back on the person's user page." },
-    "onboard.granted" => { normal: "Expected when your firm lets an advisor from another firm onboard LPs into this fund.",
-                           act: "If nobody meant to, remove the advisor on the fund's Onboarding Partners screen." },
-    "onboard.removed" => { normal: "Expected when your firm stops letting an advisor onboard into this fund. LPs already onboarded stay with the advisor.",
-                           act: "If nobody meant to, give Onboard again on the fund's Onboarding Partners screen." },
-    "onboard.refused" => { normal: "An advisor tried to onboard into a fund they no longer hold Onboard on, or typed a wrong fund.",
-                           act: "Several in a row for a fund the advisor never had may be someone trying other funds: check with the advisor, and remove their Onboard if unsure." },
+    "onboard.granted" => { normal: "Expected when your firm lets an advisor from another firm onboard LPs into this fund, opportunity, deal or sale.",
+                           act: "If nobody meant to, remove the advisor on its Onboarding Partners screen." },
+    "onboard.removed" => { normal: "Expected when your firm stops letting an advisor onboard into this fund, opportunity, deal or sale. LPs already onboarded stay with the advisor.",
+                           act: "If nobody meant to, give Onboard again on its Onboarding Partners screen." },
+    "eligibility.accepted" => { normal: "A KYC approver accepted an investor's US eligibility declaration, so the investor can be sent SPV documents to sign.",
+                                act: "If the evidence was not checked, reject a new declaration on the KYC to stop further documents." },
+    "eligibility.rejected" => { normal: "A KYC approver rejected an investor's US eligibility declaration. No SPV documents go out to them until a new one is accepted.",
+                                act: nil },
+    "onboard.refused" => { normal: "An advisor tried to onboard into a fund, opportunity, deal or sale they no longer hold Onboard on, or typed a wrong one.",
+                           act: "Several in a row for one the advisor never had may be someone trying others: check with the advisor, and remove their Onboard if unsure." },
     "support_access.enabled" => { normal: "Expected when your firm asks CapHive support for help with this " \
                                           "person's account.",
                                   act: "If nobody asked, switch support access off on the person's user page." },

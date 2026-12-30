@@ -88,6 +88,8 @@
       <div class="col-lg-4">
         <%# Evergreen funds: dealing / gate summary instead of committed and called figures (open-ended-funds B2) %>
         <%= render "evergreen/funds/details_card", fund: fund if fund.evergreen? %>
+        <%# SPV facts: SPVs only, for the firm's own staff (us-spv-vehicle-and-conversion ⑦). E1 %>
+        <%= render "spvs/details", fund: fund if fund.spv? && fund.entity_id == current_user.entity_id && policy(:spv).index? %>
         <% if fund.has_tracking_currency? && policy(fund).update? && !fund.evergreen? %>
           <div class="card shadow-sm border-0 mb-4">
             <div class="card-header border-bottom py-3">

@@ -1,0 +1,65 @@
+<%# "Eligibility and tax" on the KYC page, for firms with a US SPV (us-spv-investor-onboarding ②). H1, H3, H4, H6, E6, E7.
+    The investor sees the same card without the review. Locals: investor_kyc %>
+<%
+  declarations = investor_kyc.investor_eligibility_declarations.includes(:fund, :declared_by, :reviewed_by, :documents).order(id: :desc).to_a
+  tax_form = investor_kyc.investor_tax_forms.order(:id).last
+  can_add = policy(InvestorEligibilityDeclaration.new(investor_kyc: investor_kyc)).create?
+  kyc_spvs = KycSpvs.new(investor_kyc, current_user)
+  # In an SPV the declaration is asked for in that SPV's words, from its own row (E35)
+  can_add_standard = can_add && kyc_spvs.rows.empty? && kyc_spvs.standard_words_count_somewhere?
+%>
+<div class="card shadow-sm border-0 mb-4" id="eligibility_card">
+  <div class="card-header border-bottom py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <h5 class="mb-0 fw-bold"><i class="ti ti-user-check me-2 text-primary"></i>Eligibility and tax
+      <i class="ti ti-info-circle text-muted fs-4" data-bs-toggle="tooltip" title="US SPVs may only take investors who qualify. An accepted declaration also counts in other US SPVs that use the same wording and take a declaration already on file."></i>
+    </h5>
+    <% if can_add %>
+      <div class="d-flex flex-wrap gap-2">
+        <% if can_add_standard %>
+          <%= link_to new_investor_kyc_eligibility_declaration_path(investor_kyc), class: "btn btn-outline-primary", id: "new_declaration_btn" do %>
+            <i class="ti ti-plus"></i> <%= declarations.empty? ? "Complete declaration" : "New declaration" %>
+          <% end %>
+        <% end %>
+        <%= link_to new_investor_kyc_investor_tax_form_path(investor_kyc), class: "btn btn-outline-primary", id: "new_tax_form_btn" do %>
+          <i class="ti ti-file-plus"></i> <%= tax_form ? "Replace tax form" : "Add tax form" %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+  <div class="card-body">
+    <%= render("eligibility_declarations/spvs", rows: kyc_spvs.rows, investor_kyc: investor_kyc, can_add: can_add) if kyc_spvs.rows.any? %>
+    <% if declarations.empty? %>
+      <p class="mb-3" id="no_declaration">No eligibility declaration yet. A US SPV cannot send documents to sign until one is accepted.
+        <% if can_add && kyc_spvs.rows.empty? && !can_add_standard %>You can complete one here once this KYC has a commitment in an SPV.<% end %></p>
+    <% else %>
+      <div class="table-responsive mb-3">
+        <table class="table table-bordered dataTable" id="eligibility_declarations">
+          <thead><tr><th>Sent</th><th>Qualifies by</th><th>Answers</th><th>Evidence</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            <% declarations.each do |declaration| %>
+              <%= render("eligibility_declarations/declaration", declaration: declaration, investor_kyc: investor_kyc) %>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+
+    <% if tax_form %>
+      <div id="tax_form_summary">
+        <i class="ti ti-receipt-tax me-1"></i>
+        <%= link_to tax_form.kind_label, investor_tax_form_path(tax_form) %>
+        <%= tax_form.tin %>, signed <%= l(tax_form.signed_on) %>
+        <% if tax_form.expired? %>
+          <span class="badge bg-danger-subtle text-danger">Expired on <%= l(tax_form.expires_on) %></span>
+        <% elsif tax_form.expires_on %>
+          (expires <%= l(tax_form.expires_on) %>)
+        <% end %>
+      </div>
+    <% else %>
+      <div id="tax_form_summary">No tax form yet. US investors give a W-9, others a W-8.</div>
+    <% end %>
+  </div>
+</div>
+<% declarations.select(&:pending_review?).each do |declaration| %>
+  <%= render("eligibility_declarations/review_modals", declaration: declaration, investor_kyc: investor_kyc) if policy(declaration).review? %>
+<% end %>

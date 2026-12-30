@@ -25,10 +25,12 @@ bin/rails irm:seed_demo_entity CURR=USD ENTITY_NAME="Acme Capital US" EXECUTE=1
 | `GEMINI_API_KEY` | The firm's Gemini key. Default: `GOOGLE_GEMINI_API_KEY` from the Rails credentials. |
 | `OPEN_FUND=0` | Skip the open-ended fund. |
 | `DEBT_FUND=0` | Skip the debt fund. |
+| `SPV=0` | Skip the US SPVs and their opportunities. A firm built with `SETUP` never has them: the right answers of Jarvis's tests are written without. |
 | `PASSKEY_SUDO=1` | Also switch on the passkey check for approvals and deletes. |
 | `ONLY=debt_fund` with `ENTITY_ID` | Add only the debt fund to a firm that is already there. See below. |
 | `ONLY=advisors` with `ENTITY_ID` | Add only four investor advisors to a sandboxed demo firm that is already there. Safe to run twice. |
 | `ONLY=cap_tables` with `ENTITY_ID` | Add only the cap tables of Kirana and CareFirst to a sandboxed demo firm made before it had any. The other companies keep none. Safe to run twice; refused if the companies have a cap table already. |
+| `ONLY=spvs` with `ENTITY_ID` | Add only the US SPVs to a sandboxed demo firm that is already there, and switch the SPV feature on. Safe to run twice. See [SPVs](#spvs). |
 | `FUND_NAME` | With `ONLY=debt_fund`: the fund's name. Default: the firm's name and "Credit Fund I". |
 
 Log in as `meera@`, `arjun@` or `kabir@banyan-ridge-capital.test`, password `password`. Meera prepares, Arjun approves,
@@ -185,6 +187,57 @@ flowchart LR
 The task attaches the papers but does not run the agents, as that calls the AI. Start **Loan Review** from the agent's page.
 
 - **Not built for this fund:** a fund ledger, financial statements, compliance packs, and tax withheld by borrowers.
+
+## SPVs
+
+Three US deals at three stages, always in dollars. **Why:** an empty SPV list shows nothing, and Create SPV needs an opportunity that is
+allocated and locked.
+
+```bash
+bin/rails irm:seed_demo_entity ONLY=spvs ENTITY_ID=2061             # dry run: what is there and what would be added
+bin/rails irm:seed_demo_entity ONLY=spvs ENTITY_ID=2061 EXECUTE=1
+```
+
+| Deal | Stage | Members | Money |
+|---|---|---|---|
+| Lakefront Storage SPV | Made from a template | 3 | $750,000 called, all paid |
+| Northstar Robotics | Opportunity converted into an SPV | 6 | $2.0 million called, $1.6 million paid; Cedar Grove paid half, Marcus Ellison nothing |
+| Halyard Bio | Allocated and locked, **for you to convert** | 4 | $1.5 million allocated |
+
+```mermaid
+flowchart LR
+  A["Investors ask<br/>for amounts"] --> B["App allocates<br/>the raise"]
+  B --> C["Allocations locked"]
+  C --> D["Create SPV<br/>(the app's conversion)"]
+  D --> E["One commitment<br/>per allocation"]
+  E --> F["Capital call<br/>and receipts"]
+```
+
+**Example.** Six investors ask Northstar for $2.6 million, and it raises $2 million. Harbor Point asks for $650,000, so the app gives it $500,000.
+The conversion makes that a $500,000 commitment, and the call asks for $500,000. The final checks compare these.
+
+**To try it:** open Halyard Bio, choose **Create SPV**. The preview warns that Juniper Row's KYC is not verified, and leaves out Tidewater
+Angels, which was not accepted.
+
+| Also made | Detail |
+|---|---|
+| Templates | Co-invest LLC (3(c)(1), 100 investors), qualified purchasers (3(c)(7), no cap), and an archived one |
+| Word templates | Subscription agreement, call and distribution notice from `docs/gtm/us_spv_templates`. They are drafts no lawyer has checked, and say so |
+| Tax numbers | Made up so that nobody can have them: no SSN starts with 000, no EIN with 00 |
+
+**Parts that wait for their tables.** Run the same command again after the migrations; it adds what is missing.
+
+| Part | Needs | What you see |
+|---|---|---|
+| Country and state | Onboarding and filing tables | On each member's KYC |
+| Declaration wording | The same | A specimen statement, two boxes every investor must tick and one they may leave. Set on the templates in use and both SPVs, so one answer serves both. Left alone once anybody in the firm has answered, or where you have written your own words |
+| Eligibility answers, ticked boxes, tax forms | The same, on every site | One answer to review, one W-8BEN run out, retirement money at 20% |
+| First sale date, Form D, state notices | Onboarding and filing tables | Northstar: Form D filed, state notices late. Lakefront: due soon |
+
+- **State rules** are shared by every firm in a database. If they are missing the task loads them, marked as not reviewed by a lawyer.
+- **Nothing is asked of the SEC.** The SPVs have no SEC number (CIK), and the Form D number is all zeros.
+- **A second run leaves your work alone.** An SPV you made, undid or called money on is not touched.
+- **Not built:** a purchase of the company's shares, quarter closes and returns, signed documents.
 
 ## Compliance
 
@@ -435,5 +488,5 @@ The task prints the full list. In short:
 - **A failed run leaves a part-built entity.** The error names it. Delete it and run again.
 
 Code: `lib/tasks/support/demo_entity.rb` (the firm and the story), `demo_entity/market.rb` (currency and what follows from it), `demo_entity/fund_book.rb` (fund operations, formulas,
-checks), `demo_entity/ledger_book.rb` (ledger, statements), `demo_entity/credit_desk.rb` (the debt fund), `demo_entity/loan_papers.rb` (its documents), `demo_entity/debt_fund_only.rb` (`ONLY=debt_fund`), `demo_entity/advisor_desk.rb` (`ONLY=advisors`), `demo_entity/cap_tables.rb` (`ONLY=cap_tables`), `demo_entity/compliance_desk.rb`,
+checks), `demo_entity/ledger_book.rb` (ledger, statements), `demo_entity/credit_desk.rb` (the debt fund), `demo_entity/loan_papers.rb` (its documents), `demo_entity/debt_fund_only.rb` (`ONLY=debt_fund`), `demo_entity/advisor_desk.rb` (`ONLY=advisors`), `demo_entity/cap_tables.rb` (`ONLY=cap_tables`), `demo_entity/spv_desk.rb` (`ONLY=spvs`), `demo_entity/spv_compliance.rb` (its investor and filing papers), `demo_entity/compliance_desk.rb`,
 `demo_entity/notification_desk.rb`, `demo_entity/template_desk.rb`, `demo_entity/statement_formulas.rb`, `demo_entity/scenario_desk.rb`, `demo_entity/deal_desk.rb`, `demo_entity/cap_table_desk.rb`, `demo_entity/portfolio_company.rb`. Test: `features/demo_data/demo_entity.feature`.

@@ -6,13 +6,32 @@ class ImportInvestorKyc < ImportUtil
   # arrives as "21000021" or "21000021.0"
   EXCEL_NUMBER = /\A(\d{1,9})(?:\.0+)?\z/
 
+  # us-spv-investor-onboarding H15, E40 — two more columns for a US firm that runs a US SPV. Named "Residence …" because
+  # firms already use "Country" and "State" as custom fields
+  RESIDENCY_HEADERS = ["Residence Country", "Residence State"].freeze
+
+  def self.residency_headers_for(entity_id)
+    InvestorKyc.us_tax_id? && SpvFilingAccess.us_spvs.exists?(entity_id:) ? RESIDENCY_HEADERS : []
+  end
+
+  # The blank sheet the firm downloads
+  def self.template_headers(entity_id)
+    STANDARD_HEADERS + residency_headers_for(entity_id)
+  end
+
+  # Settled first, as the headings are read from here on; every other firm's sheet is read as it always was
+  def validate_headers(_ctx, import_upload:, **)
+    @residency_headers = self.class.residency_headers_for(import_upload.entity_id)
+    super
+  end
+
   def standard_headers
-    STANDARD_HEADERS
+    STANDARD_HEADERS + @residency_headers.to_a
   end
 
   # kyc-aba-routing-number — US only, so an India sheet (or an older US one) without the column still imports
   def optional_standard_headers
-    ["Aba Routing Number"]
+    ["Aba Routing Number"] + @residency_headers.to_a
   end
 
   def get_form_types(import_upload)
@@ -101,7 +120,7 @@ class ImportInvestorKyc < ImportUtil
                           "not_sent"
                         end
     completed_by_investor = verified || investor_kyc.completed_by_investor
-    investor_kyc.assign_attributes(investor:, PAN: user_data["Pan/Tax Id"],
+    investor_kyc.assign_attributes(investor:, PAN: user_data["Pan/Tax Id"], **residency(user_data),
                                    agreement_committed_amount: user_data["Agreement Committed Amount"],
                                    agreement_unit_type: user_data["Agreement Unit Type"],
                                    full_name: user_data["Investing Entity"],
@@ -156,6 +175,14 @@ class ImportInvestorKyc < ImportUtil
   end
 
   private
+
+  # H15 — the residence of a US SPV firm's sheet; a blank cell keeps what is stored
+  def residency(user_data)
+    return {} if @residency_headers.blank?
+
+    { country_code: ResidencyCodes.code_for(ResidencyCodes::COUNTRIES, user_data["Residence Country"]),
+      us_state_code: ResidencyCodes.code_for(ResidencyCodes::US_STATES, user_data["Residence State"]) }.compact
+  end
 
   # kyc-aba-routing-number — only on US deployments, and only when the sheet has the column (a sheet without it never
   # blanks a stored number). Excel turns 021000021 into the number 21000021: put the leading zeros back. A short

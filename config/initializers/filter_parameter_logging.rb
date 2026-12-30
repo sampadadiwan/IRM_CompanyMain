@@ -35,7 +35,9 @@ Rails.application.config.filter_parameters += [
   :bank_account_number, :aadhaar, :pan_card_data, :address_proof_data, :bank_routing_info,
   :virtual_bank_account, :passport,
   # kyc-aba-routing-number — the LP's US routing number, filtered like ifsc_code
-  :aba_routing_number
+  :aba_routing_number,
+  # us-spv-investor-onboarding E23 — the US SSN / EIN, on KYCs and on the W-9 / W-8 form
+  /\Atax_id\z/i
 ]
 
 # CKYC 2.0 (openspec/changes/archive/2026-12-24-ckyc-2-0-digio, Security item 21): the registration details (names, addresses,
@@ -88,3 +90,6 @@ Rails.application.config.filter_parameters += [/\Atext\z/]
 # debt-fund-management (X31): a loan described in words, its corrections, and what went to the AI never appear in logs, exception
 # mail or #inspect. The whole form is filtered; a bare :description or :input would hide those keys everywhere else too.
 Rails.application.config.filter_parameters += [/\Aloan_terms_draft\z/, /\Asent_context\z/]
+
+# us-spv-vehicle-and-conversion (Security item 21): an SPV's tax id. Anchored: a bare :ein would hide every *ein* key.
+Rails.application.config.filter_parameters += [/\Aein\z/i]

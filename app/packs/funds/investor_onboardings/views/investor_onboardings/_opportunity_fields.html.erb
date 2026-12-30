@@ -1,0 +1,6 @@
+<%# Step 5 for a prospect of an opportunity: the interest they send. Amount and its limits as on expression_of_interests/_form %>
+<div class="form-group" data-controller="currencyformat">
+  <%= form.label :interest_amount, safe_join([tag.i(class: "ti ti-coins me-1"), "Amount of interest (#{target.currency})"]) %> <span class="formatted_currency"></span>
+  <%= form.number_field :interest_amount, class: "form-control", min: 0, step: "any", required: true, data: { action: "input->currencyformat#format" } %>
+  <small class="text-muted">At least <%= io_money(target.min_ticket_size, target) %>, at most <%= io_money(target.fund_raise_amount, target) %>. Not a commitment yet.</small>
+</div>

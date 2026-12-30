@@ -38,8 +38,6 @@ Rails.application.routes.draw do
 
   resources :excused_investors
 
-  resources :rm_mappings
-
   mount ActionCable.server => '/cable'
 
   resources :support_client_mappings do
@@ -55,12 +53,14 @@ Rails.application.routes.draw do
   draw :startup
   draw :misc
   draw :core
+  draw :investor_eligibility
   draw :ai
   draw :agent_outbox
   draw :distribution_actions
   draw :jarvis_actions
   draw :mobile
   draw :compliance
+  draw :spv_filings
   draw :integrations
 
   devise_for :users, controllers: {

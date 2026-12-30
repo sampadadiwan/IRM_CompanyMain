@@ -104,6 +104,8 @@ On a company login, go to Sidebar → [**Secondary Sales**](/secondary_sales) �
 | **Support Email** | Contact for participant queries. |
 | **Documents / Forms** | The document lists and the offer and interest forms participants fill in. |
 | **Notify Employees** | The employees emailed about interest activity on this sale. |
+| **Ask for KYC** | On: an investor onboarded into this sale gets a blank KYC, which can't be skipped, and you can't short-list a buyer until you have verified their KYC. You can turn it on later: whoever already moved forward stays there. Off (the default): no KYC is created or needed. Shown only if your firm uses KYCs |
+| **KYC form for individuals / non individuals** | Shown with **Ask for KYC** on, if you have more than one KYC form of that type. New KYCs use the form you choose, and a KYC on another form can't be linked. **Any form** accepts all of them |
 
 **Sale Type**, **Manage Offers / Interests**, disabling offer or interest emails, and disabling PAN/bank checks are not on this form; CapHive support sets them.
 
@@ -131,7 +133,7 @@ Sale Type is stored as a label only and is set by CapHive support, not on the sa
 
 ## Giving Buyers and Sellers Access
 
-Access is granted per participant, each marked as a **Buyer** or a **Seller**. Only investors with the right access can view and submit. Grant access on the sale's **Access Rights** tab → **Grant Access**, choosing the Stakeholder (or category) and **Select Buyer or Seller** (**Buyer**, **Seller** or **RM**).
+Access is granted per participant, each marked as a **Buyer** or a **Seller**. Only investors with the right access can view and submit. Grant access on the sale's **Access Rights** tab → **Grant Access**, choosing the Stakeholder (or category) and **Select Buyer or Seller** (**Buyer** or **Seller**).
 
 ```mermaid
 graph LR
@@ -310,7 +312,7 @@ Add a template with the sale's **Actions → New Template**: set **Document For*
 
 ## Notifications
 
-You choose which employees are notified per sale (**Notify Employees**). When a buyer submits an interest or its status changes, notifications go to those employees, the buyer's relationship managers, and the buyer investor's users. Offers send no notification on submission or approval; the only offer email is the SPA confirmation to the seller. Switching off offer or interest emails for a sale is done by CapHive support. You can send ad-hoc messages to groups such as All Sellers, All Buyers, Approved Sellers, Verified Sellers, or Shortlisted Buyers.
+You choose which employees are notified per sale (**Notify Employees**). When a buyer submits an interest or its status changes, notifications go to those employees and the buyer investor's users. Offers send no notification on submission or approval; the only offer email is the SPA confirmation to the seller. Switching off offer or interest emails for a sale is done by CapHive support. You can send ad-hoc messages to groups such as All Sellers, All Buyers, Approved Sellers, Verified Sellers, or Shortlisted Buyers.
 
 ---
 
@@ -345,11 +347,14 @@ If instead total demand had been **500 units (≤ 600 supply)**, everyone would 
 **Where do I find Secondary Sales in CapHive?**
 On a company (startup) login, Sidebar → [**Secondary Sales**](/secondary_sales). The item appears only when the *Secondary Sale* feature is on for your company and user. Click a sale to open it.
 
+**Why is Shortlist greyed out for a buyer?**
+The sale has **Ask for KYC** on and the buyer's KYC is not linked or not verified yet: the interest shows **Waiting for KYC**. Edit the interest to choose their KYC, and have it verified. You can still reject the interest.
+
 **Where do sellers and buyers (investors) find a sale?**
 An investor login sees Sidebar → [**Offers**](/offers?card=true) and [**Interests**](/interests?card=true), listing their own offers and interests. To reach the sale itself they follow the link in the "open for offers" / "open for interests" email or notification, or open the [Secondary Sales list](/secondary_sales), which lists only sales they have access to.
 
-**Where do relationship managers (RMs) find sales?**
-An RM login sees Sidebar → [**Secondary Sales**](/secondary_sales) instead of Offers and Interests. On a sale they get **Offers** and **Interests** tabs covering the clients mapped to them.
+**How does an investor's advisor take part in a sale?**
+Open the sale → **Access Rights** tab → **Add Investor Advisor**, choose the stakeholder and **Buyer** or **Seller**. The advisor switches to that investor and then sees the sale's offers or interests as the investor does. See the [Investor Advisor guide](investor_advisor_user_guide).
 
 **What is on the sale page for the company?**
 The sale summary plus the **Actions** menu (**Edit**, **Delete**, **Allocate Sale**, **New Template**), **View Allocations** (**All Allocations**, **Un Allocated Offers**, **Allocated Offers**, **Un Allocated Interests**, **Allocated Interests**), **Reports** and **Notifications** menus. Tabs: **Offers**, **Interests**, **Access Rights**, **Notification** and **Documents**.
@@ -384,7 +389,7 @@ Open the sale → **Actions** → **Edit**. You can change dates, prices, docume
 Open the sale → **Actions** → **Delete** and confirm. Only users with destroy rights on the sale see it; the sale and its offers, interests and allocations are soft-deleted.
 
 **How do I give buyers and sellers access?**
-Open the sale → **Access Rights** tab → **Grant Access**, pick the Stakeholder (investor) or category and set **Select Buyer or Seller** to **Buyer**, **Seller** or **RM**. Add two access rights to make one investor both buyer and seller. See [Giving Buyers and Sellers Access](#giving-buyers-and-sellers-access).
+Open the sale → **Access Rights** tab → **Grant Access**, pick the Stakeholder (investor) or category and set **Select Buyer or Seller** to **Buyer** or **Seller**. Add two access rights to make one investor both buyer and seller. See [Giving Buyers and Sellers Access](#giving-buyers-and-sellers-access).
 
 **How do I add an offer for a seller?**
 Open the sale → **Offers** tab → **New Offer**, shown only while the sale is between its start and end dates. Sellers do the same from the **My Offers** tab of the sale. See [Seller Offers](#seller-offers).
@@ -574,6 +579,8 @@ Only users of the company running the sale, on the interest form and only before
 
 ## Related Guides
 
+- [Onboarding into a Secondary Sale](secondary_sale_onboarding_user_guide): the steps from access to a verified KYC, for your team and for advisors.
+- [Onboarding Investors](onboarding_user_guide): onboarding into a fund, opportunity, deal or secondary sale, side by side.
 - [Investors (Stakeholders)](investors_user_guide) — the Stakeholder records granted Buyer or Seller access.
 - [Investor Access Tutorial](investor_access_tutorial) — approving the investor logins that receive sale emails.
 - [eSigning](esigning_user_guide) — sending generated SPAs for signature.

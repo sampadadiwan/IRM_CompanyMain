@@ -1,0 +1,713 @@
+screen,p95_ms,requests,rust
+account_entries,1450,135,0
+account_entries export,1374,23,0
+account_entries filter,2819,30,0
+account_entries filter frame:agent-chat-30,785,3,0
+account_entries frame:agent-chat-30,892,20,0
+account_entries search,3826,30,0
+account_entries search frame:agent-chat-30,1358,3,0
+account_entries sort,1093,30,0
+account_entries sort frame:agent-chat-30,857,3,0
+aggregate_portfolio_investments,1502,60,0
+aggregate_portfolio_investments frame:agent-chat-320,733,60,0
+aggregate_portfolio_investments record,2857,60,0
+aggregate_portfolio_investments record frame:agent-chat-320,980,60,0
+aggregate_portfolio_investments record frame:documents_tree_frame,775,60,0
+aggregate_portfolio_investments record frame:portfolio_investments_frame,854,60,0
+aggregate_portfolio_investments record frame:tasks_frame,550,60,0
+allocation form,4613,10,0
+allocation form frame:agent-chat-320,1019,10,0
+allocation form frame:tasks_frame,2233,10,0
+allocation job,1541,20,0
+approvals,2942,28,0
+approvals frame:agent-chat-320,1266,28,0
+capital_calls,3431,105,0
+capital_calls export,2643,27,0
+capital_calls filter,1324,23,0
+capital_calls filter frame:agent-chat-30,760,2,0
+capital_calls frame:agent-chat-30,1577,11,0
+capital_calls frame:agent-chat-320,1405,10,0
+capital_calls page 2,1632,18,0
+capital_calls page 2 frame:agent-chat-30,955,2,0
+capital_calls record,6253,84,0
+capital_calls record frame:agent-chat-30,2203,9,0
+capital_calls record frame:agent-chat-320,576,10,0
+capital_calls record frame:allocation_tab,850,1,0
+capital_calls record frame:call_workflow_frame,2267,68,0
+capital_calls record frame:capital_remittances_frame,1364,80,0
+capital_calls record frame:documents_tree_frame,2889,80,0
+capital_calls record frame:tasks_frame,946,82,0
+capital_calls search,3171,23,0
+capital_calls search frame:agent-chat-30,984,2,0
+capital_calls sort,1313,23,0
+capital_calls sort frame:agent-chat-30,466,2,0
+capital_commitments,4437,122,0
+capital_commitments export,2622,31,0
+capital_commitments filter,1773,40,0
+capital_commitments filter frame:agent-chat-30,793,6,0
+capital_commitments frame:agent-chat-30,2924,15,0
+capital_commitments frame:agent-chat-320,760,10,0
+capital_commitments page 2,1930,40,0
+capital_commitments page 2 frame:agent-chat-30,705,6,0
+capital_commitments record,3891,82,0
+capital_commitments record frame:account_entries_frame,2529,82,0
+capital_commitments record frame:agent-chat-30,2164,9,0
+capital_commitments record frame:agent-chat-320,1668,10,0
+capital_commitments record frame:capital_distribution_payments_frame,1543,82,0
+capital_commitments record frame:capital_remittances_frame,4245,82,0
+capital_commitments record frame:commitment_adjustments_frame,1886,82,0
+capital_commitments record frame:commitment_workflow_frame,1326,70,0
+capital_commitments record frame:document_1067_row_actions,636,1,0
+capital_commitments record frame:document_1151_row_actions,1834,1,0
+capital_commitments record frame:document_1152_row_actions,5265,2,0
+capital_commitments record frame:document_12746_row_actions,1607,1,0
+capital_commitments record frame:document_12748_row_actions,328,1,0
+capital_commitments record frame:document_1759_row_actions,259,1,0
+capital_commitments record frame:document_19630_row_actions,162,1,0
+capital_commitments record frame:document_19631_row_actions,106,1,0
+capital_commitments record frame:document_19676_row_actions,524,1,0
+capital_commitments record frame:document_19677_row_actions,1533,1,0
+capital_commitments record frame:document_19679_row_actions,630,1,0
+capital_commitments record frame:document_19680_row_actions,376,1,0
+capital_commitments record frame:document_19682_row_actions,102,1,0
+capital_commitments record frame:document_19683_row_actions,114,1,0
+capital_commitments record frame:document_19693_row_actions,566,1,0
+capital_commitments record frame:document_19697_row_actions,195,1,0
+capital_commitments record frame:document_19698_row_actions,243,1,0
+capital_commitments record frame:document_19713_row_actions,265,1,0
+capital_commitments record frame:document_19714_row_actions,323,1,0
+capital_commitments record frame:document_2012_row_actions,207,1,0
+capital_commitments record frame:document_31_row_actions,656,2,0
+capital_commitments record frame:document_3204_row_actions,183,1,0
+capital_commitments record frame:document_32_row_actions,279,1,0
+capital_commitments record frame:document_3306_row_actions,194,1,0
+capital_commitments record frame:document_33_row_actions,381,1,0
+capital_commitments record frame:document_4158_row_actions,336,1,0
+capital_commitments record frame:document_4159_row_actions,474,1,0
+capital_commitments record frame:document_4160_row_actions,5292,3,0
+capital_commitments record frame:document_4161_row_actions,759,2,0
+capital_commitments record frame:document_4230_row_actions,367,1,0
+capital_commitments record frame:document_4395_row_actions,293,1,0
+capital_commitments record frame:document_4799_row_actions,228,1,0
+capital_commitments record frame:document_5402_row_actions,236,2,0
+capital_commitments record frame:document_5403_row_actions,254,2,0
+capital_commitments record frame:document_6445_row_actions,171,1,0
+capital_commitments record frame:document_674_row_actions,562,2,0
+capital_commitments record frame:document_7508_row_actions,487,1,0
+capital_commitments record frame:document_7565_row_actions,483,1,0
+capital_commitments record frame:document_7577_row_actions,92,1,0
+capital_commitments record frame:document_7578_row_actions,108,1,0
+capital_commitments record frame:document_7579_row_actions,106,1,0
+capital_commitments record frame:document_7813_row_actions,100,1,0
+capital_commitments record frame:document_7815_row_actions,92,1,0
+capital_commitments record frame:document_7817_row_actions,47,1,0
+capital_commitments record frame:document_7819_row_actions,148,1,0
+capital_commitments record frame:document_7822_row_actions,125,1,0
+capital_commitments record frame:document_7824_row_actions,103,1,0
+capital_commitments record frame:document_7826_row_actions,96,1,0
+capital_commitments record frame:document_7828_row_actions,92,1,0
+capital_commitments record frame:document_7829_row_actions,160,1,0
+capital_commitments record frame:document_7843_row_actions,439,1,0
+capital_commitments record frame:document_7847_row_actions,269,1,0
+capital_commitments record frame:document_7968_row_actions,600,1,0
+capital_commitments record frame:document_7969_row_actions,432,1,0
+capital_commitments record frame:document_7970_row_actions,532,1,0
+capital_commitments record frame:document_7971_row_actions,371,1,0
+capital_commitments record frame:document_7972_row_actions,188,1,0
+capital_commitments record frame:document_7973_row_actions,263,1,0
+capital_commitments record frame:fund_ratios_frame,1401,82,0
+capital_commitments record frame:fund_units_frame,3516,82,0
+capital_commitments record frame:incoming_emails_list,892,82,0
+capital_commitments record frame:task_list,1615,82,0
+capital_commitments record frame:tasks_frame,1862,82,0
+capital_commitments search,3441,40,0
+capital_commitments search frame:agent-chat-30,696,6,0
+capital_commitments sort,3234,40,0
+capital_commitments sort frame:agent-chat-30,1141,6,0
+capital_distribution_payments,2996,102,0
+capital_distribution_payments export,14422,40,0
+capital_distribution_payments filter,3066,30,0
+capital_distribution_payments filter frame:agent-chat-30,1130,6,0
+capital_distribution_payments frame:agent-chat-30,1469,15,0
+capital_distribution_payments page 2,2760,30,0
+capital_distribution_payments page 2 frame:agent-chat-30,736,6,0
+capital_distribution_payments record,3744,72,0
+capital_distribution_payments record frame:agent-chat-30,3517,9,0
+capital_distribution_payments record frame:document_6867_row_actions,565,3,0
+capital_distribution_payments record frame:document_7448_row_actions,337,4,0
+capital_distribution_payments record frame:fund_units_frame,906,72,0
+capital_distribution_payments record frame:tasks_frame,1028,72,0
+capital_distribution_payments search,3939,30,0
+capital_distribution_payments search frame:agent-chat-30,2205,6,0
+capital_distribution_payments sort,2211,30,0
+capital_distribution_payments sort frame:agent-chat-30,1092,6,0
+capital_distributions,4079,98,0
+capital_distributions export,2670,21,0
+capital_distributions filter,2062,26,0
+capital_distributions filter frame:agent-chat-30,520,2,0
+capital_distributions frame:agent-chat-30,1692,11,0
+capital_distributions record,5696,78,0
+capital_distributions record frame:agent-chat-30,1081,9,0
+capital_distributions record frame:capital_distribution_payments_frame,1081,66,0
+capital_distributions record frame:distribution_workflow_frame,1333,54,0
+capital_distributions record frame:documents_tree_frame,5243,66,0
+capital_distributions record frame:portfolio_investments_frame,1557,2,0
+capital_distributions record frame:tasks_frame,1598,72,0
+capital_distributions search,1873,26,0
+capital_distributions search frame:agent-chat-30,739,2,0
+capital_distributions sort,2531,26,0
+capital_distributions sort frame:agent-chat-30,715,2,0
+capital_remittances,3152,95,0
+capital_remittances export,4424,34,0
+capital_remittances filter,1331,23,0
+capital_remittances filter frame:agent-chat-30,452,1,0
+capital_remittances frame:agent-chat-30,1098,10,0
+capital_remittances page 2,1718,23,0
+capital_remittances page 2 frame:agent-chat-30,598,1,0
+capital_remittances record,3967,72,0
+capital_remittances record frame:agent-chat-30,1608,9,0
+capital_remittances record frame:fund_units_frame,925,72,0
+capital_remittances record frame:remittance_actions_frame,1603,72,0
+capital_remittances record frame:remittance_documents_frame,790,72,0
+capital_remittances record frame:tasks_frame,952,72,0
+capital_remittances search,1101,23,0
+capital_remittances search frame:agent-chat-30,408,1,0
+capital_remittances sort,2452,23,0
+capital_remittances sort frame:agent-chat-30,696,1,0
+compliance,7883,21,0
+compliance frame:agent-chat-320,959,21,0
+compliance frame:compliance_hub_approvals_frame,2249,21,0
+compliance frame:compliance_hub_duties_frame,3526,21,0
+compliance frame:compliance_hub_facts_frame,3713,21,0
+compliance frame:compliance_hub_packs_frame,2907,21,0
+compliance frame:compliance_hub_register_frame,1575,21,0
+compliance frame:compliance_hub_setup_frame,1632,21,0
+compliance/duties,5231,21,0
+compliance/duties frame:agent-chat-320,1755,21,0
+compliance/register,3487,21,0
+compliance/register frame:agent-chat-320,1502,21,0
+compliance/register frame:register_all_frame,1954,21,0
+compliance/register frame:register_closed_frame,2578,21,0
+compliance/register frame:register_explained_frame,1473,21,0
+compliance/register frame:register_open_frame,2312,21,0
+compliance/requests,2008,21,0
+compliance/requests frame:agent-chat-320,985,21,0
+compliance/requests frame:approvals_decided_frame,1154,21,0
+compliance/requests frame:approvals_waiting_frame,2563,21,0
+custom_notifications,3136,28,0
+custom_notifications frame:agent-chat-320,1012,28,0
+dashboard,3450,130,0
+dashboard frame:agent-chat-320,1074,130,0
+deals,3883,35,0
+deals frame:agent-chat-320,1051,35,0
+deals frame:deals_analytics_frame,1317,35,0
+deals record,3514,35,0
+deals record frame:access_rights_frame,1239,35,0
+deals record frame:agent-chat-320,714,35,0
+deals record frame:custom_notifications_frame,1050,35,0
+deals record frame:deal_activities_frame,2060,35,0
+deals record frame:deal_investors_frame,2111,35,0
+deals record frame:documents_tree_frame,1984,35,0
+deals record frame:events_calendar,1766,35,0
+deals record frame:reminders_list,972,35,0
+deals record frame:tasks_frame,1755,70,0
+deals record frame:warehouse_items_frame,944,35,0
+documents,3522,54,0
+documents export,5814,33,0
+documents filter,2124,23,0
+documents filter frame:agent-chat-30,936,3,0
+documents filter frame:document_12818_row_actions,29,1,0
+documents filter frame:document_12819_row_actions,33,1,0
+documents filter frame:document_12839_row_actions,3074,8,0
+documents filter frame:document_12843_row_actions,1131,8,0
+documents filter frame:document_12847_row_actions,34,1,0
+documents filter frame:document_12848_row_actions,34,1,0
+documents filter frame:document_12849_row_actions,29,1,0
+documents filter frame:document_12854_row_actions,36,1,0
+documents filter frame:document_12855_row_actions,38,1,0
+documents filter frame:document_12863_row_actions,683,8,0
+documents filter frame:document_12865_row_actions,891,8,0
+documents filter frame:document_12866_row_actions,779,8,0
+documents filter frame:document_12867_row_actions,580,8,0
+documents filter frame:document_13434_row_actions,375,2,0
+documents filter frame:document_13435_row_actions,658,2,0
+documents filter frame:document_13497_row_actions,333,3,0
+documents filter frame:document_13498_row_actions,700,3,0
+documents filter frame:document_13499_row_actions,408,3,0
+documents filter frame:document_13500_row_actions,412,3,0
+documents filter frame:document_13501_row_actions,613,3,0
+documents filter frame:document_13527_row_actions,472,3,0
+documents filter frame:document_13528_row_actions,512,3,0
+documents filter frame:document_17922_row_actions,454,3,0
+documents filter frame:document_18218_row_actions,1254,3,0
+documents filter frame:document_18219_row_actions,617,3,0
+documents filter frame:document_19674_row_actions,1001,8,0
+documents filter frame:document_19675_row_actions,705,8,0
+documents filter frame:document_19678_row_actions,1137,8,0
+documents filter frame:document_19681_row_actions,623,8,0
+documents filter frame:document_19684_row_actions,214,3,0
+documents filter frame:document_19685_row_actions,403,2,0
+documents filter frame:document_19686_row_actions,275,3,0
+documents filter frame:document_19687_row_actions,317,2,0
+documents filter frame:document_19690_row_actions,274,2,0
+documents filter frame:document_19691_row_actions,737,2,0
+documents filter frame:document_19692_row_actions,204,3,0
+documents filter frame:document_19694_row_actions,403,3,0
+documents filter frame:document_19695_row_actions,238,3,0
+documents filter frame:document_19696_row_actions,235,2,0
+documents filter frame:document_19699_row_actions,464,3,0
+documents filter frame:document_19700_row_actions,241,2,0
+documents filter frame:document_19703_row_actions,171,1,0
+documents filter frame:document_19706_row_actions,188,1,0
+documents filter frame:document_19707_row_actions,3772,3,0
+documents filter frame:document_19710_row_actions,69,2,0
+documents filter frame:document_19711_row_actions,224,2,0
+documents filter frame:document_19712_row_actions,161,2,0
+documents filter frame:document_19715_row_actions,182,1,0
+documents filter frame:document_19716_row_actions,71,1,0
+documents filter frame:document_19717_row_actions,90,1,0
+documents frame:agent-chat-30,631,3,0
+documents frame:agent-chat-320,680,31,0
+documents frame:document_12819_row_actions,94,1,0
+documents frame:document_12842_row_actions,794,8,0
+documents frame:document_12843_row_actions,599,8,0
+documents frame:document_12847_row_actions,33,1,0
+documents frame:document_12848_row_actions,69,1,0
+documents frame:document_12849_row_actions,50,1,0
+documents frame:document_12854_row_actions,42,1,0
+documents frame:document_12855_row_actions,37,1,0
+documents frame:document_12863_row_actions,751,8,0
+documents frame:document_12865_row_actions,632,8,0
+documents frame:document_12866_row_actions,369,8,0
+documents frame:document_12867_row_actions,1167,8,0
+documents frame:document_13432_row_actions,30,1,0
+documents frame:document_13433_row_actions,28,1,0
+documents frame:document_13434_row_actions,347,2,0
+documents frame:document_13435_row_actions,431,2,0
+documents frame:document_13499_row_actions,558,3,0
+documents frame:document_13500_row_actions,346,3,0
+documents frame:document_13501_row_actions,297,3,0
+documents frame:document_13527_row_actions,422,3,0
+documents frame:document_13528_row_actions,552,3,0
+documents frame:document_17922_row_actions,701,3,0
+documents frame:document_18217_row_actions,345,3,0
+documents frame:document_18218_row_actions,1164,3,0
+documents frame:document_18219_row_actions,1176,3,0
+documents frame:document_18220_row_actions,660,3,0
+documents frame:document_19670_row_actions,382,3,0
+documents frame:document_19671_row_actions,174,3,0
+documents frame:document_19672_row_actions,567,5,0
+documents frame:document_19673_row_actions,1787,8,0
+documents frame:document_19674_row_actions,688,8,0
+documents frame:document_19675_row_actions,506,8,0
+documents frame:document_19676_row_actions,2076,8,0
+documents frame:document_19677_row_actions,709,17,0
+documents frame:document_19678_row_actions,956,8,0
+documents frame:document_19679_row_actions,867,11,0
+documents frame:document_19680_row_actions,4276,13,0
+documents frame:document_19681_row_actions,1628,8,0
+documents frame:document_19682_row_actions,852,20,0
+documents frame:document_19683_row_actions,494,21,0
+documents frame:document_19684_row_actions,232,3,0
+documents frame:document_19685_row_actions,394,1,0
+documents frame:document_19686_row_actions,644,3,0
+documents frame:document_19687_row_actions,164,2,0
+documents frame:document_19688_row_actions,1471,21,0
+documents frame:document_19689_row_actions,701,22,0
+documents frame:document_19690_row_actions,196,2,0
+documents frame:document_19691_row_actions,306,2,0
+documents frame:document_19692_row_actions,180,3,0
+documents frame:document_19693_row_actions,1337,9,0
+documents frame:document_19694_row_actions,185,3,0
+documents frame:document_19695_row_actions,703,3,0
+documents frame:document_19696_row_actions,595,2,0
+documents frame:document_19697_row_actions,575,23,0
+documents frame:document_19698_row_actions,539,23,0
+documents frame:document_19699_row_actions,831,3,0
+documents frame:document_19700_row_actions,383,2,0
+documents frame:document_19701_row_actions,560,20,0
+documents frame:document_19702_row_actions,489,18,0
+documents frame:document_19703_row_actions,377,1,0
+documents frame:document_19704_row_actions,578,17,0
+documents frame:document_19705_row_actions,581,14,0
+documents frame:document_19706_row_actions,542,1,0
+documents frame:document_19707_row_actions,1905,3,0
+documents frame:document_19708_row_actions,1022,11,0
+documents frame:document_19709_row_actions,377,10,0
+documents frame:document_19710_row_actions,79,2,0
+documents frame:document_19711_row_actions,58,2,0
+documents frame:document_19712_row_actions,56,2,0
+documents frame:document_19713_row_actions,502,3,0
+documents frame:document_19714_row_actions,570,3,0
+documents frame:document_19715_row_actions,341,1,0
+documents frame:document_19716_row_actions,22,1,0
+documents frame:document_19717_row_actions,25,1,0
+documents frame:document_19718_row_actions,484,4,0
+documents frame:document_19719_row_actions,890,3,0
+documents page 2,1368,15,0
+documents page 2 frame:agent-chat-30,525,3,0
+documents page 2 frame:document_12769_row_actions,40,1,0
+documents page 2 frame:document_12781_row_actions,33,1,0
+documents page 2 frame:document_12782_row_actions,27,1,0
+documents page 2 frame:document_12789_row_actions,50,1,0
+documents page 2 frame:document_12805_row_actions,703,8,0
+documents page 2 frame:document_12806_row_actions,38,1,0
+documents page 2 frame:document_12807_row_actions,46,1,0
+documents page 2 frame:document_12808_row_actions,38,1,0
+documents page 2 frame:document_12809_row_actions,466,8,0
+documents page 2 frame:document_12812_row_actions,475,8,0
+documents page 2 frame:document_12813_row_actions,1035,8,0
+documents page 2 frame:document_12814_row_actions,8843,8,0
+documents page 2 frame:document_12817_row_actions,50,1,0
+documents page 2 frame:document_12818_row_actions,63,1,0
+documents page 2 frame:document_12819_row_actions,55,1,0
+documents page 2 frame:document_12820_row_actions,341,8,0
+documents page 2 frame:document_12836_row_actions,527,8,0
+documents page 2 frame:document_12838_row_actions,1038,8,0
+documents page 2 frame:document_12839_row_actions,1054,8,0
+documents page 2 frame:document_12841_row_actions,1183,8,0
+documents page 2 frame:document_12847_row_actions,142,1,0
+documents page 2 frame:document_12848_row_actions,160,2,0
+documents page 2 frame:document_12849_row_actions,115,3,0
+documents page 2 frame:document_12854_row_actions,167,3,0
+documents page 2 frame:document_12855_row_actions,163,3,0
+documents page 2 frame:document_13386_row_actions,335,3,0
+documents page 2 frame:document_13387_row_actions,734,3,0
+documents page 2 frame:document_13388_row_actions,1153,3,0
+documents page 2 frame:document_13389_row_actions,1107,3,0
+documents page 2 frame:document_13390_row_actions,919,3,0
+documents page 2 frame:document_13391_row_actions,585,3,0
+documents page 2 frame:document_13431_row_actions,739,3,0
+documents page 2 frame:document_13432_row_actions,143,3,0
+documents page 2 frame:document_13433_row_actions,75,3,0
+documents page 2 frame:document_13434_row_actions,82,3,0
+documents page 2 frame:document_13435_row_actions,96,3,0
+documents page 2 frame:document_13496_row_actions,708,3,0
+documents page 2 frame:document_13497_row_actions,276,3,0
+documents page 2 frame:document_13498_row_actions,311,3,0
+documents page 2 frame:document_19685_row_actions,82,3,0
+documents page 2 frame:document_19687_row_actions,102,2,0
+documents page 2 frame:document_19690_row_actions,94,1,0
+documents record,6382,31,0
+documents record frame:access_rights_frame,1266,31,0
+documents record frame:agent-chat-320,1388,31,0
+documents record frame:reading_activity,2339,31,0
+documents record frame:task_list,1640,31,0
+documents record frame:tasks_frame,1154,31,0
+documents search,2634,23,0
+documents search frame:agent-chat-30,676,3,0
+documents sort,2506,23,0
+documents sort frame:agent-chat-30,726,3,0
+documents sort frame:document_12842_row_actions,1764,8,0
+documents sort frame:document_12843_row_actions,2143,8,0
+documents sort frame:document_12847_row_actions,58,1,0
+documents sort frame:document_12848_row_actions,79,1,0
+documents sort frame:document_12849_row_actions,42,1,0
+documents sort frame:document_12854_row_actions,69,1,0
+documents sort frame:document_12855_row_actions,54,1,0
+documents sort frame:document_12863_row_actions,552,8,0
+documents sort frame:document_12865_row_actions,582,8,0
+documents sort frame:document_12866_row_actions,752,8,0
+documents sort frame:document_12867_row_actions,1273,8,0
+documents sort frame:document_13432_row_actions,45,1,0
+documents sort frame:document_13433_row_actions,63,1,0
+documents sort frame:document_13434_row_actions,35,1,0
+documents sort frame:document_13435_row_actions,98,2,0
+documents sort frame:document_13499_row_actions,286,3,0
+documents sort frame:document_13500_row_actions,209,3,0
+documents sort frame:document_13501_row_actions,302,3,0
+documents sort frame:document_13527_row_actions,133,3,0
+documents sort frame:document_13528_row_actions,233,3,0
+documents sort frame:document_17922_row_actions,248,3,0
+documents sort frame:document_18217_row_actions,411,3,0
+documents sort frame:document_18218_row_actions,197,3,0
+documents sort frame:document_18219_row_actions,584,3,0
+documents sort frame:document_18220_row_actions,821,3,0
+documents sort frame:document_19674_row_actions,740,8,0
+documents sort frame:document_19675_row_actions,718,8,0
+documents sort frame:document_19678_row_actions,905,8,0
+documents sort frame:document_19681_row_actions,1557,8,0
+documents sort frame:document_19684_row_actions,1391,3,0
+documents sort frame:document_19685_row_actions,90,2,0
+documents sort frame:document_19686_row_actions,443,3,0
+documents sort frame:document_19687_row_actions,111,1,0
+documents sort frame:document_19690_row_actions,270,2,0
+documents sort frame:document_19691_row_actions,153,2,0
+documents sort frame:document_19692_row_actions,181,3,0
+documents sort frame:document_19694_row_actions,285,3,0
+documents sort frame:document_19695_row_actions,141,3,0
+documents sort frame:document_19696_row_actions,160,2,0
+documents sort frame:document_19699_row_actions,326,3,0
+documents sort frame:document_19700_row_actions,260,2,0
+documents sort frame:document_19703_row_actions,346,1,0
+documents sort frame:document_19706_row_actions,396,1,0
+documents sort frame:document_19707_row_actions,134,3,0
+documents sort frame:document_19710_row_actions,669,3,0
+documents sort frame:document_19711_row_actions,52,2,0
+documents sort frame:document_19712_row_actions,107,2,0
+documents sort frame:document_19715_row_actions,162,1,0
+documents sort frame:document_19716_row_actions,113,2,0
+documents sort frame:document_19717_row_actions,21,1,0
+events,3719,28,0
+events frame:agent-chat-320,1280,28,0
+exchange_rates,1086,105,0
+exchange_rates frame:agent-chat-30,639,17,0
+expression_of_interests,4432,35,0
+expression_of_interests frame:agent-chat-320,1165,35,0
+financial_statements,601,105,0
+financial_statements frame:agent-chat-30,486,17,0
+folders,3632,31,0
+folders frame:agent-chat-320,956,31,0
+form_types,2682,28,0
+form_types frame:agent-chat-320,2196,28,0
+fund capital_calls,1817,130,0
+fund capital_calls frame:agent-chat-320,810,130,0
+fund capital_calls frame:call_analytics_frame,1058,130,0
+fund capital_commitments,1615,130,0
+fund capital_commitments frame:agent-chat-320,964,130,0
+fund capital_commitments frame:commitment_analytics_frame,1171,130,0
+fund capital_distributions,1798,130,0
+fund capital_distributions frame:agent-chat-320,735,130,0
+fund capital_distributions frame:distribution_analytics_frame,1061,130,0
+fund fund_ratios,2239,130,0
+fund fund_ratios frame:agent-chat-320,977,130,0
+fund fund_ratios frame:fund_ratio_analytics_frame,1400,130,0
+fund fund_units,2102,130,0
+fund fund_units frame:agent-chat-320,801,130,0
+fund_formulas,2497,105,0
+fund_formulas frame:agent-chat-30,1069,17,0
+fund_ratios,1249,105,0
+fund_ratios frame:agent-chat-30,720,17,0
+fund_scenarios,1491,59,0
+fund_scenarios frame:agent-chat-320,864,59,0
+funds,3290,245,0
+funds frame:agent-chat-30,540,17,0
+funds frame:agent-chat-320,1132,140,0
+funds record,9038,425,0
+funds record frame:access_rights_frame,1256,425,0
+funds record frame:agent-chat-30,721,68,0
+funds record frame:agent-chat-320,1051,140,0
+funds record frame:capital_calls_frame,1403,391,0
+funds record frame:capital_commitments_frame,1178,391,0
+funds record frame:capital_distributions_frame,987,391,0
+funds record frame:custom_notifications_frame,1211,425,0
+funds record frame:documents_tree_frame,1601,425,0
+funds record frame:events_calendar,997,391,0
+funds record frame:evergreen_dealing_frame,11381,34,0
+funds record frame:evergreen_fees_frame,2083,34,0
+funds record frame:evergreen_investors_frame,2384,34,0
+funds record frame:evergreen_nav_frame,1546,34,0
+funds record frame:evergreen_redemptions_frame,1886,34,0
+funds record frame:evergreen_subscriptions_frame,2246,34,0
+funds record frame:fs_tab_content,3366,391,0
+funds record frame:fund_compliance_tab,9606,174,0
+funds record frame:fund_derivatives_frame,810,34,0
+funds record frame:fund_loans_frame,24363,70,0
+funds record frame:fund_ratios_frame,1089,425,0
+funds record frame:fund_units_frame,759,391,0
+funds record frame:incoming_emails_list,804,425,0
+funds record frame:portfolio_dashboard_frame,2744,425,0
+funds record frame:task_list,950,391,0
+funds record frame:tasks_frame,1554,425,0
+import_uploads,2422,28,0
+import_uploads frame:agent-chat-320,1244,28,0
+interests,2373,35,0
+interests frame:agent-chat-320,1936,35,0
+investment_instruments,1245,60,0
+investment_instruments frame:agent-chat-320,893,60,0
+investment_instruments record,1853,60,0
+investment_instruments record frame:agent-chat-320,714,60,0
+investment_instruments record frame:portfolio_investments_frame,1089,60,0
+investment_instruments record frame:tasks_frame,764,60,0
+investment_opportunities,3864,35,0
+investment_opportunities frame:agent-chat-320,1215,35,0
+investor notes,1160,68,0
+investor notes frame:agent-chat-320,620,68,0
+investor_accesses,2152,31,0
+investor_accesses frame:agent-chat-320,1273,31,0
+investor_kycs,3200,63,0
+investor_kycs export,729,21,0
+investor_kycs filter,3212,32,0
+investor_kycs filter frame:agent-chat-30,465,1,0
+investor_kycs filter frame:investor_kyc_analytics_frame,1005,32,0
+investor_kycs frame:agent-chat-30,594,1,0
+investor_kycs frame:agent-chat-320,919,31,0
+investor_kycs frame:investor_kyc_analytics_frame,823,63,0
+investor_kycs page 2,1390,19,0
+investor_kycs page 2 frame:agent-chat-30,464,1,0
+investor_kycs page 2 frame:investor_kyc_analytics_frame,1049,19,0
+investor_kycs record,13567,31,0
+investor_kycs record frame:agent-chat-320,889,31,0
+investor_kycs record frame:capital_commitments_frame,919,31,0
+investor_kycs record frame:incoming_emails_list,744,31,0
+investor_kycs record frame:kyc_datas_frame,2557,31,0
+investor_kycs record frame:kyc_workflow_frame,1514,31,0
+investor_kycs record frame:tasks_frame,1084,31,0
+investor_kycs search,2501,32,0
+investor_kycs search frame:agent-chat-30,784,1,0
+investor_kycs search frame:investor_kyc_analytics_frame,929,32,0
+investor_kycs sort,1669,32,0
+investor_kycs sort frame:agent-chat-30,75,1,0
+investor_kycs sort frame:investor_kyc_analytics_frame,15091,32,0
+investor_notices,2260,31,0
+investor_notices frame:agent-chat-320,1283,31,0
+investors,4344,127,0
+investors export,2067,33,0
+investors filter,1491,28,0
+investors filter frame:agent-chat-30,1054,2,0
+investors filter frame:investor_analytics_frame,1432,28,0
+investors frame:agent-chat-30,1232,2,0
+investors frame:agent-chat-320,844,99,0
+investors frame:investor_analytics_frame,1514,127,0
+investors page 2,1424,28,0
+investors page 2 frame:agent-chat-30,332,2,0
+investors page 2 frame:investor_analytics_frame,1762,28,0
+investors record,12812,99,0
+investors record frame:access_rights_frame,741,99,0
+investors record frame:agent-chat-320,792,99,0
+investors record frame:capital_commitments_frame,1124,99,0
+investors record frame:documents_tree_frame,903,99,0
+investors record frame:events_calendar,777,99,0
+investors record frame:fund_units_frame,607,99,0
+investors record frame:incoming_emails_list,946,99,0
+investors record frame:investments_frame,1735,99,0
+investors record frame:investor_access_rights_frame,834,99,0
+investors record frame:investor_kycs_frame,1430,99,0
+investors record frame:notes_frame,2239,99,0
+investors record frame:reminders_list,577,99,0
+investors record frame:stakeholder_deals_frame,915,99,0
+investors record frame:task_list,1068,99,0
+investors record frame:tasks_frame,936,99,0
+investors search,3329,28,0
+investors search frame:agent-chat-30,808,2,0
+investors search frame:investor_analytics_frame,1787,28,0
+investors sort,2610,28,0
+investors sort frame:agent-chat-30,608,2,0
+investors sort frame:investor_analytics_frame,1067,28,0
+kpi_reports,1730,60,0
+kpi_reports frame:agent-chat-320,754,60,0
+kpi_reports record,2172,60,0
+kpi_reports record frame:access_rights_frame,566,60,0
+kpi_reports record frame:agent-chat-320,436,60,0
+kpi_reports record frame:chat_list,955,60,0
+kpi_reports record frame:document_19480_row_actions,205,4,0
+kpi_reports record frame:document_19481_row_actions,220,4,0
+kpi_reports record frame:document_19482_row_actions,211,4,0
+kpi_reports record frame:document_19483_row_actions,723,7,0
+kpi_reports record frame:document_19484_row_actions,311,7,0
+kpi_reports record frame:document_19485_row_actions,353,7,0
+kpi_reports record frame:document_19495_row_actions,290,9,0
+kpi_reports record frame:document_19496_row_actions,563,9,0
+kpi_reports record frame:document_19497_row_actions,715,9,0
+kpi_reports record frame:document_19510_row_actions,139,7,0
+kpi_reports record frame:document_19511_row_actions,176,7,0
+kpi_reports record frame:document_19512_row_actions,265,7,0
+kpi_reports record frame:document_19513_row_actions,679,3,0
+kpi_reports record frame:document_19514_row_actions,270,3,0
+kpi_reports record frame:document_19515_row_actions,736,3,0
+kpi_reports record frame:document_19525_row_actions,415,11,0
+kpi_reports record frame:document_19526_row_actions,395,11,0
+kpi_reports record frame:document_19527_row_actions,588,11,0
+kpi_reports record frame:document_19540_row_actions,540,7,0
+kpi_reports record frame:document_19541_row_actions,518,7,0
+kpi_reports record frame:document_19542_row_actions,775,7,0
+kpi_reports record frame:document_19555_row_actions,1128,5,0
+kpi_reports record frame:document_19556_row_actions,444,5,0
+kpi_reports record frame:document_19557_row_actions,612,5,0
+kpi_reports record frame:document_19570_row_actions,432,3,0
+kpi_reports record frame:document_19571_row_actions,238,3,0
+kpi_reports record frame:document_19572_row_actions,320,3,0
+kpi_reports record frame:document_19585_row_actions,68,4,0
+kpi_reports record frame:document_19586_row_actions,84,4,0
+kpi_reports record frame:document_19587_row_actions,105,4,0
+kpi_reports record frame:task_list,649,60,0
+kpi_reports record frame:tasks_frame,654,60,0
+kpis,1273,60,0
+kpis frame:agent-chat-320,571,60,0
+lp capital_commitments,2977,217,0
+lp capital_commitments record,4032,180,0
+lp capital_commitments record frame:capital_distribution_payments_frame,1255,178,0
+lp capital_commitments record frame:capital_remittances_frame,1546,178,0
+lp capital_commitments record frame:fund_ratios_frame,1380,178,0
+lp capital_commitments record frame:fund_units_frame,1052,178,0
+lp capital_commitments record frame:investor_kycs_frame,1928,178,0
+lp capital_commitments record frame:task_list,1112,178,0
+lp capital_commitments record frame:tasks_frame,1039,179,0
+lp capital_distribution_payments,1558,217,0
+lp capital_remittances,2225,217,0
+lp capital_remittances record,2678,179,0
+lp capital_remittances record frame:fund_units_frame,1015,179,0
+lp capital_remittances record frame:remittance_documents_frame,1292,179,0
+lp capital_remittances record frame:tasks_frame,1061,179,0
+lp dashboard,2182,217,0
+lp documents,1725,217,0
+lp funds,2246,217,0
+lp investor_kycs,1385,217,0
+lp investor_kycs frame:investor_kyc_analytics_frame,726,217,0
+note form,1454,68,0
+note form frame:agent-chat-320,735,68,0
+note save,1121,136,0
+notes,1961,28,0
+notes frame:agent-chat-320,1303,28,0
+offers,1574,35,0
+offers frame:agent-chat-320,981,35,0
+portfolio_investments,2529,85,0
+portfolio_investments export,2255,29,0
+portfolio_investments filter,2240,25,0
+portfolio_investments filter frame:agent-chat-30,1251,2,0
+portfolio_investments frame:agent-chat-30,276,2,0
+portfolio_investments frame:agent-chat-320,737,60,0
+portfolio_investments page 2,1264,16,0
+portfolio_investments page 2 frame:agent-chat-30,352,2,0
+portfolio_investments record,2963,60,0
+portfolio_investments record frame:account_entries_frame,987,60,0
+portfolio_investments record frame:agent-chat-320,615,60,0
+portfolio_investments record frame:document_19617_row_actions,1522,7,0
+portfolio_investments record frame:document_19618_row_actions,313,5,0
+portfolio_investments record frame:document_19619_row_actions,465,6,0
+portfolio_investments record frame:document_19620_row_actions,483,6,0
+portfolio_investments record frame:document_19621_row_actions,385,5,0
+portfolio_investments record frame:document_19622_row_actions,463,10,0
+portfolio_investments record frame:document_19623_row_actions,249,7,0
+portfolio_investments record frame:document_19624_row_actions,341,2,0
+portfolio_investments record frame:task_list,690,60,0
+portfolio_investments record frame:tasks_frame,503,60,0
+portfolio_investments search,4284,25,0
+portfolio_investments search frame:agent-chat-30,648,2,0
+portfolio_investments sort,1996,25,0
+portfolio_investments sort frame:agent-chat-30,407,2,0
+ratios form,3773,10,0
+ratios form frame:agent-chat-320,604,10,0
+ratios form frame:tasks_frame,666,10,0
+ratios job,1826,20,0
+remittances job,3160,16,0
+reports,2209,28,0
+reports frame:agent-chat-320,1247,28,0
+secondary_sales,2341,35,0
+secondary_sales frame:agent-chat-320,1086,35,0
+side_letters,3042,31,0
+side_letters frame:agent-chat-320,808,31,0
+sign_in,9989,106,0
+sign_in_form,25842,53,0
+statement form,1123,10,0
+statement form frame:agent-chat-320,923,10,0
+statement form frame:tasks_frame,514,10,0
+statement job,1896,20,0
+task form,1245,68,0
+task form frame:agent-chat-320,575,68,0
+task save,1069,136,0
+tasks,3881,28,0
+tasks frame:agent-chat-320,947,28,0
+tasks record,3095,28,0
+tasks record frame:agent-chat-320,1786,28,0
+tasks record frame:tasks_frame,2424,28,0
+users,4239,28,0
+users frame:agent-chat-320,1029,28,0
+valuations,2347,60,0
+valuations frame:agent-chat-320,744,60,0
+valuations frame:valuations_analytics_frame,703,60,0
+valuations record,1117,60,0
+valuations record frame:agent-chat-320,657,60,0
+valuations record frame:tasks_frame,476,60,0
+workflow_templates,5491,28,0
+workflow_templates frame:agent-chat-320,823,28,0

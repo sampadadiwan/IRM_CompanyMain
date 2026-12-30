@@ -1,0 +1,13 @@
+<%# The words and the help of one question. Locals: wording, key, effect (what answering does, or nil) %>
+<% question = wording.question(key) %>
+<div class="row">
+  <div class="form-group col-md-7">
+    <%= label_tag "declaration_questions_#{key}_text", (effect ? t("investor_eligibility.questions.#{key}") : "Question") %>
+    <%= text_area_tag "declaration[questions][#{key}][text]", question["text"], id: "declaration_questions_#{key}_text", rows: 2, maxlength: DeclarationWording::TEXT_LIMIT, required: true, class: "form-control" %>
+    <% if effect %><small class="form-text text-muted"><%= effect %>.</small><% end %>
+  </div>
+  <div class="form-group col-md-5">
+    <%= label_tag "declaration_questions_#{key}_help", "Help shown on its ⓘ" %>
+    <%= text_area_tag "declaration[questions][#{key}][help]", question["help"], id: "declaration_questions_#{key}_help", rows: 2, maxlength: DeclarationWording::TEXT_LIMIT, class: "form-control" %>
+  </div>
+</div>

@@ -43,6 +43,13 @@
     <% if policy(secondary_sale).owner? %>
       <div id="access-rights-tab" class="tab-pane fade <%= access_right_active ? 'in show active' : '' %>">
 
+        <%# As on an opportunity. Outside the cache below: it depends on who is looking %>
+        <% if policy(secondary_sale).update? %>
+          <p class="mb-3">
+            <%= link_to secondary_sale_onboarding_partners_path(secondary_sale), id: "onboarding_partners_link" do %><i class="ti ti-user-check me-1"></i>Onboarding Partners<% end %>
+            <span class="text-muted">: advisors from other firms who may bring you new buyers for this sale, and see nothing else of it</span>
+          </p>
+        <% end %>
         <% cache([secondary_sale, "access_rights"]) do %>
           <div id="access_rights" class="associated_entity" data-controller="datatable">
 

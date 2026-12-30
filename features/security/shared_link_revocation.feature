@@ -27,7 +27,7 @@ Feature: Shared links stop working once the recipient loses access, and each kin
     And the fund admin sends the KYC form to the investor
     And the investor user's access to the investor is removed
     When the investor user opens the "Fill in KYC" link from their KYC email
-    Then I should see "This link has expired or is invalid"
+    Then I should see "Your access to this KYC is switched off"
     And I should not see a "Save Draft" button
 
   # SG1-X2 — Edge case: a portfolio company contact the fund has since removed could still open and fill the KPI report from the emailed link
@@ -43,7 +43,7 @@ Feature: Shared links stop working once the recipient loses access, and each kin
     And the fund sends the KPI report's upload request to the portfolio company
     And the portco user's access to the portfolio company is removed
     When the portco user opens the "Fill KPI Report" link from their KPI reminder email
-    Then I should see "This link has expired or is invalid"
+    Then I should see "Your access to this KPI report is switched off"
 
   # SG1-H1 — Happy path: an investor who still has approved access opens the emailed KYC link, uploads the documents (direct upload) and submits
   @security @kyc_magic_link
@@ -133,4 +133,4 @@ Feature: Shared links stop working once the recipient loses access, and each kin
     When I open the workflow link with the doc share's token
     Then the workflow link page says the link is invalid
     When I open the doc share view link with the workflow link's token
-    Then I should see a "Not Found" page with status 404
+    Then I should see a "This link has expired or is invalid" page with status 404

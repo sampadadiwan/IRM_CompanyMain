@@ -58,7 +58,7 @@ module IntegrationMatcher
             when "external_id" then ids.index_with(&:to_s)
             when "tax_id"
               # FM D7 — the verified KYC's tax id (PAN in India, EIN or SSN/TIN in the US); the latest per investor
-              InvestorKyc.where(entity_id: connection.entity_id, investor_id: ids, verified: true).order(:id).pluck(:investor_id, :PAN).to_h
+              InvestorKyc.where(entity_id: connection.entity_id, investor_id: ids, verified: true).order(:id).pluck(:investor_id, InvestorKyc.tax_identifier_column).to_h
             end
     pairs.filter_map { |id, v| [id, normalise(key, v)] if v.present? && normalise(key, v).present? }.to_h
   end

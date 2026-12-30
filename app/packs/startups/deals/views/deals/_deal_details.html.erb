@@ -92,6 +92,13 @@
     </div>
     <div id="access-tab" class="tab-pane fade">
       <div id="access_rights" class="associated_entity">
+        <%# As on an opportunity. %>
+        <% if policy(deal).update? %>
+          <p class="mb-3">
+            <%= link_to deal_onboarding_partners_path(deal), id: "onboarding_partners_link" do %><i class="ti ti-user-check me-1"></i>Onboarding Partners<% end %>
+            <span class="text-muted">: advisors from other firms who may bring you new investors for this deal, and see nothing else of it</span>
+          </p>
+        <% end %>
         <%= turbo_frame_tag "access_rights_frame", target: "_top", src: access_rights_path(owner_id: deal.id, owner_type: "Deal", form_type: "deals/access_rights_form", entity_id: deal.entity_id, access_type: "Deal"), loading: :lazy do %>
           <%= render "/layouts/loading" %>
         <% end %>

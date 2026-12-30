@@ -8,6 +8,7 @@ class SecondarySale < ApplicationRecord
   include WithCustomField
   include InvestorsGrantedAccess
   include ForInvestor
+  include AsksForKyc # ask_for_kyc, and the KYC form each KYC type must be on
   include WithCustomNotifications
   include WithIncomingEmail
 

@@ -1,0 +1,12 @@
+<%# us-spv-investor-onboarding H2, E1 — country and US state of the investing entity: the KYC form, and the
+    eligibility form when the KYC has none yet. Locals: form, required %>
+<div class="form-group">
+  <%= form.label :country_code %><% if required %><%= mandatory_marker %><% end %>
+  <%= form.select :country_code, ResidencyCodes.country_options, { include_blank: "Select a country" }, class: "form-select", required: required %>
+  <small class="form-text text-muted">Where the investor lives, or where the company has its main office</small>
+</div>
+<div class="form-group">
+  <%= form.label :us_state_code %>
+  <%= form.select :us_state_code, ResidencyCodes.state_options, { include_blank: "Select a state" }, class: "form-select" %>
+  <small class="form-text text-muted">Needed for the United States: it decides which state notices the fund files. Ignored for other countries</small>
+</div>

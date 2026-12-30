@@ -409,6 +409,10 @@ After approval, the system automatically triggers several high-impact tasks:
 *   **Cause**: The magic link you clicked has expired (valid for 15 days) or is invalid.
 *   **Fix**: Contact your fund manager to request a new invitation link.
 
+### 12. "Your access to this KPI report is switched off" Error Page
+*   **Cause**: The link is fine, but the fund has switched off your access to the portfolio company.
+*   **Fix**: Contact your fund manager. Once they approve your access again, the same link works until its 15 days are up; no new link is needed.
+
 ---
 
 ## Frequently Asked Questions

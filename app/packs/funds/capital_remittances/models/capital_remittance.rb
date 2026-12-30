@@ -233,7 +233,8 @@ class CapitalRemittance < ApplicationRecord
     notices_off: "the call is set up to not send notifications",
     skip_doc_gen: "the commitment has 'Skip Doc Gen' set to Yes",
     notice_pending_approval: "the generated call notice for this remittance is pending approval",
-    no_subscribers: "no investor contacts are subscribed to Capital Call notifications"
+    no_subscribers: "no investor contacts are subscribed to Capital Call notifications",
+    spv_blocked: "the investor is Blocked for this SPV (see the fund's Members eligibility tab)"
   }.freeze
 
   def notification_blocked_reasons
@@ -247,6 +248,8 @@ class CapitalRemittance < ApplicationRecord
       owner_type: "CapitalRemittance", owner_id: id, owner_tag: "Generated", approved: false
     )
     reasons << BLOCKED_REASON_WORDS[:no_subscribers] unless investor.capital_call_subscribers?(fund)
+    # H17 — a US SPV member who failed eligibility is not asked for money (us-spv-investor-onboarding)
+    reasons << BLOCKED_REASON_WORDS[:spv_blocked] if SpvEligibility.call_refusal(capital_commitment)
     # Attachment size, checked HERE and not only at send time. This button is the one call path
     # with no batch preflight - it sends a single remittance directly - so without this the
     # controller reports "Sent notification.", the mailer then refuses the oversized attachment,
@@ -290,6 +293,10 @@ class CapitalRemittance < ApplicationRecord
   # @param outbox_message_id [Integer, nil] add-jarvis-outbox — the approved Outbox draft this reminder carries; its note is
   #   shown above the template in the email. nil (every other caller) changes nothing.
   def send_notification(reminder: false, outbox_message_id: nil)
+    # H17 — a Blocked US SPV member gets neither notice nor reminder, whichever button or job asks. notification_sent
+    # stays false, so sending again once they are eligible reaches them
+    return if SpvEligibility.call_refusal(capital_commitment)
+
     if capital_call.send_call_notice_flag && capital_call.approved && !capital_commitment.skip_doc_gen? # skip sending notification if skip_doc_gen is set to yes
       investor.notification_users(fund, with_tag: 'CapitalCall').each do |user|
         email_method = reminder ? :reminder_capital_remittance : :notify_capital_remittance

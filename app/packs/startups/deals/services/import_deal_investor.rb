@@ -183,7 +183,8 @@ class ImportDealInvestor < ImportUtil
 
     deal_investor.assign_attributes(
       entity_id:,
-      status: status_value || allowed_statuses.first,
+      # Left blank where the deal asks for a KYC: not in the deal yet
+      status: status_value || (deal.asks_for_kyc? ? deal.waiting_status : allowed_statuses.first),
       tier: user_data["Tier"].presence&.strip,
       deal_lead: user_data["Deal Lead"].presence&.strip,
       source: user_data["Source"].presence&.strip,
@@ -279,6 +280,12 @@ class ImportDealInvestor < ImportUtil
         if mapped_status.nil?
           problems << "'#{status_value}' is not a valid status for '#{title}'"
           next
+        end
+
+        # The investor's current step follows from the steps done (assign_current_steps)
+        if deal_investor.waiting_for_kyc? && mapped_status.to_s.downcase != "incomplete"
+          problems << deal_investor.kyc_wait_message
+          break
         end
 
         activity.update_column(:status, mapped_status)

@@ -143,6 +143,7 @@ class KycOnboardingAgent < SupportAgentService
     case field.to_s.downcase
     when "ifsc_code" then I18n.t("investor_kyc.bank_routing_number", locale: locale)
     when "pan" then locale == :'en-US' ? I18n.t("investor_kyc.tax_id", locale: locale) : "PAN"
+    when "tax_id" then InvestorKyc.human_attribute_name(:tax_id)
     when US_BANK_CODE_FIELD then "ABA Routing Number / #{I18n.t('investor_kyc.bank_routing_number', locale: locale)}"
     end
   end
@@ -223,6 +224,15 @@ class KycOnboardingAgent < SupportAgentService
     end.keys.map(&:to_s)
     required_attrs = (required_db_columns | required_validated_fields)
     invalid_count = 0
+
+    # us-spv-investor-onboarding — a US KYC has a tax ID instead of a PAN
+    if InvestorKyc.us_tax_id?
+      required_attrs -= ["PAN"]
+      if investor_kyc.tax_id.blank? || invalid_tokens.include?(investor_kyc.tax_id.downcase)
+        ctx[:issues][:field_issues] << { type: :invalid_field_value, message: "tax_id", value: nil, severity: :blocking, step: :field_completeness }
+        invalid_count += 1
+      end
+    end
 
     # US deployments: a domestic investor has an ABA routing number and often no Swift code (ifsc_code), so either
     # one is enough, and one issue is raised when both are missing. India still requires ifsc_code, in the loop below.

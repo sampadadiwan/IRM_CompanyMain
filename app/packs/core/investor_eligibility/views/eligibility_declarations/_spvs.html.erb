@@ -1,0 +1,55 @@
+<%# What each US SPV of this KYC still needs from the investor (us-spv-investor-onboarding ⑧). H19, H21, E30, E32.
+    The fund's own checks are never named here: the investor sees the same table. Locals: rows (KycSpvs::Row), investor_kyc, can_add %>
+<h6 class="mb-2">What each SPV needs
+  <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Until the declaration is accepted and every required statement is ticked, the SPV cannot send documents to sign or call money."></i>
+</h6>
+<div class="table-responsive mb-4">
+  <table class="table table-bordered dataTable" id="kyc_spvs">
+    <thead><tr><th>SPV</th><th>Declaration</th><th>Statements to tick</th><th>What to do</th><th>Actions</th></tr></thead>
+    <tbody>
+      <% rows.each do |row| %>
+        <% result = row.result %>
+        <% boxes = row.rule.wording.checkboxes %>
+        <tr id="<%= dom_id(row.fund, :kyc_spv) %>">
+          <td><%= row.fund.name %></td>
+          <td>
+            <% if result.declaration_due? %>
+              <span class="badge bg-danger-subtle text-danger"><i class="ti ti-ban me-1"></i>Needed</span>
+              <% result.answer_reasons.each do |reason| %><div class="small mt-1"><%= reason %></div><% end %>
+            <% elsif result.declaration.pending_review? %>
+              <span class="badge bg-info-subtle text-info"><i class="ti ti-clock me-1"></i>With the fund</span>
+            <% else %>
+              <span class="badge bg-success-subtle text-success"><i class="ti ti-circle-check me-1"></i>Accepted</span>
+              <div class="small mt-1">Valid until <%= l(result.valid_until) %></div>
+            <% end %>
+          </td>
+          <td>
+            <% if boxes.empty? %>
+              <span class="text-muted">None</span>
+            <% elsif result.statements_due.any? %>
+              <span class="badge bg-danger-subtle text-danger"><i class="ti ti-ban me-1"></i><%= result.statements_due.size %> required to tick</span>
+            <% elsif result.statements_open.any? %>
+              <span class="badge bg-info-subtle text-info"><i class="ti ti-clock me-1"></i><%= result.statements_open.size %> optional</span>
+            <% else %>
+              <span class="badge bg-success-subtle text-success"><i class="ti ti-circle-check me-1"></i>Answered</span>
+            <% end %>
+          </td>
+          <td><%= spv_next_step(result) %></td>
+          <td>
+            <% if can_add %>
+              <%= link_to new_investor_kyc_eligibility_declaration_path(investor_kyc, fund_id: row.fund.id), class: "btn btn-outline-primary" do %>
+                <i class="ti ti-plus"></i> <%= result.declaration_due? ? "Complete declaration" : "New declaration" %>
+              <% end %>
+            <% end %>
+            <% if boxes.any? %>
+              <% may_tick = result.statements_open.any? && policy(SpvAcknowledgement.new(investor_kyc: investor_kyc, fund: row.fund)).create? %>
+              <%= link_to investor_kyc_spv_statements_path(investor_kyc, row.fund), class: "btn btn-outline-primary" do %>
+                <i class="ti <%= may_tick ? 'ti-checkbox' : 'ti-eye' %>"></i> <%= may_tick ? "Tick statements" : "View statements" %>
+              <% end %>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

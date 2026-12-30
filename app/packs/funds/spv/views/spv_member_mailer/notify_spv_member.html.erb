@@ -1,0 +1,13 @@
+<%= sa_light_banner(title: h(@entity.name), label: "Your commitment in #{@fund.name}", subtitle: "#{h(@commitment.investor_name)} &middot; #{money_to_currency(@commitment.folio_committed_amount)}".html_safe, tone: :info) %>
+<p>What to do next:</p>
+<ol>
+  <% if @kyc.nil? %>
+    <li>Wait for the KYC form: <%= @entity.name %> will send it to you.</li>
+  <% elsif @eligibility %>
+    <li>Send your eligibility declaration and tax form, on your KYC page.</li>
+  <% else %>
+    <li>Check that your KYC is complete<%= ", with your country and state of residence" if @kyc.residency_fields? %>.</li>
+  <% end %>
+  <li>Sign the documents when they reach you by email.</li>
+</ol>
+<%= sa_light_cta(label: @kyc ? "Open your KYC" : "Open your commitment", url: @url) %>

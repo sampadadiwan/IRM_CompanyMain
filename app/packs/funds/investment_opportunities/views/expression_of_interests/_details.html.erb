@@ -1,28 +1,49 @@
+<%# Documents, notes and tasks on the interest. Notes are the firm's own: an investor gets no such tab, and NotePolicy
+    refuses them the list. The frames' ids are the ones custom/refresh_open_lists.js redraws after a Quick add %>
+<%
+  firm_staff = policy(expression_of_interest).firm_viewer?
+  notes = firm_staff && policy(Note).index?
+%>
 <div class="associated_entity" data-controller="tabs">
-  <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row"  role="tablist">
-    <a class="nav-link active" data-bs-toggle="pill" data-bs-toggle="tab" href="#docs-tab">Documents</a>
-    <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#tasks-tab">
-      Tasks
-    </a>
+  <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row" role="tablist">
+    <a class="nav-link active" data-bs-toggle="pill" href="#docs-tab"><i class="ti ti-file-text me-1"></i>Documents</a>
+    <% if notes %>
+      <a class="nav-link" data-bs-toggle="pill" href="#notes-tab"><i class="ti ti-notes me-1"></i>Notes</a>
+    <% end %>
+    <a class="nav-link" data-bs-toggle="pill" href="#tasks-tab"><i class="ti ti-list-check me-1"></i>Tasks</a>
   </nav>
 
   <div class="tab-content" data-controller="datatable">
     <div id="docs-tab" class="tab-pane fade in show active">
       <div id="docs" class="associated_entity">
-        <%= render "/documents/index", documents: expression_of_interest.documents,
-                owner: expression_of_interest, entity: expression_of_interest.entity %>
+        <% if firm_staff %>
+          <div class="alert alert-info"><i class="ti ti-eye me-1"></i> <strong>The investor can open these documents</strong>, except generated ones until they are approved. Keep internal remarks under Notes.</div>
+        <% end %>
+        <%# Only what this user may open: a generated document awaiting approval is not listed to the investor %>
+        <% documents = expression_of_interest.documents %>
+        <% documents = documents.where(id: DocumentPolicy.ids_user_can_open(current_user, documents)) unless firm_staff %>
+        <%= turbo_frame_tag "documents_tree_frame", target: "_top" do %>
+          <%= render "/documents/index", documents:, owner: expression_of_interest, entity: expression_of_interest.entity %>
+        <% end %>
       </div>
     </div>
 
+    <% if notes %>
+      <div id="notes-tab" class="tab-pane fade">
+        <div id="notes_pane" class="associated_entity">
+          <div class="alert alert-info"><i class="ti ti-lock me-1"></i> <strong>For your firm only.</strong> The investor never sees these notes.</div>
+          <%= turbo_frame_tag "notes_frame", target: "_top", loading: :lazy, src: notes_path(owner_id: expression_of_interest.id, owner_type: "ExpressionOfInterest") do %>
+            <%= render "/layouts/loading" %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+
     <div id="tasks-tab" class="tab-pane fade">
       <div id="tasks" class="associated_entity">
-
-        <% src = tasks_path( owner_id: expression_of_interest.id, owner_type: "ExpressionOfInterest") %>
-
-        <%= turbo_frame_tag "task_list", target: "_top", loading: :lazy, src: src do %>
+        <%= turbo_frame_tag "task_list", target: "_top", loading: :lazy, src: tasks_path(owner_id: expression_of_interest.id, owner_type: "ExpressionOfInterest") do %>
           <%= render "/layouts/loading" %>
         <% end %>
-
       </div>
     </div>
   </div>

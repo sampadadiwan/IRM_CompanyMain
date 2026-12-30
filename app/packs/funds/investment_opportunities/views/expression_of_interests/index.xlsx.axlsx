@@ -4,11 +4,15 @@ form_type, custom_field_names, custom_headers = get_form_type("ExpressionOfInter
 
 wb.add_worksheet(name: "ExpressionOfInterest") do |sheet|
   # Create the header row
-  sheet.add_row(["Created By", "Investor", "Investing Entity", "Amount", "Approved", "Verified", "Allocation %", "Allocation Amount"] + custom_headers)
+  # Verified is the firm's own mark, so an investor's sheet has no such column
+  sheet.add_row(["Created By", "Investor", "Investing Entity", "Amount", "Approved", ("Verified" if eoi_firm_view?), "Allocation %", "Allocation Amount"].compact + custom_headers)
 
   # Create entries for each item
   @expression_of_interests.each do |eoi|
     custom_field_values = get_custom_values(eoi, form_type, custom_field_names)
-    sheet.add_row [eoi.user.full_name, eoi.investor.investor_name, eoi.investor_name, eoi.amount, eoi.approved, eoi.verified, eoi.allocation_percentage, eoi.allocation_amount] + custom_field_values
+    # Blank for an investor until the allocation is settled
+    allocation = eoi_allocation_shown?(eoi) ? [eoi.allocation_percentage, eoi.allocation_amount] : [nil, nil]
+    verified = eoi_firm_view? ? [eoi.verified] : []
+    sheet.add_row [eoi.user.full_name, eoi.investor.investor_name, eoi.investor_name, eoi.amount, eoi.approved, *verified, *allocation] + custom_field_values
   end
 end

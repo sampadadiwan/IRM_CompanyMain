@@ -1,24 +1,58 @@
-  <%= render "/expression_of_interests/stats", expression_of_interests: @expression_of_interests %>
+<%# The interests of one opportunity (its Interests tab, an RM's preview) or, with no opportunity chosen, of all of them %>
+<%
+  opportunity = InvestmentOpportunity.find_by(id: params[:investment_opportunity_id]) if params[:investment_opportunity_id].present?
+  # Counted before the filter, so choosing one leaves the others' numbers alone
+  totals = EoiTotals.for(@all_interests)
+  # The total row adds up what is listed, and only amounts of one opportunity (one currency)
+  shown = params[:filter].present? || params[:q].present? ? EoiTotals.for(@expression_of_interests) : totals if opportunity
+  # H17 — an investor who has one is offered another only for a KYC not used here yet; staff and RMs send any number
+  may_send = opportunity && (!current_user.curr_role_investor? || current_user.has_cached_role?(:rm) ||
+                             io_may_send_interest?(opportunity, ExpressionOfInterest.active.where(id: @all_interests.select(:id)).to_a))
+  allocation_shown = eoi_firm_view? || opportunity.nil? || opportunity.allocations_shown_to_investors?
+%>
+<div class="d-flex flex-wrap justify-content-end gap-2 mb-3">
+  <%= render "expression_of_interests/quick_filters", filters: eoi_quick_filters(totals, allocation_shown:), frame: "expression_of_interests_list",
+             url: ->(key) { expression_of_interests_path({ investment_opportunity_id: params[:investment_opportunity_id], filter: key }.compact_blank) } %>
 
-  <div class="d-sm-flex align-items-center justify-content-between mb-4">
-    <h1 class="h3 mb-0 text-gray-800">Expression Of Interests</h1>
-    <span data-controller="mobile-actions">
-      <%= link_to "New Interest",
-          new_expression_of_interest_path("expression_of_interest[investment_opportunity_id]":
-              params[:investment_opportunity_id] ), {class: "btn btn-outline-primary ti ti-plus"} if params[:investment_opportunity_id]  %>
-
-      <%= link_to "Download",
-          expression_of_interests_path(format: :xlsx, "investment_opportunity_id":
-              params[:investment_opportunity_id] ), {class: "btn btn-outline-success ti ti-download"} if params[:investment_opportunity_id]  %>
-    </span>
+  <div class="d-flex flex-wrap gap-2" data-controller="mobile-actions">
+    <%# Not offered while EOIs are locked, after the last date except to staff who may add a late one, or while the
+        opportunity has an SPV (X16) %>
+    <% if opportunity %>
+      <% if may_send && !opportunity.spv_converted? && policy(ExpressionOfInterest.new(investment_opportunity: opportunity, entity_id: opportunity.entity_id)).open_to_new_eoi? %>
+        <%= link_to new_expression_of_interest_path("expression_of_interest[investment_opportunity_id]": opportunity.id),
+                    class: "btn btn-outline-primary d-inline-flex align-items-center gap-1" do %><i class="ti ti-plus"></i> New interest<% end %>
+      <% end %>
+      <%= link_to expression_of_interests_path(format: :xlsx, investment_opportunity_id: opportunity.id),
+                  class: "btn btn-outline-success d-inline-flex align-items-center gap-1" do %><i class="ti ti-download"></i> Download<% end %>
+    <% end %>
   </div>
+</div>
 
-  <%# D21 — the firm's chosen columns (or the list's own, ExpressionOfInterest::LIST_COLUMNS), sorted, searched and
-      paged in the page by jQuery DataTables (sortable: false, pagy: nil). openspec/changes/grid-columns-inline-settings %>
-  <% eoi_table = RansackTable.new(ExpressionOfInterest, q: @q, default_columns_map: ExpressionOfInterest::LIST_COLUMNS,
-                                  current_user: current_user, records: expression_of_interests, report_id: params["report_id"],
-                                  turbo_frame: "expression_of_interests_frame", referrer: request.referrer, pagy: nil,
-                                  table_css_class: "jqDataTable", sortable: false) %>
-  <div data-controller="datatable" data-datatable-money-columns-value="<%= eoi_table.money_column_indexes %>">
-    <%= render eoi_table %>
-  </div>
+<%# D21 — the firm's chosen columns (or the list's own, ExpressionOfInterest::LIST_COLUMNS), sorted, searched and
+    paged in the page by jQuery DataTables (sortable: false, pagy: nil). openspec/changes/grid-columns-inline-settings %>
+<% eoi_table = RansackTable.new(ExpressionOfInterest, q: @q, default_columns_map: ExpressionOfInterest::LIST_COLUMNS,
+                                current_user: current_user, records: expression_of_interests, report_id: params["report_id"],
+                                turbo_frame: "expression_of_interests_frame", referrer: request.referrer, pagy: nil,
+                                table_css_class: "jqDataTable", sortable: false,
+                                excluded_columns: (eoi_firm_view? ? nil : ExpressionOfInterest::FIRM_ONLY_COLUMNS)) %>
+<div data-controller="datatable" data-datatable-money-columns-value="<%= eoi_table.money_column_indexes %>">
+  <%= render eoi_table do %>
+    <% if shown&.count.to_i.positive? %>
+      <%# One cell per column, as DataTables hides a footer cell with its column %>
+      <tfoot>
+        <tr id="interests_total">
+          <% eoi_table.columns.each_value.with_index do |column, index| %>
+            <% key, css = column.split(";").map(&:strip) %>
+            <td class="px-4 <%= css %>"><strong>
+              <% if index.zero? %>Total
+              <% elsif key == "amount" %><%= io_cents(shown.asked_cents, opportunity) %>
+              <% elsif %w[allocated_cell allocation_amount].include?(key) && allocation_shown %><%= io_cents(shown.allocated_cents, opportunity) %>
+              <% end %>
+            </strong></td>
+          <% end %>
+          <td class="px-4"></td>
+        </tr>
+      </tfoot>
+    <% end %>
+  <% end %>
+</div>

@@ -661,9 +661,10 @@ class SupportAgentsController < ApplicationController
   # @return [void]
   def status
     @support_agent = SupportAgent.find(params[:id])
-    authorize @support_agent
-
     target = find_target(params[:target_type], params[:target_id])
+    # status? also asks about the record itself where not every employee may open it
+    @support_agent.run_target = target
+    authorize @support_agent
     return render json: { status: "error", message: "Target not found" }, status: :not_found unless target
 
     report = SupportAgentReport.find_by(owner: target, support_agent: @support_agent)
@@ -688,8 +689,10 @@ class SupportAgentsController < ApplicationController
     @support_agent = SupportAgent.find(params[:id])
     authorize @support_agent
 
-    report = SupportAgentReport.find(params[:report_id])
-    # X-GD — a loan agent's report has readers of its own, whichever agent the address names
+    # N8-S — the report id comes from the request: only a report of the agent authorized above, so another firm's is
+    # not found
+    report = SupportAgentReport.find_by!(id: params[:report_id], support_agent_id: @support_agent.id)
+    # X-GD — a loan agent's report has readers of its own, besides those who may open the agent
     authorize report, :show?, policy_class: LoanAgentReportPolicy if LoanAgentService::TYPES.include?(report.support_agent.agent_type)
     step_num = params[:step_num].to_i
 

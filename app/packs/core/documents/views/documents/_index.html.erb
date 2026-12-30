@@ -243,7 +243,11 @@
       the new document at the top. Only on the first page; list_folder_id is set when the list shows one
       folder (documents/_tree_view), so a document filed elsewhere is not added to it. %>
   <% list_owner = owner && params[:page].to_i <= 1 ? "#{owner.class.polymorphic_name}-#{owner.id}" : nil %>
-  <div class="table-responsive">
+  <%# Loaded here, as the rows are drawn just below. An empty list shows only the hint under the table, not DataTables' own
+      "No records found" and pager too. Hidden, not left out: a generated document's row is added to it in the browser %>
+  <% documents.load if documents.respond_to?(:load) %>
+  <% list_empty = documents.respond_to?(:none?) && documents.none? %>
+  <div class="table-responsive <%= 'd-none' if list_empty %>" data-documents-list>
     <table id="documents" class="table table-bordered  dataTable jqDataTable"
            data-documents-owner="<%= list_owner %>" data-documents-folder-id="<%= local_assigns[:list_folder_id] %>">
       <thead>
@@ -289,7 +293,7 @@
     </table>
   </div>
   <%# Say why the list is empty, so an LP doesn't read an empty search as "this fund has no documents" %>
-  <% if documents.respond_to?(:none?) && documents.none? %>
+  <% if list_empty %>
     <% if params[:search].present? %>
       <%= empty_state("No documents match \"#{params[:search]}\".", hint: "Try fewer or shorter words, or clear the search.",
                       icon: "search", compact: true, id: "documents_empty") %>

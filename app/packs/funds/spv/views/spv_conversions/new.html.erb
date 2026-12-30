@@ -1,0 +1,120 @@
+<%# The preview (design ④): what will be created, before anything is. H5, E6–E11, X10–X13 %>
+<%= turbo_frame_tag "spv_plan_frame", target: "_top" do %>
+  <% currency = @io.currency %>
+  <% money = ->(cents) { money_to_currency(Money.new(cents, currency), params) } %>
+  <div class="container-fluid mw-100">
+    <div class="row">
+      <%= render NumberStatsComponent.new(path: nil, amount: @plan.investor_count, subtitle: "Investors", progress_bar_color: "info", text_info: "users") %>
+      <%= render NumberStatsComponent.new(path: nil, amount: @plan.rows.size, subtitle: "Commitments", progress_bar_color: "info", text_info: "file-certificate") %>
+      <%= render NumberStatsComponent.new(path: nil, amount: money.(@plan.total_cents), subtitle: "Total", progress_bar_color: "success", text_info: "cash") %>
+      <%= render NumberStatsComponent.new(path: nil, amount: @plan.warnings.size, subtitle: "Warnings", progress_bar_color: "secondary", text_info: "alert-circle") %>
+    </div>
+
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+      <h1 class="h3 mb-0 text-gray-800">Create SPV &mdash; <%= @io.company_name %>
+        <i class="ti ti-info-circle text-muted fs-4" data-bs-toggle="tooltip" title="A preview: nothing is created until you confirm."></i>
+      </h1>
+    </div>
+
+    <% if @plan.blockers.any? %>
+      <div class="alert alert-danger" id="spv_blockers">
+        <strong>The SPV cannot be created yet:</strong>
+        <ul class="mb-0"><% @plan.blockers.each do |blocker| %><li><%= blocker %></li><% end %></ul>
+      </div>
+    <% end %>
+    <% if @plan.warnings.any? %>
+      <div class="alert alert-info" id="spv_warnings">
+        <strong>Warnings (creation is still allowed):</strong>
+        <ul class="mb-0"><% @plan.warnings.each do |warning| %><li><%= warning %></li><% end %></ul>
+      </div>
+    <% end %>
+
+    <% if @templates.empty? %>
+      <div class="alert alert-info">An SPV is created from a template. <%= link_to "Create a template", new_spv_template_path %> first.</div>
+    <% else %>
+      <%# Changing an input reloads the plan in this frame; nothing is saved %>
+      <%= form_with url: new_investment_opportunity_spv_conversion_path(@io), method: :get, data: { turbo_frame: "spv_plan_frame" }, class: "row g-3 mb-3 align-items-end" do %>
+        <div class="col-md-4">
+          <%= label_tag :fund_name, "SPV name" %>
+          <%= text_field_tag :fund_name, @fund_name, class: "form-control" %>
+        </div>
+        <div class="col-md-3">
+          <%= label_tag :spv_template_id, "Template" %>
+          <%= select_tag :spv_template_id, options_from_collection_for_select(@templates, :id, :name, @template&.id), class: "form-control" %>
+        </div>
+        <div class="col-md-3">
+          <%= label_tag :commitment_date, "Commitment date" %>
+          <%= date_field_tag :commitment_date, @commitment_date, class: "form-control" %>
+        </div>
+        <div class="col-md-2">
+          <%= button_tag type: "submit", name: nil, class: "btn btn-outline-secondary" do %><i class="ti ti-refresh"></i> Update preview<% end %>
+        </div>
+      <% end %>
+      <p class="text-muted">Unit class: <%= @template&.default_unit_type %> &middot; Fund signatory: <%= SpvFactory.fund_signatory_emails(@template)&.split(",")&.join(", ") || "Not set" %></p>
+    <% end %>
+
+    <div class="table-responsive">
+      <table class="table table-bordered dataTable hover" id="spv_plan_rows">
+        <thead>
+          <tr>
+            <th>Investor</th>
+            <th class="text-end">EOI</th>
+            <th class="text-end">Commitment <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="The allocation on the expression of interest."></i></th>
+            <th>Account <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="The number the investor gets in the SPV, in this order."></i></th>
+            <th>KYC</th>
+            <th>Signatory emails <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Who signs for the investor. Taken from the KYC, or the signatory on the expression of interest, and copied to the commitment."></i></th>
+            <th>Note</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @plan.rows.each do |row| %>
+            <tr>
+              <td><%= row.investor.investor_name %></td>
+              <td class="text-end"><%= money.(row.eoi.amount_cents) %></td>
+              <td class="text-end"><%= money.(row.amount_cents) %></td>
+              <td><%= row.account_number %></td>
+              <td>
+                <% if row.kyc_state == "Verified" %>
+                  <span class="badge bg-success-subtle text-success"><i class="ti ti-check"></i> Verified</span>
+                <% elsif row.kyc_state == "Missing" %>
+                  <span class="badge bg-danger-subtle text-danger"><i class="ti ti-x"></i> Missing</span>
+                <% else %>
+                  <span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-clock"></i> Not verified</span>
+                <% end %>
+              </td>
+              <td class="text-break"><%= row.signatory_emails&.split(",")&.join(", ") %></td>
+              <td><%= row.notes.join(". ") %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <% if @plan.excluded.any? %>
+      <h6>Left out</h6>
+      <div class="table-responsive">
+        <table class="table table-bordered dataTable" id="spv_excluded_rows">
+          <thead><tr><th>Investor</th><th class="text-end">EOI</th><th>Why</th></tr></thead>
+          <tbody>
+            <% @plan.excluded.each do |left| %>
+              <tr><td><%= left.eoi.investor_name.presence || left.eoi.investor&.investor_name %></td><td class="text-end"><%= money.(left.eoi.amount_cents) %></td><td><%= left.reason %></td></tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+
+    <div class="d-flex gap-2">
+      <% if @plan.creatable? %>
+        <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#spvCreateModal"><i class="ti ti-check"></i> Create SPV</button>
+      <% else %>
+        <button type="button" class="btn btn-outline-primary" disabled><i class="ti ti-check"></i> Create SPV</button>
+      <% end %>
+      <%= link_to "Back", investment_opportunity_path(@io), class: "btn btn-outline-secondary" %>
+    </div>
+  </div>
+
+  <% if @plan.creatable? %>
+    <%= render "create_modal", money: money %>
+  <% end %>
+<% end %>

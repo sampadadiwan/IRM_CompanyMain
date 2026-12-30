@@ -1,0 +1,12 @@
+<%# The Allocations table's total: every interest the filter shows, across its pages. Drawn again when a row is saved %>
+<tfoot id="allocations_total">
+  <tr>
+    <td class="px-4"><strong>Total</strong> <small class="text-muted">saved amounts</small></td>
+    <td></td>
+    <td class="px-4 text-end"><strong><%= io_cents(totals.asked_cents, investment_opportunity) %></strong></td>
+    <td class="px-4 text-end"><strong><%= io_cents(totals.allocated_cents, investment_opportunity) %></strong></td>
+    <td></td>
+    <td></td>
+    <td></td>
+  </tr>
+</tfoot>

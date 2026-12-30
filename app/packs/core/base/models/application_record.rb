@@ -275,6 +275,35 @@ class ApplicationRecord < ActiveRecord::Base
   #
   # @raise [ActiveSupport::MessageVerifier::InvalidSignature] Handled internally to return nil.
   def self.find_by_signed_id_for_user(signed_id)
+    record, user = shared_link_record_and_user(signed_id)
+    return nil unless record && user
+
+    # SG1 — the signature only proves the link was sent; the recipient must still be entitled to
+    # the record (investor access not removed, still a portfolio-company contact). SG1-X1, SG1-X2
+    unless record.shared_link_allowed_for?(user)
+      Rails.logger.info "Rejected shared link: user #{user.id} no longer entitled to #{record.class.base_class.name} #{record.id}"
+      return nil
+    end
+
+    [record, user]
+  end
+
+  # Why a link was refused, for the page the reader sees: true only when the link itself is good
+  # (signature, expiry, active user) and names a record of this class, but the recipient's access
+  # to it is off. Grants nothing; only someone holding a genuine link can get true (SG1-X1).
+  #
+  # @param signed_id [String] the token from the link
+  # @return [Boolean]
+  def self.shared_link_access_off?(signed_id)
+    record, user = shared_link_record_and_user(signed_id)
+    record.is_a?(self) && !record.shared_link_allowed_for?(user)
+  end
+
+  # The record and active user a shared link names, before asking whether the user may still use it.
+  # Not an access check: use find_by_signed_id_for_user to open a record.
+  #
+  # @return [Array<Object, User>, nil] nil when the link is altered, expired, or names no such record or user
+  def self.shared_link_record_and_user(signed_id)
     data = verify_shared_access_token(signed_id)
     return nil unless data
 
@@ -293,18 +322,11 @@ class ApplicationRecord < ActiveRecord::Base
     user = User.active.find_by(email: data[:email])
     return nil unless record && user
 
-    # SG1 — the signature only proves the link was sent; the recipient must still be entitled to
-    # the record (investor access not removed, still a portfolio-company contact). Refused links
-    # get the same "expired or invalid" page as a bad signature (SG1-X1, SG1-X2).
-    unless record.shared_link_allowed_for?(user)
-      Rails.logger.info "Rejected shared link: user #{user.id} no longer entitled to #{model_class.name} #{record.id}"
-      return nil
-    end
-
     [record, user]
   rescue ActiveSupport::MessageVerifier::InvalidSignature
     nil
   end
+  private_class_method :shared_link_record_and_user
 
   def self.run_all_jobs
     Sidekiq::Queue.find_each do |queue|

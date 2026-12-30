@@ -63,6 +63,10 @@ en:
         full_name: Investing Entity
         # kyc-aba-routing-number — "ABA routing number must be a 9-digit …", not "Aba routing number"
         aba_routing_number: ABA routing number
+        # us-spv-investor-onboarding H8 — shown on the US site only
+        tax_id: SSN / EIN / Tax ID
+        country_code: Country of residence
+        us_state_code: State
       investor:
         investor_name: Stakeholder name
         investor_entity_id: "Stakeholder Entity"
@@ -454,7 +458,7 @@ en:
     onboard_stakeholder: Onboard Stakeholder
     onboard_stakeholder_hint: "New stakeholder, user, KYC, commitment and advisor, and send the KYC - in one go"
     onboard_lps: Onboard LPs
-    onboard_lps_hint: "Onboard LPs into the funds that gave you access: one at a time, or from a sheet"
+    onboard_lps_hint: "Onboard LPs into the funds, opportunities, deals and secondary sales that gave you access"
     no_menu_matches: "No menu items match"
     notes: Notes
     notes_hint: "Interaction notes logged against stakeholders"

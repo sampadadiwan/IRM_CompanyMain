@@ -13,6 +13,7 @@ class Allocation < ApplicationRecord
 
   validates :quantity, presence: true
   validate :valid_match?
+  validate :buyer_kyc_verified, on: :create
   # The offer and the interest it matches must both belong to this allocation's own sale (C)
   validate do
     sale_id = secondary_sale_id_in_database || secondary_sale_id
@@ -119,6 +120,11 @@ class Allocation < ApplicationRecord
   # interest: The interest to allocate to
   # allocated_quantity: The quantity to allocate
   # price: The price to allocate at
+  # An import can name an interest that was never short-listed. Where the sale asks for a KYC, that needs a verified one
+  def buyer_kyc_verified
+    errors.add(:interest, interest.kyc_wait_message) if interest && !interest.short_listed && interest.waiting_for_kyc?
+  end
+
   def self.build_from(offer, interest, allocated_quantity, price)
     Rails.logger.debug { "Creating allocation between Offer ##{offer.id} and Interest ##{interest.id}" }
     allocation = Allocation.build(

@@ -1,0 +1,17 @@
+<%# The filters and first rows of the My Clients widget. Filtering redraws only this frame, from MyClientsController#show; links
+    open full pages. Locals: report %>
+<%= turbo_frame_tag MyClientsController::WIDGET_FRAME, target: "_top" do %>
+  <%= render "my_clients/filter", report:, frame: MyClientsController::WIDGET_FRAME %>
+  <% if report.rows.any? %>
+    <% report.sections.each do |section, rows| %>
+      <%= render "my_clients/section", section:, rows:, report:, limit: 5 %>
+    <% end %>
+  <% elsif report.filters.any? %>
+    <p class="text-muted" id="my_clients_empty"><i class="ti ti-filter-off"></i> No rows match these filters.</p>
+  <% else %>
+    <p class="text-muted" id="my_clients_empty"><i class="ti ti-users"></i> Nothing to show for your clients yet. A firm must share an opportunity, sale, deal or fund with you for a client first.</p>
+  <% end %>
+  <%= link_to my_clients_path(report.filters), class: "btn btn-sm btn-outline-primary", id: "my_clients_open_page", data: { turbo_frame: "_top" } do %>
+    <i class="ti ti-external-link"></i> Open My Clients
+  <% end %>
+<% end %>

@@ -80,6 +80,12 @@ module InvestorOnboardingColumns
   # Wizard attributes a sheet cannot fill, each with the reason. The drift guard requires every
   # attribute to be in COLUMNS or here.
   IMPORT_EXCLUDED = {
+    investment_opportunity_id: "an interest is entered one prospect at a time, by an advisor on Onboard LPs",
+    deal_id: "as investment_opportunity_id",
+    secondary_sale_id: "as investment_opportunity_id",
+    interest_amount: "goes with investment_opportunity_id or deal_id",
+    interest_quantity: "goes with secondary_sale_id",
+    interest_price: "goes with secondary_sale_id",
     advisor_entity_name: "set from the Advisor Firm column when the name is not a firm the company already works with",
     notification_kind: "imports only send the KYC required email; the ad-hoc kind is a fund-specific wizard choice",
     custom_notification_id: "ad-hoc notifications are not importable (see notification_kind)"

@@ -254,6 +254,32 @@ class ApplicationController < ActionController::Base
     @signed_id_user = user
   end
 
+  # The page for a refused "Fill in KYC" / "Fill KPI Report" link. It says why: the reader's access is
+  # switched off (the same link works again once it is back on), or the link itself is expired or altered.
+  #
+  # @param access_off [Boolean] from ApplicationRecord.shared_link_access_off?
+  # @param record_label [String] what the link opens, as the reader knows it ("KYC", "KPI report")
+  def render_shared_link_refused(access_off:, record_label:)
+    if access_off
+      render_link_refused(heading: "Your access to this #{record_label} is switched off",
+                          what_to_do: "Please contact your fund manager.",
+                          hint: "Once they switch your access back on, this same link will work again.",
+                          icon: "ti-lock", colour: "info", status: :gone)
+    else
+      render_link_refused(what_to_do: "Please contact your fund manager to request a new invitation link.", status: :gone)
+    end
+  end
+
+  # The one page for every emailed link that is refused. The defaults are for an expired or altered link; the
+  # caller says who to contact.
+  def render_link_refused(what_to_do:, status:, heading: "This link has expired or is invalid",
+                          hint: "If you copied the link, check that the whole link was copied.",
+                          icon: "ti-link-off", colour: "danger")
+    # formats: a link step can be a Turbo Stream or JSON request, and this page is HTML only
+    render "shared/link_refused", formats: [:html], layout: false, status:,
+                                  locals: { heading:, what_to_do:, hint:, icon:, colour: }
+  end
+
   # A KYC link for investor B, opened by an advisor who is switched into another client (or is at home):
   # switch them into B, exactly as picking B in the persona dropdown does (their own firm's KYC: back to
   # Self). The persona is saved on the user, not the session, so without this the link's pages ran as the

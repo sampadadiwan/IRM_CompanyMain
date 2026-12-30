@@ -1,0 +1,28 @@
+# Excel of My Clients: the page's rows (same filters), one sheet per section
+wb = xlsx_package.workbook
+heading = wb.styles.add_style(b: true)
+amount = wb.styles.add_style(format_code: "#,##0.00")
+
+# Amounts as numbers, everything else as text. Names are typed by users: as text, one starting with "=" is never run as a formula
+write = lambda do |value|
+  case value
+  when Money then [value.to_f, :float, amount]
+  when Integer then [value, :integer, nil]
+  when Date then [l(value), :string, nil]
+  when true, false then [value ? "Yes" : "No", :string, nil]
+  else [value, :string, nil]
+  end
+end
+
+@report.sections.each do |section, rows|
+  wb.add_worksheet(name: section.title) do |sheet|
+    # Clients' records may be in different currencies: one column says which
+    sheet.add_row(["Client", "Firm"] + section.columns + %w[Currency Status], style: heading)
+    rows.each do |row|
+      currency = row.cells.grep(Money).first&.currency&.iso_code
+      cells = ([row.investor.investor_name, row.firm.name] + row.cells + [currency, row.status]).map { |value| write.call(value) }
+      sheet.add_row(cells.map(&:first), types: cells.map(&:second), style: cells.map(&:third))
+    end
+  end
+end
+wb.add_worksheet(name: "My Clients") { |sheet| sheet.add_row(["No rows"]) } if @report.rows.empty?

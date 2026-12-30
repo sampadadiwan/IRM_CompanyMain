@@ -1,0 +1,15 @@
+<%# Step 5 for a prospect of a sale, always as a buyer. Quantity and price as on interests/_form %>
+<div class="form-group">
+  <%= form.label :interest_quantity, raw('<i class="ti ti-stack-2 me-1"></i>Number of shares to buy') %>
+  <%= form.number_field :interest_quantity, class: "form-control", min: 1, step: 1, required: true %>
+</div>
+<div class="form-group">
+  <%= form.label :interest_price, safe_join([tag.i(class: "ti ti-coins me-1"), "Price per share (#{target.entity.currency})"]) %>
+  <% if target.price_type == "Fixed Price" %>
+    <input type="text" id="investor_onboarding_interest_price" class="form-control" value="<%= target.final_price %>" disabled>
+    <small class="text-muted">This sale has a fixed price.</small>
+  <% else %>
+    <%= form.number_field :interest_price, class: "form-control", min: 0, step: "any", required: true %>
+    <small class="text-muted">Between <%= target.min_price %> and <%= target.max_price %>.</small>
+  <% end %>
+</div>

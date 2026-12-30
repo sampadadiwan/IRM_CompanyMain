@@ -1,0 +1,12 @@
+<%= render layout: "spv_filings/modal", locals: { icon: "ti-edit", title: "Filing details", url: fund_spv_offering_path(@fund), method: :patch, submit: "Save details" } do %>
+  <div class="form-group">
+    <%= label_tag "spv_offering_cik", "CIK" %>
+    <%= text_field_tag "spv_offering[cik]", @offering.cik, class: "form-control", maxlength: 10, placeholder: "0001234567" %>
+    <small class="form-text text-muted">The SEC's number for this SPV, from its EDGAR account.</small>
+  </div>
+  <div class="form-group">
+    <%= label_tag "spv_offering_offering_amount", "Offering amount (#{@fund.currency})" %>
+    <%= text_field_tag "spv_offering[offering_amount]", @offering.offering_amount&.to_d&.to_s("F"), class: "form-control", inputmode: "decimal" %>
+    <small class="form-text text-muted">The total stated in the Form D. Blank means it isn't compared.</small>
+  </div>
+<% end %>

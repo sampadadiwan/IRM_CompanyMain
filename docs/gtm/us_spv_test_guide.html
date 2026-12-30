@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>US SPV: how to try it</title>
+<style>
+  body { font: 15px/1.55 system-ui, sans-serif; color: #1f2933; background: #fff; max-width: 860px; margin: 32px auto; padding: 0 16px; }
+  h1 { font-size: 24px; } h2 { font-size: 18px; margin-top: 28px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #d9dee5; padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: #f5f7fa; }
+  code, pre { background: #f5f7fa; border-radius: 4px; font-size: 13px; }
+  code { padding: 1px 4px; } pre { padding: 10px; overflow-x: auto; }
+  .note { border-left: 4px solid #d97706; background: #fff8eb; padding: 10px 14px; }
+</style>
+</head>
+<body>
+<h1>US SPV: how to try it (local)</h1>
+
+<p class="note"><b>Test after the current builds finish.</b> They add database columns that your dev database does not have yet, so KYC, EOI and allocation screens can fail until you run the next migration.</p>
+
+<h2>Set up, once</h2>
+<ol>
+  <li>After I say the builds are done: <code>bin/rails db:migrate</code>, then restart the dev server (port 3001).</li>
+  <li>Switch SPVs on for <b>Demo Fund</b> (entity 157). It is off today:
+<pre>bin/rails runner 'e = Entity.find(157); e.permissions.set(:enable_spv); e.save!'</pre></li>
+  <li>Sign in as a Demo Fund company admin, for example <code>fm1@demofund.com</code>.</li>
+</ol>
+
+<h2>Flow: investment opportunity to SPV</h2>
+<table>
+<tr><th>#</th><th>Where</th><th>Do</th><th>Expect</th></tr>
+<tr><td>1</td><td><a href="http://localhost:3001/spv_templates/new">/spv_templates/new</a></td>
+    <td>Enter a name, market US, structure, formation state, exemption, investor cap, unit class and fees. Save.</td>
+    <td>The template appears in <a href="http://localhost:3001/spv_templates">the template list</a>.</td></tr>
+<tr><td>2</td><td><a href="http://localhost:3001/investment_opportunities/2">Project Titan (IO 2)</a></td>
+    <td>Open the Allocation menu and choose <b>Lock Allocations</b>.</td>
+    <td>The label changes to Unlock Allocations.</td></tr>
+<tr><td>3</td><td><a href="http://localhost:3001/investment_opportunities/2/spv_conversion/new">Create SPV preview</a></td>
+    <td>Pick the template, then <b>Update preview</b>.</td>
+    <td>One line per allocated EOI, plus a "Left out" list with reasons.</td></tr>
+<tr><td>4</td><td>Same page</td>
+    <td><b>Create SPV</b>, then confirm in the popup.</td>
+    <td>A status page. When the job finishes, the SPV has one commitment per EOI.</td></tr>
+<tr><td>5</td><td><a href="http://localhost:3001/spvs">/spvs</a></td>
+    <td>Open the new SPV.</td>
+    <td>Its fund page shows an SPV details card.</td></tr>
+<tr><td>6</td><td><a href="http://localhost:3001/investment_opportunities/2">IO 2 again</a></td>
+    <td>Try Express Interest or New Interest.</td>
+    <td>Both are hidden. The IO is frozen and offers View SPV.</td></tr>
+<tr><td>7</td><td>SPV fund page</td>
+    <td><b>Undo creation</b>, then confirm.</td>
+    <td>The SPV and its commitments are removed and IO 2 is usable again. It is refused once anyone has signed or paid.</td></tr>
+</table>
+<p>Step 4 runs in the background, so Sidekiq must be running.</p>
+
+<h2>Check that existing funds did not change</h2>
+<ol>
+  <li>Sign in to a firm with SPVs off: there is no SPVs item in the sidebar and no Create SPV on any opportunity.</li>
+  <li>Open an existing fund: there is no SPV card.</li>
+</ol>
+
+<h2>Also changed, on every opportunity</h2>
+<table>
+<tr><th>Do</th><th>Expect</th></tr>
+<tr><td>Lock EOIs on an opportunity, then sign in as one of its investors</td><td>No Express Interest button</td></tr>
+<tr><td>Set the last date to yesterday</td><td>Investors are refused; firm staff can still record a late EOI</td></tr>
+</table>
+
+<p>Test steps for investor onboarding, filings and manual allocations will be added when those are built.</p>
+</body>
+</html>

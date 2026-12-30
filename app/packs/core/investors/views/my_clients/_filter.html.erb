@@ -1,0 +1,17 @@
+<%# The dropdowns over a MyClientsReport, the same on its page and in the dashboard widget. Copies funds/_advisor_kyc_status_filter.
+    Locals: report, frame (the Turbo frame to update; none reloads the page), css_class %>
+<% frame = local_assigns[:frame] %>
+<%= form_with url: my_clients_path, method: :get, data: { turbo_frame: frame }, class: "d-flex flex-wrap gap-2 align-items-center #{local_assigns.fetch(:css_class, 'mb-3')}", id: "my_clients_filter" do %>
+  <%= select_tag :client_id, options_for_select([["Every client", ""]] + report.clients, report.filters[:client_id]),
+        class: "form-select form-select-sm w-auto", aria: { label: "Client" } %>
+  <%= select_tag :firm_id, options_for_select([["Every firm", ""]] + report.firms, report.filters[:firm_id]),
+        class: "form-select form-select-sm w-auto", aria: { label: "Firm" } %>
+  <%= select_tag :section, options_for_select([["Everything", ""]] + MyClientsReport::SECTIONS.map { |section| [section.title, section.key] }, report.filters[:section]),
+        class: "form-select form-select-sm w-auto", aria: { label: "Section" } %>
+  <%= select_tag :status, options_for_select([["Every status", ""]] + report.statuses, report.filters[:status]),
+        class: "form-select form-select-sm w-auto", aria: { label: "Status" } %>
+  <%= button_tag type: "submit", class: "btn btn-sm btn-outline-primary", name: nil do %><i class="ti ti-filter"></i> Filter<% end %>
+  <% if report.filters.any? %>
+    <%= link_to my_clients_path, data: { turbo_frame: frame }, class: "btn btn-sm btn-outline-secondary", id: "my_clients_clear" do %><i class="ti ti-x"></i> Clear<% end %>
+  <% end %>
+<% end %>

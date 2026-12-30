@@ -1,0 +1,34 @@
+<%# Confirm popup for Lock / Unlock Allocations: action-summary cards, as Create SPV and Undo creation %>
+<%
+  locked = investment_opportunity.lock_allocations
+  label = locked ? "Unlock Allocations" : "Lock Allocations"
+  spv_firm = policy(SpvConversion.new(investment_opportunity:, entity_id: investment_opportunity.entity_id)).create?
+  cards = if locked
+            [["amber", "ti-lock-open", "Allocations can change again", "Allocate can be run, and amounts can be set by hand."],
+             ["green", "ti-check", "Nothing changes yet", "Current amounts stay as they are. Nobody is notified."],
+             ["blue", "ti-arrow-right", "Next: make your changes", (spv_firm ? "Then lock again: an SPV needs locked allocations." : "Under Allocate or View Allocations.")]]
+          else
+            [["red", "ti-lock", "Allocations stop changing", "Allocate cannot be run, and amounts cannot be set by hand."],
+             ["green", "ti-check", "Everything else stays", "Current amounts are kept and interests stay open. Nobody is notified."],
+             ["blue", "ti-building-bank", "Next: Create SPV", "It needs locked allocations. You can unlock them until the SPV is created."]]
+          end
+%>
+<div class="modal fade" id="lockAllocationsModal" tabindex="-1" aria-labelledby="lockAllocationsModalLabel" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="lockAllocationsModalLabel"><%= label %></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <%= form_with url: toggle_investment_opportunity_path(investment_opportunity, lock_allocations: true), method: :patch, data: { turbo_frame: "_top" } do %>
+        <div class="modal-body">
+          <%= spv_action_summary(cards, action: label) %>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+          <%= submit_tag label, name: nil, class: "btn btn-outline-success" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

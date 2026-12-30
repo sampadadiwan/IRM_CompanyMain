@@ -7,7 +7,19 @@ class CompleteDealActivity < Trailblazer::Operation
 
   def save_activity!(_ctx, deal_activity:, params:, **)
     deal_activity.assign_attributes(params)
+    return false if waiting_for_kyc?(deal_activity)
+
     deal_activity.save
+  end
+
+  # Marking the step an investor is on as done moves them on, so it waits for their KYC. Nothing is saved
+  def waiting_for_kyc?(deal_activity)
+    deal_investor = deal_activity.deal_investor
+    return false unless deal_investor && deal_activity.Complete? && deal_activity.status_changed?
+    return false unless deal_investor.deal_activity_id == deal_activity.template_id && deal_investor.waiting_for_kyc?
+
+    deal_activity.errors.add(:base, deal_investor.kyc_wait_message)
+    true
   end
 
   # Find the next sequential activity after the one just completed

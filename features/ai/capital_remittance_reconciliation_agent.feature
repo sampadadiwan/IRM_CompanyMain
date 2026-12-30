@@ -225,6 +225,31 @@ Feature: Capital Remittance Reconciliation Agent
     And the deposit with narration "RTGS-HDFCR5202606237 4415905-SANDEEPKUMARSINGH-50100584951278-HDFC0000240" has amount_status "overpaid"
     And the deposit with narration "RTGS-HDFCR5202606237 4415905-SANDEEPKUMARSINGH-50100584951278-HDFC0000240" has a reasoning line matching "overpayment"
 
+  # ── 15a. A US SPV's tolerance is in dollars (H20, E32) ─────────────────────
+
+  @capital_remittance_reconciliation @matching
+  Scenario Outline: H20 On a <fund> with the tolerance '<tolerance>', a deposit of <amount> against 100000 is <amount_status>
+    Given the capital call's fund is a <fund>
+    And the agent's tolerance is "<tolerance>"
+    And there is a remittance under the capital call for investor "Samrath Bedi" with call amount 100000.00
+    And the bank statement has an Axis sheet with deposit rows:
+      | narration                 | amount   |
+      | TRF/SAMRATH BEDI/TRANSFER | <amount> |
+    When the RemittanceReconciliationAgent runs for the capital call
+    Then a capital-call-level SupportAgentReport is saved
+    And the deposit with narration "TRF/SAMRATH BEDI/TRANSFER" has amount_status "<amount_status>"
+
+    # 500 is what the setup writes on every agent, so on a US SPV it counts as not set (E32)
+    Examples:
+      | fund               | tolerance | amount   | amount_status    |
+      | US SPV in dollars  |           | 99600.00 | partial          |
+      | US SPV in dollars  | 500       | 99600.00 | partial          |
+      | US SPV in dollars  |           | 99999.50 | within_tolerance |
+      | US SPV in dollars  | 450       | 99600.00 | within_tolerance |
+      | dollar fund        | 500       | 99600.00 | within_tolerance |
+      | dollar fund        |           | 99600.00 | within_tolerance |
+      | rupee fund         |           | 99600.00 | within_tolerance |
+
   # ── 15b. Partial payment keeps its tier and records the amount received ─────
 
   @capital_remittance_reconciliation @matching @auto_apply

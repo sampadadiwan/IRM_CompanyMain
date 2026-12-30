@@ -1,0 +1,12 @@
+<%# LP Landing Page widget: an investor advisor's clients together (MyClientsReport), as the Advisor KYC Status widget beside it.
+    Only investor advisors switched into a client; nothing for anyone else. %>
+<% if policy(:my_client).show? %>
+  <%= render ToggleCard.new(title: "My Clients", css_class: "show_my_clients") do %>
+    <div class="col-12" id="my_clients_widget">
+      <p class="text-muted">
+        Interests, opportunities, bids and offers, deals and payments, starting with the client picked in the top bar. Choose Every client to see them all.
+      </p>
+      <%= render "my_clients/widgets/lp_my_clients_list", report: MyClientsReport.new(user: current_user).start_on_current_client %>
+    </div>
+  <% end %>
+<% end %>

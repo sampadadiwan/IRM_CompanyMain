@@ -65,9 +65,9 @@ class DemoEntity
   delegate :local, to: :market
 
   # currency: the firm's and its funds' main currency (Market::CURRENCIES).
-  # gemini_key: overrides the app's own key (Rails credentials). open_fund: also build the open-ended fund; debt_fund: the credit fund.
+  # gemini_key: overrides the app's own key (Rails credentials). open_fund: also build the open-ended fund; debt_fund: the credit fund. spvs: the US SPVs.
   # setup: whose story is told, see Setup
-  def initialize(name: DEFAULT_NAME, currency: "INR", setup: nil, execute: false, gemini_key: nil, open_fund: true, debt_fund: true, passkey_sudo: false, password: "password", out: $stdout)
+  def initialize(name: DEFAULT_NAME, currency: "INR", setup: nil, execute: false, gemini_key: nil, open_fund: true, debt_fund: true, spvs: true, passkey_sudo: false, password: "password", out: $stdout)
     @name = name
     @setup = Setup.fetch(setup)
     @market = Market.new(@setup[:currency] || currency, names: @setup[:names], foreign: @setup[:foreign])
@@ -77,6 +77,8 @@ class DemoEntity
     @gemini_key = gemini_key.presence || Rails.application.credentials["GOOGLE_GEMINI_API_KEY"]
     @open_fund = open_fund
     @debt_fund = debt_fund
+    # Not in the other stories: Jarvis's right answers for those firms (how many funds, how much committed) are written without SPVs
+    @build_spvs = spvs && @setup.standard?
     @left_off = passkey_sudo ? LEFT_OFF.except(:enable_passkey_sudo) : LEFT_OFF
     @password = password
     @out = out
@@ -104,6 +106,7 @@ class DemoEntity
       # After every purchase, sale and split, in all the equity funds
       cap_tables
       document_templates
+      us_spvs if @build_spvs
       # Last: the open-ended fund has templates too
       custom_notifications
       advisors if setup[:advisors]
@@ -123,6 +126,16 @@ class DemoEntity
     return unless config[:port].to_i == PROD_COPY_PORT || config[:host].to_s.include?("restored")
 
     raise "Refusing to seed the production-data copy (port #{PROD_COPY_PORT})"
+  end
+
+  # Demo investors and payments must not reach a real outside system. A simulated connection talks to a mock, so it never stops a seed.
+  # The reason, naming the connections to pause, or nil
+  def self.live_connections_refusal(entity)
+    live = IntegrationConnection.deliverable.where(entity_id: entity.id).order(:id).reject(&:simulated?)
+    return if live.empty?
+
+    names = live.map { |connection| "#{connection.provider_label} (#{connection.name})" }.to_sentence
+    "Demo investors and payments could be sent to #{names}. Pause real connections under Integrations, then run this again"
   end
 
   # The planted real-world problems: [where to look, what is wrong]
@@ -155,7 +168,7 @@ class DemoEntity
      ["Compliance, Fund II", "this year's costs never entered, so the expense cap cannot be checked; quarterly filings overdue"],
      ["Custom notifications, Fund I", "Call 5's own notice is switched off, so the fund's is used; the side letter email skips investors without one"],
      ["Project Monsoon (deal)", "Ganga Endowment silent for three weeks with an overdue NDA; Vridhi Insurance declined on price"],
-     *(@debt_fund ? credit_issues : []),
+     *(@debt_fund ? credit_issues : []), *(@build_spvs ? SpvDesk::ISSUES : []),
      ["Side letters", "a fee discount clause awaiting review, an MFN right, a recurring report, one overdue item"]].map { |row| row.map { |text| local(text) } }
   end
 
@@ -183,6 +196,7 @@ class DemoEntity
      *@scenarios.checks.map { |what, ok| ["Scenarios: #{what}", ok] },
      *@deals.checks.map { |what, ok| ["Deals: #{what}", ok] },
      *@cap_tables.checks.map { |what, ok| ["Cap tables: #{what}", ok] },
+     *(@spv_desk ? @spv_desk.checks : []).map { |what, ok| ["SPVs: #{what}", ok] },
      ["Jarvis is offered to #{@maker.email}", JarvisSessionPolicy.new(@maker, JarvisSession).new?],
      ["the Support Assistant is offered to #{@maker.email}", SupportAgentPolicy.new(@maker, support_agent).support_assistant?],
      ["the firm has a Gemini key and uses #{MODEL}", setting.gemini_api_key.present? && setting.default_llm_model == MODEL],
@@ -241,6 +255,11 @@ class DemoEntity
   # Agreement, notice and statement templates on every fund; the open-ended one has a statement of its own
   def document_templates
     @templates = TemplateDesk.new(entity: @entity, funds: closed_ended_funds, open_fund: @evergreen, user: @maker, say: method(:say)).run
+  end
+
+  # US SPVs, always in dollars, with their own investors
+  def us_spvs
+    @spv_desk = SpvDesk.new(entity: @entity, out: @out).tap(&:build_all)
   end
 
   # The people who bring investors to the funds and look after them
@@ -362,11 +381,11 @@ class DemoEntity
 
   def create_kyc(investor, lp)
     digest = Digest::MD5.hexdigest(lp[:name])
-    tax_number, bank_code = market.tax_and_bank_code(digest)
+    bank_code = market.tax_and_bank_code(digest).last
     kyc = InvestorKyc.new(entity: @entity, investor:, full_name: lp[:name], kyc_type: lp[:individual] ? "individual" : "non_individual",
                           residency: lp[:residency] || "domestic", submission_status: "not_sent", birth_date: Date.new(1980, 4, 12))
     # A form never sent has nothing filled in; a draft has the tax id and address but no bank details
-    kyc.assign_attributes(PAN: tax_number, address: "1 Demo Street, #{lp[:city]}", corr_address: "1 Demo Street, #{lp[:city]}", submission_status: "draft_saved") unless lp[:kyc] == :not_sent
+    kyc.assign_attributes(**tax_number(lp, digest), address: "1 Demo Street, #{lp[:city]}", corr_address: "1 Demo Street, #{lp[:city]}", submission_status: "draft_saved") unless lp[:kyc] == :not_sent
     if %i[verified expired aml].include?(lp[:kyc])
       kyc.assign_attributes(bank_name: "Demo Bank", bank_branch: lp[:city], bank_account_type: "Current", bank_account_number: digest.to_i(16).to_s.last(12),
                             ifsc_code: bank_code, submission_status: lp[:kyc] == :aml ? "completed" : "verified",
@@ -379,6 +398,9 @@ class DemoEntity
     kyc.update_columns(aml_status: lp[:kyc] == :aml ? "potential_match" : "no_match") unless %i[not_sent draft].include?(lp[:kyc])
     kyc
   end
+
+  # The KYC's tax number, by its column
+  def tax_number(_investor, digest) = { PAN: market.tax_and_bank_code(digest).first }
 
   # ---------- The story ----------
 
@@ -790,6 +812,7 @@ class DemoEntity
     say("  Cap tables: every portfolio company of the equity funds, from its founding to the latest round")
     say("  Debt fund: #{@debt_fund ? "Credit Fund I, #{(setup[:credit][:loans] || CreditDesk::LOANS).size} loans made and 2 being prepared" : 'no'}")
     say("  Open-ended fund: #{@open_fund ? 'yes' : 'no'}")
+    say("  SPVs (US, in dollars): #{@build_spvs ? SpvDesk.summary : 'no'}")
     say("  Document templates on Fund I and Fund II: #{[*TemplateDesk::TEMPLATES, *TemplateDesk::STATEMENTS].map(&:first).join(', ')}")
     say("  Document templates on the open-ended fund: #{[*TemplateDesk::TEMPLATES, *TemplateDesk::OPEN_FUND_STATEMENTS].map(&:first).join(', ')}") if @open_fund
     say("  Planted issues:")
@@ -801,6 +824,7 @@ class DemoEntity
     say("\nDone: #{@entity.name} — entity #{@entity.id}")
     [@fund_one, @fund_two, @credit&.book].compact.each { |book| say("  #{book.fund.name}: /funds/#{book.fund.id} — #{book.headline}") }
     say("  Loans: /funds/#{@credit.fund.id}?tab=loans-tab") if @credit
+    say("  SPVs: /spvs   SPV templates: /spv_templates   Ready to convert: #{@spv_desk.ready_path}") if @spv_desk
     say("  Statements: /financial_statements?fund_id=#{@fund_one.fund.id}   Ledger: /fund_ledger_setting?fund_id=#{@fund_one.fund.id}   Compliance: /compliance")
     say("  Scenarios: /fund_scenarios?fund_id=#{@fund_one.fund.id}")
     @deals.deals.each { |deal| say("  Deal #{deal.name}: /deals/#{deal.id}") }
@@ -823,3 +847,5 @@ require_relative "demo_entity/setup"
 require_relative "demo_entity/debt_fund_only"
 require_relative "demo_entity/advisor_desk"
 require_relative "demo_entity/cap_tables"
+require_relative "demo_entity/spv_compliance"
+require_relative "demo_entity/spv_desk"

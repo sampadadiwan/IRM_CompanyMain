@@ -1,87 +1,102 @@
-<%= render FormCard.new(title: "Investment Opportunity") do %>
-
-  <%= form_with(model: investment_opportunity, validate: true) do |form| %>
-    <% if investment_opportunity.errors.any? %>
-      <div class="alert alert-danger">
-        <h2><%= pluralize(investment_opportunity.errors.count, "error") %> prohibited this investment_opportunity from being saved:</h2>
-
-        <ul>
-          <% investment_opportunity.errors.each do |error| %>
-            <li><%= error.full_message %></li>
-          <% end %>
-        </ul>
-      </div>
-    <% end %>
-
-    <div class="form-group">
-      <%= form.label :company_name %>
-      <%= form.text_field :company_name, class: "form-control"  %>
-      <%= form.text_field :entity_id, class: "form-control", hidden: true  %>
-    </div>
-
-    <div class="form-group">
-      <%= form.label :tag_list %>
-      <%= form.text_field :tag_list, class: "form-control"  %>
-    </div>
-
-
-    <div class="form-group">
-
-      <%= render "layouts/single_upload", form: form, field_label: "Upload Logo",
-                              for_model: "investment_opportunity", field_name: "logo",
-                              model: investment_opportunity, allowed_types: ["image/jpeg", "image/png", "image/gif", "image/bmp"] %>
-
-      <small class="text-muted"> Upload Logo. </small>
-    </div>
-
-    <div class="form-group" data-controller="currencyformat">
-      <%= form.label :fund_raise_amount %> <span class="formatted_currency"></span>
-      <%= form.text_field :fund_raise_amount, class: "form-control", data: {action: "input->currencyformat#format"}  %>
-    </div>
-
-    <div class="form-group" data-controller="currencyformat">
-      <%= form.label :min_ticket_size %> <span class="formatted_currency"></span>
-      <%= form.text_field :min_ticket_size, class: "form-control", data: {action: "input->currencyformat#format"}  %>
-    </div>
-
-    <div class="form-group">
-      <%= form.label :last_date %>
-      <%= form.date_field :last_date, class: "form-control"  %>
-    </div>
-
-    <div class="form-group">
-      <%= form.label :currency %>
-      <%= form.text_field :currency, class: "form-control"  %>
-    </div>
-
-    <%= custom_form_fields(investment_opportunity, form) %>
-
-    <div class="form-group">
-      <%= form.label :details %>
-      <%= form.rich_text_area :details, class: "form-control trix-content"  %>
-    </div>
-
-    <div class="form-group">
-      <%= form.label :shareable %>
-      <%= form.check_box :shareable, class: "form-check-input"  %>
-      <span class="text-muted"> Enable sharing a link of this opportunity, where anyone with the link can see the details. </span>
-    </div>
-
-    <div class="form-group">
-      <%= form.label :show_key_metrics %>
-      <%= form.check_box :show_key_metrics, class: "form-check-input"  %>
-      <span class="text-muted"> Show the Fund Raise Amount, Min Ticket Size and Last Date tiles on the opportunity page. </span>
-    </div>
-
-    <div class="form-group">
-      <%= form.label :show_express_interest %>
-      <%= form.check_box :show_express_interest, class: "form-check-input"  %>
-      <span class="text-muted"> Show the Express Interest button and the Ready to Invest panel on the opportunity page. </span>
-    </div>
-
-    <div class="form-group">
-      <%= form.submit t_common(:save), {class: "btn btn-outline-primary"}%>
+<%= form_with(model: investment_opportunity, validate: true) do |form| %>
+  <% if investment_opportunity.errors.any? %>
+    <div class="alert alert-danger">
+      <strong>This opportunity was not saved:</strong>
+      <ul class="mb-0">
+        <% investment_opportunity.errors.each do |error| %>
+          <li><%= error.full_message %></li>
+        <% end %>
+      </ul>
     </div>
   <% end %>
+  <%= form.hidden_field :entity_id %>
 
+  <div class="card shadow-sm border-0 mb-4" data-controller="form-validation">
+    <div class="card-header border-bottom py-3"><h6 class="mb-0"><i class="ti ti-rocket me-1"></i> The deal</h6></div>
+    <div class="card-body">
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <%= form.label :company_name, "Company name", class: "form-label" %>
+          <%= form.text_field :company_name, class: "form-control" %>
+          <small class="form-text text-muted">Shown to investors as the title.</small>
+        </div>
+        <div class="col-md-6 mb-3">
+          <%= form.label :tag_list, "Tags", class: "form-label" %>
+          <%= form.text_field :tag_list, class: "form-control" %>
+          <small class="form-text text-muted">Separate with commas. Used to filter the list.</small>
+        </div>
+        <div class="col-md-6 mb-3">
+          <%= form.label :currency, class: "form-label" %>
+          <%# The opportunity's own first, in case it is not one of the usual ones %>
+          <%= form.select :currency, [investment_opportunity.currency, *ENV["CURRENCY"].split(",")].compact_blank.uniq, {}, class: "form-select" %>
+          <small class="form-text text-muted">Every amount here uses it.</small>
+        </div>
+        <div class="col-md-6 mb-3 form-group" data-controller="currencyformat">
+          <%= form.label :fund_raise_amount, class: "form-label" do %>Raise <%= io_info("The total you want to raise") %><% end %> <span class="formatted_currency"></span>
+          <%= form.text_field :fund_raise_amount, class: "form-control", data: { action: "input->currencyformat#format" } %>
+        </div>
+        <div class="col-md-6 mb-3 form-group" data-controller="currencyformat">
+          <%= form.label :min_ticket_size, class: "form-label" do %>Min ticket <%= io_info("Smaller interests are refused") %><% end %> <span class="formatted_currency"></span>
+          <%= form.text_field :min_ticket_size, class: "form-control", data: { action: "input->currencyformat#format" } %>
+        </div>
+        <div class="col-md-6 mb-3 form-group" data-controller="currencyformat">
+          <%= form.label :valuation, class: "form-label" %> <span class="formatted_currency"></span>
+          <%= form.text_field :valuation, value: (investment_opportunity.valuation unless investment_opportunity.valuation_cents.to_i.zero?), class: "form-control", data: { action: "input->currencyformat#format" } %>
+          <small class="form-text text-muted">Optional. For your firm: shown under Overview, Details.</small>
+        </div>
+        <div class="col-md-6 mb-3">
+          <%= form.label :last_date, class: "form-label" do %>Last date <%= io_info("Staff can still add a late one") %><% end %>
+          <%= form.date_field :last_date, class: "form-control" %>
+          <small class="form-text text-muted">Investors can add an interest up to and including this day.</small>
+        </div>
+        <div class="col-md-6 mb-3">
+          <%= render "layouts/single_upload", form: form, field_label: "Logo", for_model: "investment_opportunity", field_name: "logo",
+                     model: investment_opportunity, allowed_types: ["image/jpeg", "image/png", "image/gif", "image/bmp"] %>
+          <small class="form-text text-muted">Optional. Initials are shown without one.</small>
+        </div>
+      </div>
+
+      <%= custom_form_fields(investment_opportunity, form) %>
+
+      <div class="mb-3">
+        <%= form.label :details, "Thesis", class: "form-label" %>
+        <%= form.rich_text_area :details, class: "form-control trix-content" %>
+        <small class="form-text text-muted">It is the first thing investors read. The section is hidden when blank.</small>
+      </div>
+    </div>
+  </div>
+
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-header border-bottom py-3"><h6 class="mb-0"><i class="ti ti-eye me-1"></i> What investors see</h6></div>
+    <div class="card-body">
+      <div class="row">
+        <% [[:show_key_metrics, "Show key figures", "Raise, min ticket and last date."],
+            [:show_express_interest, "Take interest online", "Shows the Express interest button."],
+            [:shareable, "Allow a share link", "Anyone with the link can view, for 7 days, without a login."]].each do |field, label, hint| %>
+          <div class="col-md-4 mb-3">
+            <div class="toggle-row">
+              <%= form.label field, label, class: "toggle-row-label" %>
+              <label class="ios-toggle">
+                <%= form.check_box field, class: "ios-toggle-input" %>
+                <span class="ios-toggle-slider"></span>
+              </label>
+            </div>
+            <small class="form-text text-muted"><%= hint %></small>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-header border-bottom py-3"><h6 class="mb-0"><i class="ti ti-user-check me-1"></i> Onboarding investors</h6></div>
+    <div class="card-body">
+      <%= render "investor_onboardings/ask_for_kyc_toggle", form:, noun: "opportunity" %>
+    </div>
+  </div>
+
+  <div class="d-flex gap-2 mb-4">
+    <%= form.button type: :submit, name: nil, class: "btn btn-outline-primary d-inline-flex align-items-center gap-1" do %><i class="ti ti-check"></i> <%= t_common(:save) %><% end %>
+    <%= link_to (investment_opportunity.persisted? ? investment_opportunity : investment_opportunities_path), class: "btn btn-outline-secondary d-inline-flex align-items-center gap-1" do %><i class="ti ti-x"></i> <%= t_common(:cancel) %><% end %>
+  </div>
 <% end %>

@@ -415,7 +415,7 @@ ja:
     onboard_stakeholder: ステークホルダーのオンボーディング
     onboard_stakeholder_hint: "ステークホルダー、ユーザー、KYC、コミットメント、アドバイザーの作成とKYCの送付を一度に"
     onboard_lps: LPのオンボーディング
-    onboard_lps_hint: "アクセスを付与されたファンドにLPをオンボードします"
+    onboard_lps_hint: "アクセスを付与されたファンド、投資機会、ディール、セカンダリーセールにLPをオンボードします"
     my_tasks: マイタスク
     needs_filing: 未整理のメール
     needs_filing_hint: "受信済みで、まだ記録に紐付いていないメール"

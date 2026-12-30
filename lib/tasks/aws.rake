@@ -1365,6 +1365,37 @@ namespace :aws do
     open_groups
   end
 
+  # Moves a group's world-open rule from one port to another.
+  # Adds the new rule BEFORE deleting the old one: if AWS fails in between, the group is left
+  # with both rules (the next run finishes the move), never with neither.
+  def move_open_port(ec2_client, group_id, from:, to:)
+    rule = ->(port) { [{ ip_protocol: "tcp", from_port: port, to_port: port, ip_ranges: [{ cidr_ip: "0.0.0.0/0" }] }] }
+
+    begin
+      ec2_client.authorize_security_group_ingress(group_id: group_id, ip_permissions: rule.call(to))
+    rescue Aws::EC2::Errors::InvalidPermissionDuplicate
+      # Already added by an earlier run that failed half way: carry on and delete the old rule
+    end
+
+    begin
+      ec2_client.revoke_security_group_ingress(group_id: group_id, ip_permissions: rule.call(from))
+    rescue Aws::EC2::Errors::InvalidPermissionNotFound
+      # Already deleted (e.g. an overlapping run): the move is done
+    end
+  end
+
+  # Warns about app server groups (web-sg-*) that have no SSH rule at all, neither open (22)
+  # nor suspended (22222). resume has nothing to move there, so it must not look like success.
+  def warn_web_groups_without_ssh(ec2_client)
+    ec2_client.describe_security_groups.security_groups.each do |sg|
+      next unless sg.group_name.start_with?("web-sg-")
+      next if sg.ip_permissions.any? { |perm| perm.ip_protocol == "tcp" && [22, 22222].include?(perm.from_port) }
+
+      puts "❌ #{sg.group_id} (#{sg.group_name}) has NO SSH rule, neither open (22) nor suspended (22222)."
+      puts "   resume cannot restore it: add an inbound rule for TCP 22 to this group by hand."
+    end
+  end
+
   desc "Manage SSH access (port 22). Actions: list, suspend, resume. Use force=true for non-interactive mode. ex: bundle exec rake 'aws:manage_ssh[suspend,staging.in,true]'"
   task :manage_ssh, [:action, :env_name, :force] do |t, args|
     # Manually invoke the environment task with the provided env_name
@@ -1410,16 +1441,17 @@ namespace :aws do
                   end
 
       if confirmed
+        failed = 0
         open_groups.each do |sg|
           begin
-            ec2.revoke_security_group_ingress(group_id: sg[:id], ip_permissions: [{ ip_protocol: "tcp", from_port: 22, to_port: 22, ip_ranges: [{ cidr_ip: "0.0.0.0/0" }] }])
-            ec2.authorize_security_group_ingress(group_id: sg[:id], ip_permissions: [{ ip_protocol: "tcp", from_port: 22222, to_port: 22222, ip_ranges: [{ cidr_ip: "0.0.0.0/0" }] }])
+            move_open_port(ec2, sg[:id], from: 22, to: 22222)
             puts "🔒 Suspended SSH for #{sg[:id]} (#{sg[:name]})"
           rescue => e
+            failed += 1
             puts "❌ Failed to suspend SSH for #{sg[:id]}: #{e.message}"
           end
         end
-        puts "✅ SSH suspension complete."
+        puts failed.zero? ? "✅ SSH suspension complete." : "⚠️  SSH suspension incomplete: #{failed} group(s) failed, run it again."
       else
         puts "❎ Aborted by user."
       end
@@ -1429,7 +1461,8 @@ namespace :aws do
       suspended_groups = find_groups_with_open_port(ec2, 22222)
 
       if suspended_groups.empty?
-        puts "✅ No security groups with suspended SSH access found."
+        puts "ℹ️  No security groups with suspended SSH access found, nothing to resume."
+        warn_web_groups_without_ssh(ec2)
         next
       end
 
@@ -1445,16 +1478,18 @@ namespace :aws do
                   end
 
       if confirmed
+        failed = 0
         suspended_groups.each do |sg|
           begin
-            ec2.revoke_security_group_ingress(group_id: sg[:id], ip_permissions: [{ ip_protocol: "tcp", from_port: 22222, to_port: 22222, ip_ranges: [{ cidr_ip: "0.0.0.0/0" }] }])
-            ec2.authorize_security_group_ingress(group_id: sg[:id], ip_permissions: [{ ip_protocol: "tcp", from_port: 22, to_port: 22, ip_ranges: [{ cidr_ip: "0.0.0.0/0" }] }])
+            move_open_port(ec2, sg[:id], from: 22222, to: 22)
             puts "🔓 Resumed SSH for #{sg[:id]} (#{sg[:name]})"
           rescue => e
+            failed += 1
             puts "❌ Failed to resume SSH for #{sg[:id]}: #{e.message}"
           end
         end
-        puts "✅ SSH resumption complete."
+        puts failed.zero? ? "✅ SSH resumption complete." : "⚠️  SSH resumption incomplete: #{failed} group(s) failed, run it again."
+        warn_web_groups_without_ssh(ec2)
       else
         puts "❎ Aborted by user."
       end

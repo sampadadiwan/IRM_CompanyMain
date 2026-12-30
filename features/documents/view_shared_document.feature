@@ -22,12 +22,12 @@ Feature: View Shared Document
     Given a document named "Another Document" exists for "Test Entity"
     And a doc share exists for "Another Document" with email "test@example.com" and email sent is true
     When I visit the view link for the doc share with token "invalid_token"
-    Then I should see a "Not Found" page with status 404
+    Then I should see a "This link has expired or is invalid" page with status 404
 
   Scenario: Attempting to view a document when doc share record is not found
     Given a document named "Missing DocShare Document" exists for "Test Entity"
     When I visit the view link for the doc share with token "non_existent_doc_share_token"
-    Then I should see a "Not Found" page with status 404
+    Then I should see a "This link has expired or is invalid" page with status 404
 
   
   Scenario: Policy denies access to the document
@@ -35,7 +35,7 @@ Feature: View Shared Document
     And a doc share exists for "Policy Denied Document" with email "test@example.com" and email sent is false
     And the doc share has a token "valid_token"
     When I visit the view link for the doc share with token "invalid_token"
-    Then I should see a "Not Found" page with status 404
+    Then I should see a "This link has expired or is invalid" page with status 404
 
   @notification @rack_test
   Scenario: Successfully sending a document share email

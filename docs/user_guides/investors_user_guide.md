@@ -34,8 +34,7 @@ An **investor** record — shown in the CapHive menus and screens as a **Stakeho
 |------|---------|
 | **Investor / Stakeholder** | A participant record within your fund or company. "Stakeholder" is the label used on screen; "Investor" is the same record. |
 | **Investor entity** | The separate entity that represents the investor's own organisation (its documents, users, permissions). |
-| **Category** | What role the investor plays (LP, portfolio company, RM, prospect…). |
-| **RM assignment** | The relationship manager responsible for an investor. |
+| **Category** | What role the investor plays (LP, portfolio company, advisor, prospect…). |
 | **Stakeholder User (Investor access)** | A person given portal access on behalf of a stakeholder. Created from the **Users** tab of the stakeholder page, *not* from the Stakeholders menu. |
 | **Last interaction date** | When you last engaged — useful for pipeline/CRM tracking. |
 
@@ -49,7 +48,7 @@ Every investor has a **category** that determines which workflows apply:
 |----------|---------------|
 | **Portfolio Company** | A company in your portfolio (available only for fund-type entities). |
 | **Advisor** | A third-party advisor or distributor, linked to an advisor entity. |
-| **RM** | A relationship manager tracked as an investor record. |
+| **RM** | A relationship manager tracked as an investor record. It gives no access. |
 | **Prospective** | A prospect being tracked, with no active investment yet. |
 | **Custom** | Your own categories (e.g. HNI, Trust, Corporate). |
 
@@ -129,15 +128,7 @@ Beyond the basics, a profile can hold:
 
 ## Relationship Manager (RM) Assignments
 
-You can assign one or more **relationship managers** to an investor. An RM is simply another investor record in the **RM** category.
-
-```mermaid
-flowchart LR
-    Investor -->|has one or more| Assignment[RM assignment]
-    Assignment -->|points to| RM[Relationship Manager]
-```
-
-An RM assignment controls visibility: a user logged in under the RM role sees the commitments, calls and other records of the stakeholders mapped to them (subject to access rights). The mapping itself sends no email or notification — an RM is notified only where they are also an approved Stakeholder User or hold an access right on the item. There is no add-RM button on the stakeholder page: create the RM as a stakeholder in the **RM** category, then open [**Rm Mappings**](/rm_mappings) (no sidebar link) and click **New Rm Mapping**.
+RM assignments are no longer used, and their screen has been removed. To let someone from another firm act for a stakeholder, add them as an **Investor Advisor**: see the [Investor Advisor guide](investor_advisor_user_guide).
 
 ---
 
@@ -212,10 +203,10 @@ Notifications for investor-related events go to the investor's approved portal c
 Onboarding a new LP, *Maple Pension*, into your fund:
 
 1. **Stakeholders → New Stakeholder.** Name "Maple Pension", category **Prospective** (you're still in talks), primary email and tax ID set. An investor entity is created automatically.
-2. Add a couple of **tags** (`pension, co-invest`) and assign a **relationship manager** from [**Rm Mappings**](/rm_mappings) → **New Rm Mapping**.
+2. Add a couple of **tags** (`pension, co-invest`).
 3. As discussions progress, log notes under **Activity → Notes** — each one moves the **last interaction date** so the pipeline reflects recency.
 4. When Maple commits, change the category to your LP category, add a **KYC record**, and create a **capital commitment** with a folio — capital calls, distributions, and fund units now flow from there.
-5. The assigned RM can see Maple's commitments and calls when logged in under the RM role; they receive emails only if they are also an approved Stakeholder User or access-right holder.
+5. If someone from another firm acts for Maple, add them as an **Investor Advisor** from the commitment: **Actions → Add Investor Advisor**.
 
 ---
 
@@ -288,15 +279,12 @@ On **View Stakeholders** open **Actions → Download**. It produces an Excel fil
 **Which permission do I need to work with stakeholders?**
 Your user needs the *Investors* feature enabled to see the menu at all. Company admins can do everything. Employees need the *Investor Create*, *Investor Update* or *Investor Destroy* permission (set by a company admin on their user record) for the matching action, and only employees with *Investor Read* see every stakeholder; others see only stakeholders they have been given access to on the stakeholder's **Manage → Employee Access** tab (**Access → Employee Access** on a portfolio company).
 
-**How do I assign a relationship manager (RM)?**
-Create the RM as a stakeholder in the **RM** category first, then open [**Rm Mappings**](/rm_mappings) (no sidebar link) and click **New Rm Mapping**, picking the RM and the stakeholder. There is no add-RM button on the stakeholder page itself. See [Relationship Manager (RM) Assignments](#relationship-manager-rm-assignments).
-
-**What happens when I save an RM mapping?**
-The mapping stores which RM entity is responsible for which stakeholder. Its effect is on visibility: a user logged in under the RM role sees the commitments, calls and other records of the stakeholders mapped to them (subject to access rights). It does not send any email or notification by itself.
+**How do I let a relationship manager act for a stakeholder?**
+Add them as an **Investor Advisor** for that stakeholder. Relationship manager (RM) assignments are no longer used. See the [Investor Advisor guide](investor_advisor_user_guide).
 
 ### Why it matters
 
-**Why should I create stakeholders instead of tracking investors in a spreadsheet?**
+**Why keep investors as stakeholders instead of in a spreadsheet?**
 Every commitment, capital call, distribution, fund unit, KYC record, document share and portal login in CapHive hangs off a stakeholder record. Without it there is nothing to attach a commitment to, nothing to share documents with and no one to notify. It is also the unit of the LP CRM: notes, tasks and last-interaction dates are logged against it.
 
 **Who typically uses this?**
@@ -322,9 +310,6 @@ It says whether your fund's investors can see that portfolio company in their ow
 
 **Who gets notified about events on a stakeholder?**
 Notifications for capital calls, distributions, KYC and document shares go to the stakeholder's **approved** Stakeholder Users, filtered by their Notification Topics and by whether they are permitted to see the item. Unapproved users, and RMs who are not themselves an approved user or access-right holder, receive nothing.
-
-**How do RM notifications work?**
-The RM mapping itself sends nothing. An RM receives emails only where they are an approved Stakeholder User on that stakeholder or hold an access right on the item, in which case they get the same notifications as any other recipient.
 
 **Can a stakeholder have advisors separate from the fund's advisors?**
 Yes. Investor advisors are added per commitment and get their own access, and are notified only about items they are permitted to see. See the [Investor Advisor guide](investor_advisor_user_guide).

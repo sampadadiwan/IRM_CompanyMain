@@ -4,11 +4,17 @@ class InvestorOnboardingsController < ApplicationController
   after_action :verify_authorized
 
   # GET /investor_onboardings/new(?fund_id=) — a fund id starts with the commitment step on
+  # ?investment_opportunity_id= / deal_id= / secondary_sale_id= — an outside advisor's prospect, with an interest in place
+  # of the commitment
   def new
-    @onboarding = InvestorOnboarding.new(current_user:, fund_id: params[:fund_id].presence)
+    @onboarding = InvestorOnboarding.new(current_user:, **target_params)
     authorize_onboarding(@onboarding, :new?)
-    # An outside advisor's own firm has no funds: they start from Onboard LPs, which names the fund
-    return redirect_to(onboard_lps_path) if @onboarding.fund_id.blank? && !policy(@onboarding).staff_may_create?
+    # An outside advisor's own firm has no funds: they start from Onboard LPs, which names the fund, opportunity, deal or sale
+    nothing_picked = @onboarding.fund_id.blank? && @onboarding.delegated_target.nil?
+    return redirect_to(onboard_lps_path) if nothing_picked && !policy(@onboarding).staff_may_create?
+    # Staff add an interest on the record's own page, never here
+    kind = @onboarding.prospect_kind
+    return redirect_to(kind.record_path(@onboarding.public_send(kind.id_attribute))) if kind && !@onboarding.delegated?
 
     @onboarding.category = @onboarding.investor_categories.first
     @onboarding.commitment_date = Time.zone.today
@@ -16,6 +22,8 @@ class InvestorOnboardingsController < ApplicationController
       @onboarding.add_commitment = true
       # An outside advisor starts as the LP's advisor (D7); staff start with the step as it always was
       @onboarding.default_advisor_to_current_user if @onboarding.delegated?
+    elsif @onboarding.for_interest?
+      @onboarding.default_advisor_to_current_user
     end
     set_bread_crumbs
   end
@@ -31,8 +39,9 @@ class InvestorOnboardingsController < ApplicationController
       flash[:warning] = result.warnings.map { |warning| "#{warning}." }.join(" ") if result.warnings.any?
       redirect_to after_onboarding_path(result), notice: success_message(result)
     else
-      # A fund the advisor may not onboard into, caught by the form's own check rather than the policy
-      record_refusal(@onboarding) if @onboarding.delegated? && @onboarding.errors[:fund_id].any?
+      # A fund (or opportunity, deal, sale) the advisor may not onboard into, caught by the form's own check rather than the policy
+      record_refusal(@onboarding) if (@onboarding.delegated? && @onboarding.errors[:fund_id].any?) ||
+                                     OnboardingTarget::PROSPECT_KINDS.any? { |kind| @onboarding.errors[kind.id_attribute].any? }
       set_bread_crumbs
       render :new, status: :unprocessable_entity
     end
@@ -117,24 +126,33 @@ class InvestorOnboardingsController < ApplicationController
   def record_refusal(onboarding)
     return unless OnboardingAuthority.advisor?(current_user)
 
-    # Only a refusal for a named fund is worth a record, and it belongs in that fund company's log
-    fund = Fund.find_by(id: onboarding.fund_id)
-    return unless fund
+    # Only a refusal for a named record is worth logging, and it belongs in that company's log
+    kind = OnboardingTarget::KINDS.find { |one| onboarding.public_send(one.id_attribute).present? }
+    target = kind&.model&.find_by(id: onboarding.public_send(kind.id_attribute))
+    return unless target
 
-    SecurityEvents.record("onboard.refused", user: current_user, outcome: :failure, entity_id: fund.entity_id,
-                                             details: { fund: fund.name })
+    SecurityEvents.record("onboard.refused", user: current_user, outcome: :failure, entity_id: target.entity_id,
+                                             details: { kind.key => target.name })
   end
 
   # What the helper endpoints (live checks) work on: the company the wizard is onboarding into. The wizard's JS sends
-  # fund_id when an outside advisor is onboarding, so the checks look in the fund's company, not the advisor's firm.
+  # fund_id (or the opportunity's, deal's or sale's id) when an outside advisor is onboarding, so the checks look in that company, not
+  # the advisor's firm.
   def helper_onboarding
-    @helper_onboarding ||= InvestorOnboarding.new(current_user:, fund_id: params[:fund_id].presence)
+    @helper_onboarding ||= InvestorOnboarding.new(current_user:, **target_params)
+  end
+
+  # Which fund, opportunity, deal or sale the request names (OnboardingTarget)
+  def target_params
+    OnboardingTarget::ID_ATTRIBUTES.index_with { |attribute| params[attribute].presence }
   end
 
   # Fund staff land on the stakeholder as always. An outside advisor cannot open the fund company's stakeholder
-  # page, so they land on the KYC they now advise (visible through the commitment, ⑦)
+  # page, so they land on the KYC they now advise (visible through the commitment or the interest, ⑦)
   def after_onboarding_path(result)
     return investor_path(result.investor) unless @onboarding.delegated?
+    # No KYC asked for by the opportunity, deal or sale: nothing more to fill in
+    return onboard_lps_path(sent: OnboardLpsController.sent_token(result.prospect_interest, current_user)) if result.investor_kyc.nil?
 
     investor_kyc_path(result.investor_kyc)
   end
@@ -152,8 +170,8 @@ class InvestorOnboardingsController < ApplicationController
   end
 
   def success_message(result)
-    created = ["Stakeholder", ("user" if result.investor_access), "KYC", ("commitment" if result.capital_commitment),
-               ("investor advisor" if result.investor_advisor)].compact
+    created = ["Stakeholder", ("user" if result.investor_access), ("KYC" if result.investor_kyc), ("commitment" if result.capital_commitment),
+               ("investor advisor" if result.investor_advisor), ("interest" if result.prospect_interest)].compact
     message = "#{created.to_sentence} created."
     message += " The KYC email is being sent." if @onboarding.send_notification
     # Generate document queued (the "Document generated" alert follows); why it was not is in flash[:warning]
