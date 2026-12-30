@@ -6,6 +6,9 @@ class Interest < ApplicationRecord
   include ForInvestor
   include WithIncomingEmail
   include WithAllocations
+  include WaitsForKyc # not short-listed until its KYC is verified, where the sale asks for one
+
+  kyc_settings_from :secondary_sale
 
   STANDARD_COLUMNS = {
     "Buyer Entity; text-col" => "buyer_entity_name; text-col",
@@ -154,6 +157,14 @@ class Interest < ApplicationRecord
 
   def short_listed
     short_listed_status == STATUS_SHORT_LISTED
+  end
+
+  # WaitsForKyc: short-listed, or marked verified (which lets the buyer accept) without having been; or a short-listed
+  # interest handed to another investor
+  def moves_forward?
+    return true if short_listed && (will_save_change_to_short_listed_status? || (persisted? && will_save_change_to_investor_id?))
+
+    verified && will_save_change_to_verified? && !short_listed
   end
 
   def to_s

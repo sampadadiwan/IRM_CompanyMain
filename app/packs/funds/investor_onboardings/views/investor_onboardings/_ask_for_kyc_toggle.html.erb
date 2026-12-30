@@ -1,11 +1,19 @@
-<%# The "Ask for KYC" setting on the forms of an opportunity, a deal and a secondary sale. noun: what the form calls the record %>
-<div class="toggle-row">
-  <div>
-    <%= form.label :ask_for_kyc, "Ask for KYC", class: "toggle-row-label" %>
-    <small class="form-text text-muted d-block">On: an investor onboarded into this <%= noun %> gets a blank KYC to fill in, and it can't be skipped. Off: no KYC is created.</small>
+<%# The "Ask for KYC" setting on the forms of an opportunity, a deal and a secondary sale. noun: what the form calls the record.
+    Only for a firm with KYCs: without them nobody could verify one %>
+<% if form.object.entity&.permissions&.enable_kycs? %>
+  <div data-controller="conditional-visibility">
+    <div class="toggle-row">
+      <div>
+        <%= form.label :ask_for_kyc, "Ask for KYC", class: "toggle-row-label" %>
+        <small class="form-text text-muted d-block">On: an investor onboarded into this <%= noun %> gets a blank KYC to fill in, and can't move forward until you verify it. You can turn this on later, when you reach the KYC stage: those who already moved forward stay where they are.</small>
+      </div>
+      <label class="ios-toggle">
+        <%= form.check_box :ask_for_kyc, class: "ios-toggle-input", data: { conditional_visibility_target: "source", action: "change->conditional-visibility#toggle" } %>
+        <span class="ios-toggle-slider"></span>
+      </label>
+    </div>
+    <div class="mt-3" data-conditional-visibility-target="conditional">
+      <%= render "investor_onboardings/kyc_form_settings", form:, noun: %>
+    </div>
   </div>
-  <label class="ios-toggle">
-    <%= form.check_box :ask_for_kyc, class: "ios-toggle-input" %>
-    <span class="ios-toggle-slider"></span>
-  </label>
-</div>
+<% end %>

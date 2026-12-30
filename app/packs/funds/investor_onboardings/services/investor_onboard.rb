@@ -170,7 +170,10 @@ class InvestorOnboard
     # The opportunity, deal or sale has "Ask for KYC" off: no KYC, and any KYC details posted are ignored
     return true unless onboarding.asks_for_kyc?
 
-    form_type_id = onboarding.form_type_id || blank_tag_form_type_id
+    # A form set on the fund, opportunity, deal or sale wins over the one picked
+    required = onboarding.required_kyc_form
+    note_kyc_form_changed(required) if required && onboarding.form_type_id && onboarding.form_type_id != required.id
+    form_type_id = required&.id || onboarding.form_type_id || blank_tag_form_type_id
     # PAN: the Tax ID, when given - the LP sees it already filled in on the KYC form. With PAN
     # verification on, InvestorKycCreate's validate_pan_card queues VerifyPanJob for it (held until
     # COMMIT, see #call), as it does when a fund user types a PAN on the KYC screen.
@@ -183,6 +186,11 @@ class InvestorOnboard
 
     # A fund user's save skips the KYC's own validations (the LP fills it in later), so this is a blank form
     run_operation(InvestorKycCreate.call(investor_kyc: @investor_kyc, investor_user: false, user_id: user.id), @investor_kyc, "KYC")
+  end
+
+  # A sheet row that named another form is told which one was used
+  def note_kyc_form_changed(required)
+    @notes << "The KYC is on the form \"#{required.tag.presence || 'Default'}\", the only one #{(onboarding.delegated_target || onboarding.fund).name} takes"
   end
 
   def create_commitment
@@ -265,7 +273,17 @@ class InvestorOnboard
     return denied("send an interest") unless allowed?(@prospect_interest, :create?)
 
     # The limits (ticket sizes, a sale's price range) are the record's own checks
-    run_operation(operation.call(name => @prospect_interest), @prospect_interest, "Interest")
+    run_operation(operation.call(name => @prospect_interest), @prospect_interest, "Interest") && grant_investor_access(target)
+  end
+
+  # The investor sees the deal or sale they were brought into. An opportunity does this itself
+  # (ExpressionOfInterest#give_access_rights)
+  def grant_investor_access(target)
+    return true if target.is_a?(InvestmentOpportunity)
+
+    right = AccessRight.new(owner: target, entity:, investor: @investor, access_type: target.class.name,
+                            metadata: target.is_a?(SecondarySale) ? "Buyer" : "Investor", granted_by: user, notify: false)
+    save_record(right, "Access")
   end
 
   # [the operation, what it calls the record, the record]
@@ -285,18 +303,16 @@ class InvestorOnboard
                              investment_opportunity: opportunity, investor_kyc: @investor_kyc, amount: onboarding.interest_amount)
   end
 
-  # Waiting for the firm: "Pending", or where the deal has its own list of statuses, the first that is not a decision.
+  # Waiting for the firm (Deal#waiting_status).
   # created_by_user_id is left out on purpose: the deal's step tasks would be given to the advisor.
   def build_deal_investor(deal)
-    statuses = Array(deal.deal_investor_status)
-    status = statuses.find { |name| name == "Pending" } || (statuses - ["Active", DealInvestor::DECLINED]).first || "Pending"
-    DealInvestor.new(entity:, deal:, investor: @investor, status:, primary_amount: onboarding.interest_amount,
+    DealInvestor.new(entity:, deal:, investor: @investor, investor_kyc: @investor_kyc, status: deal.waiting_status, primary_amount: onboarding.interest_amount,
                      source: "Onboarded by #{user.full_name}".truncate(255))
   end
 
   # A buyer's interest, not short-listed: it counts for nothing in the sale until the firm short-lists it
   def build_buyer_interest(secondary_sale)
-    Interest.new(entity:, user:, investor: @investor, interest_entity_id: @investor.investor_entity_id, secondary_sale:,
+    Interest.new(entity:, user:, investor: @investor, interest_entity_id: @investor.investor_entity_id, secondary_sale:, investor_kyc: @investor_kyc,
                  quantity: onboarding.interest_quantity, price: onboarding.interest_price)
   end
 

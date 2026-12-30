@@ -210,6 +210,9 @@
                     <small>Comma separated list of documents to be uploaded into the commitment</small>
                   </div>
 
+                  <%# Chosen here once; every fund from before the setting has none and takes any form %>
+                  <%= render "investor_onboardings/kyc_form_settings", form:, noun: "fund", locked: fund.persisted? if fund.new_record? || kyc_form_names(fund) %>
+
                   <div class="form-group">
                     <%= form.label :tag_list %>
                     <%= form.text_field :tag_list, class: "form-control"  %>

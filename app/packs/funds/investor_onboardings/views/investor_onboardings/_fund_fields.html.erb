@@ -2,6 +2,9 @@
 <% fund = onboarding.fund %>
 <div id="onboarding_fund_fields">
   <% if fund %>
+    <% if kyc_form_names(fund) %>
+      <p class="text-muted"><i class="ti ti-info-circle me-1"></i>This fund takes one KYC form only (<%= kyc_form_names(fund) %>), so the new KYC uses it whatever was picked in the KYC step.</p>
+    <% end %>
     <div class="form-group">
       <%= form.label :commitment_date, raw('<i class="ti ti-calendar me-1"></i>Commitment Date') %>
       <%= form.date_field :commitment_date, class: "form-control" %>

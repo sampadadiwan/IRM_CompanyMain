@@ -1,5 +1,6 @@
 class Deal < ApplicationRecord
   include ForInvestor
+  include AsksForKyc # ask_for_kyc, and the KYC form each KYC type must be on
   include Trackable.new
   include WithFolder
   include WithDataRoom
@@ -73,10 +74,6 @@ class Deal < ApplicationRecord
   # added a new field for deal_investor_status to store allowed statuses for deal investors, defaulting to DealInvestor::STATUS if not set
   attribute :deal_investor_status, :json, default: []
 
-  # "Ask for KYC": an investor onboarded into this deal gets a blank KYC to fill in (InvestorOnboarding#asks_for_kyc?).
-  # Declared, not only a column, so the screens work before its migration has run.
-  attribute :ask_for_kyc, :boolean, default: false
-
   before_validation :set_default_deal_investor_status
 
   validates :name, :amount_cents, :status, :currency, :deal_investor_status, presence: true
@@ -141,6 +138,12 @@ class Deal < ApplicationRecord
 
   def deal_investor_status=(value)
     self[:deal_investor_status] = normalize_deal_investor_status(value)
+  end
+
+  # What an investor starts as: "Pending", or where the deal has its own list of statuses, the first that is not a decision
+  def waiting_status
+    statuses = Array(deal_investor_status)
+    statuses.find { |name| name == "Pending" } || (statuses - ["Active", DealInvestor::DECLINED]).first || "Pending"
   end
 
   # Why investors decline this deal: its own list, else the standard one. Same shape as deal_investor_status

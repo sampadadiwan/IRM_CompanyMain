@@ -148,11 +148,11 @@ class InvestorOnboardingsController < ApplicationController
   end
 
   # Fund staff land on the stakeholder as always. An outside advisor cannot open the fund company's stakeholder
-  # page, so they land on the KYC they now advise (visible through the commitment, ⑦)
+  # page, so they land on the KYC they now advise (visible through the commitment or the interest, ⑦)
   def after_onboarding_path(result)
     return investor_path(result.investor) unless @onboarding.delegated?
-    # Before a commitment an advisor cannot open a KYC's page, and they are not switched into the new client yet
-    return onboard_lps_path(sent: OnboardLpsController.sent_token(result.prospect_interest, current_user)) if result.prospect_interest
+    # No KYC asked for by the opportunity, deal or sale: nothing more to fill in
+    return onboard_lps_path(sent: OnboardLpsController.sent_token(result.prospect_interest, current_user)) if result.investor_kyc.nil?
 
     investor_kyc_path(result.investor_kyc)
   end

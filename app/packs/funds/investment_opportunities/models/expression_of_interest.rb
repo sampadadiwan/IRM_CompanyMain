@@ -6,6 +6,9 @@ class ExpressionOfInterest < ApplicationRecord
   include WithFolder
   include ForInvestor
   include WithCustomField
+  include WaitsForKyc # not approved until its KYC is verified, where the opportunity asks for one
+
+  kyc_settings_from :investment_opportunity
 
   # === Associations ===
   belongs_to :entity
@@ -14,7 +17,6 @@ class ExpressionOfInterest < ApplicationRecord
   belongs_to :eoi_entity, class_name: "Entity"
   belongs_to :investment_opportunity
   attr_readonly :investment_opportunity_id # never moves to another opportunity (funds_api_security_policy_plan.md, B)
-  belongs_to :investor_kyc, optional: true
   belongs_to :investor_signatory, class_name: "User", optional: true
 
   has_many :noticed_events, as: :record, dependent: :destroy, class_name: "Noticed::Event"
@@ -178,6 +180,21 @@ class ExpressionOfInterest < ApplicationRecord
     investor_name.present? && user&.has_cached_role?(:rm)
   end
 
+  # WaitsForKyc. A changed amount resets the approval (update_approval), so that is no approval
+  def moves_forward?
+    approved && will_save_change_to_approved? && !amount_cents_changed?
+  end
+
+  # WaitsForKyc: where a KYC is asked for, a verified one of somebody else must not open the way to approval. An interest
+  # a relationship manager sent may name their client's KYC too: it moves to the client on approval (EoiApprove)
+  def another_investors_kyc?
+    return false unless investment_opportunity&.asks_for_kyc? && will_save_change_to_investor_kyc_id? && investor_kyc_id
+    return true if investor_kyc.nil? || investor_kyc.entity_id != entity_id
+
+    client_id = entity.investors.where(investor_name:, primary_email: investor_email).pick(:id) if for_rm_client?
+    [investor_id, client_id].compact.exclude?(investor_kyc.investor_id)
+  end
+
   # Whose KYC pays for this interest: the client once an RM's interest is approved, else the investor
   def kyc_investor_id
     return investor_id unless approved && for_rm_client?
@@ -187,7 +204,7 @@ class ExpressionOfInterest < ApplicationRecord
 
   # The KYCs the firm may link: that investor's own, never another's
   def linkable_kycs
-    InvestorKyc.where(entity_id:, investor_id: kyc_investor_id)
+    investment_opportunity.kycs_on_our_form(InvestorKyc.where(entity_id:, investor_id: kyc_investor_id))
   end
 
   # The investor's other interests here that still take part

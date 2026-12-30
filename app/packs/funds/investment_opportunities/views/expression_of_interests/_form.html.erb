@@ -28,7 +28,8 @@
       <%= form.hidden_field :investment_opportunity_id %>
       <%= form.hidden_field :entity_id %>
 
-      <div class="row" data-controller="commitmentselect" data-commitmentselect-kyc-url-value="<%= investor_kycs_path %>" data-commitmentselect-param-value="investor_id">
+      <div class="row" data-controller="commitmentselect" data-commitmentselect-kyc-url-value="<%= investor_kycs_path %>"
+           data-commitmentselect-kyc-for-type-value="InvestmentOpportunity" data-commitmentselect-kyc-for-id-value="<%= opportunity.id %>" data-commitmentselect-param-value="investor_id">
         <div class="col-md-6 mb-3">
           <% if firm %>
             <%= form.label :investor_id, class: "form-label" do %>Investor <%= io_info("Investors do not see this field: it is always their own") %><% end %>
@@ -42,12 +43,16 @@
         </div>
 
         <div class="col-md-6 mb-3">
-          <%= form.label :investor_kyc_id, class: "form-label" do %>KYC <%= io_info("The KYC this money will come from") %><% end %>
-          <%= form.select :investor_kyc_id, kycs, { include_blank: (firm && new_record && expression_of_interest.investor_id.nil? ? "Select the investor first" : "Select KYC") },
-                          class: "form-select", data: { commitmentselect_target: "kycSelect" } %>
-          <small class="form-text text-muted"><%= if firm then "Optional now. You can link one later, also after approval."
-                                                 elsif another then "Needed: you already have an interest here, so this one is for another of your KYCs."
-                                                 else "Optional now. You can add one on the next page." end %></small>
+          <% if new_record && OwnInterestWithKyc.applies?(expression_of_interest, current_user) && !another %>
+            <%= render "investor_kycs/own_kyc_fields", form:, record: expression_of_interest %>
+          <% else %>
+            <%= form.label :investor_kyc_id, class: "form-label" do %>KYC <%= io_info("The KYC this money will come from") %><% end %>
+            <%= form.select :investor_kyc_id, kycs, { include_blank: (firm && new_record && expression_of_interest.investor_id.nil? ? "Select the investor first" : "Select KYC") },
+                            class: "form-select", data: { commitmentselect_target: "kycSelect" } %>
+            <small class="form-text text-muted"><%= if firm then (opportunity.asks_for_kyc? ? "Optional now. It must be linked and verified before you can approve." : "Optional now. You can link one later, also after approval.")
+                                                   elsif another then "Needed: you already have an interest here, so this one is for another of your KYCs."
+                                                   else "Optional now. You can add one on the next page." end %></small>
+          <% end %>
         </div>
 
         <% if current_user.has_cached_role?(:rm) %>

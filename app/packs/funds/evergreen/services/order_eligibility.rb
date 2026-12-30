@@ -73,7 +73,8 @@ class OrderEligibility
     # A redemption without a folio is refused by check_free_units
     return nil unless order.subscription?
 
-    approved = InvestorKyc.where(entity_id: order.entity_id, investor_id: order.investor_id, verified: true).order(:id).pluck(:id)
+    # On the KYC form the fund takes, if it is set to one: the folio could not be opened with another
+    approved = order.fund.kycs_on_our_form(InvestorKyc.where(entity_id: order.entity_id, investor_id: order.investor_id, verified: true)).order(:id).pluck(:id)
     # X1
     return "#{order.investor&.investor_name} has no approved KYC — it must be approved before subscribing." if approved.empty?
     # X3: only the investor's own approved KYCs (a portal user can post any id)

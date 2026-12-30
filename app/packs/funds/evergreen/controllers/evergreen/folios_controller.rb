@@ -45,9 +45,9 @@ module Evergreen
 
     private
 
-    # The folio investor's approved KYCs (the only ones a folio may be linked to)
+    # The folio investor's approved KYCs, on the form the fund takes if any (the only ones a folio may be linked to)
     def approved_kycs
-      InvestorKyc.where(entity_id: @folio.entity_id, investor_id: @folio.investor_id, verified: true).order(:full_name)
+      @folio.fund.kycs_on_our_form(InvestorKyc.where(entity_id: @folio.entity_id, investor_id: @folio.investor_id, verified: true)).order(:full_name)
     end
 
     # Every unit movement of the folio, oldest first, with a running balance (H68, E206). Movements

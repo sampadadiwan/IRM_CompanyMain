@@ -16,6 +16,7 @@ class Fund < ApplicationRecord
   include FundEnabled
   include FundFolioIds
   include ForInvestor
+  include KycFormSettings # the KYC form a new fund takes; blank: any
   include WithCustomField
   include WithCustomNotifications
   include RansackerAmounts.new(fields: %w[collected_amount committed_amount call_amount distribution_amount])

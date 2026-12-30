@@ -69,6 +69,7 @@
           <%= form.text_field :tags, {class: "form-control"} %>
         </div>
         <% status_options = deal_investor.deal.deal_investor_status.presence || DealInvestor::STATUS %>
+        <%= render "deal_investors/kyc_field", form:, deal_investor: %>
         <%= render "deal_investors/status_and_decline_fields", form:, deal_investor:, status_options: %>
         <div data-controller="currencyformat">
           <div class="form-group">

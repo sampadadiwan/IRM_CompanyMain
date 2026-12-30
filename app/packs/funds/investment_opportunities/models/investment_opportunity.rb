@@ -1,5 +1,6 @@
 class InvestmentOpportunity < ApplicationRecord
   include ForInvestor
+  include AsksForKyc # ask_for_kyc, and the KYC form each KYC type must be on
   include WithFolder
   include WithDataRoom
   include WithCustomField
@@ -20,10 +21,6 @@ class InvestmentOpportunity < ApplicationRecord
   has_many :noticed_events, as: :record, dependent: :destroy, class_name: "Noticed::Event"
 
   has_rich_text :details
-
-  # "Ask for KYC": an investor onboarded into this opportunity gets a blank KYC to fill in (InvestorOnboarding#asks_for_kyc?).
-  # Declared, not only a column, so the screens work before its migration has run.
-  attribute :ask_for_kyc, :boolean, default: false
 
   validates :company_name, :fund_raise_amount_cents, :min_ticket_size_cents,
             :currency, :last_date, presence: true

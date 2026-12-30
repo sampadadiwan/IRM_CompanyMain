@@ -59,11 +59,16 @@ class ExpressionOfInterestsController < ApplicationController
     authorize @expression_of_interest, :own_links?
     @expression_of_interest.sent_by_investor = own_interest?
 
-    result = EoiCreate.wtf?(expression_of_interest: @expression_of_interest)
+    with_kyc = OwnInterestWithKyc.new(@expression_of_interest, user: current_user, kyc_type: params[:kyc_type])
+    result = with_kyc.call { EoiCreate.wtf?(expression_of_interest: @expression_of_interest) }
     NewInterestNotifier.announce(@expression_of_interest, submitted_by: current_user) if result.success?
     respond_to do |format|
       if result.success?
-        format.html { redirect_to expression_of_interest_url(@expression_of_interest), notice: "Expression of interest was successfully created." }
+        format.html do
+          # A KYC made with it is filled in next
+          redirect_to with_kyc.new_kyc ? investor_kyc_url(with_kyc.new_kyc) : expression_of_interest_url(@expression_of_interest),
+                      notice: "Expression of interest was successfully created.#{' Please fill in your KYC.' if with_kyc.new_kyc}"
+        end
         format.json { render :show, status: :created, location: @expression_of_interest }
       else
         format.html do

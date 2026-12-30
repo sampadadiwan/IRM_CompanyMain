@@ -513,6 +513,15 @@ def prospect_wizard(target, name)
   click_on("Onboard")
 end
 
+# As when onboarding into a fund: the KYC's page is refused to an advisor still at home, and the dashboard it falls back
+# to switches them into this first client. From there the KYC opens
+def prospect_lands_on_kyc(kyc)
+  expect(page).to have_content("switched to the advisor role for #{kyc.investor.investor_name}")
+  visit(investor_kyc_path(kyc))
+  expect(page).to have_current_path(investor_kyc_path(kyc), ignore_query: true)
+  expect(page).to have_no_content(/access denied/i)
+end
+
 # ── Ask for KYC ──────────────────────────────────────────────────────────────
 
 Given('the opportunity asks for a KYC') { @io.update!(ask_for_kyc: true) }
@@ -569,11 +578,9 @@ Then('{string} has no KYC, an unapproved interest of {int} and the advisor as th
 end
 
 Then('{string} is a stakeholder with a KYC and an unapproved interest of {int}, and the advisor is their advisor') do |name, amount|
-  # Still there after the advisor, at home until now, is switched into this first client
-  expect(page).to have_content("switched to the advisor role for #{name}")
-  expect(page).to have_css("#sent_interest", text: name)
+  eventually { expect(Investor.find_by!(investor_name: name, entity: @entity).investor_kycs.count).to eq(1) }
   investor = Investor.find_by!(investor_name: name, entity: @entity)
-  expect(investor.investor_kycs.count).to eq(1)
+  prospect_lands_on_kyc(investor.investor_kycs.first)
   eoi = ExpressionOfInterest.find_by!(investor:, investment_opportunity: @io)
   expect([eoi.amount.to_i, eoi.approved, eoi.investor_kyc_id, eoi.investor_name]).to match([amount, be_falsey, investor.investor_kycs.first.id, be_blank])
   expect(InvestorAdvisor.exists?(user: @advisor, entity_id: investor.investor_entity_id)).to be(true)
@@ -687,10 +694,14 @@ When('the advisor sends an interest in {string} for the prospect {string}') do |
 end
 
 Then(/^"([^"]*)" is new to the firm, with (a|no) KYC and the advisor as their advisor on "([^"]*)"$/) do |name, kyc, target|
-  expect(page).to have_content("switched to the advisor role for #{name}")
-  expect(page).to have_css("#sent_interest", text: name)
+  eventually { expect(Investor.find_by!(investor_name: name, entity: @entity).investor_kycs.count).to eq(kyc == "a" ? 1 : 0) }
   investor = Investor.find_by!(investor_name: name, entity: @entity)
-  expect(investor.investor_kycs.count).to eq(kyc == "a" ? 1 : 0)
+  if kyc == "a"
+    prospect_lands_on_kyc(investor.investor_kycs.first)
+  else
+    expect(page).to have_content("switched to the advisor role for #{name}")
+    expect(page).to have_css("#sent_interest", text: name)
+  end
   expect(InvestorAdvisor.exists?(user: @advisor, entity_id: investor.investor_entity_id)).to be(true)
   # The right is for this client, without Onboard; in a sale it is a buyer's
   owner = @advisor_owners.fetch(target)

@@ -1,0 +1,10 @@
+<%# The investor's KYC, where the deal asks for one (WaitsForKyc). On both edit forms: the page and the side panel.
+    Linked once the investor is known, so not on a new one. Locals: form, deal_investor %>
+<% if deal_investor.persisted? && deal_investor.deal.asks_for_kyc? %>
+  <div class="form-group">
+    <%= form.label :investor_kyc_id, "KYC" %>
+    <%= form.select :investor_kyc_id, OwnInterestWithKyc.choices(deal_investor).order(:full_name).pluck(:full_name, :id).map { |name, id| [name.presence || "KYC #{id}", id] },
+                    { include_blank: "Select KYC" }, class: "form-control" %>
+    <small class="text-muted">Must be verified before this investor moves to a later status or step.</small>
+  </div>
+<% end %>

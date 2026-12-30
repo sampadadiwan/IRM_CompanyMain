@@ -48,6 +48,17 @@
               <%= deal_investor.status %>
             </td>
           </tr>
+          <% if deal_investor.investor_kyc || deal_investor.deal.asks_for_kyc? %>
+            <tr>
+              <td>
+                KYC
+              </td>
+              <td id="deal_investor_kyc">
+                <%= link_to deal_investor.investor_kyc.full_name.presence || "KYC", deal_investor.investor_kyc, target: "_blank" if deal_investor.investor_kyc %>
+                <%= kyc_wait_badge(deal_investor) %>
+              </td>
+            </tr>
+          <% end %>
           <%# Why they declined: the firm's own note, never shown to the investor side %>
           <% if deal_investor.declined? && policy(deal_investor).crm? %>
             <tr>

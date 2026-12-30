@@ -408,7 +408,7 @@ class DealsController < ApplicationController
     params.require(:deal).permit(:name, :amount, :status, :form_type_id, :clone_from_id, :tags,
                                  :start_date, :currency, :units, :activity_list, :archived, :skip_templates,
                                  :grid_columns, :deal_investor_status, :decline_reasons, :enable_notifications,
-                                 :analytics_stats, :ask_for_kyc, properties: {})
+                                 :analytics_stats, :ask_for_kyc, *KycFormSettings::PARAMS, properties: {})
   end
 
   # Shared by #create and #update so both actions apply the same param-assignment

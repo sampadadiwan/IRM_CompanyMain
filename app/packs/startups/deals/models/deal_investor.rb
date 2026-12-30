@@ -7,6 +7,9 @@ class DealInvestor < ApplicationRecord
   include RansackerAmounts.new(fields: %w[total_amount primary_amount secondary_investment fee])
   include WithFriendlyId
   include WithIncomingEmail
+  include WaitsForKyc # stays at its status and step until its KYC is verified, where the deal asks for one
+
+  kyc_settings_from :deal
 
   monetize  :fee_cents, :pre_money_valuation_cents, :secondary_investment_cents,
             :primary_amount_cents, :total_amount_cents, with_currency: ->(i) { i.deal.currency }
@@ -207,6 +210,30 @@ class DealInvestor < ApplicationRecord
 
   def declined?
     status == DECLINED
+  end
+
+  # WaitsForKyc: to a later status or a later step. Declining and going back are always open
+  def moves_forward?
+    (will_save_change_to_status? && status_rank(status) > status_rank(status_in_database)) ||
+      (will_save_change_to_deal_activity_id? && later_step?(deal_activity)) ||
+      # Handed to another investor, who has not been through the KYC
+      (persisted? && will_save_change_to_investor_id? && status_rank(status).positive?)
+  end
+
+  # Is this step of the deal (its template) after the one the investor is on?
+  def later_step?(step)
+    return false if step.nil?
+
+    current = DealActivity.find_by(id: deal_activity_id_in_database)
+    # Not on a step yet: they start on the first
+    current ? step.sequence.to_i > current.sequence.to_i : DealActivity.templates(deal).pick(:id) != step.id
+  end
+
+  # Where a status stands in the deal's own order. Waiting and declined are not in the deal yet
+  def status_rank(name)
+    return 0 if name.blank? || [DECLINED, deal.waiting_status].include?(name)
+
+    Array(deal.deal_investor_status).index(name).to_i + 1
   end
 
   # Back in the deal: the old reason no longer applies (the audit trail keeps it)

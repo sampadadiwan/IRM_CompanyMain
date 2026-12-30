@@ -102,6 +102,13 @@
                 </div>
 
 
+                <%# Staff link one after saving, once the buyer is known %>
+                <% if interest.secondary_sale.asks_for_kyc? && (interest.persisted? || OwnInterestWithKyc.applies?(interest, current_user)) %>
+                    <div class="form-group">
+                        <%= render "investor_kycs/own_kyc_fields", form:, record: interest %>
+                    </div>
+                <% end %>
+
                 <%= custom_form_fields(interest, form, step: :one) %>
 
                 <div class="form-group">

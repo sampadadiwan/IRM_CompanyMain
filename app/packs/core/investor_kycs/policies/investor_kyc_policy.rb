@@ -49,7 +49,8 @@ class InvestorKycPolicy < ApplicationPolicy
     my_fund_ids = AccessRight.where(entity_id:, user_id:, owner_type: "Fund").select(:owner_id)
     on_my_funds = CapitalCommitment.where(entity_id:, fund_id: my_fund_ids).select(:investor_kyc_id)
 
-    kycs.where(id: on_my_funds)
+    # The same for an opportunity, deal or sale the user holds an access right on
+    KycLinkedRecords.for_staff(entity_id:, user_id:).reduce(kycs.where(id: on_my_funds)) { |seen, linked| seen.or(kycs.where(id: linked)) }
   end
 
   def index?
@@ -150,8 +151,8 @@ class InvestorKycPolicy < ApplicationPolicy
   def investor_owns_kyc?
     return false if user.entity_id != record.investor&.investor_entity_id || former_rm?
     return true unless user.has_cached_role?(:investor_advisor) && !advisor_at_home? && record.persisted?
-    # Onboarding: nothing committed yet, so no fund grant to judge it by.
-    return true if record.capital_commitments.none?
+    # Onboarding: linked to nothing yet, so no grant to judge it by.
+    return true if record.capital_commitments.none? && !KycLinkedRecords.linked?(record)
 
     InvestorKyc.for_investor_advisor(user).exists?(id: record.id)
   end

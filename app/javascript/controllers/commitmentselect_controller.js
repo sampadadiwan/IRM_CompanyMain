@@ -6,6 +6,9 @@ export default class extends Controller {
 
   static values = {
     kycUrl: String,
+    // The fund or opportunity the KYC is for: only KYCs on the form it takes are listed, all if it takes any
+    kycForType: String,
+    kycForId: String,
     employeeUrl: String,
     param: String,
     emailUrl: String,
@@ -28,6 +31,8 @@ export default class extends Controller {
     params.append(this.paramValue, event.target.selectedOptions[0].value)
     params.append("target", this.kycSelectTarget.id)
     params.append("all", true); // Assuming you want to fetch all KYC records
+    params.append("kyc_for_type", this.kycForTypeValue)
+    params.append("kyc_for_id", this.kycForIdValue)
 
     get(`${this.kycUrlValue}?${params}`, {
       responseKind: "turbo-stream"

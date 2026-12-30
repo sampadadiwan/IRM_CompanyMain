@@ -127,6 +127,9 @@ class DealInvestorsController < ApplicationController
     # Set entity_id to the Deal's entity if available, otherwise current user's entity
     @deal_investor.entity_id = @deal_investor.deal&.entity_id || current_user.entity_id
 
+    # Not in the deal yet, where that needs a verified KYC
+    @deal_investor.status = @deal_investor.deal.waiting_status if @deal_investor.deal&.asks_for_kyc? && params.dig(:deal_investor, :status).blank?
+
     authorize @deal_investor
     setup_custom_fields(@deal_investor)
 
@@ -281,9 +284,15 @@ class DealInvestorsController < ApplicationController
     @deal = @deal_investors.first.deal
     authorize @deal, :update?
 
-    @deal_investors.update_all(status: new_status)
+    # update_all asks the models nothing, so those held up by their KYC are taken out first; the rest go through
+    waiting = @deal_investors.preload(:deal, :investor_kyc).select do |deal_investor|
+      deal_investor.status = new_status
+      deal_investor.moves_forward? && deal_investor.waiting_for_kyc?
+    end
+    policy_scope(DealInvestor).where(id: ids - waiting.map(&:id)).update_all(status: new_status)
 
-    render json: { success: true, updated_count: @deal_investors.count, status: new_status }
+    render json: { success: true, updated_count: @deal_investors.size - waiting.size, status: new_status,
+                   errors: waiting.map { |deal_investor| "#{deal_investor.investor_name}: #{deal_investor.kyc_wait_message}" } }
   rescue Pundit::NotAuthorizedError
     render json: { success: false, error: "Not authorized" }, status: :forbidden
   end
@@ -404,7 +413,7 @@ class DealInvestorsController < ApplicationController
 
   # Only allow a list of trusted parameters through.
   def deal_investor_params
-    params.require(:deal_investor).permit(:deal_id, :investor_id, :status, :primary_amount, :notes, :tags, :source, :deal_lead,
+    params.require(:deal_investor).permit(:deal_id, :investor_id, :investor_kyc_id, :status, :primary_amount, :notes, :tags, :source, :deal_lead,
                                           :secondary_investment, :entity_id, :investor_advisor, :company_advisor, :pre_money_valuation, :tier, :fee, :deal_activity_id, :kanban_column_id, :form_type_id,
                                           :decline_reason, :decline_comment, properties: {}, documents_attributes: Document::NESTED_ATTRIBUTES)
   end

@@ -200,6 +200,7 @@ The same works for an opportunity, a deal or a secondary sale: open it → **Acc
 | Secondary sale | Shares and price, always as a buyer | An interest waiting to be short-listed | Short-list or reject it |
 
 - **Ask for KYC**, a switch on the opportunity's, deal's or sale's New and Edit forms, decides whether the prospect also gets a blank KYC. It is off to start with. The advisor can neither skip the KYC when it is on nor add one when it is off. A fund always creates a KYC.
+- With **Ask for KYC** on, the KYC page opens after the advisor saves. The advisor or the investor fills it in, and the investor cannot move forward until your firm has **verified** it: you can't approve the interest, short-list it or move the deal investor on before that.
 - Give Onboard on each record separately. Onboard on one never counts for another, and **Add Investor Advisor** or **Grant Access** never gives it.
 - The prospect's email must be the investor's own. An email that belongs to another kind of company, such as a fund company, is refused.
 - Your staff are told by email and in-app each time an advisor sends a prospect. Tag the employees who should hear of it (their user page → **Tags**). If no active employee has the tag, every active employee is told.
@@ -214,7 +215,7 @@ For an opportunity:
 
 | What is created when the advisor submits | What happens next |
 |---|---|
-| The stakeholder, their expression of interest and, if **Ask for KYC** is on, a blank KYC | You approve or decline the interest on the opportunity's **Interests** tab |
+| The stakeholder, their expression of interest and, if **Ask for KYC** is on, a blank KYC | You approve or decline the interest on the opportunity's **Interests** tab. With **Ask for KYC** on, verify the KYC first |
 | The advisor's access to that stakeholder and opportunity | They follow it by switching to the prospect, or in **My Clients** |
 
 - Either everything is created or nothing. An amount outside the opportunity's limits creates nothing.
@@ -298,18 +299,6 @@ The KYC belongs to a client other than the one they are switched into. The "Acce
 **How does an advisor switch into a client's view?**
 After logging in, the advisor picks the client from the persona dropdown in the top bar (tooltip "Choose Persona"); choosing **Self** switches back to their own firm. The dropdown only lists active entities that have set them up as an advisor.
 
-**Where does an advisor see everything their clients have going on?**
-On **My Clients**: the **My Clients** list on their dashboard, or **Open My Clients** under it for the full page with an Excel download. It has five sections: interests, open opportunities, bids and offers, deals, and payments. Only advisors see it, and only while switched into a client.
-
-**Why is a client or record missing from My Clients?**
-It shows only what the advisor would see by switching to each client in turn. A record is left out if you have not added the advisor to it for that client, if their contact is no longer approved, or if that feature is off for the client. In a secondary sale, an advisor added as **Buyer** sees bids only, and one added as **Seller** sees offers only.
-
-**Which payments does My Clients show?**
-Every capital call and distribution still open, and the last 12 months of those already paid. Older ones are on the client's own pages after switching.
-
-**How does an advisor work on a record in My Clients?**
-**Open** at the end of the row opens it. For another client the button is **Switch & Open**: it switches to that client first.
-
 **Where do I give an advisor of my organisation access to several funds at once?**
 Company menu → [**Advisors**](/investor_advisors) → **Show** on the advisor → **Fund Access**. Tick the funds, pick the permissions and click **Grant access**. It works like the employee screen: it only adds access, and funds the advisor already has are left as they are. You need the company admin role and funds enabled.
 
@@ -361,15 +350,6 @@ Adding an advisor from a commitment needs the company admin role of the fund's e
 
 **Why use an investor advisor instead of sharing the investor's login?**
 Each advisor has their own login and audit trail, sees only the funds you grant, and can be removed without touching the investor's own users. Shared logins cannot be traced to a person and are impossible to revoke cleanly.
-
-**How do I add an advisor for an investor on an opportunity, secondary sale or deal?**
-Open it → **Access Rights** tab → **Add Investor Advisor**. Choose the **Stakeholder**, enter the **Advisor Email** and, for a new advisor, their firm and name. For a secondary sale also choose whether they act as **Buyer** or **Seller**. You must be a company admin. The advisor sees it only while switched into that stakeholder.
-
-**Can an advisor act as both buyer and seller for the same investor in one sale?**
-No, one side per sale and investor. To change the side, delete the advisor's access on the sale's **Access Rights** tab and add them again.
-
-**What happens to an advisor's access when I delete their contact on a stakeholder?**
-They lose the funds, opportunities, sales and deals you gave them for that stakeholder. What other companies gave them stays.
 
 **What does an advisor let an investor do?**
 A wealth manager, family office or consultant can follow the investor's commitments, calls, distributions, documents and KYC in the portal, and receive the same notifications for the funds they are granted, while working across several clients from one login.

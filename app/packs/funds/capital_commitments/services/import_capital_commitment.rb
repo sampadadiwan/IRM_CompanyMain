@@ -100,7 +100,8 @@ class ImportCapitalCommitment < ImportUtil
       kyc = fund.entity.investor_kycs.where(investor_id: investor.id, full_name: kyc_full_name).last
       raise "KYC not found for #{investor.investor_name}: #{kyc_full_name}" unless kyc
     else
-      kyc = fund.entity.investor_kycs.where(investor_id: investor.id).last
+      # Among those on the fund's KYC form, if it has one
+      kyc = fund.kycs_on_our_form(fund.entity.investor_kycs.where(investor_id: investor.id)).last
     end
 
     if kyc

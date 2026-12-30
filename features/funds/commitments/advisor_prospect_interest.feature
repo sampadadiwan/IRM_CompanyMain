@@ -16,7 +16,9 @@ Feature: An advisor sends a prospect's interest
     And the opportunity asks for a KYC
     When the advisor sends an interest of 40000 for the prospect "Dune Family"
     Then "Dune Family" is a stakeholder with a KYC and an unapproved interest of 40000, and the advisor is their advisor
-    When the admin approves and allocates the interest of "Dune Family" and creates the SPV
+    # Asked for, so it holds up the approval until it is verified
+    When the firm verifies the KYC of "Dune Family"
+    And the admin approves and allocates the interest of "Dune Family" and creates the SPV
     Then the SPV's commitment of "Dune Family" uses their KYC and the advisor has access to the SPV
 
   # "Ask for KYC" is off unless the firm turns it on

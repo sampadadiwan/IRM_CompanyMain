@@ -43,7 +43,7 @@
             and the investor has several approved KYCs; with one it is used silently, and a folio's own KYC wins
             for top-ups. A GP picks the investor first: OrderEligibility's "Choose the investing entity" (X2)
             re-renders this form with the investor known, so the list appears then. %>
-        <% kycs = order.subscription? && order.investor_id ? InvestorKyc.where(entity_id: @fund.entity_id, investor_id: order.investor_id, verified: true).order(:full_name) : InvestorKyc.none %>
+        <% kycs = order.subscription? && order.investor_id ? @fund.kycs_on_our_form(InvestorKyc.where(entity_id: @fund.entity_id, investor_id: order.investor_id, verified: true)).order(:full_name) : InvestorKyc.none %>
         <% if order.capital_commitment_id.blank? && kycs.many? %>
           <div class="form-group">
             <%= f.label :investor_kyc_id, "Investing entity" %>

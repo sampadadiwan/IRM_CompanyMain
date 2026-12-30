@@ -11,8 +11,8 @@
     <% if eoi_policy.approve? %>
       <% if eoi.approved %>
         <%= io_menu_item("circle-x", "Unapprove", "Take it out of the approved total", approve_expression_of_interest_path(eoi), popup: eoi_approve_popup(eoi)) %>
-      <% elsif eoi.investor_kyc.nil? && eoi.user&.has_cached_role?(:rm) %>
-        <%= io_menu_item("circle-check", "Approve", "Needs a KYC first: this came from a relationship manager", disabled: true) %>
+      <% elsif eoi_approve_blocked(eoi) %>
+        <%= io_menu_item("circle-check", "Approve", eoi_approve_blocked(eoi), disabled: true) %>
       <% else %>
         <%= io_menu_item("circle-check", "Approve", "Let it share the raise", approve_expression_of_interest_path(eoi), popup: eoi_approve_popup(eoi)) %>
       <% end %>

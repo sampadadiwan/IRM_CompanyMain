@@ -34,7 +34,7 @@ class FolioOpener
   def self.folio_kyc_id(order)
     return order.investor_kyc_id if order.investor_kyc_id
 
-    approved = InvestorKyc.where(entity_id: order.entity_id, investor_id: order.investor_id, verified: true).limit(2).pluck(:id)
+    approved = order.fund.kycs_on_our_form(InvestorKyc.where(entity_id: order.entity_id, investor_id: order.investor_id, verified: true)).limit(2).pluck(:id)
     raise Error, "#{order.investor.investor_name} has no single approved KYC for this order — choose the investing entity on the order" unless approved.one?
 
     order.update_column(:investor_kyc_id, approved.first)

@@ -96,6 +96,16 @@
         <%= deal.ask_for_kyc ? "Yes" : "No" %>
       </td>
     </tr>
+    <% if deal.ask_for_kyc && kyc_form_names(deal) %>
+      <tr>
+        <td>
+          KYC form
+        </td>
+        <td>
+          <%= kyc_form_names(deal) %>
+        </td>
+      </tr>
+    <% end %>
 
 
     <%= display_custom_fields(deal) if current_user %>

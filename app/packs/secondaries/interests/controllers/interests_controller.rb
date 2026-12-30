@@ -5,7 +5,7 @@ class InterestsController < ApplicationController
   # GET /interests or /interests.json
   def index
     @q = Interest.ransack(params[:q])
-    @interests = policy_scope(@q.result).includes(:entity, :interest_entity, :user, :secondary_sale, :investor)
+    @interests = policy_scope(@q.result).includes(:entity, :interest_entity, :user, :investor, :investor_kyc, secondary_sale: :entity)
     @secondary_sale = nil
 
     if params[:secondary_sale_id].present?
@@ -78,10 +78,15 @@ class InterestsController < ApplicationController
     authorize @interest
 
     setup_doc_user(@interest)
-    result = InterestCreate.call(interest: @interest)
+    with_kyc = OwnInterestWithKyc.new(@interest, user: current_user, kyc_type: params[:kyc_type])
+    result = with_kyc.call { InterestCreate.call(interest: @interest) }
     respond_to do |format|
       if result.success?
-        format.html { redirect_to interest_url(@interest), notice: "Interest was successfully created." }
+        format.html do
+          # A KYC made with it is filled in next
+          redirect_to with_kyc.new_kyc ? investor_kyc_url(with_kyc.new_kyc) : interest_url(@interest),
+                      notice: "Interest was successfully created.#{' Please fill in your KYC.' if with_kyc.new_kyc}"
+        end
         format.json { render :show, status: :created, location: @interest }
       else
         format.html { render :new, status: :unprocessable_entity }
@@ -154,7 +159,7 @@ class InterestsController < ApplicationController
                                             locals: { interest: @interest, secondary_sale: @interest.secondary_sale })
           ]
         end
-        format.html { redirect_to interest_url(@interest), notice: "Failed to shortlist." }
+        format.html { redirect_to interest_url(@interest), notice: ["Failed to shortlist.", result[:errors]].compact_blank.join(" ") }
       end
       format.json { @interest.to_json }
     end

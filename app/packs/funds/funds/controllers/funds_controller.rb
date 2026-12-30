@@ -738,6 +738,8 @@ class FundsController < ApplicationController
                                  :collected_amount, :commitment_doc_list, :master_fund_id,
                                  :tag_list,
                                  :currency, :unit_types, :units_allocation_engine, :form_type_id, :first_close_date, :last_close_date, :tracking_currency,
+                                 # Chosen when the fund is created, never after
+                                 *(KycFormSettings::PARAMS if @fund.nil? || @fund.new_record?),
                                  :esign_emails, :folio_id_prefix,
                                  # LP portfolio view picks (LpPortfolioView); the view itself is applied in assign_feature_params
                                  :lp_allocation_fund_formula_id, :lp_fmv_fund_formula_id,

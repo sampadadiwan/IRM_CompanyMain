@@ -16,14 +16,14 @@
     <% else %>
       <%= io_badge("info", "hourglass", "Waiting", "Not approved yet: gets no allocation") %>
       <%# Only an approver may approve; an RM's interest needs its KYC first, as on the Approve button %>
-      <% needs_kyc = expression_of_interest.investor_kyc.nil? && expression_of_interest.user&.has_cached_role?(:rm) %>
+      <% needs_kyc = eoi_approve_blocked(expression_of_interest) %>
       <% if policy(expression_of_interest).approve? && !needs_kyc %>
         <div class="form-check mt-2">
           <%= check_box_tag field.call(:approved), "1", expression_of_interest.approved, id: "approved_#{expression_of_interest.id}", class: "form-check-input", form: form_id %>
           <%= label_tag "approved_#{expression_of_interest.id}", "Approve", class: "form-check-label", title: "Emails the investor when you save", data: { bs_toggle: "tooltip" } %>
         </div>
       <% else %>
-        <small class="text-muted d-block mt-2"><%= needs_kyc ? "Needs a KYC first" : "Needs the Approver role" %></small>
+        <small class="text-muted d-block mt-2"><%= needs_kyc ? needs_kyc : "Needs the Approver role" %></small>
       <% end %>
     <% end %>
     <div class="form-check mt-2">

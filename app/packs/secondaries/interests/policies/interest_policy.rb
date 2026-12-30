@@ -1,7 +1,7 @@
 class InterestPolicy < SaleBasePolicy
   # H19: what a buyer (or their RM) fills in on the interest wizard: quantity, price, PAN, bank,
   # address, contacts, signatories and documents
-  PARTICIPANT_ATTRIBUTES = %i[secondary_sale_id quantity price completed comments details buyer_entity_name demat city
+  PARTICIPANT_ATTRIBUTES = %i[secondary_sale_id investor_kyc_id quantity price completed comments details buyer_entity_name demat city
                               bank_account_number ifsc_code form_type_id address contact_name email PAN signature
                               buyer_signatory_emails].freeze
   # H19: the selling firm's workflow fields. final_agreement is set by the accept_spa operation, never
@@ -29,6 +29,8 @@ class InterestPolicy < SaleBasePolicy
     fields = PARTICIPANT_ATTRIBUTES.dup
     # Whose interest: the firm and RMs pick it; a buyer names it only when creating
     fields << :investor_id if firm_side? || rm? || new_interest?
+    # Short-listed on this KYC: the buyer can no longer swap or remove it
+    fields.delete(:investor_kyc_id) if !firm_side? && record.is_a?(Interest) && record.short_listed && record.investor_kyc_id
     # The firm's workflow flags
     fields += FIRM_ATTRIBUTES if firm_side?
     fields + [{ documents_attributes: Document::NESTED_ATTRIBUTES, properties: {} }]

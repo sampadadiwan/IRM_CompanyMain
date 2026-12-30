@@ -271,7 +271,14 @@ class InvestorOnboarding
   # "Ask for KYC" setting on the opportunity, deal or sale: the person onboarding can neither skip it nor add it.
   # openspec/changes/stakeholder-onboarding-io-deals-secondaries/design.md, "Ask for KYC"
   def asks_for_kyc?
-    !for_interest? || delegated_target&.ask_for_kyc == true
+    !for_interest? || delegated_target&.asks_for_kyc? == true
+  end
+
+  # The KYC form the fund, opportunity, deal or sale takes for this KYC type (KycFormSettings), or nil: then the person
+  # onboarding picks, as always
+  def required_kyc_form
+    parent = for_interest? ? delegated_target : (fund if add_commitment)
+    parent&.kyc_form_type_for(kyc_class_name)
   end
 
   # The only email of the wizard is about the KYC, so without one there is nothing to send, whatever was posted
@@ -371,8 +378,12 @@ class InvestorOnboarding
   def kyc_form_type_options
     return {} unless entity
 
-    entity.form_types.where(name: %w[IndividualKyc NonIndividualKyc]).order(:id).group_by(&:name).transform_values do |form_types|
-      form_types.map { |ft| [ft.tag.presence || "Default", ft.id] }
+    # What an outside advisor onboards into is known from the start, so a form it is set to is the only choice (and the
+    # select hides). Fund staff pick the fund a step later: InvestorOnboard#create_kyc uses its form then.
+    parent = delegated_target || delegated_fund
+    entity.form_types.where(name: %w[IndividualKyc NonIndividualKyc]).order(:id).group_by(&:name).to_h do |name, form_types|
+      form_types = [parent.kyc_form_type_for(name)] if parent&.kyc_form_type_for(name)
+      [name, form_types.map { |ft| [ft.tag.presence || "Default", ft.id] }]
     end
   end
 
