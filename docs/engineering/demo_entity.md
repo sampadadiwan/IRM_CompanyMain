@@ -230,7 +230,8 @@ Angels, which was not accepted.
 | Part | Needs | What you see |
 |---|---|---|
 | Country and state | Onboarding and filing tables | On each member's KYC |
-| Eligibility answers, tax forms | The same, and the US site (`CURRENT_SITE=US`) | One answer to review, one W-8BEN run out, retirement money at 20% |
+| Declaration wording | The same | A specimen statement, two boxes every investor must tick and one they may leave. Set on the templates in use and both SPVs, so one answer serves both. Left alone once anybody in the firm has answered, or where you have written your own words |
+| Eligibility answers, ticked boxes, tax forms | The same, on every site | One answer to review, one W-8BEN run out, retirement money at 20% |
 | First sale date, Form D, state notices | Onboarding and filing tables | Northstar: Form D filed, state notices late. Lakefront: due soon |
 
 - **State rules** are shared by every firm in a database. If they are missing the task loads them, marked as not reviewed by a lawyer.

@@ -7,7 +7,7 @@ class SpvAcknowledgementPolicy < ApplicationPolicy
   end
 
   def show?
-    InvestorKyc.us_tax_id? && kyc_policy.show?
+    SpvEligibility.enabled_for?(record.investor_kyc&.entity) && kyc_policy.show?
   end
 
   def update?

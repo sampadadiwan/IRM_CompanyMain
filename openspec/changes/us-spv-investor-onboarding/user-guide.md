@@ -1,6 +1,6 @@
 # US investor eligibility and tax forms
 
-How a firm on the US site checks that each investor may join a US SPV, collects W-9 and W-8 forms, and sees how close the SPV is to its investor limits.
+How a firm with the SPV feature, on any site, checks that each investor may join a US SPV, collects W-9 and W-8 forms, and sees how close the SPV is to its investor limits.
 
 > **Not published yet.** This guide is kept with the change so that firms outside the US do not see it.
 
@@ -24,7 +24,7 @@ flowchart LR
 
 ## Your own declaration
 
-> **Where to find it:** SPV templates, **Declaration** on a template's row; or an SPV's page, **SPV details**, **Edit declaration**. Company admins only.
+> **Where to find it:** SPV templates, **Declaration** on a template's row; or an SPV's page: open the fund details panel, then **SPV details**, **Edit declaration**. Company admins only.
 
 ```mermaid
 flowchart LR
@@ -85,7 +85,7 @@ No. It shows as a warning in Members eligibility.
 On 31 December of the third year after it was signed. A W-9 does not expire.
 
 **Who can see the tax ID?**
-It is shown in full only on the KYC itself. The tax form and the eligibility card show the last four digits.
+It is shown in full there, on the tax form and on the eligibility card.
 
 **How are investors counted?**
 Each investor once, however many commitments. A company counts as the number of owners on its declaration. Someone left out by the reviewer is not counted.

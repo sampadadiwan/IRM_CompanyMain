@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-bs-theme="light" data-color-theme="Blue_Theme"><head><meta charset="utf-8"><title>Live LP update (mock)</title><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="http://localhost:3001/assets/application.css"><link rel="stylesheet" href="http://localhost:3001/modernize/css/styles.css"><link rel="stylesheet" href="mock.css"></head>
+<body data-crumb="Reports > LP updates > December 2026" data-active="Reports" data-note="Idea 3. Press <strong>Record Kavya’s payment</strong> and watch the letter. Reset, freeze it first, and press it again.">
+<main>
+<div class="d-sm-flex align-items-center justify-content-between mb-4"><h1 class="h3 mb-0">LP update: Fund II, December 2026</h1><div class="d-flex flex-wrap align-items-center gap-2"><span id="state"></span><button class="btn btn-outline-primary" id="freeze"><i class="ti ti-snowflake"></i> Freeze figures</button></div></div><div class="row"><div class="col-lg-7"><div class="card shadow-sm border-0 mb-4 "><div class="card-header border-bottom py-3 d-flex flex-wrap justify-content-between align-items-center gap-2"><h5 class="mb-0 fw-bold">The letter</h5><div class="d-flex flex-wrap gap-2"></div></div><div class="card-body"><p>Dear investors,</p><p>Call 3 was due on 20/11/2026. So far we have collected <span data-fig="got"></span> of the <span data-fig="call"></span> we called, and <span data-fig="due"></span> is still to come.</p>
+<div class="border rounded p-3 mb-3"><div class="d-flex justify-content-between mb-2"><span>Call 3 progress</span><span data-fig="pct"></span></div><div class="progress bg-secondary-subtle mw-100 w-100" role="progressbar" aria-label="Call 3 collected"><div class="progress-bar bg-success" id="bar"></div></div><div class="small text-muted mt-2"><i class="ti ti-refresh"></i> <span class="src"></span></div></div>
+<div id="blocks"></div>
+<div id="adder"><input class="form-control" id="slash" aria-label="Add to the letter" placeholder="Write a paragraph and press Enter, or type / to add a figure or table"></div></div></div></div><div class="col-lg-5"><div class="card shadow-sm border-0 mb-4 "><div class="card-header border-bottom py-3 d-flex flex-wrap justify-content-between align-items-center gap-2"><h5 class="mb-0 fw-bold">Try it (mock only)</h5><div class="d-flex flex-wrap gap-2"></div></div><div class="card-body"><p>This stands in for a payment recorded elsewhere in CapHive.</p><div class="d-flex flex-wrap gap-2"><button class="btn btn-outline-success" id="pay"><i class="ti ti-cash"></i> Record Kavya’s payment of ₹1.00 Cr</button><button class="btn btn-outline-secondary" id="reset"><i class="ti ti-rotate"></i> Reset</button></div></div></div><div class="card shadow-sm border-0 mb-4 "><div class="card-header border-bottom py-3 d-flex flex-wrap justify-content-between align-items-center gap-2"><h5 class="mb-0 fw-bold">Figures: letter and CapHive</h5><div class="d-flex flex-wrap gap-2"></div></div><div class="card-body"><div class="table-responsive"><table class="table table-bordered dataTable action_table hover"><thead><tr><th class="text-col">Call 3</th><th class="num-col">In the letter</th><th class="num-col">In CapHive now</th></tr></thead><tbody id="cmp"></tbody></table></div><div id="cmpText" class="mt-3"></div></div></div><div class="card shadow-sm border-0 mb-4 "><div class="card-header border-bottom py-3 d-flex flex-wrap justify-content-between align-items-center gap-2"><h5 class="mb-0 fw-bold">Rules</h5><div class="d-flex flex-wrap gap-2"></div></div><div class="card-body"><ul class="mb-0"><li>Shaded figures come from CapHive and can’t be typed over.</li><li>A letter to investors can’t include a block that names other investors.</li><li>Freezing comes before approval. To change figures after that, make a new version.</li></ul></div></div></div></div>
+</main>
+<script src="http://localhost:3001/modernize/libs/bootstrap/dist/js/bootstrap.bundle.min.js"></script><script src="mock.js"></script>
+<script>
+
+const F2 = ROWS.filter(r => r.fund === "Fund II"); let paid = 0, frozen = null
+const now = () => { const call = sum(F2, "call"), got = sum(F2, "got") + paid; return { call: cr(call), got: cr(got), due: cr(call - got), pct: Math.round(got / call * 100) + "%" } }
+const BLOCKS = [
+  { name: "Figure: net asset value", hint: "Fund II", icon: "number", html: `<p>Net asset value was <span class="badge bg-info-subtle text-info">₹7.40 Cr</span> as on 30/09/2026, the last approved valuation.</p>` },
+  { name: "KPI table: Nila Foods", hint: "last three quarters", icon: "table", html: `<p class="mb-2">Nila Foods, ₹ Cr</p><div class="table-responsive mb-3"><table class="table table-bordered dataTable"><thead><tr><th class="text-col">KPI</th><th class="num-col">Mar 2026</th><th class="num-col">Jun 2026</th><th class="num-col">Sep 2026</th></tr></thead><tbody><tr><td>Revenue</td><td class="num-col">16.9</td><td class="num-col">18.2</td><td class="num-col">21.4</td></tr><tr><td>EBITDA</td><td class="num-col">1.1</td><td class="num-col">1.5</td><td class="num-col">2.3</td></tr></tbody></table></div>` },
+  { name: "Heading", hint: "Portfolio news", icon: "heading", html: `<h5>Portfolio news</h5>` },
+  { name: "Investor list", hint: "names other investors, so not allowed here", icon: "lock", off: true }]
+function draw() {
+  const live = now(), f = frozen || live
+  $$("[data-fig]").forEach(e => { e.className = "badge bg-info-subtle text-info"; e.textContent = f[e.dataset.fig] }); $("#bar").style.width = f.pct
+  $(".src").textContent = frozen ? "From CapHive, frozen on 29/12/2026" : "From CapHive, up to date"
+  $("#state").innerHTML = frozen ? badge("success", "snowflake", "Figures frozen on 29/12/2026") : badge("info", "refresh", "Draft: figures update by themselves")
+  $("#freeze").disabled = !!frozen; $("#adder").classList.toggle("d-none", !!frozen); $("#pay").disabled = !!paid
+  $("#cmp").innerHTML = [["Called", "call"], ["Collected", "got"], ["Due", "due"]].map(([l, k]) => `<tr><td class="text-col">${l}</td><td class="num-col">${f[k]}</td><td class="num-col">${live[k]}</td></tr>`).join("")
+  $("#cmpText").textContent = f.got === live.got ? "They match." : "They differ, and that is correct: the letter keeps the figures frozen on 29/12/2026."
+}
+const add = html => $("#blocks").insertAdjacentHTML("beforeend", html)
+window.start = () => {
+  draw(); picker($("#slash"), "/", BLOCKS, b => add(b.html))
+  $("#slash").addEventListener("keydown", e => { const t = e.target.value.trim(); if (e.key === "Enter" && t && !t.startsWith("/")) { add(`<p>${esc(t)}</p>`); e.target.value = "" } })
+  $("#pay").onclick = () => { paid = 100; draw() }; $("#freeze").onclick = () => { frozen = now(); draw() }
+  $("#reset").onclick = () => { paid = 0; frozen = null; $("#blocks").innerHTML = ""; draw() }
+}
+</script></body></html>

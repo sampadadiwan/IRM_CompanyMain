@@ -76,7 +76,7 @@ flowchart LR
 
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
-| H6 | W-9 added | Maya, SSN 123456789 on her KYC | adds W-9 with PDF | card shows W-9 •••••6789 | TAX: Add a W-9 | `features/kyc/us_tax_forms.feature` |
+| H6 | W-9 added | Maya, SSN 123456789 on her KYC | adds W-9 with PDF | card shows W-9 123456789 | TAX: Add a W-9 | `features/kyc/us_tax_forms.feature` |
 | H7 | W-8BEN expiry | Wei | signed 10 Mar 2026 | expires 31 Dec 2029 | TAX: W-8 expiry | `features/kyc/us_tax_forms.feature` |
 | H8 | US label | US site | opens the KYC form and saves an SSN | field reads "SSN / EIN / Tax ID", no PAN field; the page shows the SSN | TAX: US label | `features/kyc/us_tax_forms.feature` |
 | H15 | Import | US site, sheet with SSN, country, state | uploads the KYC sheet | KYC has all three | TAX: Imported tax ID | `features/kyc/us_tax_forms.feature` |
@@ -86,7 +86,7 @@ flowchart LR
 
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
-| E7 | New screens mask | Maya's W-9 | open card and tax form | only last 4 of the SSN | TAX: New screens show last 4 | `features/kyc/us_tax_forms.feature` |
+| E7 | No masking | Maya's W-9 | open card and tax form | the SSN in full | TAX: New screens show the number in full | `features/kyc/us_tax_forms.feature` |
 | E23 | JSON unchanged | US site | KYC saved with an SSN | JSON has the full number as `PAN`, as before (decided 30 Dec 2026) | TAX: JSON unchanged | `features/kyc/us_tax_forms.feature` |
 | E24 | Duplicate | 123456789 on Maya's KYC | the wizard is given 123-45-6789 | warns that it is already on a KYC | TAX: Duplicate found | `features/kyc/us_tax_forms.feature` |
 | E25 | India unchanged | India site | KYC form, page and Excel | PAN as before, no US field | TAX: No trace elsewhere | `features/kyc/us_tax_forms.feature` |
@@ -114,7 +114,8 @@ flowchart LR
 
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
-| E28 | Call off the US site | India site, no declaration | send and pay a call | as before | GATE: Other funds unchanged | `features/funds/spv_blocked_calls.feature` |
+| E28 | Call on the India site | India site, J. Romero has no declaration | send a call | J. Romero held back | GATE: Every deployment | `features/funds/spv_blocked_calls.feature` |
+| E44 | Switch off | firm's SPV switch off, no declaration | send and pay a call | as before | GATE: Other funds unchanged | `features/funds/spv_blocked_calls.feature` |
 | E8 | Company screened as person | no company type configured | Cedar Ridge screened | Needs review, no send button | AML: Company needs review | `features/funds/spv_countersignature_gate.feature` |
 | E9 | Indian screening unchanged | India company KYC | screened | same request as today | AML: Indian screening unchanged | `features/funds/spv_countersignature_gate.feature` |
 | E10 | No tax form | Wei accepted, no W-8 | send | sent, warning shown | GATE: Missing tax form warns only | `features/funds/spv_countersignature_gate.feature` |
@@ -186,7 +187,8 @@ N/A — limits only warn, so there is no refusal in this group.
 | E36 | Changed while open | form open | words change, Maya saves | nothing saved; new words shown | SET: Wording changed while answering | `features/kyc/spv_declaration_settings.feature` |
 | E37 | Reuse off | accepted, identical words | reuse switched off | own declaration needed | SET: Reuse off | `features/kyc/spv_declaration_settings.feature` |
 | E38 | Hidden and added | Income hidden, own choice meaning None | Maya picks it, Priya accepts | Income never shown; Blocked | SET: Hidden and added choices | `features/kyc/spv_declaration_settings.feature` |
-| E39 | India site | US SPV on the India site | SPV opened | no declaration settings | SET: Other deployments unchanged | `features/kyc/spv_declaration_settings.feature` |
+| E39 | India site | US SPV on the India site, SPV switch on | SPV opened | declaration settings as on the US site | SET: Every deployment | `features/kyc/spv_declaration_settings.feature` |
+| E43 | Switch off | firm's SPV switch off | SPV opened | no declaration settings | SET: Switch off | `features/kyc/spv_declaration_settings.feature` |
 
 ### Error cases
 

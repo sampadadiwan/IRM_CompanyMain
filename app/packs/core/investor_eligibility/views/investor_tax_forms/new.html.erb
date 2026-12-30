@@ -26,12 +26,12 @@
           </div>
           <div class="form-group col-md-6">
             <%= form.label :tax_id %>
-            <% if @investor_kyc.masked_tax_id %>
-              <div id="tax_id_on_kyc"><%= @investor_kyc.masked_tax_id %></div>
+            <% if @investor_kyc.tax_identifier.present? %>
+              <div id="tax_id_on_kyc"><%= @investor_kyc.tax_identifier %></div>
               <small class="form-text text-muted">From the KYC. To change it, edit the KYC.</small>
             <% else %>
               <%= form.text_field :tax_id, value: nil, class: "form-control", maxlength: 15, autocomplete: "off" %>
-              <small class="form-text text-muted">Saved on the KYC, encrypted. A W-9 needs 9 digits.</small>
+              <small class="form-text text-muted">Saved on the KYC<%= " as its PAN / tax ID" unless InvestorKyc.us_tax_id? %>. A W-9 needs 9 digits.</small>
             <% end %>
           </div>
         </div>

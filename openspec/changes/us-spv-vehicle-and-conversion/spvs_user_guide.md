@@ -10,7 +10,7 @@ An **SPV** (special purpose vehicle) is a small fund set up to invest in one com
 |---|---|
 | **SPV template** | Settings every new SPV starts with: legal structure, US exemptions, investor cap, unit class, fees, account number prefix and the fund whose document templates are copied |
 | **Investor cap** | The most distinct investors allowed when an SPV is created from an opportunity. It counts investors, not look-through owners |
-| **EIN** | The SPV's US tax id. Stored encrypted; only the last four digits are shown |
+| **EIN** | The SPV's US tax id. Stored encrypted, shown in full |
 | **Frozen opportunity** | An opportunity with an SPV: its expressions of interest and allocations cannot change until the creation is undone |
 
 ## How it works
@@ -27,9 +27,10 @@ flowchart LR
 ## Set up a template
 
 1. Open **Funds → SPVs → Templates** and choose **New Template**.
-2. Give it a name and unit class, and check the fees, investor cap and account number prefix.
-3. Under **Copy document templates from**, pick a fund whose commitment, call, statement and distribution templates each new SPV should get.
-4. **Save**. Changing a template later does not change SPVs already made from it.
+2. Check **Market**. **US** turns on Form D filings and investor declarations. **None** is a plain SPV. It starts as US on the US site and None elsewhere.
+3. Give it a name and unit class, and check the fees, investor cap and account number prefix.
+4. Under **Copy document templates from**, pick a fund whose commitment, call, statement and distribution templates each new SPV should get.
+5. **Save**. Changing a template later does not change SPVs already made from it.
 
 ## Create an SPV from an opportunity
 
@@ -40,9 +41,13 @@ flowchart LR
 
 You can also create an empty SPV with **Funds → SPVs → New SPV**.
 
+## See and change the SPV's details
+
+Open the SPV and expand the fund details panel: the **SPV details** card shows the target company, structure, exemptions, investor cap and EIN. To change them, a company admin chooses **Actions → Edit Fund** and goes to the **SPV Details** step. The structure cannot change. The cap cannot go below the investors already in the SPV; if it does, nothing is saved.
+
 ## Undo a creation
 
-Open the SPV, and in **SPV details** choose **Undo creation**. The SPV and the commitments made with it are removed; investors and KYCs are kept. Undo is refused once money has been received, anyone has signed a document of the SPV (even if others have not yet), or units, ledger entries, distributions or extra commitments exist.
+Open the SPV and choose **Actions → Undo SPV creation**. The SPV and the commitments made with it are removed; investors and KYCs are kept. Undo is refused once money has been received, anyone has signed a document of the SPV (even if others have not yet), or units, ledger entries, distributions or extra commitments exist.
 
 ## Frequently Asked Questions
 
@@ -50,7 +55,7 @@ Open the SPV, and in **SPV details** choose **Undo creation**. The SPV and the c
 The preview has a blocker, listed in red at the top: allocations not locked, nothing allocated, more investors than the cap, a name already used, or an investor record still to be created.
 
 ### Why can't I change an expression of interest?
-The opportunity has an SPV. Open the SPV, choose **Undo creation**, make the change, then create the SPV again.
+The opportunity has an SPV. Open the SPV, choose **Actions → Undo SPV creation**, make the change, then create the SPV again.
 
 ### Why is Undo refused?
 Money has been received, at least one person has signed a document, or records were added to the SPV after it was made. These are records of what happened and are not removed.

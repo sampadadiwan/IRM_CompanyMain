@@ -20,24 +20,72 @@ class DemoEntity
       nadia: { basis: "professional_licence", qp: "individual_investments", tax: %w[w9 SSN] }
       # Juniper Row and Tidewater Angels have answered nothing
     }.freeze
+    # What the demo SPVs ask, in place of CapHive's standard words: a statement, and boxes to tick for each SPV. The questions stay as they are
+    STATEMENT = <<~TEXT.strip.freeze
+      DEMO DATA. Specimen wording, not reviewed by a lawyer.
+
+      Interests in this SPV are not registered under the US Securities Act of 1933. They are offered only to accredited investors, and cannot be freely resold. Read the offering documents before you answer.
+
+      By sending this declaration you confirm that:
+      1. your answers are true and complete on the date you send them;
+      2. you are investing for your own account, and not to resell;
+      3. you will tell the fund manager promptly if any answer changes before the SPV closes.
+    TEXT
+    CHECKBOXES = [{ "text" => "I have read the offering documents and understand that I may lose all of the money I invest.", "required" => true },
+                  { "text" => "I understand that I may not be able to sell or transfer my interest for several years.", "required" => true },
+                  { "text" => "I agree to receive tax forms and notices electronically.", "required" => false }].freeze
     # An SEC number has this shape; no filer is number 0
     ACCESSION = "0000000000-26-000001".freeze
 
     # What this database or site has no place for, in words
     def left_out
       [("members' country and state, and all SEC and state filings: the tables are not in this database yet (openspec/changes/us-spv-*/migrations)" unless places? && filings?),
-       ("eligibility answers and tax forms: #{InvestorKyc.us_tax_id? ? 'the tables are not in this database yet' : 'their screens are on the US site only (CURRENT_SITE=US)'}" unless eligibility?)].compact
+       ("eligibility answers and tax forms: the tables are not in this database yet" unless eligibility?)].compact
     end
 
     private
 
     def places? = %w[country_code us_state_code].all? { |column| InvestorKyc.column_names.include?(column) }
-    def eligibility? = InvestorKyc.us_tax_id? && places? && InvestorEligibilityDeclaration.table_exists? && InvestorTaxForm.table_exists?
+
+    def eligibility?
+      places? && [InvestorEligibilityDeclaration, InvestorTaxForm, SpvAcknowledgement].all?(&:table_exists?) && SpvSetting.column_names.include?("declaration_terms")
+    end
+
     def filings? = SpvFilingAccess.ready?
 
     def add_eligibility
       @cast.each_value { |member| place(member) } if places?
-      ANSWERS.each { |key, answers| eligibility(@cast[key], answers) } if eligibility?
+      return unless eligibility?
+
+      declaration_words([@direct, @converted].compact.map(&:spv_setting))
+      ANSWERS.each { |key, answers| eligibility(@cast[key], answers) }
+      [@direct, @converted].compact.each { |fund| tick_statements(fund) }
+    end
+
+    # The same words on every template and SPV, so one declaration serves both SPVs. Not once anybody has answered: an answer counts only for the
+    # words it was given on. Never over words the user has written
+    def declaration_words(owners)
+      return if !eligibility? || InvestorEligibilityDeclaration.exists?(entity_id: @entity.id)
+
+      words = DeclarationWording::DEFAULT.deep_dup.merge("intro" => STATEMENT, "checkboxes" => CHECKBOXES)
+      owners.select { |owner| owner.declaration_terms.nil? }.each { |owner| owner.update!(declaration_terms: words) }
+    end
+
+    # Every member who has answered has ticked all the boxes of the SPV. Whoever has ticked or refused some already is left alone
+    def tick_statements(fund)
+      boxes = SpvDeclarationRule.new(fund.reload).wording.checkboxes
+      ANSWERS.each_key do |key|
+        kyc, user = @cast[key].values_at(:kyc, :user)
+        next if boxes.empty? || SpvAcknowledgement.exists?(fund_id: fund.id, investor_kyc_id: kyc.id) || !fund.capital_commitments.exists?(investor_kyc_id: kyc.id)
+
+        refused = SpvAcknowledgement.answer(fund:, investor_kyc: kyc, user:, checkboxes: boxes, ticked: boxes.map { |box| DeclarationWording.text_digest(box["text"]) })
+        raise "Statements of #{fund.name}: #{refused}" if refused
+      end
+    end
+
+    # The SPV a member answers for: the converted one, else the other. nil when in neither
+    def spv_of(kyc)
+      [@converted, @direct].compact.find { |fund| fund.capital_commitments.exists?(investor_kyc_id: kyc.id) }
     end
 
     def add_compliance
@@ -58,7 +106,7 @@ class DemoEntity
     def eligibility(member, answers)
       kyc = member[:kyc]
       unless InvestorEligibilityDeclaration.exists?(investor_kyc_id: kyc.id)
-        declaration = InvestorEligibilityDeclaration.new(investor_kyc: kyc, declared_by: member[:user], accredited_basis: answers[:basis], qp_basis: answers[:qp],
+        declaration = InvestorEligibilityDeclaration.new(investor_kyc: kyc, fund: spv_of(kyc), declared_by: member[:user], accredited_basis: answers[:basis], qp_basis: answers[:qp],
                                                          benefit_plan: answers[:benefit_plan] || false, look_through_count: answers[:look_through] || 1)
         with_specimen(declaration, "Eligibility evidence", member)
         declaration.review!(decision: "accepted", user: approver) if answers.fetch(:review, true)

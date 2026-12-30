@@ -18,7 +18,8 @@
         <div class="row">
           <div class="form-group col-md-4">
             <%= form.label :market %>
-            <%= form.select :market, [["US", "us"], ["None", ""]], {}, class: "form-control" %>
+            <%= form.select :market, [["US", "us"], ["None", ""]], { selected: spv_template.market.to_s }, class: "form-control" %>
+            <small class="form-text text-muted">Choose US for an SPV that follows US securities rules: it turns on Form D filings and investor declarations.</small>
           </div>
           <div class="form-group col-md-4">
             <%= form.label :structure %>

@@ -502,7 +502,7 @@ resources :dealing_dates, only: [] do
 end
 
 # SPVs (openspec/changes/us-spv-vehicle-and-conversion). An SPV's own page is its fund page.
-resources :spvs, only: %i[index new create edit update] do
+resources :spvs, only: %i[index new create edit] do
   # Its declaration wording and rules (openspec/changes/us-spv-investor-onboarding, card ⑧); the template's below
   resource :declaration, only: %i[edit update], controller: "spv_declaration_terms"
 end

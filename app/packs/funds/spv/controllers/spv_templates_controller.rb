@@ -11,7 +11,7 @@ class SpvTemplatesController < ApplicationController
   end
 
   def new
-    @spv_template = SpvTemplate.new(entity_id: current_user.entity_id)
+    @spv_template = SpvTemplate.new(entity_id: current_user.entity_id, market: SpvFund.default_market)
     authorize @spv_template
     setup_form
   end

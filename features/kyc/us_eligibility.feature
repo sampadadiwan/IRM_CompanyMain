@@ -1,4 +1,4 @@
-# US SPV investor onboarding, phase 1: residence and the eligibility declaration, on the US site only
+# US SPV investor onboarding, phase 1: residence and the eligibility declaration
 # (openspec/changes/us-spv-investor-onboarding/business-rules.md, section 1).
 @kyc @us_spv
 Feature: US eligibility declaration
@@ -123,7 +123,7 @@ Feature: US eligibility declaration
     And "Asha Rao" has committed $100000 to "Northstar SPV I"
     When I set the residence of "Asha Rao" to "United States", "New York" on the India KYC form
     Then the KYC of "Asha Rao" has the residence "US-NY"
-    And the India KYC page of "Asha Rao" shows "New York" and no tax ID or eligibility card
+    And the India KYC page of "Asha Rao" shows "New York", the eligibility card and no US tax ID
 
   # E26 — Edge case: another investor of the same firm, not in the SPV, sees the form as before
   Scenario: India-site investor outside the SPV

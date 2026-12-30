@@ -28,7 +28,7 @@ class AmlEntityType
 
     # E9 — Indian screening is unchanged
     def us_spv_member?(investor_kyc)
-      InvestorKyc.us_tax_id? && investor_kyc.funds.exists?(vehicle_type: "spv", market: "us")
+      SpvEligibility.enabled_for?(investor_kyc.entity) && investor_kyc.funds.exists?(vehicle_type: "spv", market: "us")
     end
   end
 end

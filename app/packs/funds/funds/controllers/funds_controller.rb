@@ -172,6 +172,8 @@ class FundsController < ApplicationController
     setup_custom_fields(@fund)
     # evergreen-fund-on-create: an open-ended fund's edit carries on into its open-ended terms, as on create
     @evergreen_setting = @fund.evergreen_fund_setting if @fund.evergreen?
+    # An SPV's own facts are a step of this form (us-spv-vehicle-and-conversion H14)
+    @spv_setting = @fund.spv_setting if @fund.spv?
   end
 
   def last
@@ -226,9 +228,13 @@ class FundsController < ApplicationController
     # An open-ended fund's edit also saves its open-ended terms — fund and terms together, or neither
     return update_open_ended if @fund.evergreen? && params[:evergreen_fund_setting].present?
 
+    # An SPV's edit also saves its SPV facts. Checked before anything is assigned: X29
+    @spv_setting = @fund.spv_setting if @fund.spv?
+    assign_spv_setting if @spv_setting && params[:spv_setting].present?
+
     respond_to do |format|
       @fund.assign_attributes(fund_params)
-      if assign_feature_params && @fund.save
+      if assign_feature_params && save_fund_and_spv_setting
         format.html { redirect_to fund_url(@fund), notice: "Fund was successfully updated.", alert: lp_portfolio_warning }
         format.json { render :show, status: :ok, location: @fund }
       else
@@ -624,6 +630,28 @@ class FundsController < ApplicationController
     # Re-show the class cards typed before a failed create (X2), in the order of the fund's unit types
     Array(attrs[:class_terms]).each { |c| setting.evergreen_class_terms.build(c.except(:id, :early_redemption_fee)) }
     setting
+  end
+
+  # ---- an SPV's facts, on the fund's Edit form (us-spv-vehicle-and-conversion H14, X29, X30) ----
+
+  # The form shows the SPV step only to those who may change it, so posted facts from anyone else are refused
+  def assign_spv_setting
+    authorize @spv_setting, :update?
+    @spv_setting.assign_attributes(params.require(:spv_setting).permit(:target_company, :formation_state, :ein, :exemption, :ic_exemption, :max_investors))
+  end
+
+  # The fund and its SPV facts together, or neither. Any other fund, or an unchanged SPV, saves as it always did
+  def save_fund_and_spv_setting
+    return @fund.save unless @spv_setting&.changed?
+
+    saved = false
+    ActiveRecord::Base.transaction do
+      saved = @fund.save && @spv_setting.save
+      raise ActiveRecord::Rollback unless saved
+    end
+    # X30 — shown with the fund's own errors; the form reopens on the SPV step
+    @spv_setting.errors.full_messages.each { |message| @fund.errors.add(:base, message) }
+    saved
   end
 
   # Edit of an open-ended fund: the fund's fields and its open-ended terms in one transaction. Terms change

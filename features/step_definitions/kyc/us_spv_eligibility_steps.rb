@@ -101,6 +101,9 @@ Given("Juniper Ventures runs the US SPV {string}") do |name|
 end
 
 Given("there is the US SPV {string}") do |name|
+  # Declarations, tax forms and the checks follow the firm's SPV switch, on every site
+  @entity.permissions.set(:enable_spv)
+  @entity.save!
   fund = FactoryBot.create(:fund, entity: @entity, name:, currency: "USD", vehicle_type: "spv", market: "us", unit_types: "Member")
   SpvSetting.create!(entity: @entity, fund:, target_company: "Northstar Robotics", structure: "llc", formation_state: "DE",
                      exemption: "506b", ic_exemption: "3c1", max_investors: 100, default_unit_type: "Member",
@@ -480,7 +483,6 @@ Then("the India KYC form, page and Excel of {string} have PAN and nothing of the
   us_words.each { |word| expect(page).to have_no_content(word) }
   visit(investor_kyc_path(kyc))
   expect(page).to have_content(kyc.PAN)
-  expect(page).to have_no_css("#eligibility_card")
   us_words.each { |word| expect(page).to have_no_content(word) }
   # The Excel, through its own signed-in session
   step 'I download the "IndividualKyc" xlsx export'
@@ -837,6 +839,11 @@ Given("the firm has the SPV feature") do
   @entity.save!
 end
 
+Given("the firm's SPV feature is switched off") do
+  @entity.permissions.unset(:enable_spv)
+  @entity.save!
+end
+
 When("I set the residence of {string} to {string}, {string} on the India KYC form") do |name, country, state|
   visit(edit_investor_kyc_path(us_kyc(name)))
   expect(page).to have_css("#individual_kyc_PAN", visible: :all)
@@ -849,13 +856,13 @@ When("I set the residence of {string} to {string}, {string} on the India KYC for
   expect(page).to have_content(KYC_SAVE_RESULT)
 end
 
-Then("the India KYC page of {string} shows {string} and no tax ID or eligibility card") do |name, state|
+Then("the India KYC page of {string} shows {string}, the eligibility card and no US tax ID") do |name, state|
   visit(investor_kyc_path(us_kyc(name)))
   expect(find("#kyc_residence")).to have_content("United States")
   expect(page).to have_content(state)
   expect(page).to have_content(us_kyc(name).PAN)
   [/\bSSN\b/, /\bEIN\b/].each { |word| expect(page).to have_no_content(word) }
-  expect(page).to have_no_css("#eligibility_card")
+  expect(page).to have_css("#eligibility_card")
 end
 
 # E41 — the field name every KYC save used before the US SPV work

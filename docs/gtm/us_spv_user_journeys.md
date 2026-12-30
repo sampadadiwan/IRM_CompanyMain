@@ -27,7 +27,7 @@ From an investment opportunity to a filed SPV: who does what, on which screen, a
 
 | Topic | Until it is released | New |
 |---|---|---|
-| A Blocked investor and money | Could be called and could pay | US site: no call notice or reminder goes to them, and a payment from them is refused |
+| A Blocked investor and money | Could be called and could pay | No call notice or reminder goes to them, and a payment from them is refused |
 | Undo after filing | Allowed if signing was on paper and no money was recorded | Refused once the first sale is confirmed, proof is uploaded, or a Form D is found at the SEC |
 | Approving in the allocation row | Any employee with update access could tick it | Needs the Approver role, and does the same as the **Approve** button |
 | EIN, exemptions and investor cap | Fixed once the SPV existed | A company admin can edit them on the SPV |
@@ -35,8 +35,8 @@ From an investment opportunity to a filed SPV: who does what, on which screen, a
 | First sale date | Suggested overnight | Suggested as soon as the last signer signs |
 | A new interest | Nobody was told | Bell and email to employees tagged **IO**, or to all active employees if nobody has the tag |
 | The SPV is created | Investors were not told | Each investor's contacts are told once, by bell and email, what to do next |
-| Eligibility and tax card | On every KYC on the US site | Only on KYCs of a firm that has a US SPV |
-| Country and state, off the US site | Not asked | Asked for members of a US SPV, because state notices need them. The US tax ID is never shown there |
+| Eligibility and tax card | On every KYC | Only on KYCs of a firm that has a US SPV |
+| Country and state, off the US site | Not asked | Asked for members of a US SPV, because state notices need them. The KYC has no US tax ID field there: the number given with a W-9 is kept in, and shown as, its PAN |
 
 **New:** firms set the declaration's wording and rules themselves: see [your firm's own declaration](#your-firms-own-declaration).
 
@@ -218,7 +218,7 @@ Approved interests are 125% of the raise, so each approved investor gets their a
 |---|---|---|
 | `enable_spv` on the firm (off by default) | CapHive support | No SPV menu, no Create SPV |
 | Template market set to **US** | Company admin | No Filings tab and no eligibility check for that SPV |
-| The US site | CapHive | No declarations, tax forms, signing check or payment check. Filings still work, and (**New**) members of a US SPV are asked for country and state |
+| The SPV feature for the firm | CapHive | No SPVs, declarations, tax forms, signing check or payment check. It works the same on every site; only the KYC's tax number is called PAN off the US site |
 | The **IO** tag on employees (**New**) | Company admin | Every active employee is told about each new interest |
 
 ## Who does what, role by role
@@ -713,7 +713,7 @@ flowchart TD
 
 **Part 2: check it straight away**
 
-6. **Anything wrong?** Check names and amounts now, while it is easy to go back. **New:** a wrong EIN, exemption or cap needs no undo. Use **Edit** under **SPV details**.
+6. **Anything wrong?** Check names and amounts now, while it is easy to go back. **New:** a wrong EIN, exemption or cap needs no undo. Use **Actions › Edit Fund**, step **SPV Details**.
 7. **All good.** Staff take over with eligibility and signing.
 8. **Signed, paid or filed?** One signature or one payment is enough to close the way back. **New:** so is a confirmed first sale date or a filing.
 9. **Undo** removes the SPV and its places. Investors, KYCs and interests stay. The allocations are still locked, so unlock them before changing an amount.
@@ -1129,7 +1129,7 @@ flowchart LR
 ```mermaid
 flowchart LR
     A["SPV template"]:::admin --> B{{"1 · Market"}}:::admin
-    B -->|"US"| B1["Filings, and eligibility<br/>check on the US site"]:::comp
+    B -->|"US"| B1["Filings and<br/>eligibility check"]:::comp
     B -->|"None"| B2["Neither"]:::sys
     A --> C{{"2 · Company<br/>exemption"}}:::admin
     C -->|"3(c)(1)"| C1["Few investors:<br/>watch the limit"]:::staff
@@ -1156,7 +1156,7 @@ flowchart LR
 
 | Decision | Options | Consequence |
 |---|---|---|
-| Market | US or none | US turns on filings and, on the US site, the eligibility check |
+| Market | US or none | US turns on filings and the eligibility check, on every site. A new template starts with the site's own market: US on the US site, None elsewhere |
 | Offering exemption | 506(b) or 506(c) | 506(c): the members tab reminds the reviewer to check evidence. It does not block |
 | Company exemption | 3(c)(1) or 3(c)(7) | 3(c)(7): every member must be a qualified purchaser |
 | Investor cap | A number, or blank | Creation is refused above it. Blank means no cap here, though the 3(c)(1) members tab still measures against 100 |
@@ -1164,9 +1164,9 @@ flowchart LR
 | Fees and carry | Percentages | Saved on the SPV's unit class |
 | Copy documents from | One of your funds, or none | Copies its commitment, call, statement and distribution templates |
 
-**After the SPV exists (New):** a company admin can change its EIN, exemptions and investor cap with **Edit**, under **SPV details**.
+**After the SPV exists (New):** a company admin can change its target company, formation state, EIN, exemptions and investor cap with **Actions › Edit Fund**, step **SPV Details**.
 
-- A blank EIN box keeps the EIN already stored. Only its last four digits are ever shown.
+- The EIN is shown in full. Emptying its box clears it.
 - The cap cannot be set below the number of investors already in the SPV.
 - Switching to 3(c)(7) makes members who are not qualified purchasers *Blocked*.
 - Fees and documents come from the template only when the SPV is made.
@@ -1250,7 +1250,7 @@ flowchart TD
 
 **What freezes:** interests cannot be added, edited, approved, unapproved or deleted. Allocations cannot be run, changed or unlocked. The opportunity cannot be deleted. Its text and notices still work.
 
-**Without an opportunity:** **Funds › SPVs › New SPV** makes an empty SPV, where you add commitments yourself. You can enter the EIN there, or later with **Edit** (**New**). Undo creation is not offered for it. **New:** each investor you add by hand is told once, as after a conversion. Imported ones are not.
+**Without an opportunity:** **Funds › SPVs › New SPV** makes an empty SPV, where you add commitments yourself. You can enter the EIN there, or later with **Actions › Edit Fund** (**New**). Undo creation is not offered for it. **New:** each investor you add by hand is told once, as after a conversion. Imported ones are not.
 
 ### The life of a conversion
 
@@ -1288,7 +1288,7 @@ stateDiagram-v2
 
 ### Stage 5: is this investor allowed in?
 
-**Screens:** the KYC page, card **Eligibility and tax**; the SPV page, tab **Members eligibility**. US site only.
+**Screens:** the KYC page, card **Eligibility and tax**; the SPV page, tab **Members eligibility**. Firms with the SPV feature, on every site.
 
 1. The investor, or staff for them, opens the KYC and chooses **Complete declaration**. **New:** the message sent when the SPV is created asks them to. They are not reminded automatically after that.
 2. KYC approvers get a bell alert when an investor sends one.
@@ -1368,7 +1368,7 @@ flowchart LR
 
 ### Your firm's own declaration
 
-**New.** Company admins set it under SPV templates, **Declaration**, or on an SPV's page, **SPV details**, **Edit declaration**. If you change nothing, investors see CapHive's wording, a declaration lasts 12 months, and it covers every US SPV the KYC is in.
+**New.** Company admins set it under SPV templates, **Declaration**, or on an SPV's page: open the fund details panel, then **SPV details**, **Edit declaration**. If you change nothing, investors see CapHive's wording, a declaration lasts 12 months, and it covers every US SPV the KYC is in.
 
 **Why:** a firm's lawyers will want the exact words. CapHive still has to know what each answer *means*, or it could not tell who may sign.
 
@@ -1596,7 +1596,7 @@ flowchart LR
 
 1. **Signed?** Without a signature, Wei has not agreed to pay anything.
 2. **Eligible?** Taking money from someone the law does not allow in can put the whole offering at risk.
-   - *Blocked* (**New**, US site): Wei gets no notice or reminder, and nobody can record a payment from him. Whoever sent the notices is told his was held back. Once he is Eligible, send again and he gets it.
+   - *Blocked* (**New**): Wei gets no notice or reminder, and nobody can record a payment from him. Whoever sent the notices is told his was held back. Once he is Eligible, send again and he gets it.
    - *Needs review*: nothing is stopped, so have the KYC approver decide first.
 3. **Include** only those with two yeses. Here Maya goes in and Wei stays out. You can call Wei's money later, in a second call.
 
@@ -1794,7 +1794,7 @@ flowchart LR
 - **Declaration decided:** if Dana accepts Wei's by mistake, the way back is a new declaration that she then rejects.
 - **Not required, and closed:** no button reopens either of them, so get your lawyer's yes first.
 
-**Undo creation** is on the SPV page, under **SPV details**. A company admin can use it.
+**Undo SPV creation** is on the SPV page, in the **Actions** menu. A company admin can use it.
 
 ```mermaid
 flowchart TD
@@ -1830,7 +1830,7 @@ flowchart TD
 flowchart TD
     A{{"1 · Does the SPV<br/>exist yet?"}}:::staff -->|"No"| B["2 · Unlock, fix,<br/>allocate, lock"]:::staff
     A -->|"Yes"| C{{"3 · Is it only the EIN,<br/>exemption or cap?"}}:::admin
-    C -->|"Yes"| E["4 · Admin: Edit under<br/>SPV details (New)"]:::admin
+    C -->|"Yes"| E["4 · Admin: Edit Fund,<br/>SPV Details step (New)"]:::admin
     C -->|"No"| D{{"5 · Signed, paid, filed or<br/>records added?"}}:::admin
     D -->|"Yes"| F["Correct the SPV itself,<br/>with your lawyer"]:::stop
     D -->|"No"| G["6 · Admin: Undo creation,<br/>then do step 2 and<br/>create again"]:::admin
@@ -1852,7 +1852,7 @@ flowchart TD
 |---|---|
 | Wrong amount, nothing signed or paid | Undo, unlock, fix, lock, create again |
 | Wrong amount, already signed, paid or filed | Undo is refused. Correct the commitment on the SPV, with your lawyer's advice |
-| Wrong exemption, cap or EIN | **New:** a company admin edits it under **SPV details** |
+| Wrong exemption, cap or EIN | **New:** a company admin edits it with **Actions › Edit Fund**, step **SPV Details** |
 | An investor drops out before the SPV | An Approver unapproves; run Allocate again |
 | A late investor, after the SPV | Add a commitment to the SPV by hand. The investor is told what to do next (**New**). The cap is not enforced, and undo is no longer possible |
 | Creation failed | Nothing was saved. Read the reason, fix, create again |
