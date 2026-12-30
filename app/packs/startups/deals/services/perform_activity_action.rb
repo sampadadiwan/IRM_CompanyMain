@@ -1,5 +1,6 @@
 class PerformActivityAction < Trailblazer::Operation
   step :validate_action_perform!
+  step :check_kyc
   step :mark_action_done!
   step :update_deal_investor
   step :notify_activity_move
@@ -18,6 +19,17 @@ class PerformActivityAction < Trailblazer::Operation
       return false
     end
     ctx[:deal_investor] = deal_investor
+  end
+
+  # Asked before anything is changed: a step marked done with the investor left behind would be wrong
+  def check_kyc(ctx, deal_investor:, params: {}, target_deal_activity_id: nil, **)
+    target = DealActivity.find_by(id: target_deal_activity_id || params[:target_deal_activity_id])
+    # The investor's own step stands for the deal's
+    target = DealActivity.find_by(id: target.template_id) if target&.deal_investor_id
+    return true unless deal_investor.waiting_for_kyc? && deal_investor.later_step?(target)
+
+    ctx[:errors] = deal_investor.kyc_wait_message
+    false
   end
 
   # Marks the previous activity as complete

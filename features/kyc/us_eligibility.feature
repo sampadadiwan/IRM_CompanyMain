@@ -1,4 +1,4 @@
-# US SPV investor onboarding, phase 1: residence and the eligibility declaration, on the US site only
+# US SPV investor onboarding, phase 1: residence and the eligibility declaration
 # (openspec/changes/us-spv-investor-onboarding/business-rules.md, section 1).
 @kyc @us_spv
 Feature: US eligibility declaration
@@ -18,6 +18,7 @@ Feature: US eligibility declaration
   @us_site
   Scenario: US residence saved on the KYC form
     Given "Maya Chen" is an individual investor with a KYC
+    And the firm has the SPV feature
     And "Maya Chen" has committed $100000 to "Northstar SPV I"
     When I set the residence of "Maya Chen" to "United States", "New York" on the KYC form
     Then the KYC of "Maya Chen" has the residence "US-NY"
@@ -53,6 +54,8 @@ Feature: US eligibility declaration
   @us_site
   Scenario: Non-US investor
     Given "Wei Tan" is an individual investor with a KYC
+    And the firm has the SPV feature
+    And "Wei Tan" has committed $100000 to "Northstar SPV I"
     When I set the residence of "Wei Tan" to "Singapore", "" on the KYC form
     Then the KYC of "Wei Tan" has the residence "SG"
 
@@ -120,7 +123,7 @@ Feature: US eligibility declaration
     And "Asha Rao" has committed $100000 to "Northstar SPV I"
     When I set the residence of "Asha Rao" to "United States", "New York" on the India KYC form
     Then the KYC of "Asha Rao" has the residence "US-NY"
-    And the India KYC page of "Asha Rao" shows "New York" and no tax ID or eligibility card
+    And the India KYC page of "Asha Rao" shows "New York", the eligibility card and no US tax ID
 
   # E26 — Edge case: another investor of the same firm, not in the SPV, sees the form as before
   Scenario: India-site investor outside the SPV
@@ -129,6 +132,29 @@ Feature: US eligibility declaration
     And "Vik Shah" is an individual investor with a KYC
     And "Vik Shah" has committed $100000 to "Northstar SPV I"
     Then the KYC form of "Asha Rao" saves with no US fields
+
+  # E40 — Edge case: a US investor in the firm's ordinary fund is never asked for country and state, though the firm also
+  # runs an SPV; the SPV's own member is
+  @us_site
+  Scenario: US investor in an ordinary fund
+    Given "Asha Rao" is an individual investor with a KYC
+    And the firm has the SPV feature
+    And "Asha Rao" has committed $100000 to the ordinary fund "Juniper Growth Fund"
+    And "Maya Chen" is an individual investor with a KYC
+    And "Maya Chen" has committed $100000 to "Northstar SPV I"
+    Then the US KYC form and page of "Asha Rao" have the tax ID and no country or state
+    When the investor "Asha Rao" opens their KYC form
+    Then the KYC form asks for the tax ID and not for a country or state
+    When the investor "Maya Chen" opens their KYC form
+    Then the KYC form asks for the tax ID, and the country is compulsory
+
+  # E40 — Edge case: the KYC Excel and the blank sheet have the two columns only while the firm runs a US SPV
+  @us_site
+  Scenario: Country and state columns only for a firm with a US SPV
+    Given "Maya Chen" is an individual investor with a KYC
+    Then the KYC Excel and blank sheet have country and state columns
+    When the firm has no SPV
+    Then the KYC Excel and blank sheet omit country and state columns
 
   # E27 — Edge case: a US firm that runs no SPV
   @us_site

@@ -97,7 +97,6 @@ Feature: Demo fund manager rake task (irm:seed_demo_entity)
     Then every demo entity check passes
     And the SPV "Northstar Robotics SPV" has 6 members, called 2000000 and collected 1600000 dollars
     And the SPV "Lakefront Storage SPV" has 3 members, called 750000 and collected 750000 dollars
-    And the demo entity output mentions "Left out: eligibility answers and tax forms"
     When only the SPVs are added to that firm
     Then nothing was added to that firm a second time
     # The opportunity left for the user is converted on the screen

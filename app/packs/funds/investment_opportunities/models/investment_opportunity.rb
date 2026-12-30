@@ -1,5 +1,6 @@
 class InvestmentOpportunity < ApplicationRecord
   include ForInvestor
+  include AsksForKyc # ask_for_kyc, and the KYC form each KYC type must be on
   include WithFolder
   include WithDataRoom
   include WithCustomField

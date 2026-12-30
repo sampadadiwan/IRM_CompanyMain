@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-bs-theme="light" data-color-theme="Blue_Theme"><head><meta charset="utf-8"><title>Remittances (mock)</title><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="http://localhost:3001/assets/application.css"><link rel="stylesheet" href="http://localhost:3001/modernize/css/styles.css"><link rel="stylesheet" href="mock.css"></head>
+<body data-crumb="Funds > Capital Remittances" data-active="Funds" data-note="Ideas 1, 4 and 6. Click a tab, change <strong>Group by</strong>, or click a row.">
+<main>
+<div class="d-sm-flex align-items-center justify-content-between mb-4"><h1 class="h3 mb-0">Capital Remittances</h1><div class="d-flex flex-wrap align-items-center gap-2"><a class="btn btn-outline-primary"><i class="ti ti-download"></i> Download</a></div></div><nav class="nav nav-pills p-3 mb-3 rounded align-items-center card flex-row gap-1 view-tabs" aria-label="Saved views"><span id="tabs" class="d-flex flex-wrap gap-1"></span>
+<button class="btn btn-sm btn-outline-secondary ms-auto" data-bs-toggle="modal" data-bs-target="#save"><i class="ti ti-plus"></i> New view</button></nav>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><i class="ti ti-filter text-muted"></i><span id="filterText"></span>
+<label class="ms-auto d-flex align-items-center gap-2 text-nowrap" for="group">Group by <select class="form-select" id="group"><option value="">Nothing</option><option value="fund">Fund</option><option value="status">Status</option><option value="verified">Verified</option></select></label></div>
+<div class="alert alert-info d-none flex-wrap align-items-center gap-2" id="changed"><i class="ti ti-pencil"></i> <span>You changed this view. Only you see the change until you save it.</span><span class="ms-auto d-flex gap-2"><button class="btn btn-sm btn-outline-secondary" id="undo"><i class="ti ti-arrow-back-up"></i> Undo</button><button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#save"><i class="ti ti-device-floppy"></i> Save as new view</button></span></div>
+<div class="row mb-3" id="cards"></div><div class="table-responsive"><table class="table table-bordered dataTable action_table hover"><thead><tr><th class="text-col">Investing Entity</th><th class="text-col">Fund</th><th class="text-col">Status</th><th class="text-col">Verified</th><th class="num-col">Call Amount</th><th class="num-col">Collected Amount</th><th class="num-col">Due Amount</th><th class="date-col">Payment Date</th><th class="action-col">Actions</th></tr></thead><tbody id="rows"></tbody></table></div><div class="modal fade" id="save" tabindex="-1" aria-labelledby="saveT" aria-hidden="true"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="saveT"><i class="ti ti-bookmark me-2"></i>Save as a new view</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body"><label class="form-label" for="vname">Name</label><input class="form-control mb-1" id="vname" maxlength="40" placeholder="For example: Monday chase list"><small class="form-text text-muted">It appears as a tab above this list.</small>
+<div class="mt-3 mb-1">Who sees it</div><div class="form-check"><input class="form-check-input" type="radio" name="who" id="me" checked><label class="form-check-label" for="me"><i class="ti ti-lock"></i> Only me</label></div><div class="form-check"><input class="form-check-input" type="radio" name="who" id="all"><label class="form-check-label" for="all"><i class="ti ti-users"></i> Everyone in Horizon Capital (company admins only)</label></div>
+<div class="alert alert-secondary mt-3 mb-0">Saves the filter, sort, columns and grouping. It doesn’t save the rows, so the list is always current. Colleagues still see only the records they can open.</div></div><div class="modal-footer"><button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" id="saveBtn" disabled><i class="ti ti-device-floppy"></i> Save view</button></div></div></div></div><div class="offcanvas offcanvas-end quick-view shadow" id="peek" tabindex="-1" aria-labelledby="peekT" style="--bs-offcanvas-width:520px" data-bs-scroll="true" data-bs-backdrop="false"><div class="offcanvas-header bg-primary text-white py-3"><div class="offcanvas-title fs-5 mb-0" id="peekT"></div><button class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button></div><div class="offcanvas-body bg-body-tertiary"><div class="d-flex align-items-center gap-2 mb-3"><button class="btn btn-sm btn-outline-secondary" id="prev"><i class="ti ti-chevron-up"></i> Previous</button><button class="btn btn-sm btn-outline-secondary" id="next"><i class="ti ti-chevron-down"></i> Next</button><span class="small text-muted" id="pos"></span><a class="btn btn-sm btn-outline-primary ms-auto" href="comments.html"><i class="ti ti-external-link"></i> Open full page</a></div><section class="card border shadow-none mb-3"><div class="card-body p-3" id="peekBody"></div></section><section class="card border shadow-none"><div class="card-body p-3"><h5><i class="ti ti-message me-1"></i>Comments</h5><div id="peekComments"></div></div></section></div></div>
+</main>
+<script src="http://localhost:3001/modernize/libs/bootstrap/dist/js/bootstrap.bundle.min.js"></script><script src="mock.js"></script>
+<script>
+
+const VIEWS = [
+  { k: "all", name: "All", icon: "list", text: "No filter", keep: () => true, group: "" },
+  { k: "late", name: "Unpaid over 30 days", icon: "users", text: "Due Amount is more than 0, and more than 30 days late", keep: r => r.due > 0 && r.late > 30, group: "" },
+  { k: "bank", name: "To check against bank", icon: "lock", text: "Collected Amount is more than 0, and Verified is No", keep: r => r.got > 0 && r.verified === "No", group: "" },
+  { k: "fund", name: "By fund", icon: "users", text: "No filter", keep: () => true, group: "fund" }]
+let view = VIEWS[0], group = "", folded = new Set(), order = [], open = null
+function draw() {
+  const rows = ROWS.filter(view.keep), changed = group !== view.group
+  $("#tabs").innerHTML = VIEWS.map(v => `<a href="#view=${v.k}" class="nav-link text-nowrap ${v === view ? "active" : ""}" data-v="${v.k}" title="${v.icon === "lock" ? "Only you see this view" : v.icon === "users" ? "Shared with your firm" : "Every row"}"><i class="ti ti-${v.icon} me-1"></i>${esc(v.name)} (${ROWS.filter(v.keep).length})</a>`).join("")
+  $$("[data-v]").forEach(a => a.onclick = e => { e.preventDefault(); pick(a.dataset.v) })
+  $("#filterText").textContent = view.text; $("#group").value = group
+  $("#changed").classList.toggle("d-none", !changed); $("#changed").classList.toggle("d-flex", changed)
+  $("#cards").innerHTML = card(cr(sum(rows, "call")), "Called", "info", "file-invoice", "Total of the Call Amount column below") + card(cr(sum(rows, "got")), "Collected", "success", "circle-check", "Total of the Collected Amount column below") + card(cr(sum(rows, "due")), "Due", "danger", "alert-circle", "Total of the Due Amount column below")
+  const line = r => `<tr data-row="${r.id}"><td class="text-col">${r.name}</td><td class="text-col text-nowrap">${r.fund}</td><td class="text-col">${statusBadge(r)}</td><td class="text-col">${r.verified}</td><td class="num-col">${rs(r.call)}</td><td class="num-col">${rs(r.got)}</td><td class="num-col">${rs(r.due)}</td><td class="date-col">${r.paid}</td><td class="action-col"><button class="btn btn-sm btn-outline-primary" aria-label="Quick view of ${r.name}" data-bs-toggle="tooltip" title="Quick view"><i class="ti ti-layout-sidebar-right"></i></button></td></tr>`
+  const total = (label, rs_, tag) => `<tr class="fw-semibold" ${tag}><td colspan="4" class="text-col bg-body-tertiary">${label}</td>${["call", "got", "due"].map(k => `<td class="num-col bg-body-tertiary">${rs(sum(rs_, k))}</td>`).join("")}<td colspan="2" class="bg-body-tertiary"></td></tr>`
+  const names = group ? [...new Set(rows.map(r => r[group]))].sort() : []
+  order = group ? names.flatMap(n => folded.has(n) ? [] : rows.filter(r => r[group] === n)) : rows
+  $("#rows").innerHTML = (group ? names.map(n => { const g = rows.filter(r => r[group] === n), shut = folded.has(n), label = group === "verified" ? `Verified: ${n}` : n
+    return total(`<button class="btn btn-sm btn-outline-secondary me-2" data-fold="${n}" aria-expanded="${!shut}" aria-label="${shut ? "Show" : "Hide"} ${n}"><i class="ti ti-chevron-${shut ? "right" : "down"}"></i></button>${label} <span class="badge bg-secondary-subtle text-secondary">${g.length} ${g.length === 1 ? "row" : "rows"}</span>`, g, "") + (shut ? "" : g.map(line).join("")) }).join("") : rows.map(line).join("")) + total("Total", rows, "")
+  $$("[data-fold]").forEach(b => b.onclick = () => { folded.has(b.dataset.fold) ? folded.delete(b.dataset.fold) : folded.add(b.dataset.fold); draw() })
+  $$("[data-row]").forEach(t => t.onclick = () => peek(+t.dataset.row)); tips()
+}
+const pick = k => { view = VIEWS.find(v => v.k === k) || VIEWS[0]; group = view.group; folded.clear(); draw() }
+function peek(id) {
+  const r = ROWS.find(x => x.id === id), i = order.indexOf(r); open = id
+  $("#peekT").innerHTML = `<i class="ti ti-layout-sidebar-right"></i> ${r.name} · ${r.folio}`
+  $("#pos").textContent = `${i + 1} of ${order.length} in this view`; $("#prev").disabled = i <= 0; $("#next").disabled = i >= order.length - 1
+  $("#peekBody").innerHTML = `<div class="d-flex justify-content-between mb-2"><h5 class="mb-0"><i class="ti ti-cash me-1"></i>Payment</h5>${statusBadge(r)}</div>` + [["Fund", r.fund], ["Call Amount", rs(r.call)], ["Collected Amount", rs(r.got)], ["Due Amount", rs(r.due)], ["Late by", r.late ? `${r.late} days` : "Not late"], ["Verified", r.verified], ["Payment Date", r.paid || "No payment yet"]].map(([a, b]) => `<div class="d-flex justify-content-between align-items-center py-2 border-top"><span class="text-muted">${a}</span><span>${b}</span></div>`).join("")
+  comments($("#peekComments"), id); bootstrap.Offcanvas.getOrCreateInstance($("#peek")).show()
+}
+const step = n => { const r = order[order.findIndex(x => x.id === open) + n]; if (r) peek(r.id) }
+window.start = () => {
+  pick((location.hash.match(/view=(\w+)/) || [])[1]); const p = location.hash.match(/peek=(\d)/); if (p) peek(+p[1])
+  $("#group").onchange = e => { group = e.target.value; folded.clear(); draw() }; $("#undo").onclick = () => pick(view.k)
+  $("#prev").onclick = () => step(-1); $("#next").onclick = () => step(1)
+  $("#vname").oninput = e => $("#saveBtn").disabled = !e.target.value.trim()
+  $("#saveBtn").onclick = () => { const name = $("#vname").value.trim(), v = { ...view, k: "v" + VIEWS.length, name, group, icon: $("#all").checked ? "users" : "lock" }; VIEWS.push(v); bootstrap.Modal.getInstance($("#save")).hide(); $("#vname").value = ""; $("#saveBtn").disabled = true; pick(v.k); flash(`Saved “${name}”. ${v.icon === "users" ? "Everyone in Horizon Capital sees it." : "Only you see it."}`) }
+}
+</script></body></html>

@@ -3,6 +3,23 @@
 # and the firm-wide KYC list load the same URL without it and stay a grid. Modelled on the Users tab
 # (InvestorAccessesHelper), and switched in the page by the same Stimulus controller.
 module InvestorKycsHelper
+  # Where an interest or deal investor stands with the KYC its opportunity, deal or sale asks for (WaitsForKyc).
+  # Nothing where none is asked for
+  def kyc_wait_badge(record)
+    return unless record.kyc_settings.asks_for_kyc?
+    return io_badge("info", "clock", "Waiting for KYC", record.kyc_wait_message) if record.waiting_for_kyc?
+
+    io_badge("success", "check", "KYC verified")
+  end
+
+  # "Individual: GIFT, Non Individual: Default" - the KYC forms a fund, opportunity, deal or sale is set to, or nil
+  def kyc_form_names(record)
+    KycFormSettings::SETTINGS.keys.filter_map do |kyc_class_name|
+      form_type = record.kyc_form_type_for(kyc_class_name)
+      "#{kyc_class_name.delete_suffix('Kyc').titleize}: #{form_type.tag.presence || 'Default'}" if form_type
+    end.join(", ").presence
+  end
+
   # cards = one card per KYC, grid = the table
   INVESTOR_KYCS_VIEWS = %w[cards grid].freeze
   # Set by the view-switch Stimulus controller when the user clicks a view button

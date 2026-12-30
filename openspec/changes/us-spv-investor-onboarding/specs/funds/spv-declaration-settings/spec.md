@@ -7,15 +7,20 @@ Lets each firm set the wording, statements, validity and reuse of the US eligibi
 ## ADDED Requirements
 
 ### Requirement: Firm sets the declaration
-Company admins of a firm SHALL be able to set, on an SPV template and on each US SPV, the statement, the wording of every question and choice, the statements to tick, the validity of 1 to 60 months and whether an earlier declaration is taken. A new SPV SHALL start with a copy of its template's settings. Settings SHALL exist only for US SPVs on the US deployment.
+Company admins of a firm SHALL be able to set, on an SPV template and on each US SPV, the statement, the wording of every question and choice, the statements to tick, the validity of 1 to 60 months and whether an earlier declaration is taken. A new SPV SHALL start with a copy of its template's settings. Settings SHALL exist only for US SPVs of a firm with the SPV feature on, on every deployment.
 
 #### Scenario: Copied to a new SPV
 - **GIVEN** template statement 'Template words'
 - **WHEN** SPV made, then the template changed
 - **THEN** SPV keeps 'Template words'
 
-#### Scenario: Other deployments unchanged
-- **GIVEN** US SPV on the India site
+#### Scenario: Every deployment
+- **GIVEN** US SPV on the India site, SPV feature on
+- **WHEN** SPV opened
+- **THEN** declaration settings are offered
+
+#### Scenario: Switch off
+- **GIVEN** the firm's SPV feature is off
 - **WHEN** SPV opened
 - **THEN** no declaration settings
 

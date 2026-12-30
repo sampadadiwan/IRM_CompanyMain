@@ -20,16 +20,7 @@ class NewInterestNotifier < BaseNotifier
       # Staff of the firm, or someone working for it (a parent firm's admin, support), recorded it themselves
       return if submitted_by.entity_id == eoi.entity_id || Pundit.policy(submitted_by, eoi).firm_side?
 
-      recipients(eoi.entity).each { |user| with(record: eoi, entity_id: eoi.entity_id).deliver_later(user) }
-    end
-
-    private
-
-    def recipients(entity)
-      active = entity.employees.where(active: true)
-      # with_tag is a LIKE, so "IO" also finds "Operations": keep only the exact tag
-      tagged = active.with_tag(RECIPIENT_TAG).select { |user| user.tag_list.split(",").any? { |tag| tag.strip.casecmp?(RECIPIENT_TAG) } }
-      tagged.presence || active.to_a
+      TaggedEmployees.for(eoi.entity, RECIPIENT_TAG).each { |user| with(record: eoi, entity_id: eoi.entity_id).deliver_later(user) }
     end
   end
 

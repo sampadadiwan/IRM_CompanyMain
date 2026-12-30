@@ -105,8 +105,7 @@ class KycVerificationGate
   def rules
     @rules ||= begin
       rules = agent&.json_fields&.dig("extraction_rules", kyc.form_type_id.to_s)
-      # The rules the agent runs (KycDocExtractorAgent#rules_for)
-      InvestorKyc.without_tax_id_rules(rules.is_a?(Array) ? rules : [])
+      rules.is_a?(Array) ? rules : []
     end
   end
 

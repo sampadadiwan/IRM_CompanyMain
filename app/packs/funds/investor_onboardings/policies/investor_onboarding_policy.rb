@@ -4,7 +4,8 @@
 #   * fund staff - exactly the rule the wizard always had: whoever may create a stakeholder (InvestorPolicy#create?)
 #   * an outside advisor - anyone holding Onboard on a fund (OnboardingAuthority). With a fund in the record
 #     (the wizard's fund_id) it must be one of THEIR Onboard funds, so a tampered id is refused here and
-#     again by the form's own validation and by InvestorOnboard.
+#     again by the form's own validation and by InvestorOnboard. The same for an opportunity, a deal
+#     or a sale (OnboardingTarget), where the prospect comes in with an interest instead of a commitment.
 #
 # The record is an InvestorOnboarding (the form object). Worked examples H1, E4, X2, X3 —
 # openspec/changes/advisor-lp-onboarding/design.md#-two-doors
@@ -29,13 +30,14 @@ class InvestorOnboardingPolicy < ApplicationPolicy
 
   private
 
-  # An advisor is always asked about ONE fund (create, the helper endpoints, fund_fields), so a request with no fund_id
+  # An advisor is always asked about ONE fund, opportunity, deal or sale (create, the helper endpoints, fund_fields), so a request with none
   # cannot use them to probe the stakeholders of whatever company the advisor is switched into
   def advisor_may_onboard?(fund_required: true)
-    funds = OnboardingAuthority.funds_for(user)
-    fund_id = record.try(:fund_id)
-    return funds.exists?(id: fund_id) if fund_id.present?
+    named = OnboardingTarget::KINDS.select { |kind| record.try(kind.id_attribute).present? }
+    # Never two: which company's checks would apply would be unclear
+    return false if named.many?
+    return !fund_required && OnboardingAuthority.any?(user) if named.empty?
 
-    !fund_required && funds.exists?
+    OnboardingAuthority.records_for(user, named.first).exists?(id: record.public_send(named.first.id_attribute))
   end
 end

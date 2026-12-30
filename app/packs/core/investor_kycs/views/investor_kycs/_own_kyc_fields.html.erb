@@ -1,0 +1,16 @@
+<%# On an investor's own interest, where the opportunity or sale asks for a KYC (OwnInterestWithKyc). Locals: form, record %>
+<% choices = OwnInterestWithKyc.choices(record).order(:full_name).pluck(:full_name, :id).map { |name, id| [name.presence || "KYC #{id}", id] } %>
+<% if choices.any? || record.persisted? %>
+  <%= form.label :investor_kyc_id, "KYC", class: "form-label" %>
+  <%= form.select :investor_kyc_id, choices, { include_blank: "Select KYC" }, class: "form-select" %>
+  <small class="form-text text-muted">
+    Needed: <%= record.entity.name %> asks for a KYC, and it must be verified before this interest moves forward.
+    <% if choices.none? %>
+      There is none yet: <%= link_to "create one", new_investor_kyc_path("investor_kyc[investor_id]": record.investor_id, "investor_kyc[entity_id]": record.entity_id) %>, then choose it here.
+    <% end %>
+  </small>
+<% else %>
+  <%= label_tag :kyc_type, "Who is investing?", class: "form-label" %>
+  <%= select_tag :kyc_type, options_for_select(InvestorKyc.kyc_types.values, params[:kyc_type]), class: "form-select" %>
+  <small class="form-text text-muted"><%= record.entity.name %> asks for a KYC and you have none yet. Saving opens a blank one for you to fill in, and emails you its link.</small>
+<% end %>

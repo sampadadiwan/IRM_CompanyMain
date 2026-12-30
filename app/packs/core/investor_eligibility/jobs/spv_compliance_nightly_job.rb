@@ -7,10 +7,10 @@ class SpvComplianceNightlyJob < ApplicationJob
   WARN_BEFORE = 30.days
 
   def perform
-    # The screens these notices are about exist on the US site only (SpvEligibility.applies_to?)
-    return unless InvestorKyc.us_tax_id? && InvestorEligibilityDeclaration.table_exists?
+    return unless InvestorEligibilityDeclaration.table_exists?
 
-    Fund.where(vehicle_type: "spv", market: "us", snapshot: false).includes(:spv_setting, :entity).find_each do |fund|
+    # Firms with the SPV switch on, as SpvEligibility.applies_to?
+    SpvFilingAccess.us_spvs.where(entity_id: Entity.where_permissions(:enable_spv).select(:id)).includes(:spv_setting, :entity).find_each do |fund|
       check(fund)
     rescue StandardError => e
       # The other SPVs are still checked

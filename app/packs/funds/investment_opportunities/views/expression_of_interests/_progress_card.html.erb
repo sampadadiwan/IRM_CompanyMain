@@ -15,6 +15,8 @@
                 scaled ? "Investors asked for more than the raise, so amounts were scaled down." : "#{eoi.entity.name} will tell you what to do next."
               elsif eoi.approved
                 "#{eoi.entity.name} approved your interest and is working out what each investor gets."
+              elsif eoi.waiting_for_kyc?
+                "#{eoi.entity.name} needs a verified KYC before it can approve your interest."
               elsif opportunity.accepting_eois? && policy(eoi).update?
                 "#{eoi.entity.name} is reviewing your interest. You can change the amount until it is approved."
               else

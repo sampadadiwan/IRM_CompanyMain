@@ -133,4 +133,23 @@
         </td>
       </tr>
 
+      <tr>
+        <td>
+          Ask for KYC
+        </td>
+        <td id="ask_for_kyc">
+          <%= display_boolean investment_opportunity.ask_for_kyc %>
+        </td>
+      </tr>
+      <% if investment_opportunity.ask_for_kyc && kyc_form_names(investment_opportunity) %>
+        <tr>
+          <td>
+            KYC form
+          </td>
+          <td>
+            <%= kyc_form_names(investment_opportunity) %>
+          </td>
+        </tr>
+      <% end %>
+
     </table>

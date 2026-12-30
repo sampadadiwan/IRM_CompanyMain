@@ -101,6 +101,9 @@ Given("Juniper Ventures runs the US SPV {string}") do |name|
 end
 
 Given("there is the US SPV {string}") do |name|
+  # Declarations, tax forms and the checks follow the firm's SPV switch, on every site
+  @entity.permissions.set(:enable_spv)
+  @entity.save!
   fund = FactoryBot.create(:fund, entity: @entity, name:, currency: "USD", vehicle_type: "spv", market: "us", unit_types: "Member")
   SpvSetting.create!(entity: @entity, fund:, target_company: "Northstar Robotics", structure: "llc", formation_state: "DE",
                      exemption: "506b", ic_exemption: "3c1", max_investors: 100, default_unit_type: "Member",
@@ -404,25 +407,26 @@ Then("the tax form page of {string} shows {string} and never {string}") do |name
   expect(page.html).not_to include(full)
 end
 
-Then("the JSON of {string} never holds {string}") do |name, number|
+Then("the JSON of {string} has the PAN {string}") do |name, number|
   kyc = us_kyc(name)
   expect(kyc.tax_id).to eq(number)
   visit(investor_kyc_path(kyc, format: :json))
   expect(page.html).to include(kyc.full_name)
-  expect(page.html).not_to include(number)
+  expect(page.html).to match(/"PAN":\s*"#{Regexp.escape(number)}"/)
+  expect(kyc.as_json).to include("PAN" => number)
 end
 
 When("I upload a KYC sheet for {string} with the tax ID {string}, country {string} and state {string}") do |name, tax_id, country, state|
   path = Rails.root.join("tmp", "us_kycs_#{SecureRandom.hex(4)}.xlsx")
   package = Axlsx::Package.new
   package.workbook.add_worksheet(name: "KYCs") do |sheet|
-    values = { "Stakeholder" => name, "Investing Entity" => "#{name} Trust", ImportInvestorKyc::US_TAX_ID_HEADER => tax_id,
+    values = { "Stakeholder" => name, "Investing Entity" => "#{name} Trust", "Pan/Tax Id" => tax_id,
                "Residence Country" => country, "Residence State" => state, "Address" => "1 Main St", "Kyc Type" => "Individual",
                "Correspondence Address" => "1 Main St", "Date Of Birth" => "1980-01-31", "Bank Name" => "First Bank",
                "Branch Name" => "Main", "Bank Account Number" => "12345678", "Account Type" => "Savings", "Ifsc Code" => "FIRSUS33",
                "Verified" => "No", "Update Only" => "No", "Send Kyc Form To User" => "No" }
     # The columns of the sheet a US firm downloads
-    headers = ImportInvestorKyc.us_template_headers
+    headers = ImportInvestorKyc.template_headers(@entity.id)
     sheet.add_row(headers)
     sheet.add_row(headers.map { |header| values[header] }, types: Array.new(headers.size, :string))
   end
@@ -479,7 +483,6 @@ Then("the India KYC form, page and Excel of {string} have PAN and nothing of the
   us_words.each { |word| expect(page).to have_no_content(word) }
   visit(investor_kyc_path(kyc))
   expect(page).to have_content(kyc.PAN)
-  expect(page).to have_no_css("#eligibility_card")
   us_words.each { |word| expect(page).to have_no_content(word) }
   # The Excel, through its own signed-in session
   step 'I download the "IndividualKyc" xlsx export'
@@ -836,6 +839,11 @@ Given("the firm has the SPV feature") do
   @entity.save!
 end
 
+Given("the firm's SPV feature is switched off") do
+  @entity.permissions.unset(:enable_spv)
+  @entity.save!
+end
+
 When("I set the residence of {string} to {string}, {string} on the India KYC form") do |name, country, state|
   visit(edit_investor_kyc_path(us_kyc(name)))
   expect(page).to have_css("#individual_kyc_PAN", visible: :all)
@@ -848,13 +856,65 @@ When("I set the residence of {string} to {string}, {string} on the India KYC for
   expect(page).to have_content(KYC_SAVE_RESULT)
 end
 
-Then("the India KYC page of {string} shows {string} and no tax ID or eligibility card") do |name, state|
+Then("the India KYC page of {string} shows {string}, the eligibility card and no US tax ID") do |name, state|
   visit(investor_kyc_path(us_kyc(name)))
   expect(find("#kyc_residence")).to have_content("United States")
   expect(page).to have_content(state)
   expect(page).to have_content(us_kyc(name).PAN)
   [/\bSSN\b/, /\bEIN\b/].each { |word| expect(page).to have_no_content(word) }
-  expect(page).to have_no_css("#eligibility_card")
+  expect(page).to have_css("#eligibility_card")
+end
+
+# E41 — the field name every KYC save used before the US SPV work
+When("the KYC of {string} is saved with the PAN {string}") do |name, number|
+  browser_submit(:patch, investor_kyc_path(us_kyc(name)), individual_kyc: { PAN: number })
+  eventually { expect(us_kyc(name).PAN).to eq(number) }
+end
+
+# E40 — a US investor who is only in ordinary funds: the tax ID, and no country or state anywhere
+Then("the US KYC form and page of {string} have the tax ID and no country or state") do |name|
+  kyc = us_kyc(name)
+  visit(edit_investor_kyc_path(kyc))
+  expect(page).to have_css("#individual_kyc_tax_id", visible: :all)
+  expect(page).to have_no_css("[name*='country_code'], [name*='us_state_code']", visible: :all)
+  click_on("Next")
+  click_on("Next")
+  click_on("Save")
+  expect(page).to have_content(KYC_SAVE_RESULT)
+  visit(investor_kyc_path(kyc))
+  expect(page).to have_content(kyc.PAN)
+  expect(page).to have_no_css("#kyc_residence")
+end
+
+Given("{string} has committed ${int} to the ordinary fund {string}") do |name, amount, fund_name|
+  fund = FactoryBot.create(:fund, entity: @entity, name: fund_name, currency: "USD", unit_types: "Member")
+  us_commit(name, amount, fund:)
+end
+
+When("the investor {string} opens their KYC form") do |name|
+  # Still being filled in: a submitted KYC is locked for the investor
+  us_kyc(name).update_columns(submission_status: "draft_saved", completed_by_investor: false)
+  sr_sign_in(us_logins.fetch(name))
+  visit(edit_investor_kyc_path(us_kyc(name)))
+end
+
+Then("the KYC form asks for the tax ID and not for a country or state") do
+  expect(page).to have_css("#individual_kyc_tax_id", visible: :all)
+  expect(page).to have_no_css("[name*='country_code'], [name*='us_state_code']", visible: :all)
+end
+
+Then("the KYC form asks for the tax ID, and the country is compulsory") do
+  expect(page).to have_css("#individual_kyc_tax_id", visible: :all)
+  expect(page).to have_css("select[name*='country_code'][required]", visible: :all)
+end
+
+# The headings of the KYC Excel and of the blank KYC sheet
+Then("the KYC Excel and blank sheet {word} country and state columns") do |have|
+  step 'I download the "IndividualKyc" xlsx export'
+  columns = @export_sheet.row(1).map(&:to_s).grep(/Residence/)
+  blank = ImportInvestorKyc.template_headers(@entity.id).grep(/Residence/)
+  expected = have == "have" ? ImportInvestorKyc::RESIDENCY_HEADERS : []
+  expect([columns, blank]).to eq([expected, expected])
 end
 
 When("the firm has no SPV") do

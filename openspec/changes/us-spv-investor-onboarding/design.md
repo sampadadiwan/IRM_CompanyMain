@@ -2,6 +2,10 @@
 
 > **Changed (user, 29 Dec 2026): US tax IDs are not encrypted in this release.** `tax_id` is only another name for the `PAN` column on the US site, stored as plain text, as typed. There is no new column and no move task. Where this file says otherwise, this note wins. To be revisited later.
 
+> **Changed (user, 30 Dec 2026): no masking, ever.** Tax IDs and the SPV's EIN are shown in full on every screen. Where this file says masked or last 4, this note wins.
+
+> **Changed (user, 30 Dec 2026): the firm's SPV switch (`enable_spv`) decides, not the site.** Declarations, W-9 / W-8 forms, statements, the members tab, the nightly notices and the holds on signing, calls and payments work on every site for a US-market SPV of a firm with the switch on (`SpvEligibility.enabled_for?`). Off the US site the KYC keeps its PAN field; a tax form's number is saved there, and a nine-digit US number is never sent to the Indian PAN check. A new SPV template starts with the site's market (US on the US site, None elsewhere). Where this file says "US site" for any of these, this note wins.
+
 > **Audience:** Engineering.
 > **Companion documents:** [Proposal](proposal.md) · [Specs](specs/) · [Business rules](business-rules.md) · [LLD](lld.md) · [QA checklist](qa-checklist.md) · [Tasks](tasks.md)
 > **Screens:** S7 and S8 of [the SPV mocks](../../../docs/gtm/us_spv_mocks/index.html).
@@ -361,11 +365,11 @@ Members eligibility                                   [Status: All v]
 | Use | India / Japan | US |
 |---|---|---|
 | KYC form, page, Excel, fund Excel, approval KYC list | `PAN` | `tax_id` |
-| KYC import, KYC document import, onboarding wizard and import | match on `PAN` | exact match on `tax_id` |
+| KYC import, KYC document import, onboarding wizard and import | match on `PAN` | imports: as India; wizard: with or without dashes |
 | Required details, KYC agent completeness | `PAN` required | `tax_id` required |
 | Search box, filters, reports | `PAN` | not offered (encrypted); agent list search matches a full tax ID exactly |
 | AML, PAN verification, CKYC / KRA | `PAN` | never sent |
-| AI document reader, Document Checks | read `PAN` | never read the tax ID: it is typed in |
+| AI document reader, Document Checks | read `PAN` | read the tax ID, as before (kept in `PAN`; decided 30 Dec 2026) |
 | Document fields | `investor_kyc.PAN` | `investor_kyc.tax_id`, `investor_kyc.masked_tax_id` |
 
 **FAQ**
@@ -448,7 +452,7 @@ flowchart TD
     E -->|no| F["Eligible"]
 ```
 
-- A US SPV is `fund.us_spv?`, and the check applies on the US site only: the screens that open the gate exist nowhere else, so a US-market SPV on the India site is not held back. A missing `ic_exemption` is treated as `3c1`, with a warning on the tab.
+- A US SPV is `fund.us_spv?`, and the check applies on every site where the firm's SPV switch is on (`SpvEligibility.applies_to?`). With the switch off nobody is held back, as the screens that open the gate are off too. A missing `ic_exemption` is treated as `3c1`, with a warning on the tab.
 
 **Worked examples:** [E8, E10, E12–E15](business-rules.md#3-screening-and-gate--phase-3)
 
@@ -615,7 +619,7 @@ classDiagram
         }
         class InvestorTaxForm {
             <<model>>
-            +masked_tin() reads KYC tax_id
+            +tin() reads KYC tax_id
             +expired?()
         }
     }
@@ -841,7 +845,7 @@ erDiagram
 
 ### Worked examples
 
-See [business-rules.md](business-rules.md): H1–H22, E1–E39, X1–X17.
+See [business-rules.md](business-rules.md): H1–H22, E1–E41, X1–X17.
 
 ### Testing
 

@@ -1,0 +1,13 @@
+<% deal = @record.is_a?(DealInvestor) %>
+<%= sa_light_banner(title: deal ? "Deals" : "Secondary sales", label: "New prospect from an advisor", subtitle: h(@target.name), tone: :info) %>
+<ul>
+  <li>Investor: <%= @record.investor.investor_name %></li>
+  <% unless deal %>
+    <li>Shares: <%= number_with_delimiter(@record.quantity) %></li>
+  <% end %>
+  <li>Amount: <%= money_to_currency(deal ? @record.primary_amount : @record.amount) %></li>
+  <li>Sent by: <%= @advisor.full_name %>, <%= @advisor_firm.name %></li>
+</ul>
+<p><%= deal ? "Check the KYC and change the investor's status when you are ready." : "Check the KYC and short-list the interest when you are ready." %></p>
+<% link = { subdomain: @entity&.safe_sub_domain || true } %>
+<%= sa_light_cta(label: "Open it in CapHive", url: deal ? deal_investor_url(@record, link) : interest_url(@record, link)) %>

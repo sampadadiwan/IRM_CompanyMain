@@ -2,8 +2,9 @@ module InvestorKycConcern
   extend ActiveSupport::Concern
 
   def validate_pan_card
-    # A US tax ID is not a PAN: neither it nor its scan goes to the Indian PAN check (task 2.3)
-    return if self.class.us_tax_id?
+    # A US tax ID is not a PAN: neither it nor its scan goes to the Indian PAN check (task 2.3). Off the US site only a
+    # US SPV's member can have one: any other KYC with nine digits is checked, and fails, as it always did
+    return if self.class.us_tax_id? || (us_tax_number? && residency_fields?)
 
     validate_pan = (saved_change_to_PAN? && self.PAN.present?) || (saved_change_to_full_name? && full_name.present?) || (saved_change_to_birth_date? && birth_date.present?) || (self.PAN.present? && full_name.present? && birth_date.present? && pan_verification_response.blank?)
 

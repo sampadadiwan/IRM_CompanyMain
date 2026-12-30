@@ -251,6 +251,8 @@ module WebsiteBuild
         # notes and TODOs never ship in the public HTML.
         html = StructuredData.new(html, name: name, front_matter: fm, modified: modified).apply
         html = strip_comments(html)
+        # A page's own text is not ERB, so its asset links are versioned here, as `asset` versions the layout's
+        html = html.gsub(%r{\b(src|href)="(assets/[^"?#]+)"}) { %(#{Regexp.last_match(1)}="#{asset(Regexp.last_match(2))}") }
         File.write(File.join(@out, name), html)
         # A page that sets `robots` (404, thank-you: noindex) must not be
         # advertised to crawlers it asks to stay away.

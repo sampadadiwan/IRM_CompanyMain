@@ -286,7 +286,7 @@ end
 def demo_spv_rows
   firm = { entity_id: @own_firm.id }
   models = [Investor, InvestorKyc, SpvTemplate, Fund, InvestmentOpportunity, ExpressionOfInterest, SpvConversion, CapitalCommitment, CapitalCall, CapitalRemittancePayment, FundUnit,
-            Document, InvestorEligibilityDeclaration, InvestorTaxForm, SpvFiling, SpvSale]
+            Document, InvestorEligibilityDeclaration, SpvAcknowledgement, InvestorTaxForm, SpvFiling, SpvSale]
   models.to_h { |model| [model.name, model.where(firm).count] }
 end
 
@@ -336,6 +336,11 @@ Then("the firm's administrator sees the members' eligibility and the filings of 
   visit fund_spv_members_path(fund)
   expect(page).to have_text("Pinehurst Retirement Plan")
   expect(page).to have_text("Declaration waiting for review")
+  # Everyone read the SPV's own words and ticked its boxes, so nobody is held back for want of an answer
+  expect(page).to have_no_text("not ticked yet")
+  expect(page).to have_no_text("No eligibility declaration yet")
+  visit edit_spv_declaration_path(fund)
+  expect(page).to have_field("declaration[intro]", with: /DEMO DATA. Specimen wording/)
   visit fund_path(fund, tab: "spv-filings-tab")
   expect(page).to have_text("New York notice", wait: 20)
   expect(page).to have_text("Overdue")

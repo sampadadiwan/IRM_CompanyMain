@@ -47,10 +47,20 @@ module IoHelper
   end
 
   def eoi_kyc_badge(eoi)
+    # The opportunity asks for a KYC: say whether it holds the interest up
+    return kyc_wait_badge(eoi) if eoi.investment_opportunity.asks_for_kyc?
+
     kyc = eoi.investor_kyc
     return io_badge("danger", "x", "Missing", "No KYC is linked to this interest") if kyc.nil?
 
     kyc.verified ? io_badge("success", "check", "Verified") : io_badge("info", "clock", "Not verified")
+  end
+
+  # Why this interest cannot be approved yet, or nil
+  def eoi_approve_blocked(eoi)
+    return eoi.kyc_wait_message if eoi.waiting_for_kyc?
+
+    "Needs a KYC first: this came from a relationship manager" if eoi.investor_kyc.nil? && eoi.user&.has_cached_role?(:rm)
   end
 
   # For the firm only
@@ -130,6 +140,7 @@ module IoHelper
     return [] if eoi.investor_id.nil?
 
     kycs = InvestorKyc.where(entity_id: eoi.investment_opportunity.entity_id, investor_id: eoi.kyc_investor_id)
+    kycs = eoi.investment_opportunity.kycs_on_our_form(kycs, keep: eoi.investor_kyc_id_in_database)
     # Staff and RMs may use one again
     own = current_user.curr_role_investor? && !current_user.has_cached_role?(:rm)
     kycs = kycs.where.not(id: eoi.other_interests.where.not(investor_kyc_id: nil).select(:investor_kyc_id)) if own

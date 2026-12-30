@@ -223,6 +223,12 @@ On the [**Customize Forms**](/form_types) list use **Add Reporting Fields → SE
 **How do I import KYCs onto a particular form?**
 Put the form's tag, for example `GIFT`, in the **Form Tag** column of the KYC import. Leave it blank to use the **Default** form. The tag is read only when the KYC is created; it can't move an existing KYC to another form.
 
+**How do I make a fund take only one KYC form?**
+On **New Fund**, choose **KYC form for individuals** and **KYC form for non individuals**. They show only if you have more than one form of that type. A KYC on another form then can't be used for a commitment to that fund. Leave **Any form** to accept all of them. This can't be changed once the fund exists, so an existing fund accepts any form. An opportunity, deal or secondary sale has the same two settings under **Ask for KYC**, and there you can change them.
+
+**What if the investor's only KYC is on another form?**
+Create a second KYC for them on the form the fund takes. A saved KYC's form can't be changed.
+
 ### Why use KYC form types
 
 **Why have separate forms instead of one long KYC form?**

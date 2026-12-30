@@ -171,7 +171,7 @@ class InvestmentOpportunitiesController < ApplicationController
 
   # Only allow a list of trusted parameters through.
   def investment_opportunity_params
-    fields = params.require(:investment_opportunity).permit(:entity_id, :company_name, :fund_raise_amount, :valuation, :min_ticket_size, :last_date, :currency, :logo, :tag_list, :details, :shareable, :show_key_metrics, :show_express_interest, :form_type_id, documents_attributes: Document::NESTED_ATTRIBUTES, properties: {})
+    fields = params.require(:investment_opportunity).permit(:entity_id, :company_name, :fund_raise_amount, :valuation, :min_ticket_size, :last_date, :currency, :logo, :tag_list, :details, :shareable, :show_key_metrics, :show_express_interest, :ask_for_kyc, *KycFormSettings::PARAMS, :form_type_id, documents_attributes: Document::NESTED_ATTRIBUTES, properties: {})
     # Optional on the form: left blank it is none, not "not a number"
     fields[:valuation] = 0 if fields[:valuation] == ""
     fields

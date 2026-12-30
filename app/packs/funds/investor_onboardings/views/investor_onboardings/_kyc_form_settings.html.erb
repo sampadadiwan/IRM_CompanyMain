@@ -1,0 +1,15 @@
+<%# Which KYC form investors fill in (KycFormSettings), one select per KYC type. Only where there is a choice: a firm with
+    one form for a type sees nothing. locked: shown but not changeable %>
+<% record = form.object %>
+<% locked = local_assigns.fetch(:locked, false) %>
+<% form_types = record.entity ? record.entity.form_types.where(name: KycFormSettings::SETTINGS.keys).order(:id).group_by(&:name) : {} %>
+<% { "IndividualKyc" => "KYC form for individuals", "NonIndividualKyc" => "KYC form for non individuals" }.each do |kyc_class_name, label| %>
+  <% choices = form_types.fetch(kyc_class_name, []) %>
+  <% next if choices.size < 2 %>
+  <% attribute = :"#{KycFormSettings::SETTINGS.fetch(kyc_class_name)}_id" %>
+  <div class="form-group">
+    <%= form.label attribute, label %>
+    <%= form.select attribute, choices.map { |form_type| [form_type.tag.presence || "Default", form_type.id] }, { include_blank: "Any form" }, class: "form-select", disabled: locked %>
+    <small class="form-text text-muted"><%= locked ? "Chosen when the #{noun} was created, and can't be changed." : "Investors get this form, and a KYC on another form can't be used for this #{noun}. Leave it at Any form to accept all of them." %></small>
+  </div>
+<% end %>

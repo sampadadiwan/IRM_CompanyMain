@@ -1,0 +1,21 @@
+/* Mock frame only. Every other style comes from the running app on localhost:3001 */
+.mock-note{background:#2a3547;color:#fff;padding:.5rem 1.25rem;display:flex;gap:1rem;flex-wrap:wrap;align-items:center}
+.mock-note a{color:#fff;text-decoration:underline}
+.mock-shell{display:flex;min-height:100vh;background:#fff}
+.mock-side{width:210px;flex:none;border-right:1px solid var(--bs-border-color);padding:1rem .75rem}
+.mock-side a{display:flex;gap:.6rem;align-items:center;padding:.55rem .75rem;border-radius:.5rem;color:var(--bs-body-color)}
+.mock-side a.active{background:var(--bs-primary);color:#fff}
+.mock-main{flex:1;min-width:0;padding:1.25rem 1.5rem 4rem}
+@media(max-width:900px){.mock-side{display:none}.mock-main{padding:1rem}}
+[data-pane]{display:none}[data-pane].on{display:block}
+/* The @ and / menus: a Bootstrap list-group placed under the text box */
+.pick-host{position:relative}
+.pick-menu{position:absolute;z-index:1100;left:0;right:0;max-width:380px;top:100%}
+/* Rules the app would gain: view tabs sit left instead of stretching, and a row shows it can be clicked */
+.view-tabs .nav-link{min-width:0!important}
+tr[data-row]{cursor:pointer}
+/* Icon font files only: a browser won't load fonts from localhost into a page opened as a file */
+@font-face{font-family:"tabler-icons";font-weight:400;src:url(../../../../public/modernize/fonts/tabler-icons/fonts/tabler-icons.woff2) format("woff2")}
+@font-face{font-family:"tabler-icons-300";font-weight:400;src:url(../../../../public/modernize/fonts/tabler-icons/fonts/tabler-icons-300.woff2) format("woff2")}
+/* Long status lines wrap on a phone */
+#ready .badge,#state .badge{white-space:normal;text-align:left}

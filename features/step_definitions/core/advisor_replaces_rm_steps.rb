@@ -467,3 +467,380 @@ end
 Then('{string} has no access left on {string}') do |email, name|
   eventually { expect(AccessRight.where(user: User.find_by!(email:), owner: @advisor_owners.fetch(name))).to be_empty }
 end
+
+# ── An advisor's prospect interest ───────────────────────────────────────────
+
+Given('the admin gives {string} Onboard on the opportunity') do |email|
+  visit(investment_opportunity_onboarding_partners_path(@io))
+  fill_in("email", with: email)
+  click_on("Give Onboard")
+  expect(page).to have_content(/can now onboard/i)
+end
+
+# The whole form for one prospect. The block fills the interest. The KYC and Notify steps are there only when the
+# opportunity, deal or sale asks for a KYC
+def prospect_wizard(target, name)
+  target_name = target.name
+  asks_kyc = target.reload.ask_for_kyc
+  Capybara.reset_sessions!
+  log_in(@advisor)
+  visit(onboard_lps_path)
+  within("tr", text: target_name) { click_on("Onboard one prospect") }
+  expect(page).to have_css("#advisor_onboarding_banner", text: target_name)
+  click_on("Let's get started")
+  # As advisor_wizard: each Next waits for the next step
+  fill_in("investor_onboarding_investor_name", with: name)
+  fill_in("investor_onboarding_primary_email", with: "#{name.parameterize}@example.com")
+  click_on("Next")
+  expect(page).to have_css(".card-header", text: "3. User", visible: :visible)
+  click_on("Next")
+  if asks_kyc
+    expect(page).to have_css(".card-header", text: "4. KYC", visible: :visible)
+    expect(page).to have_content("asks for one, so it can't be skipped")
+    click_on("Next")
+  end
+  expect(page).to have_css(".card-header", text: "#{asks_kyc ? 5 : 4}. Interest", visible: :visible)
+  # Not merely hidden: no KYC field or email switch is on the page
+  expect(page).to have_no_css("[id^=investor_onboarding_kyc], #investor_onboarding_pan, #investor_onboarding_send_notification", visible: :all) unless asks_kyc
+  yield
+  click_on("Next")
+  expect(page).to have_css(".card-header", text: "#{asks_kyc ? 6 : 5}. Investor Advisor", visible: :visible)
+  expect(page).to have_field("investor_onboarding_advisor_email", with: @advisor.email)
+  if asks_kyc
+    click_on("Next")
+    expect(page).to have_css(".card-header", text: "7. Send KYC Notification", visible: :visible)
+  end
+  click_on("Onboard")
+end
+
+# As when onboarding into a fund: the KYC's page is refused to an advisor still at home, and the dashboard it falls back
+# to switches them into this first client. From there the KYC opens
+def prospect_lands_on_kyc(kyc)
+  expect(page).to have_content("switched to the advisor role for #{kyc.investor.investor_name}")
+  visit(investor_kyc_path(kyc))
+  expect(page).to have_current_path(investor_kyc_path(kyc), ignore_query: true)
+  expect(page).to have_no_content(/access denied/i)
+end
+
+# ── Ask for KYC ──────────────────────────────────────────────────────────────
+
+Given('the opportunity asks for a KYC') { @io.update!(ask_for_kyc: true) }
+Given('{string} asks for a KYC') { |target| @advisor_owners.fetch(target).update!(ask_for_kyc: true) }
+
+# Its own Edit form, saved, then its details
+When('the admin turns on Ask for KYC on the form of {string}') do |target|
+  owner = @advisor_owners.fetch(target)
+  expect(owner.reload.ask_for_kyc).to be(false)
+  Capybara.reset_sessions!
+  log_in(@admin)
+  visit(edit_polymorphic_path(owner))
+  toggle_on("#{owner.model_name.param_key}_ask_for_kyc")
+  # A sale's form is a wizard with Save on its last step
+  2.times { find(".nextBtn", visible: :visible).click } if owner.is_a?(SecondarySale)
+  click_on("Save")
+  eventually { expect(owner.reload.ask_for_kyc).to be(true) }
+end
+
+Then('the details of {string} say Ask for KYC is on') do |target|
+  visit(polymorphic_path(@advisor_owners.fetch(target)))
+  # On a tab or in a closed card, so in the page but not on show
+  expect(find("#ask_for_kyc", visible: :all).text(:all).strip).to eq("Yes")
+end
+
+When('the advisor posts Ask for KYC to {string} straight to the server') do |target|
+  owner = @advisor_owners.fetch(target)
+  prospect_sign_in
+  browser_submit(:patch, polymorphic_path(owner), owner.model_name.param_key => { ask_for_kyc: "1" })
+end
+
+Then('{string} still does not ask for a KYC') do |target|
+  expect(page).to have_content(/access denied/i)
+  expect(@advisor_owners.fetch(target).reload.ask_for_kyc).to be(false)
+end
+
+# The setting decides, not what is posted
+Then('{string} was created with {int} KYC(s) and no KYC email') do |name, count|
+  eventually { expect(InvestorKyc.where(investor: Investor.find_by!(investor_name: name)).count).to eq(count) }
+  expect(ActionMailer::Base.deliveries.map(&:subject).grep(/kyc/i)).to be_empty
+end
+
+When('the advisor sends an interest of {int} for the prospect {string}') do |amount, name|
+  prospect_wizard(@io, name) { fill_in("investor_onboarding_interest_amount", with: amount) }
+end
+
+Then('{string} has no KYC, an unapproved interest of {int} and the advisor as their advisor') do |name, amount|
+  expect(page).to have_css("#sent_interest", text: name)
+  investor = Investor.find_by!(investor_name: name, entity: @entity)
+  expect(investor.investor_kycs.count).to eq(0)
+  eoi = ExpressionOfInterest.find_by!(investor:, investment_opportunity: @io)
+  expect([eoi.amount.to_i, eoi.approved, eoi.investor_kyc_id]).to match([amount, be_falsey, nil])
+  expect(InvestorAdvisor.exists?(user: @advisor, entity_id: investor.investor_entity_id)).to be(true)
+end
+
+Then('{string} is a stakeholder with a KYC and an unapproved interest of {int}, and the advisor is their advisor') do |name, amount|
+  eventually { expect(Investor.find_by!(investor_name: name, entity: @entity).investor_kycs.count).to eq(1) }
+  investor = Investor.find_by!(investor_name: name, entity: @entity)
+  prospect_lands_on_kyc(investor.investor_kycs.first)
+  eoi = ExpressionOfInterest.find_by!(investor:, investment_opportunity: @io)
+  expect([eoi.amount.to_i, eoi.approved, eoi.investor_kyc_id, eoi.investor_name]).to match([amount, be_falsey, investor.investor_kycs.first.id, be_blank])
+  expect(InvestorAdvisor.exists?(user: @advisor, entity_id: investor.investor_entity_id)).to be(true)
+end
+
+When('the admin approves and allocates the interest of {string} and creates the SPV') do |name|
+  Capybara.reset_sessions!
+  @user = @admin
+  log_in(@admin)
+  eoi = ExpressionOfInterest.find_by!(investor: Investor.find_by!(investor_name: name))
+  visit(expression_of_interest_path(eoi))
+  click_on("Approve", match: :first)
+  within("#confirmModal") { click_button("Approve") } if page.has_css?("#confirmModal.show", wait: 2)
+  eventually { expect(eoi.reload.approved).to be(true) }
+  # Allocated and locked on the rows, as the other SPV scenarios: the allocation is not under test here
+  eoi.update_columns(allocation_amount_cents: eoi.amount_cents)
+  @io.update_columns(lock_allocations: true)
+  step "I create the SPV from the opportunity"
+end
+
+Then("the SPV's commitment of {string} uses their KYC and the advisor has access to the SPV") do |name|
+  spv = SpvConversion.completed.last.fund
+  investor = Investor.find_by!(investor_name: name)
+  expect(spv.capital_commitments.pluck(:investor_id, :investor_kyc_id)).to eq([[investor.id, investor.investor_kycs.first.id]])
+  expect(AccessRight.exists?(owner: spv, user: @advisor, entity_id: investor.investor_entity_id)).to be(true)
+end
+
+Then("the SPV's commitment of {string} has no KYC, is blocked until it has one, and the advisor has access to the SPV") do |name|
+  spv = SpvConversion.completed.last.fund
+  investor = Investor.find_by!(investor_name: name)
+  expect(spv.capital_commitments.pluck(:investor_id, :investor_kyc_id)).to eq([[investor.id, nil]])
+  expect(AccessRight.exists?(owner: spv, user: @advisor, entity_id: investor.investor_entity_id)).to be(true)
+  result = SpvEligibility.for(spv.capital_commitments).values.first
+  expect([result.status, result.reasons]).to eq([:blocked, ["No KYC on this commitment"]])
+end
+
+Then('the prospect form is refused and no stakeholder {string} exists') do |name|
+  # Refused by the page or by the server; either way the advisor is still on the form
+  expect(page).to have_no_content("interest created")
+  expect(page).to have_css("#advisor_onboarding_banner")
+  expect(Investor.exists?(investor_name: name)).to be(false)
+end
+
+When('the advisor opens the prospect form') do
+  Capybara.reset_sessions!
+  log_in(@advisor)
+  visit(new_investor_onboarding_path(investment_opportunity_id: @io.id))
+end
+
+When('the advisor posts a prospect {string} straight to the server') do |name|
+  Capybara.reset_sessions!
+  log_in(@advisor)
+  browser_submit(:post, investor_onboardings_path,
+                 investor_onboarding: { investor_name: name, primary_email: "#{name.parameterize}@example.com", category: "Prospective", kyc_type: "Individual",
+                                        investment_opportunity_id: @io.id, interest_amount: "40000" })
+end
+
+Then('no stakeholder {string} exists') do |name|
+  expect(Investor.exists?(investor_name: name)).to be(false)
+  expect(ExpressionOfInterest.count).to eq(0)
+end
+
+Given("the opportunity's last date has passed") { @io.update_columns(last_date: 1.day.ago.to_date) }
+
+Then('the advisor is not an advisor of {string}') do |name|
+  investor = Investor.find_by!(investor_name: name)
+  expect(InvestorAdvisor.exists?(user: @advisor, entity_id: investor.investor_entity_id)).to be(false)
+  expect(ExpressionOfInterest.count).to eq(0)
+end
+
+# ── The same for a deal or a secondary sale ──────────────────────────────────
+
+# From the link on the record's own Access Rights tab
+Given('the admin gives {string} Onboard on {string} from its page') do |email, name|
+  Capybara.reset_sessions!
+  log_in(@admin)
+  visit(polymorphic_path(@advisor_owners.fetch(name)))
+  visit(URI(find_by_id("onboarding_partners_link", visible: :all)[:href]).path)
+  fill_in("email", with: email)
+  click_on("Give Onboard")
+  expect(page).to have_content("can now onboard LPs into #{name}")
+end
+
+def prospect_security_event(kind, name)
+  event = SecurityEvent.where(kind:, entity_id: @entity.id, user_id: @advisor.id).order(:id).last
+  expect(event&.details.to_h.values).to include(name)
+end
+
+Then('{string} being given Onboard on {string} is a security event') { |_email, name| eventually { prospect_security_event("onboard.granted", name) } }
+
+Then('the advisor cannot open {string}') do |name|
+  owner = @advisor_owners.fetch(name)
+  Capybara.reset_sessions!
+  log_in(@advisor)
+  # A deal's investors read its overview, not its page
+  [polymorphic_path(owner), (overview_deal_path(owner) if owner.is_a?(Deal))].compact.each do |path|
+    visit(path)
+    expect(page).to have_content(/access denied/i)
+  end
+end
+
+When('the advisor sends an interest in {string} for the prospect {string}') do |target, name|
+  prospect_wizard(@advisor_owners.fetch(target), name) do
+    if @advisor_owners.fetch(target).is_a?(SecondarySale)
+      fill_in("investor_onboarding_interest_quantity", with: 100)
+      fill_in("investor_onboarding_interest_price", with: 200)
+    else
+      fill_in("investor_onboarding_interest_amount", with: 40_000)
+    end
+  end
+end
+
+Then(/^"([^"]*)" is new to the firm, with (a|no) KYC and the advisor as their advisor on "([^"]*)"$/) do |name, kyc, target|
+  eventually { expect(Investor.find_by!(investor_name: name, entity: @entity).investor_kycs.count).to eq(kyc == "a" ? 1 : 0) }
+  investor = Investor.find_by!(investor_name: name, entity: @entity)
+  if kyc == "a"
+    prospect_lands_on_kyc(investor.investor_kycs.first)
+  else
+    expect(page).to have_content("switched to the advisor role for #{name}")
+    expect(page).to have_css("#sent_interest", text: name)
+  end
+  expect(InvestorAdvisor.exists?(user: @advisor, entity_id: investor.investor_entity_id)).to be(true)
+  # The right is for this client, without Onboard; in a sale it is a buyer's
+  owner = @advisor_owners.fetch(target)
+  right = AccessRight.find_by!(owner:, user: @advisor, entity_id: investor.investor_entity_id)
+  expect([right.permissions.to_a, right.metadata]).to eq([[], owner.is_a?(SecondarySale) ? "Buyer" : "investor_advisor"])
+end
+
+Then(/^the interest of "([^"]*)" in "([^"]*)" waits for the firm as (a pending deal investor|a buyer, not a seller)$/) do |name, target, record|
+  investor = Investor.find_by!(investor_name: name)
+  owner = @advisor_owners.fetch(target)
+  if record.include?("deal")
+    line = DealInvestor.find_by!(investor:, deal: owner)
+    expect([line.status, line.primary_amount.to_i]).to eq(["Pending", 40_000])
+  else
+    bid = Interest.find_by!(investor:, secondary_sale: owner)
+    expect([bid.short_listed_status, bid.quantity, bid.price.to_i, bid.interest_entity_id]).to eq(["pending", 100, 200, investor.investor_entity_id])
+    expect(Offer.where(secondary_sale: owner)).to be_empty
+  end
+end
+
+Given('{string} is the advisor of {string} on {string}') do |email, client, target|
+  owner = @advisor_owners.fetch(target)
+  investor = @lps.fetch(client)[:investor]
+  investor_advisor = InvestorAdvisor.build_for_folio(investor:, fund: owner, email:, acting_user: @admin)
+  # The operation behind the Add Investor Advisor form
+  result = AddFolioInvestorAdvisor.call(investor_advisor:, investor:, fund: owner, sale_side: ("Buyer" if owner.is_a?(SecondarySale)), params: { investor_advisor: {} })
+  expect(result.success?).to be(true), result[:errors].to_s
+end
+
+# An advisor who already has a client is switched into them by the first page they open, which would replace the page
+# under test: let that happen first
+def prospect_sign_in
+  Capybara.reset_sessions!
+  log_in(@advisor)
+  return if @advisor.reload.investor_advisor_id || !InvestorAdvisor.exists?(user: @advisor)
+
+  visit(dashboard_entities_path)
+  expect(page).to have_content("You have now been switched to the advisor role")
+end
+
+def prospect_id_param(owner)
+  { OnboardingTarget.kind_of(owner).id_attribute => owner.id }
+end
+
+When('the advisor opens the prospect form of {string}') do |target|
+  prospect_sign_in
+  visit(new_investor_onboarding_path(prospect_id_param(@advisor_owners.fetch(target))))
+end
+
+def post_prospect(name, target, price: 200, **extra)
+  prospect_sign_in
+  owner = @advisor_owners.fetch(target)
+  interest = owner.is_a?(SecondarySale) ? { interest_quantity: 100, interest_price: price } : { interest_amount: 40_000 }
+  browser_submit(:post, investor_onboardings_path,
+                 investor_onboarding: { investor_name: name, primary_email: "#{name.parameterize}@example.com", category: "Prospective", kyc_type: "Individual",
+                                        **prospect_id_param(owner), **interest, **extra })
+end
+
+When('the advisor posts a prospect {string} with a KYC and its email for {string} straight to the server') do |name, target|
+  post_prospect(name, target, pan: "ABCPE1234F", add_user: "1", first_name: "Dune", last_name: "Family", send_notification: "1", notification_kind: "kyc_required")
+end
+
+When('the advisor posts a prospect {string} for {string} straight to the server') { |name, target| post_prospect(name, target) }
+When('the advisor posts a prospect {string} at {int} a share for {string} straight to the server') { |name, price, target| post_prospect(name, target, price:) }
+
+Then('nothing was created for {string}') do |name|
+  expect(Investor.exists?(investor_name: name)).to be(false)
+  expect([ExpressionOfInterest, DealInvestor, Interest, InvestorKyc].sum(&:count)).to eq(0)
+end
+
+Then('nothing was created for {string} and the refusal for {string} is a security event') do |name, target|
+  step %(nothing was created for "#{name}")
+  prospect_security_event("onboard.refused", target)
+end
+
+Given('{string} is closed') do |target|
+  owner = @advisor_owners.fetch(target)
+  owner.is_a?(Deal) ? owner.update_columns(status: "Closed") : owner.update_columns(start_date: 10.days.ago, end_date: 1.day.ago)
+end
+
+# ── Whose email an advisor may use ───────────────────────────────────────────
+
+Given('a {string} company {string} has the primary email {string}') do |type, name, email|
+  FactoryBot.create(:entity, name:, entity_type: type, primary_email: email)
+end
+
+Given('{string} is a user of the {string} company {string}') do |email, type, name|
+  FactoryBot.create(:user, email:, entity: FactoryBot.create(:entity, name:, entity_type: type))
+end
+
+Then("the advisor is told the email can't be used, and nothing about {string}") do |name|
+  expect(page).to have_css("#onboarding_errors", text: "can't be used to onboard this stakeholder")
+  expect(page).to have_no_content(name)
+end
+
+Then('the advisor has nothing to do with {string}') do |name|
+  company = Entity.find_by!(name:)
+  expect(InvestorAdvisor.where(entity: company)).to be_empty
+  expect(AccessRight.where(entity: company)).to be_empty
+  expect(@advisor.reload.entity_id).not_to eq(company.id)
+end
+
+# ── Grant Access ─────────────────────────────────────────────────────────────
+
+# The request the Grant Access form sends, plus a permission the form does not offer
+When('the admin posts a Grant Access on {string} for {string} with Onboard') do |target, email|
+  owner = @advisor_owners.fetch(target)
+  log_in(@admin)
+  visit(polymorphic_path(owner))
+  page.execute_script(<<~JS, access_rights_path, owner.class.name, owner.id, User.find_by!(email:).id)
+    const [url, ownerType, ownerId, userId] = arguments;
+    const body = new URLSearchParams();
+    body.append("access_right[owner_type]", ownerType);
+    body.append("access_right[owner_id]", ownerId);
+    body.append("access_right[access_type]", ownerType);
+    body.append("access_right[user_id][]", userId);
+    ["read", "onboard"].forEach((permission) => body.append("access_right[permissions][]", permission));
+    const token = document.querySelector("meta[name=csrf-token]")?.content;
+    const headers = { "Accept": "text/vnd.turbo-stream.html" };
+    if (token) headers["X-CSRF-Token"] = token;
+    fetch(url, { method: "POST", body: body, headers: headers });
+  JS
+end
+
+When('the admin posts the edit of that access right on {string} with Onboard') do |target|
+  grant = AccessRight.find_by!(owner: @advisor_owners.fetch(target), user: @advisor)
+  browser_submit(:patch, access_right_path(grant), access_right: { permissions: %w[read update onboard] })
+end
+
+Then('{string} can read and update {string} but not onboard into it') do |email, target|
+  owner = @advisor_owners.fetch(target)
+  user = User.find_by!(email:)
+  eventually { expect(AccessRight.find_by!(owner:, user:).permissions.to_a).to match_array(%i[read update]) }
+  expect(OnboardingAuthority.allowed?(user, owner)).to be(false)
+end
+
+Then('{string} can read {string} but not onboard into it') do |email, target|
+  owner = @advisor_owners.fetch(target)
+  user = User.find_by!(email:)
+  eventually { expect(AccessRight.find_by!(owner:, user:).permissions.to_a).to eq([:read]) }
+  expect(OnboardingAuthority.allowed?(user, owner)).to be(false)
+end

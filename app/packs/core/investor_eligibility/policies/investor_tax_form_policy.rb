@@ -2,7 +2,7 @@
 # declaration. X5 — another investor of the same fund cannot open it.
 class InvestorTaxFormPolicy < ApplicationPolicy
   def create?
-    InvestorKyc.us_tax_id? && kyc_policy.show? && kyc_policy.create?(:investor_kyc_update)
+    SpvEligibility.enabled_for?(record.investor_kyc&.entity) && kyc_policy.show? && kyc_policy.create?(:investor_kyc_update)
   end
 
   def new?
@@ -10,7 +10,7 @@ class InvestorTaxFormPolicy < ApplicationPolicy
   end
 
   def show?
-    InvestorKyc.us_tax_id? && kyc_policy.show?
+    SpvEligibility.enabled_for?(record.investor_kyc&.entity) && kyc_policy.show?
   end
 
   # A signed form is kept as signed; a new one replaces it

@@ -410,6 +410,8 @@ resources :investment_opportunities do
   get 'finalize_allocation', on: :member
   get 'no_password_show', on: :collection
   get 'show_email_list', on: :member
+  # The advisors from other firms who may bring prospects to this opportunity (the Onboard permission)
+  resources :onboarding_partners, only: %i[index create destroy]
 end
 
 resources :allocation_runs do
@@ -500,7 +502,7 @@ resources :dealing_dates, only: [] do
 end
 
 # SPVs (openspec/changes/us-spv-vehicle-and-conversion). An SPV's own page is its fund page.
-resources :spvs, only: %i[index new create edit update] do
+resources :spvs, only: %i[index new create edit] do
   # Its declaration wording and rules (openspec/changes/us-spv-investor-onboarding, card ⑧); the template's below
   resource :declaration, only: %i[edit update], controller: "spv_declaration_terms"
 end

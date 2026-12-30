@@ -24,6 +24,7 @@ module SpvDeclarationWorld
 
   def sd_open_settings(name)
     visit(fund_path(us_fund(name)))
+    spv_open_fund_details
     within("#spv_details") { click_on("Edit declaration") }
     expect(page).to have_css("#declaration_terms_form")
   end
@@ -179,6 +180,7 @@ end
 
 Then("the declaration settings of {string} read {string}") do |name, summary|
   visit(fund_path(us_fund(name)))
+  spv_open_fund_details
   expect(find("#spv_declaration_terms")).to have_content(summary)
 end
 
@@ -196,8 +198,8 @@ end
 
 Then("there are no declaration settings for {string}") do |name|
   visit(fund_path(us_fund(name)))
-  expect(page).to have_css("#spv_details")
-  expect(page).to have_no_css("#spv_declaration_terms")
+  expect(page).to have_content(name)
+  expect(page).to have_no_css("#spv_declaration_terms", visible: :all)
   visit(edit_spv_declaration_path(us_fund(name)))
   expect(page).to have_no_css("#declaration_terms_form")
   expect(page).to have_text(/Access Denied/i)

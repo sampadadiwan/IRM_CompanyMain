@@ -6,12 +6,12 @@ Feature: US tax ID and tax forms
   Background:
     Given Juniper Ventures runs the US SPV "Northstar SPV I"
 
-  # H6 — Happy path: a W-9 with its PDF shows on the card by the last four digits
+  # H6 — Happy path: a W-9 with its PDF shows on the card with the tax ID
   @us_site
   Scenario: Add a W-9
     Given "Maya Chen" is an individual investor of "US" with the tax ID "123456789"
     When I add a "W-9" to "Maya Chen" signed on "2026-12-01" with the tax ID type "SSN"
-    Then the eligibility card shows the tax form "W-9 •••••6789"
+    Then the eligibility card shows the tax form "W-9 123456789"
 
   # H7 — Happy path: a W-8 runs to the end of the third year after it was signed
   @us_site
@@ -24,6 +24,8 @@ Feature: US tax ID and tax forms
   @us_site
   Scenario: US label
     Given "Maya Chen" is an individual investor with a KYC
+    And the firm has the SPV feature
+    And "Maya Chen" has committed $100000 to "Northstar SPV I"
     When I open the KYC form of "Maya Chen"
     Then the KYC form has the field "SSN / EIN / Tax ID" and no PAN field
     When I set the residence of "Maya Chen" to "United States", "New York" on the KYC form
@@ -47,22 +49,29 @@ Feature: US tax ID and tax forms
     And I go on to the KYC step and enter the Tax ID "123456789"
     Then the KYC step should warn that the Tax ID is on the KYC of "Maya Chen"
     When I add a "W-9" to "Maya Chen" signed on "2026-12-01" with the tax ID type "SSN"
-    Then the eligibility card shows the tax form "•••••6789"
+    Then the eligibility card shows the tax form "123-45-6789"
 
-  # E7 — Edge case: the card and the tax form page show the last four digits only
+  # E7 — Edge case: the card and the tax form page show the number in full, never masked
   @us_site
-  Scenario: New screens mask the tax ID
+  Scenario: New screens show the tax ID in full
     Given "Maya Chen" is an individual investor of "US" with the tax ID "123456789"
     When I add a "W-9" to "Maya Chen" signed on "2026-12-01" with the tax ID type "SSN"
-    Then the eligibility card shows the tax form "•••••6789"
-    And the tax form page of "Maya Chen" shows "•••••6789" and never "123456789"
+    Then the eligibility card shows the tax form "123456789"
+    And the tax form page of "Maya Chen" shows "123456789" and never "•••••"
 
-  # E23 — Edge case: the number is not in the KYC's JSON
+  # E23 — Edge case: the KYC's JSON has the full number as PAN, as before the US SPV work
   @us_site
-  Scenario: Not in the JSON
+  Scenario: JSON unchanged
     Given "Maya Chen" is an individual investor of "US" with the tax ID "987654321"
     When I save the tax ID "123-45-6789" on the KYC form of "Maya Chen"
-    Then the JSON of "Maya Chen" never holds "123-45-6789"
+    Then the JSON of "Maya Chen" has the PAN "123-45-6789"
+
+  # E41 — Edge case: a client's own system still saves the number under its old name, PAN
+  @us_site
+  Scenario: Saved under the old name
+    Given "Maya Chen" is an individual investor of "US" with the tax ID "987654321"
+    When the KYC of "Maya Chen" is saved with the PAN "123-45-6789"
+    Then the JSON of "Maya Chen" has the PAN "123-45-6789"
 
   # E24 — Edge case: the onboarding wizard finds the same number, dashes or not
   @us_site

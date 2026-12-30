@@ -121,6 +121,9 @@ class InvestorKyc < ApplicationRecord
 
   # These are the expression_of_interests that are linked to this KYC
   has_many :expression_of_interests
+  # A deal's investor and a sale's interest carry their KYC too (WaitsForKyc)
+  has_many :deal_investors
+  has_many :interests
 
   has_many :noticed_events, as: :record, dependent: :destroy, class_name: "Noticed::Event"
 
@@ -155,19 +158,24 @@ class InvestorKyc < ApplicationRecord
   scope :for_investor_advisor, lambda { |user, across_all_entities: false|
     # We cant show them all the KYCs, only the ones for the funds they have been permissioned
     fund_ids = Fund.for_investor(user, across_all_entities:).distinct.pluck(:id)
+    # ... and for the opportunities, deals and sales they have been given for that client
+    linked_ids = KycLinkedRecords.ids_for_advisor(user, across_all_entities:)
 
-    if across_all_entities && user.has_cached_role?(:investor_advisor)
-      joins(investor: :investor_accesses, capital_commitments: :fund)
-        .where(funds: { id: fund_ids })
-        .merge(InvestorAccess.approved_for_user(user, across_all_entities:)).distinct
-    else
-      # Give access to all the KYCs for the investor, where he has investor_accesses approved
-      # And the investor belongs to the same investor_entity as the user
-      # and the fund is one of the funds they have been permissioned
-      joins(:investor, capital_commitments: :fund)
-        .where('investors.investor_entity_id=? and funds.id in (?)', user.entity_id, fund_ids)
-        .joins(entity: :investor_accesses).merge(InvestorAccess.approved_for_user(user)).distinct
-    end
+    on_funds =
+      if across_all_entities && user.has_cached_role?(:investor_advisor)
+        joins(investor: :investor_accesses, capital_commitments: :fund)
+          .where(funds: { id: fund_ids })
+          .merge(InvestorAccess.approved_for_user(user, across_all_entities:)).distinct
+      else
+        # Give access to all the KYCs for the investor, where he has investor_accesses approved
+        # And the investor belongs to the same investor_entity as the user
+        # and the fund is one of the funds they have been permissioned
+        joins(:investor, capital_commitments: :fund)
+          .where('investors.investor_entity_id=? and funds.id in (?)', user.entity_id, fund_ids)
+          .joins(entity: :investor_accesses).merge(InvestorAccess.approved_for_user(user)).distinct
+      end
+    # With none, the funds' query exactly as it was
+    linked_ids.empty? ? on_funds : where(id: on_funds.unscope(:order).select(:id)).or(where(id: linked_ids))
   }
 
   enum :kyc_type, { individual: "Individual", non_individual: "Non Individual" }

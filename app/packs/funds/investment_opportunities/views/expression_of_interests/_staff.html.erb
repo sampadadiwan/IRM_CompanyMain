@@ -3,7 +3,7 @@
   eoi_policy = policy(eoi)
   opportunity = eoi.investment_opportunity
   button = "btn d-inline-flex align-items-center gap-1"
-  no_kyc = eoi.investor_kyc.nil? && eoi.user&.has_cached_role?(:rm)
+  blocked = eoi_approve_blocked(eoi)
   cards = [
     { stat: money_to_currency(eoi.amount, params), subtitle: "Asked", color: "info", icon: "hand-finger", tooltip: "The amount on this interest",
       footnote: "#{io_percent(100.0 * eoi.amount_cents / opportunity.fund_raise_amount_cents)} of the raise" },
@@ -20,8 +20,8 @@
         <%= button_to approve_expression_of_interest_path(eoi), method: :patch, class: "#{button} btn-outline-danger", data: eoi_approve_popup(eoi) do %><i class="ti ti-circle-x"></i> Unapprove<% end %>
       <% else %>
         <%# The tooltip sits on the wrapper: a disabled button shows none %>
-        <span <%= tag.attributes(title: "Needs a KYC first: this came from a relationship manager", tabindex: 0, data: { bs_toggle: "tooltip" }) if no_kyc %>>
-          <%= button_to approve_expression_of_interest_path(eoi), method: :patch, class: "#{button} btn-outline-success", disabled: no_kyc, data: eoi_approve_popup(eoi) do %><i class="ti ti-circle-check"></i> Approve<% end %>
+        <span <%= tag.attributes(title: blocked, tabindex: 0, data: { bs_toggle: "tooltip" }) if blocked %>>
+          <%= button_to approve_expression_of_interest_path(eoi), method: :patch, class: "#{button} btn-outline-success", disabled: blocked.present?, data: eoi_approve_popup(eoi) do %><i class="ti ti-circle-check"></i> Approve<% end %>
         </span>
       <% end %>
     <% end %>

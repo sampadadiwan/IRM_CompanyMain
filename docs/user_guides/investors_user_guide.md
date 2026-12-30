@@ -284,7 +284,7 @@ Add them as an **Investor Advisor** for that stakeholder. Relationship manager (
 
 ### Why it matters
 
-**Why should I create stakeholders instead of tracking investors in a spreadsheet?**
+**Why keep investors as stakeholders instead of in a spreadsheet?**
 Every commitment, capital call, distribution, fund unit, KYC record, document share and portal login in CapHive hangs off a stakeholder record. Without it there is nothing to attach a commitment to, nothing to share documents with and no one to notify. It is also the unit of the LP CRM: notes, tasks and last-interaction dates are logged against it.
 
 **Who typically uses this?**

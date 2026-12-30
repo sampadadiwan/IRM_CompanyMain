@@ -28,7 +28,7 @@ class SecondarySalesController < ApplicationController
 
   def interests
     @q = @secondary_sale.interests.ransack(params[:q])
-    @interests = policy_scope(@q.result).includes(:entity, :interest_entity, :user, :investor)
+    @interests = policy_scope(@q.result).includes(:entity, :interest_entity, :user, :investor, :investor_kyc)
     @interests = @interests.where(interest_entity_id: current_user.entity_id) unless policy(@secondary_sale).owner? || policy(@secondary_sale).rm?
 
     # @interests = @interests.eligible(@secondary_sale) if params[:eligible].present? && params[:eligible] == "true"
@@ -276,6 +276,6 @@ class SecondarySalesController < ApplicationController
 
   # Only allow a list of trusted parameters through.
   def secondary_sale_params
-    params.require(:secondary_sale).permit(:name, :entity_id, :start_date, :end_date, :final_price, :form_type_id, :percent_allowed, :min_price, :max_price, :active, :price_type, :seller_doc_list, :finalized, :spa, :offer_end_date, :support_email, :buyer_doc_list, :indicative_quantity, :show_quantity, :interest_form_type_id, :interest_pivot_custom_fields, :offer_form_type_id, :offer_pivot_custom_fields, notification_employee_ids: [], seller_instructions: [], private_docs: [], public_docs: [], buyer_instructions: [], properties: {}, documents_attributes: Document::NESTED_ATTRIBUTES)
+    params.require(:secondary_sale).permit(:name, :entity_id, :start_date, :end_date, :final_price, :form_type_id, :percent_allowed, :min_price, :max_price, :active, :price_type, :seller_doc_list, :finalized, :spa, :offer_end_date, :support_email, :ask_for_kyc, *KycFormSettings::PARAMS, :buyer_doc_list, :indicative_quantity, :show_quantity, :interest_form_type_id, :interest_pivot_custom_fields, :offer_form_type_id, :offer_pivot_custom_fields, notification_employee_ids: [], seller_instructions: [], private_docs: [], public_docs: [], buyer_instructions: [], properties: {}, documents_attributes: Document::NESTED_ATTRIBUTES)
   end
 end

@@ -63,7 +63,8 @@
           </div>
           <div class="form-group">
             <%= form.label :status %>
-            <%= form.select :status, DealInvestor::STATUS, {}, {class: "form-control"} %>
+            <%# With Ask for KYC a new investor starts at the deal's waiting status (DealInvestorsController#new) %>
+            <%= form.select :status, (deal_investor.deal.asks_for_kyc? ? deal_investor.deal.deal_investor_status : DealInvestor::STATUS), {}, {class: "form-control"} %>
           </div>
           <div data-controller="currencyformat">
             <div class="form-group">

@@ -1,0 +1,60 @@
+<%# The "SPV details" step of the fund's Edit form (H14, X30): the same fields and labels as the SPV template form.
+    Posts spv_setting[...], saved together with the fund (FundsController#update). Locals: setting, form, step_width %>
+<div class="<%= step_width %> setup-content" id="step-spv" data-step-icon="ti-building-bank">
+  <div class="card">
+    <div class="card-header"><i class="ti ti-building-bank me-1"></i> 3. SPV Details</div>
+    <div class="card-body">
+      <p class="text-muted">The facts that make this fund an SPV. They came from its template when it was created.</p>
+      <%= fields(:spv_setting, model: setting) do |spv_form| %>
+        <div class="row">
+          <div class="form-group col-md-4">
+            <%= spv_form.label :target_company %>
+            <%= spv_form.text_field :target_company, class: "form-control", maxlength: 100 %>
+          </div>
+          <div class="form-group col-md-4">
+            <label>Structure</label>
+            <div class="form-control-plaintext"><%= setting.structure_label %></div>
+            <small class="form-text text-muted">Fixed once the SPV exists.</small>
+          </div>
+          <div class="form-group col-md-4">
+            <%= spv_form.label :formation_state %>
+            <%= spv_form.text_field :formation_state, class: "form-control", maxlength: 2 %>
+            <small class="form-text text-muted">Two letters, for example DE.</small>
+          </div>
+        </div>
+        <div class="form-group">
+          <%= spv_form.label :ein, "EIN" %>
+          <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="The SPV's US tax id. Stored encrypted."></i>
+          <%= spv_form.text_field :ein, class: "form-control", maxlength: 20, autocomplete: "off" %>
+        </div>
+        <div class="row">
+          <div class="form-group col-md-4">
+            <%= spv_form.label :exemption %>
+            <%= spv_form.select :exemption, SpvTerms::EXEMPTIONS.invert.to_a, {}, class: "form-control" %>
+          </div>
+          <div class="form-group col-md-4">
+            <%= spv_form.label :ic_exemption, "Investment company exemption" %>
+            <%= spv_form.select :ic_exemption, SpvTerms::IC_EXEMPTIONS.invert.to_a, {}, class: "form-control" %>
+            <small class="form-text text-muted">Under 3(c)(7) members who are not qualified purchasers become Blocked.</small>
+          </div>
+          <div class="form-group col-md-4">
+            <%= spv_form.label :max_investors, "Investor cap" %>
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Distinct investors in this SPV. Counts investors, not look-through owners."></i>
+            <%= spv_form.number_field :max_investors, class: "form-control", min: 1 %>
+            <small class="form-text text-muted">Blank means no cap.</small>
+          </div>
+        </div>
+      <% end %>
+
+      <div class="form-group d-flex justify-content-between">
+        <button class="btn btn-outline-secondary btn-lg prevBtn" type="button" id="fund_spv_back"><i class="ti ti-arrow-left"></i> Back</button>
+        <span class="d-flex gap-2">
+          <%# Saves from here, without going on to Features (wizard_controller) %>
+          <%= form.submit t_common(:save), class: "btn btn-outline-primary btn-lg", id: "save_fund_spv", data: { wizard_submit_here: true } %>
+          <button class="btn btn-primary btn-lg nextBtn" type="button" id="fund_next_to_features">Next: Features <i class="ti ti-arrow-right"></i></button>
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- End step-spv -->

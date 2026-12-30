@@ -13,7 +13,7 @@
 - **One real data problem:** four funds still count units from calls and distributions that were deleted.
 - **Six code gaps worth acting on.** They were found by reading the code; none has been reproduced yet.
 - **First fix:** record a notice as "sent" only when there was somebody to send it to.
-- **One decision needed before that fix:** see §4.3.
+- **Decided for that fix:** the journey step stays open until everyone has been sent their notice (§4.3).
 
 ## 2. Key concepts
 
@@ -46,7 +46,7 @@ payout files, CKYC, compliance and derivatives have no rows in that copy, so for
 flowchart LR
   S1["1. Honest 'sent'"] --> S2["2. Remove<br/>leftover units"] --> S3["3. KYC Verify<br/>checks the bank details"] --> S4["4. Two-at-once<br/>tests"] --> S5["5. Stock split mark,<br/>import warning"]
   F["The funds confirm<br/>the leftover rows"] -.-> S2
-  D["Decision in 4.3"] -.-> S1
+  D["Decided: step stays open"] -.-> S1
 ```
 
 The steps don't depend on each other. If the funds take time to confirm step 2, step 3 can go first.
@@ -55,7 +55,7 @@ The steps don't depend on each other. If the funds take time to confirm step 2, 
 
 | Step | Work | Outcome | Needs |
 |---|---|---|---|
-| **1** | C1: set "sent" only if there was at least one contact | The fund can see who was not told, and a later send can still reach them | Approval, and the decision in §4.3 |
+| **1** | C1: set "sent" only if there was at least one contact | The fund can see who was not told, and a later send can still reach them | Approval |
 | **2** | D1, D2: a rake task removes the leftover units, dry run first | Unit totals in the four funds stop counting deleted calls and distributions | The funds' confirmation, then approval |
 | **3** | C2: Verify is refused if the bank details changed after the page was opened | Nobody confirms an account they never saw | Approval |
 | **4** | C3, C4: run Allocate Units and sale matching twice at once on a scratch MySQL database; fix what fails | We know whether these two gaps are real | Approval |
@@ -87,14 +87,14 @@ The steps don't depend on each other. If the funds take time to confirm step 2, 
 - Who counts as a contact.
 - A notice already marked sent stays sent, even if a resend finds nobody.
 
-### 4.3 Decision needed before step 1
+### 4.3 Decided: the journey step stays open (option A, 2026-12-29)
 
 The journey steps **Send notices** (calls) and **Email investors** (distributions) turn green only when *every* flag
 says sent. Today an investor with no contact is wrongly marked sent, so the step passes. After the fix it would not.
 
 | Option | What the fund sees | Trade-off |
 |---|---|---|
-| **A. Leave the step open** (recommended) | "1 notice not yet sent" until a contact is added and the notice is sent | Honest, but the step stays open if the fund tells that investor another way |
+| **A. Leave the step open** (**chosen**) | "1 notice not yet sent" until a contact is added and the notice is sent | Honest, but the step stays open if the fund tells that investor another way |
 | **B. Don't count investors with no contact** | The step turns green, with a line such as "1 investor has no contact" | Nothing is held up, but the gap is easier to miss |
 
 **Why A:** the notice is the formal demand for the money, so a green step should mean everyone was told.

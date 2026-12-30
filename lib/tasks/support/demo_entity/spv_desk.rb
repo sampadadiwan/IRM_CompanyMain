@@ -92,6 +92,8 @@ class DemoEntity
       switch_on
       @cast = MEMBERS.transform_values { |member| member(member) }
       @templates = TEMPLATES.transform_values { |terms| SpvTemplate.find_or_create_by!(entity: @entity, name: terms[:name]) { |t| t.assign_attributes(**TERMS, **terms) } }
+      # Before the SPVs: each copies its template's declaration. Archived terms keep the standard words
+      declaration_words(@templates.values.reject(&:archived))
       @direct = direct_spv
       templates_with_papers
       @converted_io = opportunity(CONVERTED)

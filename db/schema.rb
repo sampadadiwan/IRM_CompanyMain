@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_05_100000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_06_110000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -1955,6 +1955,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_05_100000) do
     t.string "ai_grade", limit: 10
     t.string "decline_reason", limit: 100
     t.string "decline_comment", limit: 500
+    t.bigint "investor_kyc_id"
     t.index ["deal_activity_id"], name: "index_deal_investors_on_deal_activity_id"
     t.index ["deal_id", "last_interaction_date"], name: "index_deal_investors_on_deal_id_and_last_interaction_date"
     t.index ["deal_id"], name: "index_deal_investors_on_deal_id"
@@ -1966,6 +1967,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_05_100000) do
     t.index ["investor_entity_id"], name: "index_deal_investors_on_investor_entity_id"
     t.index ["investor_id", "deal_id", "generated_deleted"], name: "unique_deal_investor", unique: true
     t.index ["investor_id"], name: "index_deal_investors_on_investor_id"
+    t.index ["investor_kyc_id"], name: "index_deal_investors_on_investor_kyc_id"
     t.index ["slug"], name: "index_deal_investors_on_slug", unique: true
   end
 
@@ -2108,12 +2110,17 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_05_100000) do
     t.json "deal_investor_status"
     t.boolean "enable_notifications", default: true, null: false
     t.json "decline_reasons"
+    t.boolean "ask_for_kyc", default: false, null: false
+    t.bigint "individual_kyc_form_type_id"
+    t.bigint "non_individual_kyc_form_type_id"
     t.index ["clone_from_id"], name: "index_deals_on_clone_from_id"
     t.index ["data_room_folder_id"], name: "index_deals_on_data_room_folder_id"
     t.index ["deleted_at"], name: "index_deals_on_deleted_at"
     t.index ["document_folder_id"], name: "index_deals_on_document_folder_id"
     t.index ["entity_id"], name: "index_deals_on_entity_id"
     t.index ["form_type_id"], name: "index_deals_on_form_type_id"
+    t.index ["individual_kyc_form_type_id"], name: "index_deals_on_individual_kyc_form_type_id"
+    t.index ["non_individual_kyc_form_type_id"], name: "index_deals_on_non_individual_kyc_form_type_id"
     t.index ["slug"], name: "index_deals_on_slug", unique: true
   end
 
@@ -3770,6 +3777,8 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_05_100000) do
     t.string "vehicle_type", limit: 10
     t.string "market", limit: 2
     t.date "first_sale_date"
+    t.bigint "individual_kyc_form_type_id"
+    t.bigint "non_individual_kyc_form_type_id"
     t.index ["data_room_folder_id"], name: "index_funds_on_data_room_folder_id"
     t.index ["deleted_at"], name: "index_funds_on_deleted_at"
     t.index ["document_folder_id"], name: "index_funds_on_document_folder_id"
@@ -3779,9 +3788,11 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_05_100000) do
     t.index ["fund_signatory_id"], name: "index_funds_on_fund_signatory_id"
     t.index ["funding_round_id"], name: "index_funds_on_funding_round_id"
     t.index ["import_upload_id"], name: "index_funds_on_import_upload_id"
+    t.index ["individual_kyc_form_type_id"], name: "index_funds_on_individual_kyc_form_type_id"
     t.index ["lp_allocation_fund_formula_id"], name: "index_funds_on_lp_allocation_fund_formula_id"
     t.index ["lp_fmv_fund_formula_id"], name: "index_funds_on_lp_fmv_fund_formula_id"
     t.index ["master_fund_id"], name: "index_funds_on_master_fund_id"
+    t.index ["non_individual_kyc_form_type_id"], name: "index_funds_on_non_individual_kyc_form_type_id"
     t.index ["snapshot_date"], name: "index_funds_on_snapshot_date"
     t.index ["trustee_signatory_id"], name: "index_funds_on_trustee_signatory_id"
   end
@@ -4153,6 +4164,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_05_100000) do
     t.boolean "completed", default: false
     t.bigint "status_updated_by_id"
     t.datetime "status_updated_at"
+    t.bigint "investor_kyc_id"
     t.index ["custom_matching_vals"], name: "index_interests_on_custom_matching_vals"
     t.index ["deleted_at"], name: "index_interests_on_deleted_at"
     t.index ["document_folder_id"], name: "index_interests_on_document_folder_id"
@@ -4163,6 +4175,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_05_100000) do
     t.index ["import_upload_id"], name: "index_interests_on_import_upload_id"
     t.index ["interest_entity_id"], name: "index_interests_on_interest_entity_id"
     t.index ["investor_id"], name: "index_interests_on_investor_id"
+    t.index ["investor_kyc_id"], name: "index_interests_on_investor_kyc_id"
     t.index ["secondary_sale_id"], name: "index_interests_on_secondary_sale_id"
     t.index ["status_updated_by_id"], name: "index_interests_on_status_updated_by_id"
     t.index ["user_id"], name: "index_interests_on_user_id"
@@ -4234,11 +4247,16 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_05_100000) do
     t.bigint "data_room_folder_id"
     t.boolean "show_key_metrics", default: true, null: false
     t.boolean "show_express_interest", default: true, null: false
+    t.boolean "ask_for_kyc", default: false, null: false
+    t.bigint "individual_kyc_form_type_id"
+    t.bigint "non_individual_kyc_form_type_id"
     t.index ["data_room_folder_id"], name: "index_investment_opportunities_on_data_room_folder_id"
     t.index ["document_folder_id"], name: "index_investment_opportunities_on_document_folder_id"
     t.index ["entity_id"], name: "index_investment_opportunities_on_entity_id"
     t.index ["form_type_id"], name: "index_investment_opportunities_on_form_type_id"
     t.index ["funding_round_id"], name: "index_investment_opportunities_on_funding_round_id"
+    t.index ["individual_kyc_form_type_id"], name: "index_investment_opportunities_on_individual_kyc_form_type_id"
+    t.index ["non_individual_kyc_form_type_id"], name: "index_io_on_non_individual_kyc_form_type_id"
   end
 
   create_table "investments", force: :cascade do |t|
@@ -6620,12 +6638,17 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_05_100000) do
     t.string "notification_employee_ids"
     t.text "interest_pivot_custom_fields"
     t.text "offer_pivot_custom_fields"
+    t.boolean "ask_for_kyc", default: false, null: false
+    t.bigint "individual_kyc_form_type_id"
+    t.bigint "non_individual_kyc_form_type_id"
     t.index ["data_room_folder_id"], name: "index_secondary_sales_on_data_room_folder_id"
     t.index ["deleted_at"], name: "index_secondary_sales_on_deleted_at"
     t.index ["document_folder_id"], name: "index_secondary_sales_on_document_folder_id"
     t.index ["entity_id"], name: "index_secondary_sales_on_entity_id"
     t.index ["form_type_id"], name: "index_secondary_sales_on_form_type_id"
+    t.index ["individual_kyc_form_type_id"], name: "index_secondary_sales_on_individual_kyc_form_type_id"
     t.index ["interest_form_type_id"], name: "index_secondary_sales_on_interest_form_type_id"
+    t.index ["non_individual_kyc_form_type_id"], name: "index_secondary_sales_on_non_individual_kyc_form_type_id"
     t.index ["offer_form_type_id"], name: "index_secondary_sales_on_offer_form_type_id"
     t.index ["secondary_sale_form_type_id"], name: "index_secondary_sales_on_secondary_sale_form_type_id"
   end
@@ -7989,6 +8012,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_05_100000) do
   add_foreign_key "deal_investors", "entities"
   add_foreign_key "deal_investors", "folders", column: "document_folder_id"
   add_foreign_key "deal_investors", "form_types"
+  add_foreign_key "deal_investors", "investor_kycs"
   add_foreign_key "deal_investors", "investors"
   add_foreign_key "dealing_dates", "capital_calls", column: "subscription_call_id"
   add_foreign_key "dealing_dates", "capital_distributions", column: "redemption_distribution_id"
@@ -8022,6 +8046,8 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_05_100000) do
   add_foreign_key "deals", "folders", column: "data_room_folder_id"
   add_foreign_key "deals", "folders", column: "document_folder_id"
   add_foreign_key "deals", "form_types"
+  add_foreign_key "deals", "form_types", column: "individual_kyc_form_type_id"
+  add_foreign_key "deals", "form_types", column: "non_individual_kyc_form_type_id"
   add_foreign_key "derivative_contracts", "documents", column: "agreement_document_id"
   add_foreign_key "derivative_contracts", "entities"
   add_foreign_key "derivative_contracts", "funds"
@@ -8207,6 +8233,8 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_05_100000) do
   add_foreign_key "funds", "entities"
   add_foreign_key "funds", "folders", column: "data_room_folder_id"
   add_foreign_key "funds", "folders", column: "document_folder_id"
+  add_foreign_key "funds", "form_types", column: "individual_kyc_form_type_id"
+  add_foreign_key "funds", "form_types", column: "non_individual_kyc_form_type_id"
   add_foreign_key "funds", "fund_formulas", column: "lp_allocation_fund_formula_id", on_delete: :nullify
   add_foreign_key "funds", "fund_formulas", column: "lp_fmv_fund_formula_id", on_delete: :nullify
   add_foreign_key "funds", "funds", column: "master_fund_id"
@@ -8254,6 +8282,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_05_100000) do
   add_foreign_key "interests", "form_types"
   add_foreign_key "interests", "funding_rounds"
   add_foreign_key "interests", "import_uploads"
+  add_foreign_key "interests", "investor_kycs"
   add_foreign_key "interests", "investors"
   add_foreign_key "interests", "secondary_sales"
   add_foreign_key "interests", "users"
@@ -8268,6 +8297,8 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_05_100000) do
   add_foreign_key "investment_opportunities", "folders", column: "data_room_folder_id"
   add_foreign_key "investment_opportunities", "folders", column: "document_folder_id"
   add_foreign_key "investment_opportunities", "form_types"
+  add_foreign_key "investment_opportunities", "form_types", column: "individual_kyc_form_type_id"
+  add_foreign_key "investment_opportunities", "form_types", column: "non_individual_kyc_form_type_id"
   add_foreign_key "investments", "form_types"
   add_foreign_key "investments", "investors", column: "portfolio_company_id"
   add_foreign_key "investor_accesses", "entities", column: "investor_entity_id"
@@ -8511,7 +8542,9 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_05_100000) do
   add_foreign_key "secondary_sales", "folders", column: "data_room_folder_id"
   add_foreign_key "secondary_sales", "folders", column: "document_folder_id"
   add_foreign_key "secondary_sales", "form_types"
+  add_foreign_key "secondary_sales", "form_types", column: "individual_kyc_form_type_id"
   add_foreign_key "secondary_sales", "form_types", column: "interest_form_type_id"
+  add_foreign_key "secondary_sales", "form_types", column: "non_individual_kyc_form_type_id"
   add_foreign_key "secondary_sales", "form_types", column: "offer_form_type_id"
   add_foreign_key "secondary_sales", "form_types", column: "secondary_sale_form_type_id"
   add_foreign_key "shareholder_positions", "entities"

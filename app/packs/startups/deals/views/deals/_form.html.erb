@@ -69,6 +69,10 @@
     </div>
 
     <div class="form-group">
+      <%= render "investor_onboardings/ask_for_kyc_toggle", form:, noun: "deal" %>
+    </div>
+
+    <div class="form-group">
       <%= form.label :currency %>
       <%= form.select :currency, ENV["CURRENCY"].split(","), {}, class: "form-control"  %>
     </div>

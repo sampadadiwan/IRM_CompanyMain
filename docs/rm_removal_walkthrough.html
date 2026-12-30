@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>From Relationship Managers to Investor Advisors</title>
+<style>
+  :root { color-scheme: light; --ink:#1f2937; --muted:#5b6472; --line:#dfe3e8; --soft:#f6f8fa; --blue:#1d5fbf; --blue-soft:#eaf2fd; --amber:#8a4b00; --amber-soft:#fff4dc; --green:#1c6b3c; --green-soft:#e8f6ed; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#fff; color:var(--ink); font:16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1060px; margin: 0 auto; padding: 32px 24px 80px; }
+  h1 { font-size: 30px; line-height:1.2; margin: 0 0 8px; }
+  h2 { font-size: 23px; margin: 52px 0 12px; padding-top: 14px; border-top: 1px solid var(--line); }
+  h3 { font-size: 17px; margin: 26px 0 8px; }
+  p { margin: 8px 0 12px; max-width: 76ch; }
+  a { color: var(--blue); }
+  /* Long group titles stay on one line */
+  .cluster-label foreignObject { overflow: visible; }
+  .muted { color: var(--muted); }
+  .scroll { overflow-x: auto; margin: 10px 0 18px; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { border: 1px solid var(--line); padding: 8px 11px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); font-weight: 600; }
+  code { background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-size: 13px; overflow-wrap: anywhere; }
+  .tag { display:inline-block; border-radius: 4px; padding: 1px 7px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .adding { background: var(--amber-soft); color: var(--amber); border: 1px solid #edc77e; }
+  .done { background: var(--green-soft); color: var(--green); border: 1px solid #a9d8ba; }
+  .note { border: 1px solid var(--line); background: var(--soft); border-radius: 6px; padding: 10px 14px; margin: 12px 0 18px; }
+  .note.amber { background: var(--amber-soft); border-color: #edc77e; }
+  .note p { margin: 4px 0; max-width: none; }
+  figure { margin: 14px 0 22px; border: 1px solid var(--line); border-radius: 6px; padding: 14px; overflow-x: auto; background: #fff; }
+  figcaption { color: var(--muted); font-size: 14px; margin-top: 8px; }
+  pre.mermaid { margin: 0; text-align: center; background: #fff; font-size: 13px; }
+  nav ol { columns: 2; column-gap: 36px; padding-left: 22px; margin: 8px 0; }
+  nav li { margin: 3px 0; break-inside: avoid; }
+  ol.steps li { margin: 5px 0; }
+  details { border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; margin: 0 0 14px; }
+  summary { cursor: pointer; font-weight: 600; font-size: 15px; }
+  @media (max-width: 640px) { nav ol { columns: 1; } main { padding: 20px 14px 60px; } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>From Relationship Managers to Investor Advisors</h1>
+<p class="muted">What changed, where, and how it works now. Checked against branch <code>rm_to_advisor</code> on 29 December 2026, evening.</p>
+
+<p><strong>In short:</strong> CapHive had two ways for an outsider to act for an investor. We are keeping one, the Investor Advisor. Nobody can become a Relationship Manager (RM) any more, and the things RMs did now have an advisor equivalent, except a few left out on purpose. The old RM rules stay in the code until existing RMs are cleaned up.</p>
+
+<div class="scroll"><table>
+  <tr><th>Mark used on this page</th><th>Meaning</th></tr>
+  <tr><td><span class="tag done">Done</span></td><td>Committed on the branch (commit <code>ed37fe28cd</code>). Not merged into <code>spv_phase0</code> and not live.</td></tr>
+  <tr><td><span class="tag adding">Being added</span></td><td>Being written now. It is in the working folder but not committed, so details can still change.</td></tr>
+</table></div>
+
+<div class="note"><p><strong>About the links.</strong> They open <code>localhost:3001</code>. The new screens appear there only once that server runs this branch, or after the merge. Screens of one record show the path with <code>ID</code>: open the list, pick a record, and its number is in the address.</p></div>
+
+<nav aria-label="Contents">
+<h3>Contents</h3>
+<ol>
+  <li><a href="#words">The words used here</a></li>
+  <li><a href="#people">The example</a></li>
+  <li><a href="#rm">What an RM did, and what replaces it</a></li>
+  <li><a href="#advisor">How an Investor Advisor works</a></li>
+  <li><a href="#opportunities">Area: opportunities</a></li>
+  <li><a href="#deals">Area: deals</a></li>
+  <li><a href="#secondaries">Area: secondary sales</a></li>
+  <li><a href="#funds">Area: funds</a></li>
+  <li><a href="#myclients">Area: My Clients</a></li>
+  <li><a href="#cleanup">Area: clean-up of existing RMs</a></li>
+  <li><a href="#approval">How a new client is approved</a></li>
+  <li><a href="#adding">Everything still being added</a></li>
+  <li><a href="#release2">What waits for release two</a></li>
+</ol>
+</nav>
+
+<h2 id="words">1. The words used here</h2>
+<div class="scroll"><table>
+  <tr><th style="width:24%">Word</th><th>What it means</th></tr>
+  <tr><td>The firm</td><td>The CapHive customer who runs the funds, deals and sales.</td></tr>
+  <tr><td>Stakeholder</td><td>The firm's record of an outside party, such as an investor. It has a category, for example "LP" or "RM".</td></tr>
+  <tr><td>Client</td><td>The investor whose money it is.</td></tr>
+  <tr><td>Contact</td><td>A person linked to a stakeholder. The firm must approve the link. On screen: the stakeholder's <strong>Users</strong> tab.</td></tr>
+  <tr><td>Access right</td><td>A line saying "this party may see this fund, deal, sale or opportunity". Without one, an outsider sees nothing.</td></tr>
+  <tr><td>Relationship Manager (RM)</td><td>The old way: an outsider acting for several clients from their own firm's login.</td></tr>
+  <tr><td>RM mapping</td><td>The old line saying "this RM firm looks after this stakeholder".</td></tr>
+  <tr><td>Investor Advisor</td><td>The way we keep: an outsider who switches into one client's company at a time and acts as that client.</td></tr>
+  <tr><td>Switching</td><td>Picking a client in the top bar's <strong>Choose Persona</strong> list. <strong>Self</strong> means the advisor's own firm.</td></tr>
+  <tr><td>Onboard</td><td>A permission to bring new clients into one record, and nothing else.</td></tr>
+  <tr><td>Interest</td><td>"I would like to put in this much." On an opportunity the firm approves it. In a secondary sale it means a bid to buy.</td></tr>
+  <tr><td>Prospect</td><td>Someone who is not yet a stakeholder of the firm.</td></tr>
+  <tr><td>KYC</td><td>The identity and bank form each investor completes.</td></tr>
+  <tr><td>SPV</td><td>A fund made for one investment. An opportunity's approved interests can be turned into one.</td></tr>
+</table></div>
+
+<h2 id="people">2. The example</h2>
+<p>We follow <strong>Nadia</strong> all the way through.</p>
+<div class="scroll"><table>
+  <tr><th style="width:24%">Name</th><th>Who or what</th></tr>
+  <tr><td>Nadia</td><td>A wealth manager at <strong>Bridgeway Advisors</strong>. The outsider.</td></tr>
+  <tr><td>Priya</td><td>Company admin at <strong>Juniper Ventures</strong>, the firm.</td></tr>
+  <tr><td>Cedar Holdings</td><td>Nadia's client. Already a stakeholder of Juniper.</td></tr>
+  <tr><td>Dune Family</td><td>Nadia's new client. A prospect: Juniper has never heard of them.</td></tr>
+  <tr><td>Acme Robotics</td><td>What Juniper offers: as an opportunity, a deal and a secondary sale.</td></tr>
+</table></div>
+
+<h2 id="rm">3. What an RM did, and what replaces it</h2>
+<figure><pre class="mermaid">
+flowchart LR
+  subgraph OLD["Before: Nadia is an RM"]
+    direction TB
+    A1["Logs in as Bridgeway"] --> A2["RM role + RM mapping<br/>+ access right"]
+    A2 --> A3["Sees Cedar and other<br/>mapped clients in one list"]
+    A1 --> A4["Interest for Dune is filed<br/>under Bridgeway"]
+    A4 --> A5["On approval: Dune is created,<br/>its KYC is moved over"]
+  end
+  subgraph NEW["Now: Nadia is an advisor"]
+    direction TB
+    B1["One login"] -->|"switch"| B2["Inside Cedar:<br/>acts as Cedar"]
+    B1 -->|"My Clients"| B3["Looks at every<br/>client together"]
+    B1 -->|"Onboard LPs"| B4["Dune, its KYC and its interest<br/>created together, in Dune's name"]
+  end
+  OLD ~~~ NEW
+</pre><figcaption>The main difference: work is now always in the client's own name, so nothing has to be moved later.</figcaption></figure>
+
+<div class="scroll"><table>
+  <tr><th>What the RM did</th><th>What Nadia does now</th><th>State</th></tr>
+  <tr><td>Was mapped to a client</td><td>Is added as that client's advisor, on one record</td><td><span class="tag done">Done</span></td></tr>
+  <tr><td>Saw all clients in one list</td><td>Opens <a href="#myclients">My Clients</a></td><td><span class="tag done">Done</span></td></tr>
+  <tr><td>Sent an interest for a prospect on an opportunity</td><td>Uses <a href="#opportunities">Onboard LPs</a></td><td><span class="tag done">Done</span></td></tr>
+  <tr><td>Brought a prospect to a deal or sale (never worked cleanly)</td><td>Uses Onboard LPs there too</td><td><span class="tag adding">Being added</span></td></tr>
+  <tr><td>Made an offer or bid for a client picked from a list</td><td>Switches into the client, then makes it</td><td><span class="tag done">Done</span></td></tr>
+  <tr><td>Listed fund-wide calls, distributions, reports and formulas</td><td>Not replaced. She sees only her client's own payment requests and payouts</td><td>On purpose</td></tr>
+  <tr><td>Approved offers, generated sale documents, uploaded many bids</td><td>Not replaced. These are the firm's job</td><td>On purpose</td></tr>
+</table></div>
+<p class="muted">Who is affected: the India production copy of 15 December 2026 had 2 people with the RM role, both in CapHive's own demo firm. The US site has not been counted. (Source: the removal plan.)</p>
+
+<h2 id="advisor">4. How an Investor Advisor works</h2>
+
+<h3>Granting: Priya adds Nadia for Cedar</h3>
+<p>One form saves three things together. If one fails, none is saved. Nadia needs all three to see a record.</p>
+<figure><pre class="mermaid">
+flowchart LR
+  P["Priya presses<br/>Add Investor Advisor"] --> K1["Advisor link<br/>Nadia may switch into Cedar"]
+  P --> K2["Access right<br/>Nadia, for Cedar,<br/>on this one record"]
+  P --> K3["Approved contact<br/>Nadia at Cedar,<br/>gets Juniper's notices"]
+  K1 --> R["Nadia sees the record<br/>while inside Cedar"]
+  K2 --> R
+  K3 --> R
+</pre><figcaption>If Nadia has no login, the form also creates it and her firm. If she has one, it is reused.</figcaption></figure>
+
+<div class="scroll"><table>
+  <tr><th>Question</th><th>Answer</th></tr>
+  <tr><td>Who can add an advisor?</td><td>A company admin of the firm that owns the record. For an opportunity, deal or sale, they must also be allowed to edit it.</td></tr>
+  <tr><td>For whom?</td><td>One of the firm's own stakeholders. Another firm's stakeholder or record is refused.</td></tr>
+  <tr><td>How much does it open?</td><td>One record, for one client. To open a second record, add Nadia there too.</td></tr>
+  <tr><td>What role does she get?</td><td>Investor, inside Cedar. Never staff of Juniper.</td></tr>
+  <tr><td>How is it taken away?</td><td>Delete her contact on Cedar's <strong>Users</strong> tab. Juniper's opportunities, sales and deals for Cedar close at once. What other firms gave her stays.</td></tr>
+</table></div>
+
+<h3>Switching into a client</h3>
+<figure><pre class="mermaid">
+stateDiagram-v2
+  direction LR
+  Self: Self (Bridgeway)
+  Cedar: Inside Cedar
+  Dune: Inside Dune
+  [*] --> Self: signs in
+  Self --> Cedar: put into her first client automatically
+  Cedar --> Dune: Choose Persona
+  Dune --> Cedar: Choose Persona
+</pre><figcaption>She is in one client at a time. If she opens a page that belongs to another of her clients, CapHive offers a button to switch there.</figcaption></figure>
+
+<h3>What each grant opens</h3>
+<div class="scroll"><table>
+  <tr><th>Nadia is given</th><th>It opens, for that client only</th><th>It does not open</th></tr>
+  <tr><td><strong>A fund</strong></td><td>The fund, and the client's own commitment, payment requests, payouts and KYC</td><td>Fund-wide calls and distributions, fund reports, formulas</td></tr>
+  <tr><td><strong>An opportunity</strong></td><td>The opportunity; sending the client's interest and following it</td><td>Other investors' interests; approving; allocating</td></tr>
+  <tr><td><strong>A sale, as Buyer</strong></td><td>The sale and the client's bids; accepting the sale contract once the bid is verified</td><td>The client's offers; short-listing by the firm; allocation</td></tr>
+  <tr><td><strong>A sale, as Seller</strong></td><td>The sale and the client's offers</td><td>The client's bids; approving offers</td></tr>
+  <tr><td><strong>A deal</strong></td><td>The deal's overview and the client's own line, once the client is an investor in it</td><td>Other investors' lines; the firm's notes on the client</td></tr>
+  <tr><td><strong>Onboard</strong></td><td>Only the form to bring in a new client to that record</td><td>The record itself. Nadia cannot open it with Onboard alone</td></tr>
+</table></div>
+<p class="muted">The module (Funds, Deals and so on) must also be switched on for the client. In a sale, once the firm verifies a match, each side can see the matched offer or bid.</p>
+
+<h3>What it never opens</h3>
+<ul>
+  <li>Another client's records while she is inside Cedar. The two exceptions only list, and show nothing extra: My Clients and Advisor KYC Status.</li>
+  <li>Anything of Cedar's that was not given to her by name, even if Cedar's own people can see it.</li>
+  <li>Juniper's settings, staff screens and private notes.</li>
+  <li>Any approval. Juniper always decides.</li>
+</ul>
+
+<h3>Two permissions that are easy to mix up</h3>
+<div class="scroll"><table>
+  <tr><th></th><th>Add Investor Advisor</th><th>Give Onboard</th></tr>
+  <tr><td>Use it when</td><td>The client is already Juniper's stakeholder (Cedar)</td><td>Nadia will bring clients Juniper does not know (Dune)</td></tr>
+  <tr><td>Who may give it</td><td>A company admin</td><td>Anyone who can edit the record</td></tr>
+  <tr><td>Nadia needs a login first?</td><td>No, it can be created</td><td>Yes, an advisor login</td></tr>
+  <tr><td>Does one stand in for the other?</td><td colspan="2">No. And Onboard on one record never counts for another.</td></tr>
+</table></div>
+
+<h2 id="opportunities">5. Opportunities</h2>
+<div class="scroll"><table>
+  <tr><th></th><th>Before</th><th>Now</th></tr>
+  <tr><td><strong>Cedar</strong> (existing client)</td><td>No screen could give an advisor access to an opportunity</td><td>Priya adds Nadia for Cedar. Nadia switches and sends the interest as Cedar <span class="tag done">Done</span></td></tr>
+  <tr><td><strong>Dune</strong> (prospect)</td><td>Interest filed under Bridgeway, with Dune's name typed in</td><td>Nadia uses <strong>Onboard one prospect</strong>. Everything is in Dune's name <span class="tag done">Done</span></td></tr>
+  <tr><td><strong>After the SPV is made</strong></td><td>Nothing for advisors</td><td>Nadia automatically gets access to the SPV for the same client <span class="tag done">Done</span></td></tr>
+</table></div>
+<figure><pre class="mermaid">
+flowchart TB
+  O["Acme Robotics<br/>Manage, Access Rights"] --> Q{"Does Juniper<br/>know the client?"}
+  Q -->|"Yes: Cedar"| A["Priya: Add Investor Advisor,<br/>picks Cedar"]
+  A --> A2["Nadia switches into Cedar<br/>and sends the interest"]
+  Q -->|"No: Dune"| B["Priya: Onboarding Partners,<br/>Give Onboard"]
+  B --> B2["Nadia: Onboard LPs,<br/>Onboard one prospect"]
+  A2 --> F["Interest waits for<br/>Juniper's approver"]
+  B2 --> F
+</pre></figure>
+<div class="scroll"><table>
+  <tr><th>Screen</th><th>Who</th><th>How to get there</th></tr>
+  <tr><td>Add Investor Advisor</td><td>Priya</td><td><a href="http://localhost:3001/investment_opportunities">Opportunities</a>, open one, <strong>Manage, Access Rights, Add Investor Advisor</strong></td></tr>
+  <tr><td>Onboarding Partners</td><td>Priya</td><td>Same tab, <strong>Onboarding Partners</strong> link. <code>localhost:3001/investment_opportunities/ID/onboarding_partners</code></td></tr>
+  <tr><td>Onboard LPs</td><td>Nadia</td><td>Her sidebar, <a href="http://localhost:3001/onboard_lps">Onboard LPs</a>. The menu shows once someone gives her Onboard</td></tr>
+</table></div>
+<details><summary>Main files</summary>
+<div class="scroll"><table>
+  <tr><th>File (under <code>app/packs/</code>)</th><th>What changed</th></tr>
+  <tr><td><code>core/access_rights/views/access_rights/_index.html.erb</code></td><td>The Add Investor Advisor button, shared by opportunities, sales and deals</td></tr>
+  <tr><td><code>core/investors/controllers/investor_advisors_controller.rb</code>, <code>views/investor_advisors/new_for_owner.html.erb</code></td><td>The new form and its checks</td></tr>
+  <tr><td><code>core/investors/services/add_folio_investor_advisor.rb</code></td><td>Saves the three things. It used to handle funds only</td></tr>
+  <tr><td><code>funds/investor_onboardings/</code></td><td>Onboarding Partners, Onboard LPs, the form, and the service that creates everything (<code>investor_onboard.rb</code>)</td></tr>
+  <tr><td><code>funds/spv/services/spv_conversion_run.rb</code></td><td>Gives the advisor access to the new SPV</td></tr>
+</table></div></details>
+
+<h2 id="deals">6. Deals</h2>
+<div class="scroll"><table>
+  <tr><th></th><th>Before</th><th>Now</th></tr>
+  <tr><td><strong>Cedar</strong></td><td>An RM saw mapped clients' lines in a list. An advisor could not be given a deal from any screen</td><td>Priya adds Nadia for Cedar. Nadia sees the overview and Cedar's line <span class="tag done">Done</span></td></tr>
+  <tr><td><strong>Dune</strong></td><td>The RM's right to add investors did not work: it needed a label no screen could give</td><td>Nadia onboards Dune with an amount. Dune becomes a deal investor with the status <strong>Pending</strong> <span class="tag adding">Being added</span></td></tr>
+</table></div>
+<figure><pre class="mermaid">
+flowchart LR
+  D["Acme deal<br/>Access Rights"] --> A["Add Investor Advisor<br/>for Cedar"]
+  A --> A2["Cedar must also be<br/>an investor in the deal"]
+  A2 --> A3["Nadia, inside Cedar,<br/>sees Cedar's line"]
+  D -.-> B["Give Onboard"]
+  B -.-> B2["Nadia onboards Dune"]
+  B2 -.-> B3["Dune is Pending;<br/>Juniper changes the status"]
+  classDef adding fill:#fff4dc,stroke:#c98a1b,color:#5c3300
+  class B,B2,B3 adding
+</pre><figcaption>Dotted lines and amber boxes: being added. If a firm has its own list of statuses without Pending, the first one that is not a decision is used.</figcaption></figure>
+<div class="scroll"><table>
+  <tr><th>Screen</th><th>Who</th><th>How to get there</th></tr>
+  <tr><td>Add Investor Advisor</td><td>Priya</td><td><a href="http://localhost:3001/deals">Deals</a>, open one, <strong>Manage, Access Rights, Add Investor Advisor</strong></td></tr>
+  <tr><td>Onboarding Partners <span class="tag adding">Being added</span></td><td>Priya</td><td>Same tab. <code>localhost:3001/deals/ID/onboarding_partners</code></td></tr>
+  <tr><td>Cedar's line</td><td>Nadia</td><td><a href="http://localhost:3001/deal_investors?for_investor=true">Deals</a> in her sidebar, while inside Cedar</td></tr>
+</table></div>
+<details><summary>Main files</summary>
+<p>Committed: no deal file changed. The button comes from the shared Access Rights tab listed under opportunities.<br>
+Being added: <code>startups/deals/views/deals/_deal_details.html.erb</code>, <code>config/routes/startup.rb</code>, and in <code>funds/investor_onboardings/</code> the new <code>services/onboarding_target.rb</code> (the one list of what can be onboarded into) and <code>_deal_fields.html.erb</code>.</p></details>
+
+<h2 id="secondaries">7. Secondary sales</h2>
+<div class="scroll"><table>
+  <tr><th></th><th>Before</th><th>Now</th></tr>
+  <tr><td><strong>Cedar</strong></td><td>The RM picked a client from a list on each offer or bid</td><td>Priya adds Nadia for Cedar as <strong>Buyer</strong> or <strong>Seller</strong>. Nadia acts as Cedar <span class="tag done">Done</span></td></tr>
+  <tr><td><strong>Both sides?</strong></td><td>Set by the RM's mapping</td><td>One side per client and sale. Adding the other is refused; remove the first access to change it <span class="tag done">Done</span></td></tr>
+  <tr><td><strong>Granting access</strong></td><td>Choices: Buyer, Seller, RM</td><td>Buyer or Seller. The RM choice is gone <span class="tag done">Done</span></td></tr>
+  <tr><td><strong>Dune</strong></td><td>No clean way</td><td>Nadia onboards Dune with shares and a price, always as a buyer <span class="tag adding">Being added</span></td></tr>
+</table></div>
+<figure><pre class="mermaid">
+flowchart LR
+  S["Acme sale<br/>Access Rights"] --> A["Add Investor Advisor<br/>for Cedar"]
+  A --> X{"Acts as"}
+  X -->|"Buyer"| B["Sees and makes<br/>Cedar's bids"]
+  X -->|"Seller"| C["Sees and makes<br/>Cedar's offers"]
+  S -.-> O["Give Onboard"]
+  O -.-> O2["Nadia onboards Dune<br/>as a buyer"]
+  O2 -.-> O3["Bid waits until Juniper<br/>short-lists or rejects it"]
+  classDef adding fill:#fff4dc,stroke:#c98a1b,color:#5c3300
+  class O,O2,O3 adding
+</pre><figcaption>Why a prospect is never a seller: a seller already holds shares, so the firm already knows them.</figcaption></figure>
+<div class="scroll"><table>
+  <tr><th>Screen</th><th>Who</th><th>How to get there</th></tr>
+  <tr><td>Add Investor Advisor</td><td>Priya</td><td><a href="http://localhost:3001/secondary_sales">Secondary sales</a>, open one, <strong>Access Rights, Add Investor Advisor</strong></td></tr>
+  <tr><td>Onboarding Partners <span class="tag adding">Being added</span></td><td>Priya</td><td>Same tab. <code>localhost:3001/secondary_sales/ID/onboarding_partners</code></td></tr>
+  <tr><td>Cedar's offers and bids</td><td>Nadia</td><td><a href="http://localhost:3001/offers?card=true">Offers</a> and <a href="http://localhost:3001/interests?card=true">Interests</a> in her sidebar, while inside Cedar</td></tr>
+</table></div>
+<details><summary>Main files</summary>
+<p>Committed: <code>core/access_rights/views/access_rights/_form.html.erb</code> (RM choice removed) and <code>core/investors/services/add_folio_investor_advisor.rb</code> (Buyer or Seller).<br>
+Being added: <code>secondaries/secondary_sales/views/secondary_sales/_secondary_sale_details.html.erb</code>, <code>config/routes/secondary.rb</code>, <code>funds/investor_onboardings/views/investor_onboardings/_secondary_sale_fields.html.erb</code>.</p></details>
+
+<h2 id="funds">8. Funds</h2>
+<p>Funds changed least. Advisors on funds, and Onboard on funds, already existed and are what everything else copies.</p>
+<div class="scroll"><table>
+  <tr><th></th><th>Before</th><th>Now</th></tr>
+  <tr><td><strong>Cedar's commitment</strong></td><td>An RM could list it but not open it</td><td>Nadia, as Cedar's advisor, lists and opens it. Unchanged</td></tr>
+  <tr><td><strong>Fund-wide calls, distributions, reports, formulas</strong></td><td>An RM could list them</td><td>Advisors never could, and still cannot. An existing RM keeps this until the clean-up</td></tr>
+  <tr><td><strong>An SPV made from an opportunity</strong></td><td>An advisor lost sight of the client</td><td>Access carries over, if she is still the client's approved advisor <span class="tag done">Done</span></td></tr>
+  <tr><td><strong>Onboarding with another company's email</strong></td><td>Not checked for the kind of company</td><td>Refused unless the company is new or is an investor. See <a href="#adding">section 12</a> <span class="tag adding">Being added</span></td></tr>
+</table></div>
+<figure><pre class="mermaid">
+flowchart LR
+  F["Juniper's fund"] --> C["Cedar's commitment<br/>Actions, Add Investor Advisor"]
+  C --> N["Nadia, inside Cedar"]
+  N --> Y["Sees Cedar's commitment,<br/>payment requests, payouts"]
+  N --> Z["Refused: fund-wide calls,<br/>distributions, reports, formulas"]
+  I["Opportunity with<br/>Nadia as advisor"] -->|"Create SPV"| S["SPV fund: same access,<br/>same client"]
+</pre></figure>
+<div class="scroll"><table>
+  <tr><th>Screen</th><th>Who</th><th>How to get there</th></tr>
+  <tr><td>Add Investor Advisor</td><td>Priya</td><td><a href="http://localhost:3001/funds">Funds</a>, open one, <strong>Commitments</strong>, open Cedar's, <strong>Actions, Add Investor Advisor</strong></td></tr>
+  <tr><td>Onboarding Partners</td><td>Priya</td><td>The fund's <strong>Actions, Stakeholders, Onboarding Partners</strong>. <code>localhost:3001/funds/ID/onboarding_partners</code></td></tr>
+</table></div>
+<details><summary>Main files</summary>
+<p><code>funds/spv/services/spv_conversion_run.rb</code> (access to the SPV) and <code>funds/funds/services/advisor_kyc_status_report.rb</code> (now shares its access check with My Clients). The RM rules in the fund policies are not touched yet: see <a href="#release2">release two</a>.</p></details>
+
+<h2 id="myclients">9. My Clients</h2>
+<p>One screen listing what every client has going on. <span class="tag done">Done</span> It is for looking; to act, Nadia switches into the client.</p>
+<div class="scroll"><table>
+  <tr><th></th><th>Before</th><th>Now</th></tr>
+  <tr><td><strong>All clients together</strong></td><td>RMs saw mixed lists. Advisors had this only for KYCs</td><td>Five sections, filters and an Excel download</td></tr>
+  <tr><td><strong>Acting on a row</strong></td><td>The RM acted straight from the list</td><td><strong>Switch &amp; Open</strong> puts Nadia in that client first</td></tr>
+</table></div>
+<div class="scroll"><table>
+  <tr><th>Section</th><th>What a row says</th></tr>
+  <tr><td>Interests</td><td>Dune Family, Acme Robotics, amount, waiting for approval</td></tr>
+  <tr><td>Open Opportunities</td><td>Cedar has access to Acme Robotics but has not sent an interest yet</td></tr>
+  <tr><td>Bids and Offers</td><td>Cedar, buying, quantity, price, verified or not</td></tr>
+  <tr><td>Deals</td><td>Cedar, Acme deal, stage and status</td></tr>
+  <tr><td>Payments</td><td>Cedar's own calls and payouts: all open ones, and the last 12 months of paid ones</td></tr>
+</table></div>
+<figure><pre class="mermaid">
+flowchart LR
+  Q1["Linked to an active<br/>investor client?"] -->|"yes"| Q2["Module on for client<br/>and her link?"]
+  Q2 -->|"yes"| Q3["Record given to her,<br/>for this client?"]
+  Q3 -->|"yes"| Q4["Firm approves her<br/>as its contact?"]
+  Q4 -->|"yes"| S["Row is shown"]
+  Q1 -->|"no"| H["Row is hidden"]
+  Q2 -->|"no"| H
+  Q3 -->|"no"| H
+  Q4 -->|"no"| H
+</pre><figcaption>The rule: never more than she would see by switching into each client in turn.</figcaption></figure>
+<div class="scroll"><table>
+  <tr><th>Screen</th><th>Who</th><th>How to get there</th></tr>
+  <tr><td>Dashboard list</td><td>Nadia, inside a client</td><td><a href="http://localhost:3001/">Dashboard</a>, <strong>My Clients</strong>. It starts on the client she is in</td></tr>
+  <tr><td>Full page</td><td>Nadia, inside a client</td><td><strong>Open My Clients</strong> under that list, or <a href="http://localhost:3001/my_clients">localhost:3001/my_clients</a>. It is not in the sidebar</td></tr>
+</table></div>
+<p class="muted">Ordinary investors, Fund Advisors and staff do not get it. A firm with its own investor dashboard layout must add the My Clients widget to it.</p>
+<details><summary>Main files</summary>
+<p>All under <code>core/investors/</code>: <code>services/advisor_client_access.rb</code> (the questions above), <code>services/my_clients_report.rb</code> (the rows), <code>controllers/my_clients_controller.rb</code>, <code>policies/my_client_policy.rb</code>, <code>views/my_clients/</code>. The dashboard entry is in <code>core/base/models/dashboard_widget.rb</code>.</p></details>
+
+<h2 id="cleanup">10. Clean-up of existing RMs</h2>
+<div class="scroll"><table>
+  <tr><th></th><th>Before</th><th>Now</th></tr>
+  <tr><td><strong>New contact of an "RM" stakeholder</strong></td><td>Got the RM role when the login was created</td><td>Is an ordinary investor contact. "RM" is only a label <span class="tag done">Done</span></td></tr>
+  <tr><td><strong>RM role on an advisor link</strong></td><td>Could be chosen</td><td>Refused <span class="tag done">Done</span></td></tr>
+  <tr><td><strong>RM mapping screens</strong></td><td><code>localhost:3001/rm_mappings</code></td><td>Removed. The stored mapping is kept <span class="tag done">Done</span></td></tr>
+  <tr><td><strong>People who are RMs today</strong></td><td>Full RM access</td><td>Same until the clean-up task is run on each site <span class="tag done">Task ready</span></td></tr>
+</table></div>
+<p>The task <code>rake rm:cleanup</code> has no screen. An engineer runs it. By default it only lists what it would do; <code>EXECUTE=1</code> makes the changes.</p>
+<figure><pre class="mermaid">
+flowchart TB
+  A["Run rm:cleanup"] --> B{"An RM's interest for a<br/>named client unsettled?"}
+  B -->|"yes"| X["Stop. List them.<br/>Change nothing"]
+  B -->|"no"| C{"Is this RM<br/>also an advisor?"}
+  C -->|"yes"| D["List for a person<br/>to decide"]
+  C -->|"no"| E["First: switch off<br/>the contact links"]
+  E --> F["Then: remove<br/>the RM role"]
+  F --> G["Nothing deleted.<br/>Print how many RMs are left"]
+  D --> G
+  classDef adding fill:#fff4dc,stroke:#c98a1b,color:#5c3300
+  class B,X adding
+</pre><figcaption>Why links go first: without the role an RM counts as an ordinary investor, and could otherwise still open what was shared with their firm. Amber: being added.</figcaption></figure>
+<div class="scroll"><table>
+  <tr><th>Tightening of the clean-up <span class="tag adding">Being added</span></th><th>Why</th></tr>
+  <tr><td>Refuses to run while an RM's interest for a named client is unsettled</td><td>Without the role, the client's commitment would go to the RM's firm</td></tr>
+  <tr><td>Closes only the person's links to "RM" stakeholders</td><td>The committed version closes all their contact links, even as an ordinary investor elsewhere</td></tr>
+  <tr><td>Takes "RM" off advisors' role lists</td><td>Otherwise the next switch would bring the role back</td></tr>
+  <tr><td>An old RM contact cannot be approved again while the RM's access rights remain</td><td>They would see all of it as an ordinary investor</td></tr>
+  <tr><td>A KYC filed under an RM firm opens only for that firm's approved contacts</td><td>It is the client's KYC, not the RM's</td></tr>
+</table></div>
+<details><summary>Main files</summary>
+<p>Committed: <code>lib/tasks/rm_cleanup.rake</code>, <code>lib/tasks/support/rm_cleanup.rb</code>, <code>core/users/models/user.rb</code>, <code>core/investors/models/investor_advisor.rb</code>, <code>config/routes.rb</code>; the <code>rm_mappings</code> controller, policy and views were deleted.<br>
+Being added: changes to the two task files, <code>core/investor_accesses/models/investor_access.rb</code> and <code>core/investor_kycs/policies/investor_kyc_policy.rb</code>.</p></details>
+
+<h2 id="approval">11. How a new client is approved</h2>
+<p>Nadia brings Dune Family to Acme Robotics, the opportunity. She can start the process; every decision is Juniper's.</p>
+<figure><pre class="mermaid">
+sequenceDiagram
+  actor P as Priya (Juniper)
+  actor N as Nadia (advisor)
+  participant C as CapHive
+  actor D as Dune Family
+  P->>C: Give Nadia Onboard on Acme Robotics
+  N->>C: Onboard LPs: Dune, amount
+  C->>C: Check Onboard, still open, Dune is new
+  C->>C: Create Dune, KYC, advisor link and interest
+  C->>P: Notice: new interest
+  C-->>D: KYC email, if Nadia switched it on
+  Note over C,D: Dune or Nadia fills in the KYC
+  P->>C: Approver approves the interest
+  P->>C: Set and lock allocations, Create SPV
+  C->>N: Access to the SPV, for Dune
+</pre><figcaption>The advisor link is on by default. If any part cannot be saved, nothing is created.</figcaption></figure>
+
+<div class="scroll"><table>
+  <tr><th>Point to know</th><th>What happens</th></tr>
+  <tr><td>When does Dune become a stakeholder?</td><td>When Nadia submits, not on approval. If Juniper says no, Dune stays on its stakeholder list</td></tr>
+  <tr><td>Who may approve?</td><td>Someone at Juniper who can edit the opportunity <strong>and</strong> has the Approver role</td></tr>
+  <tr><td>How does Juniper say no?</td><td>There is no Decline button on an opportunity's interest. It is left unapproved, and only approved, allocated interests go into the SPV</td></tr>
+  <tr><td>Is the KYC part of this approval?</td><td>No. Approving an interest does not verify the KYC</td></tr>
+  <tr><td>Can Nadia attach herself to a client Juniper already has?</td><td>No. A known name or email is refused. She is told only that it exists</td></tr>
+  <tr><td>Can she follow the KYC?</td><td>She can fill it in, but cannot open its page until there is a commitment</td></tr>
+  <tr><td>Who is told about the new interest?</td><td>Juniper's employees tagged <strong>IO</strong>, or all active employees if none has the tag</td></tr>
+</table></div>
+
+<h3>The same idea on each kind of record</h3>
+<div class="scroll"><table>
+  <tr><th>Record</th><th>What Nadia enters</th><th>What is created with the client</th><th>How Juniper decides</th><th>State</th></tr>
+  <tr><td>Fund</td><td>A commitment, or many in a sheet</td><td>The commitment</td><td>Decided up front, by giving Onboard</td><td>Existed already</td></tr>
+  <tr><td>Opportunity</td><td>An amount</td><td>An unapproved interest</td><td>Approves it, or leaves it</td><td><span class="tag done">Done</span></td></tr>
+  <tr><td>Deal</td><td>An amount</td><td>A Pending deal investor</td><td>Changes the status</td><td><span class="tag adding">Being added</span></td></tr>
+  <tr><td>Secondary sale</td><td>Shares and price</td><td>A buyer's bid, not short-listed</td><td>Short-lists or rejects it</td><td><span class="tag adding">Being added</span></td></tr>
+</table></div>
+
+<h2 id="adding">12. Everything still being added</h2>
+<div class="note amber"><p><strong>Do not merge on the committed version alone.</strong> The first row below is a security gap in it. For funds, the same gap is older than this work: it is already on <code>main</code>.</p></div>
+<div class="scroll"><table>
+  <tr><th>What</th><th>Example</th><th>The fix</th></tr>
+  <tr><td><strong>Access to another company through the primary email</strong></td><td>Nadia onboards "Dune", but types the email of a different fund company on CapHive. The new stakeholder is linked to that company, and she becomes <em>its</em> advisor</td><td>Only a new company, or one that is an investor, is accepted. Checked on the form and again when saving. Covers funds, opportunities, deals and sales</td></tr>
+  <tr><td><strong>Learning whose email it is</strong></td><td>The error named the company an existing login belongs to</td><td>She is told only that the email can't be used</td></tr>
+  <tr><td><strong>Onboard through the ordinary Grant Access request</strong></td><td>A hand-made request could carry Onboard, with no security record</td><td>Onboard is dropped there. Only Onboarding Partners can give it, and that is always recorded</td></tr>
+  <tr><td><strong>Onboard for deals and secondary sales</strong></td><td>Dune in the Acme deal or sale</td><td>Same page, form and permission as opportunities</td></tr>
+  <tr><td><strong>Safer clean-up of RMs</strong></td><td>See <a href="#cleanup">section 10</a></td><td>Five changes listed there</td></tr>
+</table></div>
+
+<h2 id="release2">13. What waits for release two</h2>
+<figure><pre class="mermaid">
+flowchart LR
+  A["Release one<br/>No new RMs, advisor<br/>screens, clean-up task"] --> B["Run the clean-up<br/>on India"]
+  A --> C["Run the clean-up<br/>on the US"]
+  B --> D{"Zero RMs left<br/>on both?"}
+  C --> D
+  D -->|"yes"| E["Release two<br/>Delete the RM rules"]
+  E --> F["Then the separate<br/>Rust app"]
+</pre><figcaption>The order matters. The assistants refuse RMs by name, so removing that check while an RM still exists could let one in.</figcaption></figure>
+<div class="scroll"><table>
+  <tr><th>Still in the code today</th><th>Where</th></tr>
+  <tr><td>The shared RM checks</td><td><code>core/base/policies/application_policy.rb</code>, <code>core/investors/models/concerns/for_investor.rb</code>, <code>core/access_rights/models/access_right.rb</code></td></tr>
+  <tr><td>RM access to funds, calls, distributions, reports, formulas</td><td>The policies in <code>funds/</code></td></tr>
+  <tr><td>RM access to deals and secondary sales, and the client picker on offers and bids</td><td><code>startups/deals/policies/</code>, the four <code>*_rm_policy.rb</code> files and forms in <code>secondaries/</code></td></tr>
+  <tr><td>The client name and email boxes on an interest, and "create the client and move the KYC" on approval</td><td><code>funds/investment_opportunities/</code>: <code>_form.html.erb</code>, <code>eoi_approve.rb</code>, <code>eoi_unapprove.rb</code></td></tr>
+  <tr><td>The RM's sidebar item, the RM badge, and the extra email to the RM about a bid</td><td><code>_sidebar_investor.html.erb</code>, <code>role_badges_helper.rb</code>, <code>interest.rb</code></td></tr>
+  <tr><td>The assistants' refusal of RMs</td><td><code>ai/</code></td></tr>
+</table></div>
+<div class="scroll"><table>
+  <tr><th>Kept for good</th><th>Why</th></tr>
+  <tr><td>Old mappings, stakeholders with the category RM, and old interests</td><td>History stays readable. They give no access once nobody holds the role</td></tr>
+  <tr><td>"Relationship manager" in evergreen funds</td><td>It means the firm's own employee, not an RM</td></tr>
+</table></div>
+
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>
+  // Fixed light colours: never follows the reader's system theme
+  mermaid.initialize({
+    startOnLoad: true, theme: "base", securityLevel: "strict",
+    themeVariables: { darkMode: false, background: "#ffffff", fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif", fontSize: "15px",
+      primaryColor: "#eaf2fd", primaryTextColor: "#1f2937", primaryBorderColor: "#7fa8dc", lineColor: "#5b6472",
+      secondaryColor: "#f6f8fa", tertiaryColor: "#f9fafb", clusterBkg: "#f9fafb", clusterBorder: "#dfe3e8", edgeLabelBackground: "#ffffff",
+      noteBkgColor: "#f6f8fa", noteBorderColor: "#dfe3e8" }
+  });
+</script>
+</body>
+</html>

@@ -32,7 +32,8 @@
 
 
 
-      <div data-controller="commitmentselect" data-commitmentselect-kyc-url-value="<%= investor_kycs_path %>" data-commitmentselect-employee-url-value="<%= investor_accesses_path %>"
+      <div data-controller="commitmentselect" data-commitmentselect-kyc-url-value="<%= investor_kycs_path %>"
+              data-commitmentselect-kyc-for-type-value="Fund" data-commitmentselect-kyc-for-id-value="<%= capital_commitment.fund_id %>" data-commitmentselect-employee-url-value="<%= investor_accesses_path %>"
               data-commitmentselect-param-value="investor_id" data-commitmentselect-email-url-value="<%= esign_emails_investor_kycs_path %>"
             data-commitmentselect-email-param-value="investor_kyc_id">
 
@@ -62,9 +63,12 @@
         
         <div class="form-group">
           <%= form.label :investor_kyc %>
-          <% investor_kycs = capital_commitment.investor ? capital_commitment.investor.investor_kycs.map{|e| [e.full_name, e.id]} : [] %>
+          <% investor_kycs = capital_commitment.investor ? capital_commitment.fund.kycs_on_our_form(capital_commitment.investor.investor_kycs, keep: capital_commitment.investor_kyc_id_in_database).map{|e| [e.full_name, e.id]} : [] %>
 
           <%= form.select :investor_kyc_id, investor_kycs, {include_blank: "Select Investor KYC"}, {class: 'form-control', data: { commitmentselect_target: "kycSelect", action: "change->commitmentselect#kyc_change"} } %>
+          <% if kyc_form_names(capital_commitment.fund) %>
+            <small class="text-muted">This fund only takes a KYC on its own form (<%= kyc_form_names(capital_commitment.fund) %>)</small>
+          <% end %>
         </div>
 
         <div class="form-group">

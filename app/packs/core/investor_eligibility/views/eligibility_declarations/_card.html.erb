@@ -1,4 +1,4 @@
-<%# "Eligibility and tax" on the KYC page, US site only (us-spv-investor-onboarding ②). H1, H3, H4, H6, E6, E7.
+<%# "Eligibility and tax" on the KYC page, for firms with a US SPV (us-spv-investor-onboarding ②). H1, H3, H4, H6, E6, E7.
     The investor sees the same card without the review. Locals: investor_kyc %>
 <%
   declarations = investor_kyc.investor_eligibility_declarations.includes(:fund, :declared_by, :reviewed_by, :documents).order(id: :desc).to_a
@@ -48,7 +48,7 @@
       <div id="tax_form_summary">
         <i class="ti ti-receipt-tax me-1"></i>
         <%= link_to tax_form.kind_label, investor_tax_form_path(tax_form) %>
-        <%= tax_form.masked_tin %>, signed <%= l(tax_form.signed_on) %>
+        <%= tax_form.tin %>, signed <%= l(tax_form.signed_on) %>
         <% if tax_form.expired? %>
           <span class="badge bg-danger-subtle text-danger">Expired on <%= l(tax_form.expires_on) %></span>
         <% elsif tax_form.expires_on %>

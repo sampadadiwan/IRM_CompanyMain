@@ -43,9 +43,18 @@ Feature: Capital calls and Blocked members of a US SPV
     And a call of "Northstar SPV I" created as paid with "Maya Chen", "J. Romero" and "Lee Park"
     Then "Maya Chen" and "Lee Park" are paid and "J. Romero" is pending with no payment
 
-  # E28 — Edge case: off the US site there is no eligibility check, so nobody is held back
-  Scenario: India site unchanged
-    Given an approved call of "Northstar SPV I" with "Maya Chen", "J. Romero" and "Lee Park"
+  # E28 — Edge case: the India site holds a Blocked member back too
+  Scenario: Blocked member held back on the India site
+    Given the investor "Maya Chen" has an accepted declaration
+    And the investor "Lee Park" has an accepted declaration
+    And an approved call of "Northstar SPV I" with "Maya Chen", "J. Romero" and "Lee Park"
+    When I send the notices of the call, warned that "J. Romero" is Blocked
+    Then the call notice went to "Maya Chen, Lee Park"
+
+  # E44 — Edge case: with the firm's SPV feature off there is no eligibility check, so nobody is held back
+  Scenario: SPV feature switched off
+    Given the firm's SPV feature is switched off
+    And an approved call of "Northstar SPV I" with "Maya Chen", "J. Romero" and "Lee Park"
     When I send the notices of the call
     Then the call notice went to "Maya Chen, J. Romero, Lee Park"
     When I record a payment from "J. Romero"

@@ -80,6 +80,8 @@ Go to **Opportunities** in the sidebar → **New opportunity**.
 | **Show key figures** | Shows the raise, minimum ticket and last date at the top of the investor's page. |
 | **Take interest online** | Shows the **Express interest** button (on by default). Switch it off to take EOIs only through your own staff. |
 | **Allow a share link** | A private link lets anyone view the investor's page *without logging in*, for 7 days. |
+| **Ask for KYC** | On: an investor onboarded into this opportunity gets a blank KYC, which can't be skipped, and you can't approve an interest until you have verified their KYC. You can turn it on later: whoever already moved forward stays there. Off (the default): no KYC is created or needed. Shown only if your firm uses KYCs |
+| **KYC form for individuals / non individuals** | Shown with **Ask for KYC** on, if you have more than one KYC form of that type. New KYCs use the form you choose, and a KYC on another form can't be linked. **Any form** accepts all of them |
 
 Click **Save** to create the opportunity and open its detail page.
 
@@ -178,6 +180,7 @@ flowchart TD
 | The client is | What to do |
 |---|---|
 | Already your stakeholder | **Access Rights** tab → **Add Investor Advisor**. The advisor switches to the client and submits as the investor does |
+| New to you | **Access Rights** tab → **Onboarding Partners** → **Give Onboard**. The advisor adds the prospect and their interest from **Onboard LPs**, and you approve or decline it |
 
 See the [Investor Advisor guide](investor_advisor_user_guide). Relationship managers (RMs) are being replaced by advisors and no new ones can be made. The next paragraph covers RM interests already sent.
 
@@ -282,6 +285,12 @@ Sidebar → [**Opportunities**](/investment_opportunities). The item appears onl
 
 **Where do investors (LPs) and RMs find an opportunity?**
 An investor or RM login with the feature sees the same **Opportunities** sidebar item, listing only opportunities they have access to. They can also follow the link in the "open for interests" email or in-app notification, or use **Investment Opportunities** in the fund's dropdown on the investor [**Investments**](/entities/investor_entities) page.
+
+**Why is Approve greyed out on an interest?**
+Hover over it for the reason. With **Ask for KYC** on, the interest is **Waiting for KYC** until its KYC is linked and verified. Link one from the interest's menu, then verify the KYC on its own page.
+
+**What do investors see when an opportunity asks for a KYC?**
+They choose one of their KYCs on the interest form. An investor with none chooses individual or non individual, and saving opens a blank KYC to fill in and emails them its link.
 
 **What is on the opportunity detail page?**
 For users who can edit it: **Edit**, **Preview as investor**, the **Allocation** menu (**Lock interests**, **Allocate**, **View allocations**, **Investors**), the **Notify investors** menu and **Delete**; then four cards and the next step. Below are the tabs **Interests**, **Documents**, **Overview** (**Details**, **Widgets**, **Track Record**) and **Manage** (**Tasks**, **Notes**, **Events**, **Access Rights**, **Notifications**). See [Enriching the Opportunity](#enriching-the-opportunity).
@@ -470,6 +479,8 @@ Only users of investors that have access to the opportunity and approved investo
 
 ## Related Guides
 
+- [Onboarding into an Opportunity](investment_opportunity_onboarding_user_guide): the steps from access to a verified KYC, for your team and for advisors.
+- [Onboarding Investors](onboarding_user_guide): onboarding into a fund, opportunity, deal or secondary sale, side by side.
 - [Investors (Stakeholders)](investors_user_guide) — the Stakeholder records you grant access and allocate to.
 - [Investor Access Tutorial](investor_access_tutorial) — approving the investor logins that receive opportunity emails.
 - [Investor KYC](investor_kyc_user_guide) — the KYC records attached to EOIs, required for RM submissions.

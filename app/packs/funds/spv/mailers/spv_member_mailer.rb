@@ -7,7 +7,7 @@ class SpvMemberMailer < ApplicationMailer
   def notify_spv_member
     @commitment = CapitalCommitment.find(params[:capital_commitment_id])
     @fund = @commitment.fund
-    # US SPVs on the US site: nothing can be signed before the declaration is accepted
+    # US SPVs: nothing can be signed before the declaration is accepted
     @eligibility = SpvEligibility.applies_to?(@fund)
     @kyc = @commitment.investor_kyc
     link = { subdomain: @entity&.safe_sub_domain || true, investor_advisor_id: params[:investor_advisor_id] }

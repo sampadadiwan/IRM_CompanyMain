@@ -14,7 +14,7 @@
                                     ["green", "ti-check", "Nothing else changes", "Approval and amounts stay as they are. Nobody is notified."]], action: "Link KYC") %>
             <%= form.label :investor_kyc_id, "KYC", class: "form-label" %>
             <%= form.select :investor_kyc_id, options_for_select(kycs, eoi.investor_kyc_id), {}, class: "form-select" %>
-            <small class="form-text text-muted">Only KYCs of this investor are listed.</small>
+            <small class="form-text text-muted">Only KYCs of this investor<%= " on the opportunity's KYC form" if kyc_form_names(eoi.investment_opportunity) %> are listed.</small>
           <% else %>
             <%= empty_state("This investor has no KYC yet.", hint: "Create one: it is linked to this interest when you save it.", icon: "id", compact: true) %>
           <% end %>

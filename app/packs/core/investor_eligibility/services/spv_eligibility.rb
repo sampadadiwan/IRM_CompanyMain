@@ -20,15 +20,21 @@ class SpvEligibility
   CALL_CHECK_FAILED = "The member's eligibility for this SPV could not be checked. Try again, or contact support".freeze
 
   class << self
-    # Only a US SPV on the US site: the declaration and tax form screens exist nowhere else, so a gate elsewhere
-    # could never be opened (E16)
+    # The firm's SPV switch turns declarations, tax forms and the checks on, on every site (user, 30 Dec 2026). Every
+    # screen and check asks here, so a gate is never closed where the screens that open it are missing (E16)
+    # The table is asked for because the code can be live before the migration is
+    def enabled_for?(entity)
+      entity.present? && entity.permissions.enable_spv? && InvestorEligibilityDeclaration.table_exists?
+    end
+
+    # Only a US SPV: the questions are US securities law. The cheap test first: every call and payment asks this
     def applies_to?(fund)
-      fund.present? && fund.us_spv? && InvestorKyc.us_tax_id?
+      fund.present? && fund.us_spv? && enabled_for?(fund.entity)
     end
 
     # Whether a KYC page has the "Eligibility and tax" card: only where the KYC's firm runs a US SPV (E27)
     def card?(investor_kyc)
-      InvestorKyc.us_tax_id? && SpvFilingAccess.us_spvs.exists?(entity_id: investor_kyc.entity_id)
+      enabled_for?(investor_kyc.entity) && SpvFilingAccess.us_spvs.exists?(entity_id: investor_kyc.entity_id)
     end
 
     # @param commitments [ActiveRecord::Relation, Array<CapitalCommitment>] members of one or more US SPVs

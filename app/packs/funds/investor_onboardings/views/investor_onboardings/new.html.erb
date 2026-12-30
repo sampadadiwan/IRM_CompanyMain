@@ -3,6 +3,16 @@
   # An outside advisor (OnboardingAuthority) onboards into ONE fund, chosen on Onboard LPs; fund staff pick from theirs
   delegated = onboarding.delegated?
   funds = delegated ? [onboarding.delegated_fund].compact : current_user.entity.funds.order(:name).select { |fund| policy(fund).update? }
+  # An advisor's prospect for an opportunity, deal or sale: step 5 takes the interest they want to send, in place of a commitment
+  target = onboarding.delegated_target
+  kind = onboarding.prospect_kind
+  # What the live checks send, so they look in the right company
+  delegated_to = delegated ? { fund_id: onboarding.delegated_fund&.id, kind&.id_attribute => target&.id }.compact : {}
+  # The KYC and Notify steps: always for a fund, for a prospect only if the firm asks for a KYC (the record's setting)
+  asks_kyc = onboarding.asks_for_kyc?
+  # Without them the later steps move up by one, and the advisor step is the last
+  last_step_no = asks_kyc ? 5 : 4
+  advisor_step_no = last_step_no + 1
   can_add_advisor = delegated || current_user.has_cached_role?(:company_admin)
 %>
 
@@ -12,7 +22,8 @@
      data-investor-onboarding-advisor-lookup-url-value="<%= advisor_lookup_investor_onboardings_path %>"
      data-investor-onboarding-stakeholder-check-url-value="<%= stakeholder_check_investor_onboardings_path %>"
      data-investor-onboarding-tax-id-check-url-value="<%= tax_id_check_investor_onboardings_path %>"
-     data-investor-onboarding-delegated-fund-id-value="<%= onboarding.delegated_fund&.id %>">
+     data-investor-onboarding-delegated-to-value="<%= delegated_to.to_json %>"
+     data-investor-onboarding-for-interest-value="<%= target.present? %>">
 
   <div class="row justify-content-md-center mb-2">
     <div class="col-md-8">
@@ -23,7 +34,7 @@
   <div class="row justify-content-md-center">
     <div class="stepwizard col-md-8">
       <div class="stepwizard-row setup-panel">
-        <% ["What to Expect", "Stakeholder", "User", "KYC", "Commitment", "Advisor", "Notify"].each_with_index do |label, i| %>
+        <% ["What to Expect", "Stakeholder", "User", ("KYC" if asks_kyc), (target ? "Interest" : "Commitment"), "Advisor", ("Notify" if asks_kyc)].compact.each_with_index do |label, i| %>
           <div class="stepwizard-step">
             <a href="#step-<%= i + 1 %>" type="button" class="btn <%= 'disabled' if i.positive? %> btn-outline-primary btn-outline-circle"><%= i + 1 %></a>
             <p><%= label %></p>
@@ -54,17 +65,23 @@
       <div class="card">
         <div class="card-header">1. What to Expect</div>
         <div class="card-body">
-          <h4 class="fw-semibold mb-1">Get a new stakeholder their KYC in one go</h4>
+          <h4 class="fw-semibold mb-1"><%= asks_kyc ? "Get a new stakeholder their KYC in one go" : "Add a new stakeholder and their interest in one go" %></h4>
           <% if delegated && onboarding.delegated_fund %>
             <div class="alert alert-info py-2" id="advisor_onboarding_banner">
               <i class="ti ti-building-bank me-1"></i>Onboarding into <strong><%= onboarding.delegated_fund.name %></strong> at
               <strong><%= onboarding.delegated_fund.entity.name %></strong>. You will be set as the investor advisor of this stakeholder.
             </div>
           <% end %>
+          <% if target %>
+            <div class="alert alert-info py-2" id="advisor_onboarding_banner">
+              <i class="ti ti-building-bank me-1"></i>Onboarding a prospect<%= ", as a buyer," if onboarding.for_sale? %> for <strong><%= target.name %></strong> at
+              <strong><%= target.entity.name %></strong>, who will accept or decline their interest. You will be set as their investor advisor.
+            </div>
+          <% end %>
           <p class="text-muted mb-4">
             Fill in the steps and click <strong>Onboard</strong> once at the end. Everything is saved together:
             if any part can't be saved, <strong>nothing is created</strong> and you're shown what to fix.
-            The KYC email goes out only after everything has been saved.
+            <%= "The KYC email goes out only after everything has been saved." if asks_kyc %>
           </p>
 
           <div class="row g-3 mb-4">
@@ -75,7 +92,7 @@
                 </span>
                 <div>
                   <div class="fw-semibold text-dark">Always created</div>
-                  <div class="text-muted mt-1">The stakeholder and a blank KYC (Individual or Non Individual, in the KYC form you pick) for the LP to fill in.</div>
+                  <div class="text-muted mt-1"><%= asks_kyc ? "The stakeholder and a blank KYC (Individual or Non Individual, in the KYC form you pick) for the LP to fill in." : "The stakeholder and their interest. #{target&.entity&.name} does not ask for a KYC here." %></div>
                 </div>
               </div>
             </div>
@@ -86,22 +103,24 @@
                 </span>
                 <div>
                   <div class="fw-semibold text-dark">Switch on what you need</div>
-                  <div class="text-muted mt-1">A login for the primary email, a commitment in a fund, an investor advisor on it, and the KYC email.</div>
+                  <div class="text-muted mt-1"><%= !asks_kyc ? "A login for the primary email, and an investor advisor." : target ? "A login for the primary email, an investor advisor, and the KYC email. Their interest is always sent." : "A login for the primary email, a commitment in a fund, an investor advisor on it, and the KYC email." %></div>
                 </div>
               </div>
             </div>
           </div>
 
+          <% if asks_kyc %>
           <div class="alert alert-warning small mb-4">
             <i class="ti ti-alert-triangle me-1"></i>
             The KYC email needs someone to receive it: add the primary email as a user (step 3) or add an advisor (step 6).
           </div>
+          <% end %>
 
           <div class="d-flex flex-wrap align-items-center gap-3">
             <button class="btn btn-outline-primary nextBtn btn-lg" type="button">Let's get started <i class="ti ti-arrow-right ms-1"></i></button>
             <%# Many at once: the same steps, one spreadsheet row each (ImportInvestorOnboarding). Same permission as this form. %>
             <% import_owner = delegated ? onboarding.delegated_fund : current_user.entity %>
-            <% if import_owner && policy(ImportUpload.new(entity_id: delegated ? import_owner.entity_id : current_user.entity_id, owner: import_owner, import_type: "InvestorOnboarding")).create? %>
+            <% if import_owner && !target && policy(ImportUpload.new(entity_id: delegated ? import_owner.entity_id : current_user.entity_id, owner: import_owner, import_type: "InvestorOnboarding")).create? %>
               <span class="text-muted">or</span>
               <%= link_to new_import_upload_path("import_upload[import_type]": "InvestorOnboarding", "import_upload[owner_id]": import_owner.id, "import_upload[owner_type]": import_owner.class.name, "sample_upload": "INVESTOR_ONBOARDING_SAMPLE"),
                           class: "btn btn-outline-secondary btn-lg" do %>
@@ -158,7 +177,7 @@
           <div class="toggle-row mb-3">
             <div>
               <%= form.label :add_user, raw('<i class="ti ti-user-plus me-1"></i>Add the primary email as a user'), class: "toggle-row-label" %>
-              <small class="form-text text-muted d-block">Gives <strong data-investor-onboarding-target="primaryEmailLabel"><%= onboarding.primary_email.presence || "the primary email" %></strong> a login to this stakeholder, so they receive the KYC email and can fill the KYC in.</small>
+              <small class="form-text text-muted d-block">Gives <strong data-investor-onboarding-target="primaryEmailLabel"><%= onboarding.primary_email.presence || "the primary email" %></strong> a login to this stakeholder<%= ", so they receive the KYC email and can fill the KYC in" if asks_kyc %>.</small>
             </div>
             <label class="ios-toggle">
               <%= form.check_box :add_user, class: "ios-toggle-input", data: { "investor-onboarding-target": "addUser", action: "investor-onboarding#refresh" } %>
@@ -201,11 +220,12 @@
     </div>
 
     <%# ── STEP 4 — KYC ─────────────────────────────────────────────────── %>
+    <% if asks_kyc %>
     <div class="col-md-8 setup-content" id="step-4">
       <div class="card">
         <div class="card-header">4. KYC</div>
         <div class="card-body">
-          <p class="text-muted">A blank KYC is created for the stakeholder to fill in.</p>
+          <p class="text-muted">A blank KYC is created for the stakeholder to fill in.<%= " #{target.entity.name} asks for one, so it can't be skipped." if target %></p>
           <div class="form-group">
             <%= form.label :kyc_type, raw('<i class="ti ti-id-badge me-1"></i>Type') %>
             <%= form.select :kyc_type, InvestorKyc.kyc_types.values, {}, class: "form-select",
@@ -239,11 +259,22 @@
       </div>
     </div>
 
+    <% end %>
+
     <%# ── STEP 5 — Commitment ──────────────────────────────────────────── %>
-    <div class="col-md-8 setup-content" id="step-5">
+    <div class="col-md-8 setup-content" id="step-<%= last_step_no %>">
       <div class="card">
-        <div class="card-header">5. Commitment</div>
+        <div class="card-header"><%= last_step_no %>. <%= target ? "Interest" : "Commitment" %></div>
         <div class="card-body">
+        <% if target %>
+          <%= form.hidden_field kind.id_attribute %>
+          <p class="text-muted">Sent in the stakeholder's name. <%= target.entity.name %> then accepts or declines it.</p>
+          <div class="form-group">
+            <%= label_tag :interest_target_name, safe_join([tag.i(class: "ti ti-building-bank me-1"), kind.noun.capitalize]) %>
+            <input type="text" id="interest_target_name" class="form-control" value="<%= target.name %>" disabled>
+          </div>
+          <%= render "#{kind.key}_fields", form:, target: %>
+        <% else %>
           <div class="toggle-row mb-3">
             <div>
               <%= form.label :add_commitment, raw('<i class="ti ti-file-dollar me-1"></i>Add a commitment'), class: "toggle-row-label" %>
@@ -274,6 +305,7 @@
             </div>
             <%= render "fund_fields", form:, onboarding: %>
           </div>
+        <% end %>
 
           <button class="btn btn-outline-secondary prevBtn" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
           <button class="btn btn-outline-primary nextBtn btn-lg" type="button"><%= t_common(:next) %></button>
@@ -282,19 +314,19 @@
     </div>
 
     <%# ── STEP 6 — Investor Advisor ────────────────────────────────────── %>
-    <div class="col-md-8 setup-content" id="step-6">
+    <div class="col-md-8 setup-content" id="step-<%= advisor_step_no %>">
       <div class="card">
-        <div class="card-header">6. Investor Advisor</div>
+        <div class="card-header"><%= advisor_step_no %>. Investor Advisor</div>
         <div class="card-body">
           <% if can_add_advisor %>
-            <p class="text-muted" data-investor-onboarding-target="advisorNeedsCommitment">
+            <p class="text-muted <%= 'd-none' if target %>" data-investor-onboarding-target="advisorNeedsCommitment">
               <i class="ti ti-info-circle me-1"></i>An advisor is given access to the commitment's fund. Switch on <strong>Add a commitment</strong> in step 5 to add one.
             </p>
             <div data-investor-onboarding-target="advisorSection">
               <div class="toggle-row mb-3">
                 <div>
                   <%= form.label :add_advisor, raw('<i class="ti ti-user-star me-1"></i>Add an investor advisor'), class: "toggle-row-label" %>
-                  <small class="form-text text-muted d-block">The advisor can see this stakeholder's commitment and KYC, and receives the KYC email.</small>
+                  <small class="form-text text-muted d-block"><%= !asks_kyc ? "The advisor can follow this stakeholder's interest." : target ? "The advisor can follow this stakeholder's interest, fill in their KYC, and receives the KYC email." : "The advisor can see this stakeholder's commitment and KYC, and receives the KYC email." %></small>
                 </div>
                 <label class="ios-toggle">
                   <%= form.check_box :add_advisor, class: "ios-toggle-input", data: { "investor-onboarding-target": "addAdvisor", action: "investor-onboarding#refresh" } %>
@@ -350,12 +382,17 @@
           <% end %>
 
           <button class="btn btn-outline-secondary prevBtn" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
+          <% if asks_kyc %>
           <button class="btn btn-outline-primary nextBtn btn-lg" type="button"><%= t_common(:next) %></button>
+          <% else %>
+          <%= form.submit "Onboard", class: "btn btn-outline-primary btn-lg" %>
+          <% end %>
         </div>
       </div>
     </div>
 
     <%# ── STEP 7 — Notify ──────────────────────────────────────────────── %>
+    <% if asks_kyc %>
     <div class="col-md-8 setup-content" id="step-7">
       <div class="card">
         <div class="card-header">7. Send KYC Notification</div>
@@ -411,5 +448,6 @@
         </div>
       </div>
     </div>
+    <% end %>
   <% end %>
 </div>

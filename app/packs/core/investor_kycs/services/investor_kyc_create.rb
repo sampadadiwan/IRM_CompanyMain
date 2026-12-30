@@ -68,8 +68,8 @@ class InvestorKycCreate < InvestorKycAction
     allowed = if owner.is_a?(ExpressionOfInterest)
                 may_attach_to_interest?(ctx, owner, investor_kyc)
               else
-                # A commitment takes only its own investor's KYC
-                owner.investor_id == investor_kyc.investor_id
+                # A commitment takes only its own investor's KYC, on the fund's form if it has one
+                owner.investor_id == investor_kyc.investor_id && owner.fund.takes_kyc_form?(investor_kyc)
               end
     Rails.logger.warn { "InvestorKycCreate: KYC #{investor_kyc.id} not attached to #{owner.class.name} #{owner.id}" } unless allowed
     allowed

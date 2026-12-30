@@ -6,29 +6,32 @@ class ImportInvestorKyc < ImportUtil
   # arrives as "21000021" or "21000021.0"
   EXCEL_NUMBER = /\A(\d{1,9})(?:\.0+)?\z/
 
-  # us-spv-investor-onboarding H15 — the US site's sheet: the tax ID in place of "Pan/Tax Id", and the residence.
-  # Named "Residence …" because firms already use "Country" and "State" as custom fields
-  US_TAX_ID_HEADER = "Ssn / Ein / Tax Id".freeze
+  # us-spv-investor-onboarding H15, E40 — two more columns for a US firm that runs a US SPV. Named "Residence …" because
+  # firms already use "Country" and "State" as custom fields
   RESIDENCY_HEADERS = ["Residence Country", "Residence State"].freeze
 
-  # The blank sheet a US firm downloads
-  def self.us_template_headers
-    STANDARD_HEADERS.flat_map { |header| header == "Pan/Tax Id" ? [US_TAX_ID_HEADER, *RESIDENCY_HEADERS] : [header] }
+  def self.residency_headers_for(entity_id)
+    InvestorKyc.us_tax_id? && SpvFilingAccess.us_spvs.exists?(entity_id:) ? RESIDENCY_HEADERS : []
+  end
+
+  # The blank sheet the firm downloads
+  def self.template_headers(entity_id)
+    STANDARD_HEADERS + residency_headers_for(entity_id)
+  end
+
+  # Settled first, as the headings are read from here on; every other firm's sheet is read as it always was
+  def validate_headers(_ctx, import_upload:, **)
+    @residency_headers = self.class.residency_headers_for(import_upload.entity_id)
+    super
   end
 
   def standard_headers
-    return STANDARD_HEADERS unless InvestorKyc.us_tax_id?
-
-    # The older "Pan/Tax Id" heading still works on a US sheet, and fills the same tax ID
-    STANDARD_HEADERS + [US_TAX_ID_HEADER] + RESIDENCY_HEADERS
+    STANDARD_HEADERS + @residency_headers.to_a
   end
 
   # kyc-aba-routing-number — US only, so an India sheet (or an older US one) without the column still imports
   def optional_standard_headers
-    optional = ["Aba Routing Number"]
-    # A US sheet has the tax ID under either heading (us_tax_id checks it has one), and may leave the residence out
-    optional += ["Pan/Tax Id", US_TAX_ID_HEADER, *RESIDENCY_HEADERS] if InvestorKyc.us_tax_id?
-    optional
+    ["Aba Routing Number"] + @residency_headers.to_a
   end
 
   def get_form_types(import_upload)
@@ -46,16 +49,12 @@ class ImportInvestorKyc < ImportUtil
     # Non-Indian jurisdictions (e.g. US) may use a different column (e.g. SSN / Tax ID).
     # When adding multi-jurisdiction support, make the identifier column configurable at the
     # KYC configuration level (not on FormType, which is shared across models).
-    pan = InvestorKyc.us_tax_id? ? us_tax_id(user_data) : user_data["Pan/Tax Id"]&.strip
-    identifier = InvestorKyc.tax_identifier_column
-    # E23 — error rows are kept and downloaded: they name an Indian PAN, never a US tax ID
-    identifier_note = "PAN #{pan.presence || 'blank'}"
-    identifier_note = "tax ID #{pan ? 'given' : 'blank'}" if InvestorKyc.us_tax_id?
+    pan = user_data["Pan/Tax Id"]&.strip
 
     investor = import_upload.entity.investors.where(investor_name: user_data["Stakeholder"]).first
     raise "Stakeholder not found: #{user_data['Stakeholder']}" unless investor
 
-    investor_kyc = InvestorKyc.where(investor_id: investor.id, identifier => InvestorKyc.tax_identifier_forms(pan),
+    investor_kyc = InvestorKyc.where(investor_id: investor.id, PAN: pan,
                                      entity_id: import_upload.entity_id, full_name:).first
 
     # Update Only
@@ -63,7 +62,7 @@ class ImportInvestorKyc < ImportUtil
     # 2. Kyc not found but there is a kyc with a blank full name or nil full name in the DB - update
     if update_only == "Yes"
       # If kyc is not there, then we need to find one with no full_name and no PAN
-      investor_kyc ||= InvestorKyc.where(investor_id: investor.id, identifier => [*InvestorKyc.tax_identifier_forms(pan), nil, ""],
+      investor_kyc ||= InvestorKyc.where(investor_id: investor.id, PAN: [pan, nil, ""],
                                          entity_id: import_upload.entity_id, full_name: [full_name, nil, ""]).first
 
       if investor_kyc.present?
@@ -73,7 +72,7 @@ class ImportInvestorKyc < ImportUtil
       else
         # Kyc not found but there is a kyc with a blank full name or nil full name in the DB - update
         # Update only, but we dont have a pre-existing KYC
-        raise "Skipping: no KYC found to update for #{investor.investor_name} (#{full_name.presence || 'no name'}, #{identifier_note})"
+        raise "Skipping: no KYC found to update for #{investor.investor_name} (#{full_name.presence || 'no name'}, PAN #{pan.presence || 'blank'})"
       end
     elsif investor_kyc.nil?
       investor_kyc = InvestorKyc.new(entity_id: import_upload.entity_id, import_upload_id: import_upload.id)
@@ -81,7 +80,7 @@ class ImportInvestorKyc < ImportUtil
       # No update, and we dont have a pre-existing KYC
     else
       # No update, but we have a pre-existing KYC
-      raise "Skipping: a KYC already exists for #{investor.investor_name} (#{full_name.presence || 'no name'}, #{identifier_note}). Set Update Only to Yes to update it"
+      raise "Skipping: a KYC already exists for #{investor.investor_name} (#{full_name.presence || 'no name'}, PAN #{pan.presence || 'blank'}). Set Update Only to Yes to update it"
     end
 
     saved
@@ -121,7 +120,7 @@ class ImportInvestorKyc < ImportUtil
                           "not_sent"
                         end
     completed_by_investor = verified || investor_kyc.completed_by_investor
-    investor_kyc.assign_attributes(investor:, **tax_identity(user_data),
+    investor_kyc.assign_attributes(investor:, PAN: user_data["Pan/Tax Id"], **residency(user_data),
                                    agreement_committed_amount: user_data["Agreement Committed Amount"],
                                    agreement_unit_type: user_data["Agreement Unit Type"],
                                    full_name: user_data["Investing Entity"],
@@ -177,24 +176,12 @@ class ImportInvestorKyc < ImportUtil
 
   private
 
-  # The row's tax ID (nil when blank) from either heading. Excel turns the SSN 012345678 into the number 12345678:
-  # a digits-only cell gets its leading zeros back, as the ABA routing number does
-  def us_tax_id(user_data)
-    raise "Column(s) not found: SSN / EIN / Tax ID" unless user_data.key?(US_TAX_ID_HEADER) || user_data.key?("Pan/Tax Id")
+  # H15 — the residence of a US SPV firm's sheet; a blank cell keeps what is stored
+  def residency(user_data)
+    return {} if @residency_headers.blank?
 
-    value = (user_data[US_TAX_ID_HEADER].presence || user_data["Pan/Tax Id"]).to_s.strip
-    digits = value[EXCEL_NUMBER, 1]
-    digits ? digits.rjust(9, "0") : value.presence
-  end
-
-  # India: the PAN as before. US (H15): the tax ID, and the residence when the sheet has it (a blank cell keeps
-  # what is stored)
-  def tax_identity(user_data)
-    return { PAN: user_data["Pan/Tax Id"] } unless InvestorKyc.us_tax_id?
-
-    country = ResidencyCodes.code_for(ResidencyCodes::COUNTRIES, user_data["Residence Country"])
-    state = ResidencyCodes.code_for(ResidencyCodes::US_STATES, user_data["Residence State"])
-    { tax_id: us_tax_id(user_data) }.merge({ country_code: country, us_state_code: state }.compact)
+    { country_code: ResidencyCodes.code_for(ResidencyCodes::COUNTRIES, user_data["Residence Country"]),
+      us_state_code: ResidencyCodes.code_for(ResidencyCodes::US_STATES, user_data["Residence State"]) }.compact
   end
 
   # kyc-aba-routing-number — only on US deployments, and only when the sheet has the column (a sheet without it never

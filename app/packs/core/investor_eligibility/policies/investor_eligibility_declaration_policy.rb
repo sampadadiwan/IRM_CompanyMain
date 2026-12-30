@@ -2,9 +2,9 @@
 # the KYC's own (InvestorKycPolicy), so these can never be opened by someone who cannot open the KYC (X3).
 class InvestorEligibilityDeclarationPolicy < ApplicationPolicy
   # The KYC's rules. A verified KYC still takes a new declaration, so this asks create? with the update right rather
-  # than update?, which refuses once verified. US site only
+  # than update?, which refuses once verified. Only where the KYC's firm has the SPV switch
   def create?
-    InvestorKyc.us_tax_id? && kyc_policy.show? && kyc_policy.create?(:investor_kyc_update)
+    SpvEligibility.enabled_for?(record.investor_kyc&.entity) && kyc_policy.show? && kyc_policy.create?(:investor_kyc_update)
   end
 
   def new?
@@ -12,7 +12,7 @@ class InvestorEligibilityDeclarationPolicy < ApplicationPolicy
   end
 
   def show?
-    InvestorKyc.us_tax_id? && kyc_policy.show?
+    SpvEligibility.enabled_for?(record.investor_kyc&.entity) && kyc_policy.show?
   end
 
   # The words it was given on: whoever sees the declaration

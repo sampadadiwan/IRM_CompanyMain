@@ -15,7 +15,7 @@ The system SHALL represent an SPV as a fund whose vehicle type is SPV and whose 
 
 #### Scenario: SPV details are shown
 - **WHEN** a permitted user opens an SPV
-- **THEN** structure, state, exemptions, investor cap, target company and a masked EIN are shown
+- **THEN** structure, state, exemptions, investor cap, target company and the EIN are shown
 
 ### Requirement: Other funds are unchanged
 The system SHALL behave exactly as before for funds that have no vehicle type.

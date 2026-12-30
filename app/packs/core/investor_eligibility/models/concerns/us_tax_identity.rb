@@ -7,25 +7,25 @@
 # only 15 characters, too short for encrypted text), and move the numbers out of PAN and out of its audit history.
 # Commit eaf66e6af7 has the working version, with the move task.
 #
-# Off the US site there is no tax_id at all: forms, grids, JSON, exports and AI tools never learn of it (E25). Every US
-# branch in the app asks InvestorKyc.us_tax_id?, never the site itself.
+# Off the US site there is no tax_id at all: KYC forms, grids, JSON, exports and AI tools never learn of it (E25). Every
+# branch about the KYC's PAN or tax ID asks InvestorKyc.us_tax_id?, never the site itself. Declarations and tax forms do
+# not: they follow the firm's SPV switch on every site (SpvEligibility.enabled_for?), and a W-9's number is in PAN.
 module UsTaxIdentity
   extend ActiveSupport::Concern
 
   TAX_ID_MAX_LENGTH = 15
   MASK = "•••••".freeze
-  TAX_ID_FIELDS = %w[PAN tax_id].freeze
   RESIDENCY_COLUMNS = %w[country_code us_state_code].freeze
 
   included do
     alias_attribute :tax_id, :PAN if ENV.fetch("CURRENT_SITE", "").strip.casecmp?("US")
 
     # Evidence a filing or an investor's eligibility rests on: a KYC that has any can't be deleted
-    # (before_destroy below, asked on the US site only, where the records are made)
+    # (before_destroy below, on every site, even after the SPV switch is turned off)
     has_many :investor_eligibility_declarations, dependent: nil
     has_many :investor_tax_forms, dependent: nil
     has_many :spv_acknowledgements, dependent: nil
-    before_destroy :keep_eligibility_evidence, prepend: true, if: -> { self.class.us_tax_id? }
+    before_destroy :keep_eligibility_evidence, prepend: true, if: -> { InvestorEligibilityDeclaration.table_exists? }
 
     validate :us_identity_valid, if: -> { self.class.us_tax_id? }
     # On every site: an India-site member of a US SPV fills in the residence too (E26)
@@ -57,19 +57,12 @@ module UsTaxIdentity
     def tax_identifier_header
       us_tax_id? ? human_attribute_name(:tax_id) : "PAN"
     end
-
-    # Document extraction rules without those that would read a US tax ID; every rule elsewhere
-    def without_tax_id_rules(rules)
-      return rules unless us_tax_id?
-
-      rules.reject { |rule| TAX_ID_FIELDS.include?(rule["target_field"].to_s.strip) }
-    end
   end
 
-  # Whether this KYC's screens ask for country and state: always on the US site; elsewhere only for a member of a US SPV,
-  # whose state notices are worked out from them (E26). The cheap tests come first, so other firms' pages gain no query
+  # Whether this KYC's screens ask for country and state: on every site only for a member of a US SPV, whose state
+  # notices are worked out from them (E26, E40). An investor in the firm's ordinary funds is never asked.
+  # The cheap tests come first, so other firms' pages gain no query
   def residency_fields?
-    return true if self.class.us_tax_id?
     return false unless persisted? && has_attribute?("country_code") && entity.permissions.enable_spv?
 
     CapitalCommitment.exists?(investor_id:, fund_id: SpvFilingAccess.us_spvs.where(entity_id:).select(:id))
@@ -80,12 +73,17 @@ module UsTaxIdentity
     public_send(self.class.tax_identifier_column)
   end
 
-  # The US tax ID without the spaces and dashes it may have been typed with; nil off the US site
+  # The tax identifier without the spaces and dashes it may have been typed with
   def plain_tax_id
-    tax_id.to_s.gsub(/[\s-]/, "") if self.class.us_tax_id?
+    tax_identifier.to_s.gsub(/[\s-]/, "")
   end
 
-  # E7 — the last four characters, e.g. "•••••6789"; nil when there is none (always, off the US site)
+  # Nine digits, as an SSN, EIN or ITIN has
+  def us_tax_number?
+    plain_tax_id.match?(/\A\d{9}\z/)
+  end
+
+  # E7 — the last four characters, e.g. "•••••6789"; nil when there is none
   def masked_tax_id
     value = plain_tax_id
     return nil if value.blank?
@@ -94,12 +92,10 @@ module UsTaxIdentity
     value.length > 4 ? "#{MASK}#{value.last(4)}" : MASK
   end
 
-  # E23, E25 — a KYC's JSON never carries the full US tax ID by default; the residency columns appear only where the
-  # screens have them
+  # E25 — a KYC's JSON is the same as before the residency columns came, on every site (the tax ID stays in it as PAN)
   def serializable_hash(options = nil)
-    hidden = self.class.us_tax_id? ? ["PAN"] : RESIDENCY_COLUMNS
     options = (options || {}).dup
-    options[:except] = Array(options[:except]).map(&:to_s) | hidden
+    options[:except] = Array(options[:except]).map(&:to_s) | RESIDENCY_COLUMNS
     super
   end
 

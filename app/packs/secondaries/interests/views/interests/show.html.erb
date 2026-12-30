@@ -2,6 +2,19 @@
 
   <%= render "/interests/show", interest: @interest %>
 
+  <%# Here and not in interests/_show, which is also the body of the interest emails %>
+  <% if @interest.investor_kyc || @interest.secondary_sale.asks_for_kyc? %>
+    <div class="card" id="interest_kyc">
+      <div class="card-body">
+        <label class="text-muted text-uppercase fw-bold fs-1 mb-1">KYC</label>
+        <div class="fs-4 fw-medium d-flex flex-wrap align-items-center gap-2">
+          <%= link_to @interest.investor_kyc.full_name.presence || "KYC", @interest.investor_kyc if @interest.investor_kyc %>
+          <%= kyc_wait_badge(@interest) %>
+        </div>
+      </div>
+    </div>
+  <% end %>
+
   <div data-controller="mobile-actions">
     <% if policy(@interest).update? %>
       <%= link_to  t_common(:edit) , edit_interest_path(@interest), {class: "btn btn-outline-primary ti ti-edit" } %>
