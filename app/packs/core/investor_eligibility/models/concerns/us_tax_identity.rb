@@ -14,7 +14,6 @@ module UsTaxIdentity
 
   TAX_ID_MAX_LENGTH = 15
   MASK = "•••••".freeze
-  TAX_ID_FIELDS = %w[PAN tax_id].freeze
   RESIDENCY_COLUMNS = %w[country_code us_state_code].freeze
 
   included do
@@ -57,19 +56,12 @@ module UsTaxIdentity
     def tax_identifier_header
       us_tax_id? ? human_attribute_name(:tax_id) : "PAN"
     end
-
-    # Document extraction rules without those that would read a US tax ID; every rule elsewhere
-    def without_tax_id_rules(rules)
-      return rules unless us_tax_id?
-
-      rules.reject { |rule| TAX_ID_FIELDS.include?(rule["target_field"].to_s.strip) }
-    end
   end
 
-  # Whether this KYC's screens ask for country and state: always on the US site; elsewhere only for a member of a US SPV,
-  # whose state notices are worked out from them (E26). The cheap tests come first, so other firms' pages gain no query
+  # Whether this KYC's screens ask for country and state: on every site only for a member of a US SPV, whose state
+  # notices are worked out from them (E26, E40). An investor in the firm's ordinary funds is never asked.
+  # The cheap tests come first, so other firms' pages gain no query
   def residency_fields?
-    return true if self.class.us_tax_id?
     return false unless persisted? && has_attribute?("country_code") && entity.permissions.enable_spv?
 
     CapitalCommitment.exists?(investor_id:, fund_id: SpvFilingAccess.us_spvs.where(entity_id:).select(:id))
@@ -94,12 +86,10 @@ module UsTaxIdentity
     value.length > 4 ? "#{MASK}#{value.last(4)}" : MASK
   end
 
-  # E23, E25 — a KYC's JSON never carries the full US tax ID by default; the residency columns appear only where the
-  # screens have them
+  # E25 — a KYC's JSON is the same as before the residency columns came, on every site (the tax ID stays in it as PAN)
   def serializable_hash(options = nil)
-    hidden = self.class.us_tax_id? ? ["PAN"] : RESIDENCY_COLUMNS
     options = (options || {}).dup
-    options[:except] = Array(options[:except]).map(&:to_s) | hidden
+    options[:except] = Array(options[:except]).map(&:to_s) | RESIDENCY_COLUMNS
     super
   end
 

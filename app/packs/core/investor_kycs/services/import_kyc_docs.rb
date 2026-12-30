@@ -68,7 +68,7 @@ class ImportKycDocs < ImportUtil
         [true, "Success"]
       end
     elsif owner.nil?
-      Rails.logger.debug { "KYC not found for #{user_data['Investing Entity']} #{"with PAN #{user_data['Pan/Tax Id']}" unless InvestorKyc.us_tax_id?}" }
+      Rails.logger.debug { "KYC not found for #{user_data['Investing Entity']} with PAN #{user_data['Pan/Tax Id']}" }
       [false, "KYC not found"]
     else
       Rails.logger.debug { "File not found: #{user_data['File Name']} in zip" }
@@ -93,8 +93,7 @@ class ImportKycDocs < ImportUtil
   def get_owner(user_data, import_upload)
     query = { full_name: user_data["Investing Entity"].to_s.strip }
     pan_tax_id = user_data["Pan/Tax Id"].to_s.strip
-    # The PAN, or on the US site the tax ID, with or without its dashes
-    query[InvestorKyc.tax_identifier_column] = InvestorKyc.tax_identifier_forms(pan_tax_id) if pan_tax_id.present?
+    query[:PAN] = pan_tax_id if pan_tax_id.present?
 
     return nil unless pan_tax_id.present? || user_data["Document Type"] == "KYC"
 

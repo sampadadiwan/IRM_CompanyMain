@@ -26,8 +26,7 @@ json.tracking_distribution_amount capital_commitment.tracking_distribution_amoun
 
 # Investing entity (KYC) fields
 json.full_name capital_commitment.investor_kyc&.full_name
-json.pan capital_commitment.investor_kyc&.PAN unless InvestorKyc.us_tax_id?
-json.tax_id capital_commitment.investor_kyc&.masked_tax_id if InvestorKyc.us_tax_id?
+json.pan capital_commitment.investor_kyc&.PAN
 json.address capital_commitment.investor_kyc&.address
 json.bank_account capital_commitment.investor_kyc&.bank_account_number
 json.ifsc_code capital_commitment.investor_kyc&.ifsc_code

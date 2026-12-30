@@ -24,6 +24,8 @@ Feature: US tax ID and tax forms
   @us_site
   Scenario: US label
     Given "Maya Chen" is an individual investor with a KYC
+    And the firm has the SPV feature
+    And "Maya Chen" has committed $100000 to "Northstar SPV I"
     When I open the KYC form of "Maya Chen"
     Then the KYC form has the field "SSN / EIN / Tax ID" and no PAN field
     When I set the residence of "Maya Chen" to "United States", "New York" on the KYC form
@@ -57,12 +59,19 @@ Feature: US tax ID and tax forms
     Then the eligibility card shows the tax form "•••••6789"
     And the tax form page of "Maya Chen" shows "•••••6789" and never "123456789"
 
-  # E23 — Edge case: the number is not in the KYC's JSON
+  # E23 — Edge case: the KYC's JSON has the full number as PAN, as before the US SPV work
   @us_site
-  Scenario: Not in the JSON
+  Scenario: JSON unchanged
     Given "Maya Chen" is an individual investor of "US" with the tax ID "987654321"
     When I save the tax ID "123-45-6789" on the KYC form of "Maya Chen"
-    Then the JSON of "Maya Chen" never holds "123-45-6789"
+    Then the JSON of "Maya Chen" has the PAN "123-45-6789"
+
+  # E41 — Edge case: a client's own system still saves the number under its old name, PAN
+  @us_site
+  Scenario: Saved under the old name
+    Given "Maya Chen" is an individual investor of "US" with the tax ID "987654321"
+    When the KYC of "Maya Chen" is saved with the PAN "123-45-6789"
+    Then the JSON of "Maya Chen" has the PAN "123-45-6789"
 
   # E24 — Edge case: the onboarding wizard finds the same number, dashes or not
   @us_site

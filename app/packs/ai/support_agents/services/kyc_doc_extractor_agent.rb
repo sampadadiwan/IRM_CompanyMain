@@ -1004,9 +1004,7 @@ class KycDocExtractorAgent < SupportAgentService
     form_type_id     = investor_kyc.form_type_id&.to_s
     return [] if form_type_id.blank?
 
-    # us-spv-investor-onboarding — a US tax ID is typed in, never read by the AI: what is read is kept as plain text
-    # in the extraction results, the cached readings and the log
-    InvestorKyc.without_tax_id_rules(extraction_rules[form_type_id] || [])
+    extraction_rules[form_type_id] || []
   end
 
   # Checks whether a document's File-type custom field is conditionally hidden

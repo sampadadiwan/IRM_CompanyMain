@@ -2,11 +2,13 @@ wb = xlsx_package.workbook
 # kyc-aba-routing-number — the ABA column only on US deployments, after IFSC Code; as text so 021000021 keeps its zero
 aba = InvestorKyc.aba_routing_enabled?
 aba_header = aba ? ["ABA Routing Number"] : []
-# us-spv-investor-onboarding H8 — on the US site the tax ID, country and state instead of the two PAN columns
+# us-spv-investor-onboarding H8 — on the US site the PAN column is headed with the tax ID's name; the country and
+# state follow only when the firm runs a US SPV (E40)
 us = InvestorKyc.us_tax_id?
-identity_headers = us ? [InvestorKyc.tax_identifier_header, "Residence Country", "Residence State"] : ["PAN", "Pan Verified"]
+residency = us && SpvFilingAccess.us_spvs.exists?(entity_id: current_user.entity_id)
+identity_headers = [InvestorKyc.tax_identifier_header, "Pan Verified", *(residency ? ["Residence Country", "Residence State"] : [])]
 identity_of = lambda do |kyc|
-  us ? [excel_text_if_numeric(kyc.tax_id), kyc.country_code, kyc.us_state_code] : [kyc.PAN, kyc.pan_verified ? "Yes" : "No"]
+  [us ? excel_text_if_numeric(kyc.tax_id) : kyc.PAN, kyc.pan_verified ? "Yes" : "No", *(residency ? [kyc.country_code, kyc.us_state_code] : [])]
 end
 # Last AML Report Generated — only for entities with AML screening on (the column would always be
 # empty otherwise). One grouped query for every exported KYC, read per row from the hash.

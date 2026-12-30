@@ -53,12 +53,13 @@ flowchart LR
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
 | E1 | Non-US has no state | Wei | country Singapore | saves without state | RES: Non-US investor | `features/kyc/us_eligibility.feature` |
-| E2 | India unchanged | India site | KYC edited and saved | no new fields | RES: Other deployments unchanged | `features/kyc/us_eligibility.feature` |
+| E2 | India unchanged | India site | KYC edited and saved | no new fields | RES: Ordinary funds unchanged | `features/kyc/us_eligibility.feature` |
 | E3 | Last valid day | valid until = today | open members | Eligible | DEC: Valid on the last day | `features/kyc/us_eligibility.feature` |
 | E4 | Day after | valid until = yesterday | open members | Blocked, expiry date shown | DEC: Expired | `features/kyc/us_eligibility.feature` |
 | E5 | Alert once | expires in 20 days | job runs twice | one alert | DEC: One expiry alert | `features/kyc/us_eligibility.feature` |
-| E26 | India-site member | member of a US SPV on the India site | KYC form | country and state asked, never the tax ID | RES: Other deployments unchanged | `features/kyc/us_eligibility.feature` |
+| E26 | India-site member | member of a US SPV on the India site | KYC form | country and state asked, never the tax ID | RES: Ordinary funds unchanged | `features/kyc/us_eligibility.feature` |
 | E27 | Firm without SPVs | US site, no SPV | KYC page | no eligibility card | DEC: Investor submits | `features/kyc/us_eligibility.feature` |
+| E40 | US investor in an ordinary fund | US site, firm also runs an SPV | KYC form, page, Excel | tax ID as before; country and state asked only of US SPV members; Excel and blank sheet have them only if the firm runs a US SPV | RES: Ordinary funds unchanged | `features/kyc/us_eligibility.feature` |
 | E6 | Newer rejected | accepted, then a new one | Priya rejects the new one | Blocked with note | DEC: Reject after acceptance | `features/kyc/us_eligibility.feature` |
 
 ### Error cases
@@ -86,9 +87,10 @@ flowchart LR
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
 | E7 | New screens mask | Maya's W-9 | open card and tax form | only last 4 of the SSN | TAX: New screens show last 4 | `features/kyc/us_tax_forms.feature` |
-| E23 | Encrypted | US site | KYC saved with an SSN | database column, history and JSON have no readable SSN | TAX: Encrypted at rest | `features/kyc/us_tax_forms.feature` |
+| E23 | JSON unchanged | US site | KYC saved with an SSN | JSON has the full number as `PAN`, as before (decided 30 Dec 2026) | TAX: JSON unchanged | `features/kyc/us_tax_forms.feature` |
 | E24 | Duplicate | 123456789 on Maya's KYC | the wizard is given 123-45-6789 | warns that it is already on a KYC | TAX: Duplicate found | `features/kyc/us_tax_forms.feature` |
 | E25 | India unchanged | India site | KYC form, page and Excel | PAN as before, no US field | TAX: No trace elsewhere | `features/kyc/us_tax_forms.feature` |
+| E41 | Old field name | US site | a client's system saves a KYC with `PAN` | number saved, as before | TAX: JSON unchanged | `features/kyc/us_tax_forms.feature` |
 
 ### Error cases
 

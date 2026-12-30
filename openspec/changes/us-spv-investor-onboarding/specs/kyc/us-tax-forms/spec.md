@@ -21,8 +21,8 @@ The system SHALL record the form kind, signed date, expiry and signed file. A W-
 - **WHEN** a W-9 is added and the KYC's tax ID does not have 9 digits
 - **THEN** the form is refused
 
-### Requirement: The tax ID has one encrypted home
-On the US site the tax ID MUST be held only in the KYC's own tax ID field, encrypted at rest, and MUST NOT be copied into the tax form record, logs, history or the search index. New eligibility and tax screens SHALL show only its last 4 digits. A user MUST NOT see another investor's tax form.
+### Requirement: The tax ID has one home
+On the US site the tax ID MUST be held only in the KYC's own `PAN` column, as before, and MUST NOT be copied into the tax form record. The KYC's existing screens, exports, imports and JSON SHALL work as they did before US SPVs. New eligibility and tax screens SHALL show only its last 4 digits. A user MUST NOT see another investor's tax form.
 
 #### Scenario: New screens show last 4
 - **WHEN** a user views the eligibility card and tax form
@@ -32,9 +32,9 @@ On the US site the tax ID MUST be held only in the KYC's own tax ID field, encry
 - **WHEN** an investor requests another investor's tax form
 - **THEN** the request is refused
 
-#### Scenario: Encrypted at rest
-- **WHEN** a tax ID is saved
-- **THEN** the database and the KYC's history hold no readable copy
+#### Scenario: JSON unchanged
+- **WHEN** a KYC with a tax ID is read as JSON on the US site
+- **THEN** the full number is there as `PAN`, as before
 
 #### Scenario: Duplicate found
 - **WHEN** an import or the onboarding wizard is given a tax ID already on a KYC of the firm

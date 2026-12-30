@@ -361,11 +361,11 @@ Members eligibility                                   [Status: All v]
 | Use | India / Japan | US |
 |---|---|---|
 | KYC form, page, Excel, fund Excel, approval KYC list | `PAN` | `tax_id` |
-| KYC import, KYC document import, onboarding wizard and import | match on `PAN` | exact match on `tax_id` |
+| KYC import, KYC document import, onboarding wizard and import | match on `PAN` | imports: as India; wizard: with or without dashes |
 | Required details, KYC agent completeness | `PAN` required | `tax_id` required |
 | Search box, filters, reports | `PAN` | not offered (encrypted); agent list search matches a full tax ID exactly |
 | AML, PAN verification, CKYC / KRA | `PAN` | never sent |
-| AI document reader, Document Checks | read `PAN` | never read the tax ID: it is typed in |
+| AI document reader, Document Checks | read `PAN` | read the tax ID, as before (kept in `PAN`; decided 30 Dec 2026) |
 | Document fields | `investor_kyc.PAN` | `investor_kyc.tax_id`, `investor_kyc.masked_tax_id` |
 
 **FAQ**
@@ -841,7 +841,7 @@ erDiagram
 
 ### Worked examples
 
-See [business-rules.md](business-rules.md): H1–H22, E1–E39, X1–X17.
+See [business-rules.md](business-rules.md): H1–H22, E1–E41, X1–X17.
 
 ### Testing
 

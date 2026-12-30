@@ -80,8 +80,7 @@ module DocChecks
 
       # The allowlisted columns, then the KYC forms' non-file custom fields (frozen: the list may be shared)
       def build_fields(entity)
-        # A US KYC has no PAN, and its tax ID is never read from a document (check results are plain text)
-        columns = (::InvestorKyc.us_tax_id? ? COLUMNS.except("PAN") : COLUMNS).map do |name, opts|
+        columns = COLUMNS.map do |name, opts|
           Field.new(name:, label: opts[:label], storage: :column, loose: opts[:loose] || false, date: opts[:date] || false)
         end
         custom = ::FormCustomField.where(form_type_id: kyc_form_type_ids(entity))
