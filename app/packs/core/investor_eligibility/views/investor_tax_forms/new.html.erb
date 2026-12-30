@@ -26,8 +26,8 @@
           </div>
           <div class="form-group col-md-6">
             <%= form.label :tax_id %>
-            <% if @investor_kyc.masked_tax_id %>
-              <div id="tax_id_on_kyc"><%= @investor_kyc.masked_tax_id %></div>
+            <% if @investor_kyc.tax_identifier.present? %>
+              <div id="tax_id_on_kyc"><%= @investor_kyc.tax_identifier %></div>
               <small class="form-text text-muted">From the KYC. To change it, edit the KYC.</small>
             <% else %>
               <%= form.text_field :tax_id, value: nil, class: "form-control", maxlength: 15, autocomplete: "off" %>

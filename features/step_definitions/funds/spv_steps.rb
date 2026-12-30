@@ -932,8 +932,8 @@ When("I change the SPV {string} to EIN {string}, {string}, {string} and a cap of
   # Fund details, then signatures and ratios, then the SPV's own step
   click_button("Next")
   click_button("Next: SPV details")
-  # The stored EIN is never sent back to the browser
-  expect(find_field("spv_setting_ein").value).to be_blank
+  # The stored EIN is in the box, in full
+  expect(find_field("spv_setting_ein").value).to eq(SpvSetting.find_by!(fund: Fund.find_by!(entity_id: @entity.id, name:)).ein.to_s)
   fill_in("spv_setting_ein", with: ein)
   select(exemption, from: "spv_setting_exemption")
   select(ic_exemption, from: "spv_setting_ic_exemption")

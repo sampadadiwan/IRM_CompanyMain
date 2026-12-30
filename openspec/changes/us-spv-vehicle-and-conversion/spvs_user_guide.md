@@ -10,7 +10,7 @@ An **SPV** (special purpose vehicle) is a small fund set up to invest in one com
 |---|---|
 | **SPV template** | Settings every new SPV starts with: legal structure, US exemptions, investor cap, unit class, fees, account number prefix and the fund whose document templates are copied |
 | **Investor cap** | The most distinct investors allowed when an SPV is created from an opportunity. It counts investors, not look-through owners |
-| **EIN** | The SPV's US tax id. Stored encrypted; only the last four digits are shown |
+| **EIN** | The SPV's US tax id. Stored encrypted, shown in full |
 | **Frozen opportunity** | An opportunity with an SPV: its expressions of interest and allocations cannot change until the creation is undone |
 
 ## How it works
@@ -43,7 +43,7 @@ You can also create an empty SPV with **Funds → SPVs → New SPV**.
 
 ## See and change the SPV's details
 
-Open the SPV and expand the fund details panel: the **SPV details** card shows the target company, structure, exemptions, investor cap and masked EIN. To change them, a company admin chooses **Actions → Edit Fund** and goes to the **SPV Details** step. The structure cannot change. The cap cannot go below the investors already in the SPV; if it does, nothing is saved.
+Open the SPV and expand the fund details panel: the **SPV details** card shows the target company, structure, exemptions, investor cap and EIN. To change them, a company admin chooses **Actions → Edit Fund** and goes to the **SPV Details** step. The structure cannot change. The cap cannot go below the investors already in the SPV; if it does, nothing is saved.
 
 ## Undo a creation
 

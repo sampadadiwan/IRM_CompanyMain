@@ -11,7 +11,7 @@ The system SHALL record the form kind, signed date, expiry and signed file. A W-
 
 #### Scenario: Add a W-9
 - **WHEN** an investor whose KYC holds a 9-digit tax ID adds a W-9 with the signed PDF
-- **THEN** the card shows W-9 and the last 4 digits
+- **THEN** the card shows W-9 and the tax ID in full
 
 #### Scenario: W-8 expiry
 - **WHEN** a W-8BEN is signed on 10 March 2027
@@ -22,11 +22,11 @@ The system SHALL record the form kind, signed date, expiry and signed file. A W-
 - **THEN** the form is refused
 
 ### Requirement: The tax ID has one encrypted home
-On the US site the tax ID MUST be held only in the KYC's own tax ID field, encrypted at rest, and MUST NOT be copied into the tax form record, logs, history or the search index. New eligibility and tax screens SHALL show only its last 4 digits. A user MUST NOT see another investor's tax form.
+On the US site the tax ID MUST be held only in the KYC's own tax ID field, encrypted at rest, and MUST NOT be copied into the tax form record, logs, history or the search index. New eligibility and tax screens SHALL show it in full, never masked. A user MUST NOT see another investor's tax form.
 
-#### Scenario: New screens show last 4
+#### Scenario: New screens show the number in full
 - **WHEN** a user views the eligibility card and tax form
-- **THEN** only the last 4 digits of the tax ID appear
+- **THEN** the whole tax ID appears
 
 #### Scenario: Another investor refused
 - **WHEN** an investor requests another investor's tax form

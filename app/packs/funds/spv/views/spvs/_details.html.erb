@@ -22,7 +22,7 @@
       <% row.call("license", "Exemptions", "#{setting.exemption_label} · #{setting.ic_exemption_label}") %>
       <% row.call("users", "Investor cap", "#{fund.capital_commitments.distinct.count(:investor_id)} of #{setting.cap_label}",
                   "Distinct investors in this SPV against the cap. Counts investors, not look-through owners.") %>
-      <% row.call("id", "EIN", setting.masked_ein || "Not set", "Only the last four digits are shown.") %>
+      <% row.call("id", "EIN", setting.ein.presence || "Not set") %>
       <% if policy(setting).declaration? %>
         <li class="list-group-item d-flex justify-content-between align-items-center gap-2 py-3" id="spv_declaration_terms">
           <span class="text-muted"><i class="ti ti-file-text me-1"></i>Declaration

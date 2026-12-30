@@ -202,7 +202,7 @@ Create SPV — Northstar Robotics            Template: US co-invest · 506(b)
 ### US-1: SPV type and facts
 **As a** GP admin, **I want** a fund marked as a US SPV with its exemption and cap, **so that** the system knows which rules apply.
 - The SPVs list shows only SPVs, with target company, exemption, committed amount and investors against cap.
-- The SPV page shows an **SPV details** card. The EIN is masked.
+- The SPV page shows an **SPV details** card. The EIN is shown in full.
 
 ### US-2: Template
 **As a** GP admin, **I want** a saved template, **so that** a new SPV needs no unit or document setup.

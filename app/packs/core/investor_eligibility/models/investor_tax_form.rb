@@ -40,9 +40,9 @@ class InvestorTaxForm < ApplicationRecord
     expires_on.present? && expires_on < Date.current
   end
 
-  # E7 — the KYC's tax ID by its last 4
-  def masked_tin
-    investor_kyc.masked_tax_id
+  # E7 — the KYC's tax ID in full, as typed (user, 30 Dec 2026: no masking)
+  def tin
+    investor_kyc.tax_identifier
   end
 
   def form_type = nil

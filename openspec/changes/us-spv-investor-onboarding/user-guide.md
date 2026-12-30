@@ -85,7 +85,7 @@ No. It shows as a warning in Members eligibility.
 On 31 December of the third year after it was signed. A W-9 does not expire.
 
 **Who can see the tax ID?**
-It is shown in full only on the KYC itself. The tax form and the eligibility card show the last four digits.
+It is shown in full there, on the tax form and on the eligibility card.
 
 **How are investors counted?**
 Each investor once, however many commitments. A company counts as the number of owners on its declaration. Someone left out by the reviewer is not counted.

@@ -637,10 +637,7 @@ class FundsController < ApplicationController
   # The form shows the SPV step only to those who may change it, so posted facts from anyone else are refused
   def assign_spv_setting
     authorize @spv_setting, :update?
-    attrs = params.require(:spv_setting).permit(:target_company, :formation_state, :ein, :exemption, :ic_exemption, :max_investors)
-    # The stored EIN is only ever shown masked, so a blank box means "leave it"
-    attrs.delete(:ein) if attrs[:ein].blank?
-    @spv_setting.assign_attributes(attrs)
+    @spv_setting.assign_attributes(params.require(:spv_setting).permit(:target_company, :formation_state, :ein, :exemption, :ic_exemption, :max_investors))
   end
 
   # The fund and its SPV facts together, or neither. Any other fund, or an unchanged SPV, saves as it always did

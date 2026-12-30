@@ -1166,7 +1166,7 @@ flowchart LR
 
 **After the SPV exists (New):** a company admin can change its target company, formation state, EIN, exemptions and investor cap with **Actions › Edit Fund**, step **SPV Details**.
 
-- A blank EIN box keeps the EIN already stored. Only its last four digits are ever shown.
+- The EIN is shown in full. Emptying its box clears it.
 - The cap cannot be set below the number of investors already in the SPV.
 - Switching to 3(c)(7) makes members who are not qualified purchasers *Blocked*.
 - Fees and documents come from the template only when the SPV is made.

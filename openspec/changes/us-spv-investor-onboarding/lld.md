@@ -30,7 +30,7 @@
 - Gate sits in [EsignJob as well as the policy](#background-jobs); it fails closed.
 - "Governing declaration" = latest reviewed, overridden by a newer pending one that discloses an event ([contracts](#method-contracts)).
 - `investor_kycs.tax_id` is encrypted (deterministic) and exists only on the US site: elsewhere it is an ignored column (design D6).
-- No TIN on the tax form: `masked_tin` reads `investor_kyc.tax_id`.
+- No TIN on the tax form: `tin` reads `investor_kyc.tax_id`.
 - IDfy company value stays unset ([integrations](#external-integrations)).
 
 ## File Map
@@ -91,7 +91,7 @@
 | `SpvEligibility.for(commitments)` | relation or array | hash id → Result(status, reasons, warnings) | — | none | yes |
 | `SpvEligibility.allows_esign?(document)` | Document | true for anything not a US SPV commitment document | — | none | yes |
 | `declaration.review!(decision:, user:, note:, excluded:, affiliate:, look_through:)` | | record | `ActiveRecord::RecordInvalid` if not pending | sets `valid_until = today + 12 months` on accept; security event | second call refused |
-| `tax_form.masked_tin` | | `•••••6789` from KYC `tax_id`, nil if blank | — | none | yes |
+| `tax_form.tin` | | the full number, from KYC `tax_id`, nil if blank | — | none | yes |
 | `InvestorKyc.us_tax_id?` | — | true on the US site only | — | none | yes |
 | `UsTaxIdMove.new(execute:).call` | | counts | `Refused` off the US site | writes only with execute | yes |
 | `DeclarationWording#shown_to(audience)` | individual / non_individual | hash: exactly what is read | — | none | yes |

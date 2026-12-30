@@ -226,7 +226,7 @@ Feature: Declaration settings of a US SPV
   Scenario: India site has declaration settings
     Then the declaration screen of "Northstar SPV I" shows the statement ""
 
-  # E40 — Edge case: no SPV switch, no declaration settings
+  # E43 — Edge case: no SPV switch, no declaration settings
   Scenario: SPV feature switched off
     Given the firm's SPV feature is switched off
     Then there are no declaration settings for "Northstar SPV I"

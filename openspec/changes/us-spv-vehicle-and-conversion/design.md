@@ -688,7 +688,7 @@ erDiagram
 | 18 | Second person on money | N/A — no payouts or bank details; amounts copied from approved allocations | — | — |
 | 19 | Verification flags | nothing verified or approved by conversion | ⑤ | H7 |
 | 20 | Security events | N/A — no role, credential or export change | — | — |
-| 21 | PII and secrets | `ein` encrypted, masked, filtered, scrubbed | `SpvSetting` | H4 |
+| 21 | PII and secrets | `ein` encrypted, filtered, scrubbed | `SpvSetting` | H4 |
 | 22 | Emails | N/A — none | — | E15 |
 | 23 | Front end | ERB escaping; popup text built with `tag` helpers | ⑦ | H5 |
 | 24 | Inbound and switch-on | `enable_spv` switched per firm after deploy | post-deploy | X6 |

@@ -51,7 +51,7 @@ Feature: Capital calls and Blocked members of a US SPV
     When I send the notices of the call, warned that "J. Romero" is Blocked
     Then the call notice went to "Maya Chen, Lee Park"
 
-  # E41 — Edge case: with the firm's SPV feature off there is no eligibility check, so nobody is held back
+  # E44 — Edge case: with the firm's SPV feature off there is no eligibility check, so nobody is held back
   Scenario: SPV feature switched off
     Given the firm's SPV feature is switched off
     And an approved call of "Northstar SPV I" with "Maya Chen", "J. Romero" and "Lee Park"

@@ -48,7 +48,7 @@
       <div id="tax_form_summary">
         <i class="ti ti-receipt-tax me-1"></i>
         <%= link_to tax_form.kind_label, investor_tax_form_path(tax_form) %>
-        <%= tax_form.masked_tin %>, signed <%= l(tax_form.signed_on) %>
+        <%= tax_form.tin %>, signed <%= l(tax_form.signed_on) %>
         <% if tax_form.expired? %>
           <span class="badge bg-danger-subtle text-danger">Expired on <%= l(tax_form.expires_on) %></span>
         <% elsif tax_form.expires_on %>

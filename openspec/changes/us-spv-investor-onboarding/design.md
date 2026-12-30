@@ -2,6 +2,8 @@
 
 > **Changed (user, 29 Dec 2026): US tax IDs are not encrypted in this release.** `tax_id` is only another name for the `PAN` column on the US site, stored as plain text, as typed. There is no new column and no move task. Where this file says otherwise, this note wins. To be revisited later.
 
+> **Changed (user, 30 Dec 2026): no masking, ever.** Tax IDs and the SPV's EIN are shown in full on every screen. Where this file says masked or last 4, this note wins.
+
 > **Changed (user, 30 Dec 2026): the firm's SPV switch (`enable_spv`) decides, not the site.** Declarations, W-9 / W-8 forms, statements, the members tab, the nightly notices and the holds on signing, calls and payments work on every site for a US-market SPV of a firm with the switch on (`SpvEligibility.enabled_for?`). Off the US site the KYC keeps its PAN field; a tax form's number is saved there, and a nine-digit US number is never sent to the Indian PAN check. A new SPV template starts with the site's market (US on the US site, None elsewhere). Where this file says "US site" for any of these, this note wins.
 
 > **Audience:** Engineering.
@@ -617,7 +619,7 @@ classDiagram
         }
         class InvestorTaxForm {
             <<model>>
-            +masked_tin() reads KYC tax_id
+            +tin() reads KYC tax_id
             +expired?()
         }
     }

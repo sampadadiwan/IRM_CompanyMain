@@ -21,7 +21,7 @@ Feature: SPV vehicle and templates
     When I create the SPV "Northstar SPV I, LLC" from the template "US co-invest"
     Then the SPV "Northstar SPV I, LLC" is in the Funds list and the SPVs list
 
-  Scenario: H4 the details card shows the SPV facts with the EIN masked
+  Scenario: H4 the details card shows the SPV facts with the EIN
     Given the SPV template "US co-invest"
     When I create the SPV "Northstar SPV I, LLC" from the template "US co-invest"
     Then the SPV details card of "Northstar SPV I, LLC" shows:
@@ -29,7 +29,7 @@ Feature: SPV vehicle and templates
       | 506(b)             |
       | 3(c)(1)            |
       | 0 of 100           |
-      | •••••4471          |
+      | 12-3454471         |
 
   Scenario: E1 an ordinary fund shows nothing new
     Then the fund "Flagship I" shows no SPV details and is not in the SPVs list
@@ -71,7 +71,7 @@ Feature: SPV vehicle and templates
     Then the SPV is refused with "A fund called Flagship I already exists."
     And there are 0 SPV funds
 
-  # H14 — Happy path: a company admin completes the SPV's facts after it was made; a blank EIN keeps the stored one
+  # H14 — Happy path: a company admin completes the SPV's facts after it was made; an emptied EIN box clears it
   Scenario: H14 a company admin edits the EIN, exemptions and cap of an SPV
     Given the SPV template "US co-invest"
     When I create the SPV "Northstar SPV I, LLC" from the template "US co-invest"
@@ -80,12 +80,12 @@ Feature: SPV vehicle and templates
       | 506(c)    |
       | 3(c)(7)   |
       | 0 of 250  |
-      | •••••1234 |
+      | 98-7651234 |
     When I change the SPV "Northstar SPV I, LLC" to EIN "", "506(b)", "3(c)(7)" and a cap of ""
     Then the SPV details card of "Northstar SPV I, LLC" shows:
       | 506(b)      |
       | 0 of No cap |
-      | •••••1234   |
+      | Not set     |
 
   # X30 — Error case: a cap below the investors already in
   Scenario: X30 the cap cannot go below the investors in the SPV

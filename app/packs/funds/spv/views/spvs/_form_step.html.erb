@@ -1,6 +1,5 @@
 <%# The "SPV details" step of the fund's Edit form (H14, X30): the same fields and labels as the SPV template form.
     Posts spv_setting[...], saved together with the fund (FundsController#update). Locals: setting, form, step_width %>
-<% has_ein = setting.ein_in_database.present? %>
 <div class="<%= step_width %> setup-content" id="step-spv" data-step-icon="ti-building-bank">
   <div class="card">
     <div class="card-header"><i class="ti ti-building-bank me-1"></i> 3. SPV Details</div>
@@ -25,11 +24,8 @@
         </div>
         <div class="form-group">
           <%= spv_form.label :ein, "EIN" %>
-          <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="The SPV's US tax id. Stored encrypted; only the last four digits are shown afterwards."></i>
-          <%# The stored EIN is never sent to the browser; one just typed is kept when the form comes back with an error %>
-          <%= spv_form.text_field :ein, value: (setting.ein if setting.ein_changed?), class: "form-control", maxlength: 20, autocomplete: "off",
-                                        placeholder: (setting.masked_ein unless setting.ein_changed?) %>
-          <small class="form-text text-muted"><%= has_ein ? "Leave blank to keep the current EIN." : "Not set yet." %></small>
+          <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="The SPV's US tax id. Stored encrypted."></i>
+          <%= spv_form.text_field :ein, class: "form-control", maxlength: 20, autocomplete: "off" %>
         </div>
         <div class="row">
           <div class="form-group col-md-4">
